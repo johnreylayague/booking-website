@@ -191,15 +191,23 @@ export default defineConfig({
 });
 ```
 
+> `prisma.config.ts` uses `DATABASE_URL` for the migration CLI. The runtime adapter uses the individual env vars below.
+
 ---
 
 ## Environment Variables
 
-File: `.env`
+File: `.env` — **all required, no fallbacks**
 
 ```
-DATABASE_URL="mysql://court:Default123@localhost:3308/court_booking"
+DB_HOST=localhost
+DB_PORT=3308
+DB_USER=court
+DB_PASSWORD=Default123
+DB_NAME=court_booking
 ```
+
+> `prisma.config.ts` also needs `DATABASE_URL` for the migration CLI. Add it to `.env` so migrations work: `DATABASE_URL="mysql://court:Default123@localhost:3308/court_booking"`.
 
 ---
 
@@ -211,12 +219,22 @@ Location: `lib/prisma.ts`
 import { PrismaMariaDb } from "@prisma/adapter-mariadb";
 import { PrismaClient } from "../prisma/generated/prisma/client";
 
+const host = process.env.DB_HOST;
+const port = process.env.DB_PORT;
+const user = process.env.DB_USER;
+const password = process.env.DB_PASSWORD;
+const database = process.env.DB_NAME;
+
+if (!host || !port || !user || !password || !database) {
+  throw new Error("Missing required environment variables: DB_HOST, DB_PORT, DB_USER, DB_PASSWORD, DB_NAME");
+}
+
 const adapter = new PrismaMariaDb({
-  host: process.env.DB_HOST || "localhost",
-  port: Number(process.env.DB_PORT) || 3308,
-  user: process.env.DB_USER || "court",
-  password: process.env.DB_PASSWORD || "Default123",
-  database: process.env.DB_NAME || "court_booking",
+  host,
+  port: Number(port),
+  user,
+  password,
+  database,
   connectionLimit: 5,
 });
 
@@ -224,6 +242,8 @@ const prisma = new PrismaClient({ adapter });
 
 export default prisma;
 ```
+
+All env vars are **required** — no fallbacks. The app throws at startup if any are missing.
 
 ---
 
@@ -233,8 +253,8 @@ export default prisma;
 2. Run `npx prisma init` to scaffold `prisma/schema.prisma`, `prisma.config.ts`, `.env`
 3. Replace scaffolded `prisma/schema.prisma` with the schema above
 4. Replace scaffolded `prisma.config.ts` with the config above
-5. Update `.env` with `DATABASE_URL`
-6. Create `lib/prisma.ts` with the singleton above
+5. Update `.env` with the individual env vars (DB_HOST, DB_PORT, DB_USER, DB_PASSWORD, DB_NAME) — all required
+6. Create `lib/prisma.ts` with the singleton above (validates env vars at startup)
 7. Run `npx prisma generate` to generate the client
 8. Run `npx prisma migrate dev --name init` to create the database and tables
 
