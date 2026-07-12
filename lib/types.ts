@@ -6,6 +6,8 @@ export interface Court {
   sport: SportType;
   venue: string;
   venueId: string;
+  venueDbId?: number;
+  sportTypeDbId?: number;
   description: string;
   images: string[];
   pricePerHour: number;
