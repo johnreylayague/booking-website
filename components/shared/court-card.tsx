@@ -11,13 +11,17 @@ interface CourtCardProps {
   court: Court;
 }
 
+const DEFAULT_IMAGE = "https://images.unsplash.com/photo-1544620347-c4fd4a3d5957?w=800";
+
 export function CourtCard({ court }: CourtCardProps) {
+  const imageUrl = court.images?.[0] || DEFAULT_IMAGE;
+
   return (
     <Link href={`/courts/${court.id}`}>
       <div className="overflow-hidden rounded-lg border bg-card transition-all duration-200 hover:-translate-y-1 hover:shadow-lg">
-        <div className="relative aspect-[4/3]">
+        <div className="relative aspect-4/3">
           <Image
-            src={court.images[0]}
+            src={imageUrl}
             alt={court.name}
             fill
             className="object-cover"
