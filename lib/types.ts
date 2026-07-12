@@ -5,9 +5,10 @@ export interface Court {
   name: string;
   sport: SportType;
   venue: string;
-  venueId: string;
-  venueDbId?: number;
-  sportTypeDbId?: number;
+  venueUuid: string;
+  venueDbId: number;
+  sportTypeDbId: number;
+  sportTypeUuid: string;
   description: string;
   images: string[];
   pricePerHour: number;
@@ -18,11 +19,11 @@ export interface Court {
   location: string;
   operatingHours: {
     dayOfWeek: number; // 0-6, 0 = Sunday
-    openTime: string;   // "06:00"
-    closeTime: string;  // "22:00"
+    openTime: string; // "06:00"
+    closeTime: string; // "22:00"
     closed: boolean;
   }[];
-  coordinates?: { lat: number; lng: number; };
+  coordinates?: { lat: number; lng: number };
 }
 
 export interface Venue {
@@ -87,7 +88,7 @@ export interface Review {
 export interface CourtFilters {
   sport?: SportType;
   priceRange?: [number, number];
-  venueId?: string;
+  venueUuid?: string;
 }
 
 export interface PendingBooking {

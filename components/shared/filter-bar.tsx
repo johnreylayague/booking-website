@@ -14,15 +14,15 @@ interface FilterBarProps {
 
 export function FilterBar({ onFilterChange, venues }: FilterBarProps) {
   const [sport, setSport] = useState<SportType | "">("");
-  const [venueId, setVenueId] = useState<string>("");
+  const [venueUuid, setVenueUuid] = useState<string>("");
   const [priceRange, setPriceRange] = useState<[number, number]>([0, 3000]);
 
-  const hasFilters = sport || venueId || priceRange[0] > 0 || priceRange[1] < 3000;
+  const hasFilters = sport || venueUuid || priceRange[0] > 0 || priceRange[1] < 3000;
 
   const handleFilterChange = () => {
     onFilterChange({
       sport: sport || undefined,
-      venueId: venueId || undefined,
+      venueUuid: venueUuid || undefined,
       priceRange: priceRange[0] > 0 || priceRange[1] < 3000 ? priceRange : undefined,
     });
   };
@@ -33,7 +33,7 @@ export function FilterBar({ onFilterChange, venues }: FilterBarProps) {
   };
 
   const handleVenueChange = (value: string | null) => {
-    setVenueId(value || "");
+    setVenueUuid(value || "");
     setTimeout(handleFilterChange, 0);
   };
 
@@ -45,7 +45,7 @@ export function FilterBar({ onFilterChange, venues }: FilterBarProps) {
 
   const handleClearFilters = () => {
     setSport("");
-    setVenueId("");
+    setVenueUuid("");
     setPriceRange([0, 3000]);
     onFilterChange({});
   };
@@ -64,7 +64,7 @@ export function FilterBar({ onFilterChange, venues }: FilterBarProps) {
         </SelectContent>
       </Select>
 
-      <Select value={venueId} onValueChange={handleVenueChange}>
+      <Select value={venueUuid} onValueChange={handleVenueChange}>
         <SelectTrigger className="w-[200px]">
           <SelectValue placeholder="Venue" />
         </SelectTrigger>

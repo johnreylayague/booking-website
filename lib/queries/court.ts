@@ -2,7 +2,7 @@ import { prisma } from '@/lib/prisma';
 import { Court } from '@/lib/types';
 
 export interface VenueOption {
-  id: string;
+  uuid: string;
   dbId: number;
   name: string;
   address: string;
@@ -10,7 +10,7 @@ export interface VenueOption {
 }
 
 export interface SportTypeOption {
-  id: number;
+  uuid: string;
   name: string;
 }
 
@@ -29,8 +29,9 @@ export async function getCourts(): Promise<Court[]> {
     name: court.name,
     sport: court.sportType.name.toLowerCase() as Court['sport'],
     sportTypeDbId: court.sportTypeId,
+    sportTypeUuid: court.sportType.uuid,
     venue: court.venue.name,
-    venueId: court.venue.uuid,
+    venueUuid: court.venue.uuid,
     venueDbId: court.venueId,
     description: court.description || '',
     images: court.images as string[],
@@ -55,12 +56,12 @@ export async function getVenues(): Promise<VenueOption[]> {
     orderBy: { name: 'asc' },
   });
 
-  return venues.map((venue) => ({
-    id: venue.uuid,
-    dbId: venue.id,
-    name: venue.name,
-    address: venue.address,
-    location: venue.location,
+  return venues.map(({ uuid, id, name, address, location }) => ({
+    uuid,
+    dbId: id,
+    name,
+    address,
+    location,
   }));
 }
 
@@ -69,8 +70,8 @@ export async function getSportTypes(): Promise<SportTypeOption[]> {
     orderBy: { name: 'asc' },
   });
 
-  return sportTypes.map((sport) => ({
-    id: sport.id,
-    name: sport.name,
+  return sportTypes.map(({ uuid, name }) => ({
+    uuid,
+    name,
   }));
 }

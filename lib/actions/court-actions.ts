@@ -2,6 +2,7 @@
 
 import { prisma } from "@/lib/prisma";
 import { revalidatePath } from "next/cache";
+import { courtFormSchema } from "@/lib/schemas/court-schema";
 
 interface AddCourtData {
   name: string;
@@ -34,21 +35,39 @@ interface UpdateCourtData {
 }
 
 export async function addCourt(formData: FormData) {
-  const name = formData.get("name") as string;
-  const sportTypeId = parseInt(formData.get("sportTypeId") as string, 10);
-  const venueId = parseInt(formData.get("venueId") as string, 10);
-  const description = formData.get("description") as string;
-  const pricePerHour = parseFloat(formData.get("pricePerHour") as string);
-  const imagesRaw = formData.get("images") as string;
-  const amenitiesRaw = formData.get("amenities") as string;
-  const rulesRaw = formData.get("rules") as string;
-  const location = formData.get("location") as string;
+  const rawData = {
+    name: formData.get("name"),
+    sportTypeUuid: formData.get("sportTypeUuid"),
+    venueUuid: formData.get("venueUuid"),
+    description: formData.get("description"),
+    pricePerHour: formData.get("pricePerHour"),
+    images: formData.get("images"),
+    amenities: formData.get("amenities"),
+    rules: formData.get("rules"),
+    location: formData.get("location"),
+  };
 
-  const images = imagesRaw ? imagesRaw.split(",").map((s) => s.trim()) : [];
-  const amenities = amenitiesRaw
-    ? amenitiesRaw.split(",").map((s) => s.trim())
+  const result = courtFormSchema.safeParse(rawData);
+
+  if (!result.success) {
+    const fieldErrors = result.error.flatten().fieldErrors;
+    return { success: false, errors: fieldErrors };
+  }
+
+  const data = result.data;
+
+  const sportTypeDbRecord = await prisma.sportType.findUnique({ where: { uuid: data.sportTypeUuid } });
+  if (!sportTypeDbRecord) return { success: false, errors: { sportTypeUuid: ['Sport type not found'] } };
+  const sportTypeId = sportTypeDbRecord.id;
+  const venueDbRecord = await prisma.venue.findUnique({ where: { uuid: data.venueUuid } });
+  if (!venueDbRecord) return { success: false, errors: { venueUuid: ['Venue not found'] } };
+  const venueId = venueDbRecord.id;
+  const pricePerHour = parseFloat(data.pricePerHour);
+  const images = data.images ? data.images.split(",").map((s) => s.trim()) : [];
+  const amenities = data.amenities
+    ? data.amenities.split(",").map((s) => s.trim())
     : [];
-  const rules = rulesRaw ? rulesRaw.split(",").map((s) => s.trim()) : [];
+  const rules = data.rules ? data.rules.split(",").map((s) => s.trim()) : [];
 
   // Default operating hours
   const operatingHours = [
@@ -61,24 +80,19 @@ export async function addCourt(formData: FormData) {
     { dayOfWeek: 6, openTime: "06:00", closeTime: "22:00", closed: false },
   ];
 
-  const courtData: AddCourtData = {
-    name,
-    sportTypeId,
-    venueId,
-    description,
-    pricePerHour,
-    images,
-    amenities,
-    rules,
-    location,
-    operatingHours,
-  };
-
   await prisma.court.create({
     data: {
-      ...courtData,
+      name: data.name,
+      sportTypeId,
+      venueId,
+      description: data.description,
+      pricePerHour,
+      images,
+      amenities,
+      rules,
+      location: data.location,
       operatingHours: {
-        create: courtData.operatingHours.map((oh) => ({
+        create: operatingHours.map((oh) => ({
           dayOfWeek: oh.dayOfWeek,
           openTime: new Date(`1970-01-01T${oh.openTime}:00`),
           closeTime: new Date(`1970-01-01T${oh.closeTime}:00`),
@@ -93,37 +107,53 @@ export async function addCourt(formData: FormData) {
 }
 
 export async function updateCourt(courtUuid: string, formData: FormData) {
-  const name = formData.get("name") as string;
-  const sportTypeId = parseInt(formData.get("sportTypeId") as string, 10);
-  const venueId = parseInt(formData.get("venueId") as string, 10);
-  const description = formData.get("description") as string;
-  const pricePerHour = parseFloat(formData.get("pricePerHour") as string);
-  const imagesRaw = formData.get("images") as string;
-  const amenitiesRaw = formData.get("amenities") as string;
-  const rulesRaw = formData.get("rules") as string;
-  const location = formData.get("location") as string;
-
-  const images = imagesRaw ? imagesRaw.split(",").map((s) => s.trim()) : [];
-  const amenities = amenitiesRaw
-    ? amenitiesRaw.split(",").map((s) => s.trim())
-    : [];
-  const rules = rulesRaw ? rulesRaw.split(",").map((s) => s.trim()) : [];
-
-  const updateData: UpdateCourtData = {
-    name,
-    sportTypeId,
-    venueId,
-    description,
-    pricePerHour,
-    images,
-    amenities,
-    rules,
-    location,
+  const rawData = {
+    name: formData.get("name"),
+    sportTypeUuid: formData.get("sportTypeUuid"),
+    venueUuid: formData.get("venueUuid"),
+    description: formData.get("description"),
+    pricePerHour: formData.get("pricePerHour"),
+    images: formData.get("images"),
+    amenities: formData.get("amenities"),
+    rules: formData.get("rules"),
+    location: formData.get("location"),
   };
+
+  const result = courtFormSchema.safeParse(rawData);
+
+  if (!result.success) {
+    const fieldErrors = result.error.flatten().fieldErrors;
+    return { success: false, errors: fieldErrors };
+  }
+
+  const data = result.data;
+
+  const sportTypeDbRecord = await prisma.sportType.findUnique({ where: { uuid: data.sportTypeUuid } });
+  if (!sportTypeDbRecord) return { success: false, errors: { sportTypeUuid: ['Sport type not found'] } };
+  const sportTypeId = sportTypeDbRecord.id;
+  const venueDbRecord = await prisma.venue.findUnique({ where: { uuid: data.venueUuid } });
+  if (!venueDbRecord) return { success: false, errors: { venueUuid: ['Venue not found'] } };
+  const venueId = venueDbRecord.id;
+  const pricePerHour = parseFloat(data.pricePerHour);
+  const images = data.images ? data.images.split(",").map((s) => s.trim()) : [];
+  const amenities = data.amenities
+    ? data.amenities.split(",").map((s) => s.trim())
+    : [];
+  const rules = data.rules ? data.rules.split(",").map((s) => s.trim()) : [];
 
   await prisma.court.update({
     where: { uuid: courtUuid },
-    data: updateData,
+    data: {
+      name: data.name,
+      sportTypeId,
+      venueId,
+      description: data.description,
+      pricePerHour,
+      images,
+      amenities,
+      rules,
+      location: data.location,
+    },
   });
 
   revalidatePath("/admin/courts");

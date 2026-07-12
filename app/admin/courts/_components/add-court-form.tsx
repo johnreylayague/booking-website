@@ -1,19 +1,24 @@
-"use client";
+'use client';
 
-import { useState } from "react";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
-import { Textarea } from "@/components/ui/textarea";
+import { useForm, Controller } from 'react-hook-form';
+import { zodResolver } from '@hookform/resolvers/zod';
+import { addCourt } from '@/lib/actions/court-actions';
+import {
+  courtFormSchema,
+  type CourtFormData,
+} from '@/lib/schemas/court-schema';
+import { SubmitButton } from './submit-button';
+import { Input } from '@/components/ui/input';
+import { Textarea } from '@/components/ui/textarea';
 import {
   Select,
   SelectContent,
   SelectItem,
   SelectTrigger,
   SelectValue,
-} from "@/components/ui/select";
-import { addCourt } from "@/lib/actions/court-actions";
-import { SubmitButton } from "./submit-button";
-import type { VenueOption, SportTypeOption } from "@/lib/queries/court";
+} from '@/components/ui/select';
+import { Field, FieldLabel, FieldError } from '@/components/ui/field';
+import type { VenueOption, SportTypeOption } from '@/lib/queries/court';
 
 interface AddCourtFormProps {
   venues: VenueOption[];
@@ -26,163 +31,209 @@ export function AddCourtForm({
   sportTypes,
   onSuccess,
 }: AddCourtFormProps) {
-  const [formData, setFormData] = useState({
-    name: "",
-    sportTypeId: sportTypes[0]?.id.toString() || "",
-    venueId: venues[0]?.dbId.toString() || "",
-    description: "",
-    pricePerHour: "",
-    images: "",
-    amenities: "",
-    rules: "",
-    location: "",
+  const { handleSubmit, control } = useForm<CourtFormData>({
+    resolver: zodResolver(courtFormSchema),
+    defaultValues: {
+      name: '',
+      sportTypeUuid: '',
+      venueUuid: '',
+      description: '',
+      pricePerHour: '',
+      images: '',
+      amenities: '',
+      rules: '',
+      location: '',
+    },
   });
 
-  const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
-    e.preventDefault();
-    const form = e.currentTarget;
-    const formData = new FormData(form);
-
-    // Set location from selected venue
-    const selectedVenue = venues.find(
-      (v) => v.dbId.toString() === formData.get("venueId")
-    );
-    if (selectedVenue) {
-      formData.set("location", selectedVenue.address);
+  const onSubmit = handleSubmit(async (data: CourtFormData) => {
+    const formData = new FormData();
+    Object.entries(data).forEach(([key, value]) => {
+      if (value !== undefined) formData.set(key, value);
+    });
+    // Auto-set location from selected venue
+    if (data.venueUuid) {
+      const selectedVenue = venues.find((v) => v.uuid === data.venueUuid);
+      if (selectedVenue) formData.set('location', selectedVenue.address);
     }
-
     await addCourt(formData);
     onSuccess?.();
-  };
+  });
 
   return (
-    <form onSubmit={handleSubmit} className="space-y-4">
-      <div className="space-y-2">
-        <Label htmlFor="name">Court Name</Label>
-        <Input
-          id="name"
-          name="name"
-          value={formData.name}
-          onChange={(e) =>
-            setFormData({ ...formData, name: e.target.value })
-          }
-          placeholder="Court 1 - Basketball"
-          required
-        />
-      </div>
+    <form onSubmit={onSubmit} className="space-y-4">
+      {/* Court Name */}
+      <Controller
+        name="name"
+        control={control}
+        render={({ field, fieldState }) => (
+          <Field orientation="vertical" data-invalid={fieldState.invalid}>
+            <FieldLabel htmlFor={field.name}>Court Name</FieldLabel>
+            <Input
+              {...field}
+              id={field.name}
+              placeholder="Court 1 - Basketball"
+              aria-invalid={fieldState.invalid}
+            />
+            {fieldState.invalid && <FieldError errors={[fieldState.error]} />}
+          </Field>
+        )}
+      />
 
-      <div className="space-y-2">
-        <Label htmlFor="sportTypeId">Sport</Label>
-        <Select
-          name="sportTypeId"
-          value={formData.sportTypeId}
-          onValueChange={(value) =>
-            setFormData({ ...formData, sportTypeId: value || "" })
-          }
-        >
-          <SelectTrigger>
-            <SelectValue placeholder="Select sport" />
-          </SelectTrigger>
-          <SelectContent>
-            {sportTypes.map((sport) => (
-              <SelectItem key={sport.id} value={sport.id.toString()}>
-                {sport.name}
-              </SelectItem>
-            ))}
-          </SelectContent>
-        </Select>
-      </div>
+      {/* Sport */}
+      <Controller
+        name="sportTypeUuid"
+        control={control}
+        render={({ field, fieldState }) => {
+          const selectedSport = sportTypes.find(s => s.uuid === field.value);
+          return (
+            <Field orientation="vertical" data-invalid={fieldState.invalid}>
+              <FieldLabel htmlFor={field.name}>Sport</FieldLabel>
+              <Select
+                name={field.name}
+                value={field.value}
+                onValueChange={field.onChange}
+              >
+                <SelectTrigger id={field.name} aria-invalid={fieldState.invalid}>
+                  <SelectValue>{selectedSport?.name || 'Select sport'}</SelectValue>
+                </SelectTrigger>
+                <SelectContent>
+                  {sportTypes.map((sport) => (
+                    <SelectItem key={sport.uuid} value={sport.uuid}>
+                      {sport.name}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+              {fieldState.invalid && <FieldError errors={[fieldState.error]} />}
+            </Field>
+          );
+        }}
+      />
 
-      <div className="space-y-2">
-        <Label htmlFor="venueId">Venue</Label>
-        <Select
-          name="venueId"
-          value={formData.venueId}
-          onValueChange={(value) =>
-            setFormData({ ...formData, venueId: value || "" })
-          }
-        >
-          <SelectTrigger>
-            <SelectValue placeholder="Select venue" />
-          </SelectTrigger>
-          <SelectContent>
-            {venues.map((venue) => (
-              <SelectItem key={venue.id} value={venue.dbId.toString()}>
-                {venue.name}
-              </SelectItem>
-            ))}
-          </SelectContent>
-        </Select>
-      </div>
+      {/* Venue */}
+      <Controller
+        name="venueUuid"
+        control={control}
+        render={({ field, fieldState }) => {
+          const selectedVenue = venues.find(v => v.uuid === field.value);
+          return (
+            <Field orientation="vertical" data-invalid={fieldState.invalid}>
+              <FieldLabel htmlFor={field.name}>Venue</FieldLabel>
+              <Select
+                name={field.name}
+                value={field.value}
+                onValueChange={field.onChange}
+              >
+                <SelectTrigger id={field.name} aria-invalid={fieldState.invalid}>
+                  <SelectValue>{selectedVenue?.name || 'Select venue'}</SelectValue>
+                </SelectTrigger>
+                <SelectContent>
+                  {venues.map((venue) => (
+                    <SelectItem key={venue.uuid} value={venue.uuid}>
+                      {venue.name}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+              {fieldState.invalid && <FieldError errors={[fieldState.error]} />}
+            </Field>
+          );
+        }}
+      />
 
-      <div className="space-y-2">
-        <Label htmlFor="description">Description</Label>
-        <Textarea
-          id="description"
-          name="description"
-          value={formData.description}
-          onChange={(e) =>
-            setFormData({ ...formData, description: e.target.value })
-          }
-          placeholder="Court description..."
-          required
-        />
-      </div>
+      {/* Description */}
+      <Controller
+        name="description"
+        control={control}
+        render={({ field, fieldState }) => (
+          <Field orientation="vertical" data-invalid={fieldState.invalid}>
+            <FieldLabel htmlFor={field.name}>Description</FieldLabel>
+            <Textarea
+              {...field}
+              id={field.name}
+              placeholder="Court description..."
+              aria-invalid={fieldState.invalid}
+            />
+            {fieldState.invalid && <FieldError errors={[fieldState.error]} />}
+          </Field>
+        )}
+      />
 
-      <div className="space-y-2">
-        <Label htmlFor="pricePerHour">Price per Hour ($)</Label>
-        <Input
-          id="pricePerHour"
-          name="pricePerHour"
-          type="number"
-          min="0"
-          step="0.01"
-          value={formData.pricePerHour}
-          onChange={(e) =>
-            setFormData({ ...formData, pricePerHour: e.target.value })
-          }
-          required
-        />
-      </div>
+      {/* Price per Hour */}
+      <Controller
+        name="pricePerHour"
+        control={control}
+        render={({ field, fieldState }) => (
+          <Field orientation="vertical" data-invalid={fieldState.invalid}>
+            <FieldLabel htmlFor={field.name}>Price per Hour ($)</FieldLabel>
+            <Input
+              {...field}
+              id={field.name}
+              type="number"
+              min="0"
+              step="0.01"
+              placeholder="50.00"
+              aria-invalid={fieldState.invalid}
+            />
+            {fieldState.invalid && <FieldError errors={[fieldState.error]} />}
+          </Field>
+        )}
+      />
 
-      <div className="space-y-2">
-        <Label htmlFor="images">Images URL</Label>
-        <Input
-          id="images"
-          name="images"
-          value={formData.images}
-          onChange={(e) =>
-            setFormData({ ...formData, images: e.target.value })
-          }
-          placeholder="https://example.com/image1.jpg, https://example.com/image2.jpg"
-        />
-      </div>
+      {/* Images */}
+      <Controller
+        name="images"
+        control={control}
+        render={({ field, fieldState }) => (
+          <Field orientation="vertical" data-invalid={fieldState.invalid}>
+            <FieldLabel htmlFor={field.name}>Images URL</FieldLabel>
+            <Input
+              {...field}
+              id={field.name}
+              placeholder="https://example.com/image1.jpg, https://example.com/image2.jpg"
+              aria-invalid={fieldState.invalid}
+            />
+            {fieldState.invalid && <FieldError errors={[fieldState.error]} />}
+          </Field>
+        )}
+      />
 
-      <div className="space-y-2">
-        <Label htmlFor="amenities">Amenities</Label>
-        <Input
-          id="amenities"
-          name="amenities"
-          value={formData.amenities}
-          onChange={(e) =>
-            setFormData({ ...formData, amenities: e.target.value })
-          }
-          placeholder="Parking, Restroom, Lighting (comma-separated)"
-        />
-      </div>
+      {/* Amenities */}
+      <Controller
+        name="amenities"
+        control={control}
+        render={({ field, fieldState }) => (
+          <Field orientation="vertical" data-invalid={fieldState.invalid}>
+            <FieldLabel htmlFor={field.name}>Amenities</FieldLabel>
+            <Input
+              {...field}
+              id={field.name}
+              placeholder="Parking, Restroom, Lighting (comma-separated)"
+              aria-invalid={fieldState.invalid}
+            />
+            {fieldState.invalid && <FieldError errors={[fieldState.error]} />}
+          </Field>
+        )}
+      />
 
-      <div className="space-y-2">
-        <Label htmlFor="rules">Rules</Label>
-        <Input
-          id="rules"
-          name="rules"
-          value={formData.rules}
-          onChange={(e) =>
-            setFormData({ ...formData, rules: e.target.value })
-          }
-          placeholder="No food, No smoking (comma-separated)"
-        />
-      </div>
+      {/* Rules */}
+      <Controller
+        name="rules"
+        control={control}
+        render={({ field, fieldState }) => (
+          <Field orientation="vertical" data-invalid={fieldState.invalid}>
+            <FieldLabel htmlFor={field.name}>Rules</FieldLabel>
+            <Input
+              {...field}
+              id={field.name}
+              placeholder="No food, No smoking (comma-separated)"
+              aria-invalid={fieldState.invalid}
+            />
+            {fieldState.invalid && <FieldError errors={[fieldState.error]} />}
+          </Field>
+        )}
+      />
 
       <div className="flex justify-end gap-2 pt-4">
         <SubmitButton label="Add Court" />

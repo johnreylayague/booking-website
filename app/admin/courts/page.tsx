@@ -49,7 +49,7 @@ export default async function AdminCourtsPage() {
                 <Badge variant="outline">{court.sport}</Badge>
               </TableCell>
               <TableCell>
-                {venues.find((v) => v.id === court.venueId)?.name || "Unknown"}
+                {venues.find((v) => v.uuid === court.venueUuid)?.name || "Unknown"}
               </TableCell>
               <TableCell>${court.pricePerHour.toFixed(2)}/hr</TableCell>
               <TableCell className="text-right">

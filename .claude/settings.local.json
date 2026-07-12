@@ -17,6 +17,19 @@
           }
         ]
       }
+    ],
+    "PostToolUse": [
+      {
+        "matcher": "Edit|Write",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "grep -o '\"file_path\":\"[^\"]*\"' | cut -d'\"' -f4 | grep -E '\\.(ts|tsx)$' && npx tsc --noEmit 2>&1 || true && npx eslint --max-warnings 0 2>&1 || true",
+            "timeout": 60,
+            "statusMessage": "Running TypeScript and ESLint checks..."
+          }
+        ]
+      }
     ]
   }
 }
