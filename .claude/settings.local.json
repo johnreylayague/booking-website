@@ -1,0 +1,22 @@
+{
+  "enabledPlugins": {
+    "superpowers@claude-plugins-official": true
+  },
+  "permissions": {
+    "allow": ["Read", "Write(**)", "Edit(**)", "Bash(**)"],
+    "bypass": ["Edit(**)", "Write(**)"]
+  },
+  "hooks": {
+    "Stop": [
+      {
+        "matcher": "",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "/c/WINDOWS/System32/WindowsPowerShell/v1.0/powershell.exe -c \"[System.Media.SystemSounds]::Asterisk.Play()\""
+          }
+        ]
+      }
+    ]
+  }
+}
