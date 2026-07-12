@@ -46,3 +46,6 @@ next-env.d.ts
 .mcp.json
 .claude*
 CLAUDE.md
+
+.vscode/mcp.json
+prisma/generated
