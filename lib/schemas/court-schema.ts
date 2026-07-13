@@ -18,3 +18,9 @@ export const courtFormSchema = z.object({
 });
 
 export type CourtFormData = z.infer<typeof courtFormSchema>;
+
+export type CourtFormState = {
+  errors?: Record<string, string[]>;
+  message?: string;
+  success?: boolean;
+} | null;

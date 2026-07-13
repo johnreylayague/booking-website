@@ -2,7 +2,7 @@
 
 import { prisma } from "@/lib/prisma";
 import { revalidatePath } from "next/cache";
-import { courtFormSchema } from "@/lib/schemas/court-schema";
+import { courtFormSchema, type CourtFormState } from "@/lib/schemas/court-schema";
 
 interface AddCourtData {
   name: string;
@@ -34,7 +34,10 @@ interface UpdateCourtData {
   location: string;
 }
 
-export async function addCourt(formData: FormData) {
+export async function addCourt(
+  prevState: CourtFormState,
+  formData: FormData
+): Promise<CourtFormState> {
   const rawData = {
     name: formData.get("name"),
     sportTypeUuid: formData.get("sportTypeUuid"),
@@ -50,26 +53,24 @@ export async function addCourt(formData: FormData) {
   const result = courtFormSchema.safeParse(rawData);
 
   if (!result.success) {
-    const fieldErrors = result.error.flatten().fieldErrors;
-    return { success: false, errors: fieldErrors };
+    return { errors: result.error.flatten().fieldErrors };
   }
 
   const data = result.data;
 
   const sportTypeDbRecord = await prisma.sportType.findUnique({ where: { uuid: data.sportTypeUuid } });
-  if (!sportTypeDbRecord) return { success: false, errors: { sportTypeUuid: ['Sport type not found'] } };
+  if (!sportTypeDbRecord) return { errors: { sportTypeUuid: ['Sport type not found'] } };
   const sportTypeId = sportTypeDbRecord.id;
+
   const venueDbRecord = await prisma.venue.findUnique({ where: { uuid: data.venueUuid } });
-  if (!venueDbRecord) return { success: false, errors: { venueUuid: ['Venue not found'] } };
+  if (!venueDbRecord) return { errors: { venueUuid: ['Venue not found'] } };
   const venueId = venueDbRecord.id;
+
   const pricePerHour = parseFloat(data.pricePerHour);
   const images = data.images ? data.images.split(",").map((s) => s.trim()) : [];
-  const amenities = data.amenities
-    ? data.amenities.split(",").map((s) => s.trim())
-    : [];
+  const amenities = data.amenities ? data.amenities.split(",").map((s) => s.trim()) : [];
   const rules = data.rules ? data.rules.split(",").map((s) => s.trim()) : [];
 
-  // Default operating hours
   const operatingHours = [
     { dayOfWeek: 0, openTime: "08:00", closeTime: "20:00", closed: true },
     { dayOfWeek: 1, openTime: "06:00", closeTime: "22:00", closed: false },
@@ -104,9 +105,15 @@ export async function addCourt(formData: FormData) {
 
   revalidatePath("/admin/courts");
   revalidatePath("/");
+
+  return { message: "Court created successfully", success: true };
 }
 
-export async function updateCourt(courtUuid: string, formData: FormData) {
+export async function updateCourt(
+  courtUuid: string,
+  prevState: CourtFormState,
+  formData: FormData
+): Promise<CourtFormState> {
   const rawData = {
     name: formData.get("name"),
     sportTypeUuid: formData.get("sportTypeUuid"),
@@ -122,23 +129,22 @@ export async function updateCourt(courtUuid: string, formData: FormData) {
   const result = courtFormSchema.safeParse(rawData);
 
   if (!result.success) {
-    const fieldErrors = result.error.flatten().fieldErrors;
-    return { success: false, errors: fieldErrors };
+    return { errors: result.error.flatten().fieldErrors };
   }
 
   const data = result.data;
 
   const sportTypeDbRecord = await prisma.sportType.findUnique({ where: { uuid: data.sportTypeUuid } });
-  if (!sportTypeDbRecord) return { success: false, errors: { sportTypeUuid: ['Sport type not found'] } };
+  if (!sportTypeDbRecord) return { errors: { sportTypeUuid: ['Sport type not found'] } };
   const sportTypeId = sportTypeDbRecord.id;
+
   const venueDbRecord = await prisma.venue.findUnique({ where: { uuid: data.venueUuid } });
-  if (!venueDbRecord) return { success: false, errors: { venueUuid: ['Venue not found'] } };
+  if (!venueDbRecord) return { errors: { venueUuid: ['Venue not found'] } };
   const venueId = venueDbRecord.id;
+
   const pricePerHour = parseFloat(data.pricePerHour);
   const images = data.images ? data.images.split(",").map((s) => s.trim()) : [];
-  const amenities = data.amenities
-    ? data.amenities.split(",").map((s) => s.trim())
-    : [];
+  const amenities = data.amenities ? data.amenities.split(",").map((s) => s.trim()) : [];
   const rules = data.rules ? data.rules.split(",").map((s) => s.trim()) : [];
 
   await prisma.court.update({
@@ -158,6 +164,8 @@ export async function updateCourt(courtUuid: string, formData: FormData) {
 
   revalidatePath("/admin/courts");
   revalidatePath("/");
+
+  return { message: "Court updated successfully", success: true };
 }
 
 export async function deleteCourt(courtUuid: string) {
