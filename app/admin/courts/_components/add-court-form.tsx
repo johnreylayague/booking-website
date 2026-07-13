@@ -1,6 +1,6 @@
 "use client";
 
-import { useActionState } from "react";
+import { useActionState, useEffect } from "react";
 import { addCourt } from "@/lib/actions/court-actions";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
@@ -34,10 +34,11 @@ export function AddCourtForm({
 }: AddCourtFormProps) {
   const [state, formAction, pending] = useActionState(addCourt, initialState);
 
-  const handleSuccess = state?.success;
-  if (handleSuccess) {
-    onSuccess?.();
-  }
+  useEffect(() => {
+    if (state?.success) {
+      onSuccess?.();
+    }
+  }, [state?.success, onSuccess]);
 
   return (
     <form action={formAction} className="space-y-4">
