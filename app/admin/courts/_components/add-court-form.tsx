@@ -52,7 +52,7 @@ export function AddCourtForm({
           aria-invalid={!!state?.errors?.name}
         />
         {state?.errors?.name && (
-          <FieldError errors={state.errors.name} />
+          <FieldError errors={state.errors.name.map(message => ({ message }))} />
         )}
       </Field>
 
@@ -72,7 +72,7 @@ export function AddCourtForm({
           </SelectContent>
         </Select>
         {state?.errors?.sportTypeUuid && (
-          <FieldError errors={state.errors.sportTypeUuid} />
+          <FieldError errors={state.errors.sportTypeUuid.map(message => ({ message }))} />
         )}
       </Field>
 
@@ -92,7 +92,7 @@ export function AddCourtForm({
           </SelectContent>
         </Select>
         {state?.errors?.venueUuid && (
-          <FieldError errors={state.errors.venueUuid} />
+          <FieldError errors={state.errors.venueUuid.map(message => ({ message }))} />
         )}
       </Field>
 
@@ -106,7 +106,7 @@ export function AddCourtForm({
           aria-invalid={!!state?.errors?.description}
         />
         {state?.errors?.description && (
-          <FieldError errors={state.errors.description} />
+          <FieldError errors={state.errors.description.map(message => ({ message }))} />
         )}
       </Field>
 
@@ -123,7 +123,7 @@ export function AddCourtForm({
           aria-invalid={!!state?.errors?.pricePerHour}
         />
         {state?.errors?.pricePerHour && (
-          <FieldError errors={state.errors.pricePerHour} />
+          <FieldError errors={state.errors.pricePerHour.map(message => ({ message }))} />
         )}
       </Field>
 
@@ -137,7 +137,7 @@ export function AddCourtForm({
           aria-invalid={!!state?.errors?.images}
         />
         {state?.errors?.images && (
-          <FieldError errors={state.errors.images} />
+          <FieldError errors={state.errors.images.map(message => ({ message }))} />
         )}
       </Field>
 
@@ -151,7 +151,7 @@ export function AddCourtForm({
           aria-invalid={!!state?.errors?.amenities}
         />
         {state?.errors?.amenities && (
-          <FieldError errors={state.errors.amenities} />
+          <FieldError errors={state.errors.amenities.map(message => ({ message }))} />
         )}
       </Field>
 
@@ -165,7 +165,7 @@ export function AddCourtForm({
           aria-invalid={!!state?.errors?.rules}
         />
         {state?.errors?.rules && (
-          <FieldError errors={state.errors.rules} />
+          <FieldError errors={state.errors.rules.map(message => ({ message }))} />
         )}
       </Field>
 
