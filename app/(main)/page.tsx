@@ -5,13 +5,23 @@ import { getCourts } from '@/lib/queries/court';
 import { getStats } from '@/lib/queries/stats';
 
 export default async function HomePage() {
-  const [courts, stats] = await Promise.all([getCourts(), getStats()]);
+  const [courtsResult, statsResult] = await Promise.all([
+    getCourts(),
+    getStats(),
+  ]);
+
+  if ('error' in courtsResult) throw new Error(courtsResult.error);
+  if ('error' in statsResult) throw new Error(statsResult.error);
+
+  const courts = courtsResult.data;
+
+  const { courtCount, venueCount, sportCount, avgRating } = statsResult;
 
   const statsData = [
-    { icon: CircleDotIcon, label: 'Courts', value: stats.courtCount },
-    { icon: MapPinIcon, label: 'Venues', value: stats.venueCount },
-    { icon: TrophyIcon, label: 'Sports', value: stats.sportCount },
-    { icon: StarIcon, label: 'Avg Rating', value: stats.avgRating },
+    { icon: CircleDotIcon, label: 'Courts', value: courtCount },
+    { icon: MapPinIcon, label: 'Venues', value: venueCount },
+    { icon: TrophyIcon, label: 'Sports', value: sportCount },
+    { icon: StarIcon, label: 'Avg Rating', value: avgRating },
   ];
 
   return (

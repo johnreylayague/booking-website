@@ -1,4 +1,4 @@
-import { Badge } from "@/components/ui/badge";
+import { Badge } from '@/components/ui/badge';
 import {
   Table,
   TableBody,
@@ -6,17 +6,25 @@ import {
   TableHead,
   TableHeader,
   TableRow,
-} from "@/components/ui/table";
-import { AddCourtDialog } from "./_components/add-court-dialog";
-import { CourtActionsCell } from "./_components/court-actions-cell";
-import { getCourts, getVenues, getSportTypes } from "@/lib/queries/court";
+} from '@/components/ui/table';
+import { AddCourtDialog } from './_components/add-court-dialog';
+import { CourtActionsCell } from './_components/court-actions-cell';
+import { getCourts, getVenues, getSportTypes } from '@/lib/queries/court';
 
 export default async function AdminCourtsPage() {
-  const [courts, venues, sportTypes] = await Promise.all([
+  const [courtsResult, venuesResult, sportTypesResult] = await Promise.all([
     getCourts(),
     getVenues(),
     getSportTypes(),
   ]);
+
+  if ('error' in courtsResult) throw new Error(courtsResult.error);
+  if ('error' in venuesResult) throw new Error(venuesResult.error);
+  if ('error' in sportTypesResult) throw new Error(sportTypesResult.error);
+
+  const courts = courtsResult.data;
+  const venues = venuesResult.data ?? [];
+  const sportTypes = sportTypesResult.data ?? [];
 
   return (
     <div className="space-y-6">
@@ -49,7 +57,8 @@ export default async function AdminCourtsPage() {
                 <Badge variant="outline">{court.sport}</Badge>
               </TableCell>
               <TableCell>
-                {venues.find((v) => v.uuid === court.venueUuid)?.name || "Unknown"}
+                {venues.find((v) => v.uuid === court.venueUuid)?.name ||
+                  'Unknown'}
               </TableCell>
               <TableCell>${court.pricePerHour.toFixed(2)}/hr</TableCell>
               <TableCell className="text-right">
