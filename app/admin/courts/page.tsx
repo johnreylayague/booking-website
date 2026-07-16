@@ -9,22 +9,17 @@ import {
 } from '@/components/ui/table';
 import { AddCourtDialog } from './_components/add-court-dialog';
 import { CourtActionsCell } from './_components/court-actions-cell';
-import { getCourts, getVenues, getSportTypes } from '@/lib/queries/court';
+import { getCourts } from '@/lib/queries/court';
+import { getVenues } from '@/lib/queries/venue';
+import { getSportTypes } from '@/lib/queries/sport-type';
+import { withErrorHandling } from '@/lib/queries/errors';
 
 export default async function AdminCourtsPage() {
-  const [courtsResult, venuesResult, sportTypesResult] = await Promise.all([
-    getCourts(),
-    getVenues(),
-    getSportTypes(),
+  const [courts, venues, sportTypes] = await Promise.all([
+    withErrorHandling(getCourts, 'getCourts'),
+    withErrorHandling(getVenues, 'getVenues'),
+    withErrorHandling(getSportTypes, 'getSportTypes'),
   ]);
-
-  if ('error' in courtsResult) throw new Error(courtsResult.error);
-  if ('error' in venuesResult) throw new Error(venuesResult.error);
-  if ('error' in sportTypesResult) throw new Error(sportTypesResult.error);
-
-  const courts = courtsResult.data;
-  const venues = venuesResult.data ?? [];
-  const sportTypes = sportTypesResult.data ?? [];
 
   return (
     <div className="space-y-6">
@@ -38,7 +33,7 @@ export default async function AdminCourtsPage() {
 
         <AddCourtDialog venues={venues} sportTypes={sportTypes} />
       </div>
-
+    
       <Table>
         <TableHeader>
           <TableRow>

@@ -1,17 +1,18 @@
-"use client";
+'use client';
 
-import { useState } from "react";
-import { PlusIcon } from "lucide-react";
-import { Button } from "@/components/ui/button";
+import { useState } from 'react';
+import { PlusIcon } from 'lucide-react';
+import { Button } from '@/components/ui/button';
 import {
   Dialog,
   DialogContent,
   DialogHeader,
   DialogTitle,
   DialogTrigger,
-} from "@/components/ui/dialog";
-import { AddCourtForm } from "./add-court-form";
-import type { VenueOption, SportTypeOption } from "@/lib/queries/court";
+} from '@/components/ui/dialog';
+import { AddCourtForm } from './add-court-form';
+import type { VenueOption } from '@/lib/queries/venue';
+import type { SportTypeOption } from '@/lib/queries/sport-type';
 
 interface AddCourtDialogProps {
   venues: VenueOption[];

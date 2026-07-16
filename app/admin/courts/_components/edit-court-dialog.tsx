@@ -2,6 +2,7 @@
 
 import { useForm, Controller } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
+import { showFormError, showEditSuccess } from '@/lib/utils/toast-utils';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
@@ -25,7 +26,8 @@ import {
   type CourtFormData,
 } from '@/lib/schemas/court-schema';
 import type { Court } from '@/lib/types';
-import type { VenueOption, SportTypeOption } from '@/lib/queries/court';
+import type { VenueOption } from '@/lib/queries/venue';
+import type { SportTypeOption } from '@/lib/queries/sport-type';
 
 interface EditCourtDialogProps {
   court: Court;
@@ -68,7 +70,13 @@ export function EditCourtDialog({
     }
     const result = await updateCourt(court.uuid, formData);
     if (result?.success) {
+      showEditSuccess(data.name);
       onOpenChange(false);
+      return;
+    }
+    if (result?.errors?.form) {
+      showFormError(result.errors.form.join(' '));
+      return;
     }
   });
 

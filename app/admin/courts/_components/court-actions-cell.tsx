@@ -1,12 +1,14 @@
-"use client";
+'use client';
 
-import { useState } from "react";
-import { PencilIcon, Trash2Icon } from "lucide-react";
-import { Button } from "@/components/ui/button";
-import { EditCourtDialog } from "./edit-court-dialog";
-import { deleteCourt } from "@/lib/actions/court-actions";
-import type { Court } from "@/lib/types";
-import type { VenueOption, SportTypeOption } from "@/lib/queries/court";
+import { useState, useTransition } from 'react';
+import { PencilIcon, Trash2Icon } from 'lucide-react';
+import { Button } from '@/components/ui/button';
+import { EditCourtDialog } from './edit-court-dialog';
+import { deleteCourt } from '@/lib/actions/court-actions';
+import { showDeleteSuccess } from '@/lib/utils/toast-utils';
+import type { Court } from '@/lib/types';
+import type { VenueOption } from '@/lib/queries/venue';
+import type { SportTypeOption } from '@/lib/queries/sport-type';
 
 interface CourtActionsCellProps {
   court: Court;
@@ -20,21 +22,30 @@ export function CourtActionsCell({
   sportTypes,
 }: CourtActionsCellProps) {
   const [editOpen, setEditOpen] = useState(false);
+  const [isPending, startTransition] = useTransition();
+
+  const handleDelete = () => {
+    startTransition(async () => {
+      const result = await deleteCourt(court.id);
+      if (result?.success) {
+        showDeleteSuccess(court.name);
+      }
+    });
+  };
 
   return (
     <div className="flex justify-end gap-2">
+      <Button variant="ghost" size="icon-sm" onClick={() => setEditOpen(true)}>
+        <PencilIcon className="size-4" />
+      </Button>
       <Button
         variant="ghost"
         size="icon-sm"
-        onClick={() => setEditOpen(true)}
+        onClick={handleDelete}
+        disabled={isPending}
       >
-        <PencilIcon className="size-4" />
+        <Trash2Icon className="size-4" />
       </Button>
-      <form action={deleteCourt.bind(null, court.id)}>
-        <Button variant="ghost" size="icon-sm" type="submit">
-          <Trash2Icon className="size-4" />
-        </Button>
-      </form>
       <EditCourtDialog
         court={court}
         venues={venues}

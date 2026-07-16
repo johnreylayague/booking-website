@@ -3,19 +3,15 @@ import { Empty, EmptyTitle, EmptyDescription } from '@/components/ui/empty';
 import { CircleDotIcon, MapPinIcon, StarIcon, TrophyIcon } from 'lucide-react';
 import { getCourts } from '@/lib/queries/court';
 import { getStats } from '@/lib/queries/stats';
+import { withErrorHandling } from '@/lib/queries/errors';
 
 export default async function HomePage() {
-  const [courtsResult, statsResult] = await Promise.all([
-    getCourts(),
-    getStats(),
+  const [courts, stats] = await Promise.all([
+    withErrorHandling(getCourts, 'getCourts'),
+    withErrorHandling(getStats, 'getStats'),
   ]);
 
-  if ('error' in courtsResult) throw new Error(courtsResult.error);
-  if ('error' in statsResult) throw new Error(statsResult.error);
-
-  const courts = courtsResult.data;
-
-  const { courtCount, venueCount, sportCount, avgRating } = statsResult;
+  const { courtCount, venueCount, sportCount, avgRating } = stats;
 
   const statsData = [
     { icon: CircleDotIcon, label: 'Courts', value: courtCount },

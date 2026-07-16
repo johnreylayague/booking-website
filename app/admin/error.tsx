@@ -7,7 +7,7 @@ import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { Card, CardContent } from '@/components/ui/card';
 
-export default function AdminError({
+export default function Error({
   error,
   unstable_retry,
 }: {
@@ -15,22 +15,22 @@ export default function AdminError({
   unstable_retry: () => void;
 }) {
   useEffect(() => {
-    console.error('[Admin Error]', error);
+    console.error('[Error]', error);
   }, [error]);
 
   return (
-    <div className="flex-1 p-8">
+    <div className="container py-8">
       <Alert variant="destructive">
         <AlertCircleIcon />
-        <AlertTitle>Error Loading Data</AlertTitle>
+        <AlertTitle>Something went wrong</AlertTitle>
         <AlertDescription>
-          Failed to load admin data. Please try again.
+          We encountered an unexpected error while loading this page.
         </AlertDescription>
       </Alert>
       <div className="mt-6">
         <Button onClick={unstable_retry}>
           <RefreshCwIcon />
-          Retry
+          Try Again
         </Button>
       </div>
       {process.env.NODE_ENV === 'development' && (

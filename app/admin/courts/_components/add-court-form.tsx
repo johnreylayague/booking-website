@@ -3,6 +3,7 @@
 import { useForm, Controller } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { addCourt } from '@/lib/actions/court-actions';
+import { showFormError } from '@/lib/utils/toast-utils';
 import {
   courtFormSchema,
   type CourtFormData,
@@ -18,7 +19,8 @@ import {
   SelectValue,
 } from '@/components/ui/select';
 import { Field, FieldLabel, FieldError } from '@/components/ui/field';
-import type { VenueOption, SportTypeOption } from '@/lib/queries/court';
+import type { VenueOption } from '@/lib/queries/venue';
+import type { SportTypeOption } from '@/lib/queries/sport-type';
 
 interface AddCourtFormProps {
   venues: VenueOption[];
@@ -31,17 +33,17 @@ export function AddCourtForm({
   sportTypes,
   onSuccess,
 }: AddCourtFormProps) {
-  const { handleSubmit, control } = useForm<CourtFormData>({
+  const { handleSubmit, control, setError } = useForm<CourtFormData>({
     resolver: zodResolver(courtFormSchema),
     defaultValues: {
-      name: '',
-      sportTypeUuid: '',
-      venueUuid: '',
-      description: '',
-      pricePerHour: '',
-      images: '',
-      amenities: '',
-      rules: '',
+      name: 'Court 1 - Basketball',
+      sportTypeUuid: sportTypes[0]?.uuid ?? '',
+      venueUuid: venues[0]?.uuid ?? '',
+      description: 'Full-court basketball court with indoor lighting',
+      pricePerHour: '50',
+      images: 'https://example.com/court1.jpg',
+      amenities: 'Parking, Restroom, Lighting, Water Fountain',
+      rules: 'No food, No smoking, Wear athletic shoes',
       location: '',
     },
   });
@@ -51,11 +53,33 @@ export function AddCourtForm({
     Object.entries(data).forEach(([key, value]) => {
       if (value !== undefined) formData.set(key, value);
     });
+
     if (data.venueUuid) {
       const selectedVenue = venues.find((v) => v.uuid === data.venueUuid);
       if (selectedVenue) formData.set('location', selectedVenue.address);
     }
-    await addCourt(formData);
+
+    const result = await addCourt(formData);
+
+    if (result?.errors?.form) {
+      showFormError(result.errors.form.join(' '));
+      return;
+    }
+
+    if (result?.errors) {
+      Object.entries(result.errors).forEach(([field, messages]) => {
+        if (Array.isArray(messages)) {
+          messages.forEach((message) => {
+            setError(field as keyof CourtFormData, {
+              message,
+              type: 'server',
+            });
+          });
+        }
+      });
+      return;
+    }
+
     onSuccess?.();
   });
 
