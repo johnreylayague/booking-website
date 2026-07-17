@@ -1,6 +1,6 @@
 'use client';
 
-import { useForm, Controller } from 'react-hook-form';
+import { useForm, Controller, useTransition } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { showFormError, showEditSuccess } from '@/lib/utils/toast-utils';
 import { Button } from '@/components/ui/button';
@@ -20,6 +20,7 @@ import {
   DialogTitle,
 } from '@/components/ui/dialog';
 import { Field, FieldLabel, FieldError } from '@/components/ui/field';
+import { Loader2 } from 'lucide-react';
 import { updateCourt } from '@/lib/actions/court-actions';
 import {
   courtFormSchema,
@@ -59,25 +60,29 @@ export function EditCourtDialog({
     },
   });
 
+  const [isPending, startTransition] = useTransition();
+
   const onSubmit = handleSubmit(async (data: CourtFormData) => {
-    const formData = new FormData();
-    Object.entries(data).forEach(([key, value]) => {
-      if (value !== undefined) formData.set(key, value);
+    startTransition(async () => {
+      const formData = new FormData();
+      Object.entries(data).forEach(([key, value]) => {
+        if (value !== undefined) formData.set(key, value);
+      });
+      if (data.venueUuid) {
+        const selectedVenue = venues.find((v) => v.uuid === data.venueUuid);
+        if (selectedVenue) formData.set('location', selectedVenue.address);
+      }
+      const result = await updateCourt(court.uuid, formData);
+      if (result?.success) {
+        showEditSuccess(data.name);
+        onOpenChange(false);
+        return;
+      }
+      if (result?.errors?.form) {
+        showFormError(result.errors.form.join(' '));
+        return;
+      }
     });
-    if (data.venueUuid) {
-      const selectedVenue = venues.find((v) => v.uuid === data.venueUuid);
-      if (selectedVenue) formData.set('location', selectedVenue.address);
-    }
-    const result = await updateCourt(court.uuid, formData);
-    if (result?.success) {
-      showEditSuccess(data.name);
-      onOpenChange(false);
-      return;
-    }
-    if (result?.errors?.form) {
-      showFormError(result.errors.form.join(' '));
-      return;
-    }
   });
 
   return (
@@ -290,7 +295,16 @@ export function EditCourtDialog({
             >
               Cancel
             </Button>
-            <Button type="submit">Save Changes</Button>
+            <Button type="submit" disabled={isPending}>
+              {isPending ? (
+                <>
+                  <Loader2 className="mr-2 size-4 animate-spin" />
+                  Saving...
+                </>
+              ) : (
+                'Save Changes'
+              )}
+            </Button>
           </div>
         </form>
       </DialogContent>
