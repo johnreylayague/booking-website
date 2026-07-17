@@ -1,7 +1,7 @@
 'use client';
 
 import { useState, useTransition } from 'react';
-import { PencilIcon, Trash2Icon } from 'lucide-react';
+import { PencilIcon, Trash2Icon, Loader2 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { EditCourtDialog } from './edit-court-dialog';
 import { deleteCourt } from '@/lib/actions/court-actions';
@@ -44,7 +44,11 @@ export function CourtActionsCell({
         onClick={handleDelete}
         disabled={isPending}
       >
-        <Trash2Icon className="size-4" />
+        {isPending ? (
+          <Loader2 className="size-4 animate-spin" />
+        ) : (
+          <Trash2Icon className="size-4" />
+        )}
       </Button>
       <EditCourtDialog
         court={court}
