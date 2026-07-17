@@ -92,6 +92,20 @@ export interface CourtFilters {
   venueUuid?: string;
 }
 
+export interface PaginationParams {
+  page: number;
+  pageSize: number;
+  search?: string;
+}
+
+export interface PaginatedResult<T> {
+  items: T[];
+  total: number;
+  page: number;
+  pageSize: number;
+  totalPages: number;
+}
+
 export interface PendingBooking {
   courtId: string;
   date: string;

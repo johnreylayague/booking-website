@@ -1,5 +1,5 @@
 import { prisma } from '@/lib/prisma';
-import { Court } from '@/lib/types';
+import { Court, PaginationParams, PaginatedResult } from '@/lib/types';
 
 export async function getSportTypeByUuid(uuid: string) {
   return prisma.sportType.findUnique({ where: { uuid } });
@@ -9,17 +9,36 @@ export async function getVenueByUuid(uuid: string) {
   return prisma.venue.findUnique({ where: { uuid } });
 }
 
-export async function getCourts(): Promise<Court[]> {
-  const courts = await prisma.court.findMany({
-    include: {
-      venue: true,
-      sportType: true,
-      operatingHours: true,
-    },
-    orderBy: { createdAt: 'desc' },
-  });
+export async function getCourts(
+  params: PaginationParams
+): Promise<PaginatedResult<Court>> {
+  const { page, pageSize, search } = params;
+  const skip = (page - 1) * pageSize;
 
-  return courts.map((court) => ({
+  const where = search
+    ? {
+        name: {
+          contains: search,
+        },
+      }
+    : {};
+
+  const [courts, total] = await Promise.all([
+    prisma.court.findMany({
+      where,
+      include: {
+        venue: true,
+        sportType: true,
+        operatingHours: true,
+      },
+      orderBy: { createdAt: 'desc' },
+      skip,
+      take: pageSize,
+    }),
+    prisma.court.count({ where }),
+  ]);
+
+  const items: Court[] = courts.map((court) => ({
     id: court.uuid,
     uuid: court.uuid,
     name: court.name,
@@ -45,4 +64,12 @@ export async function getCourts(): Promise<Court[]> {
     })),
     coordinates: court.coordinates as { lat: number; lng: number } | undefined,
   }));
+
+  return {
+    items,
+    total,
+    page,
+    pageSize,
+    totalPages: Math.ceil(total / pageSize),
+  };  
 }
