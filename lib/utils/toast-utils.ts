@@ -1,13 +1,38 @@
 import { toast } from 'sonner';
+import type { ExternalToast } from 'sonner';
+
+const defaultSuccessOptions: ExternalToast = {
+  position: 'top-right',
+  richColors: true,
+  duration: 4000,
+  closeButton: true,
+  className: 'bg-green-600 border-green-600 text-white',
+};
+
+const defaultErrorOptions: ExternalToast = {
+  position: 'top-right',
+  richColors: true,
+  duration: 4000,
+  closeButton: true,
+  className: 'bg-red-600 border-red-600 text-white',
+};
+
+export function showSuccessToast(
+  message: string,
+  options?: ExternalToast
+) {
+  toast.success(message, { ...defaultSuccessOptions, ...options });
+}
+
+export function showErrorToast(
+  message: string,
+  options?: ExternalToast
+) {
+  toast.error(message, { ...defaultErrorOptions, ...options });
+}
 
 export function showFormError(message: string) {
-  toast.error(message, {
-    position: 'top-right',
-    richColors: true,
-    duration: 4000,
-    closeButton: true,
-    className: 'bg-red-600 border-red-600 text-white',
-  });
+  toast.error(message, { ...defaultErrorOptions });
 }
 
 export function showDeleteSuccess(courtName: string) {
