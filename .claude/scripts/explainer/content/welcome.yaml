@@ -1,0 +1,80 @@
+title: "Welcome to the Visual Explainer"
+description: "A demo of every block type supported by the engine"
+theme: default
+blocks:
+  - type: heading
+    level: 1
+    text: "What is this?"
+
+  - type: text
+    content: |
+      This is a Python server that renders structured explanations in your
+      browser. You're reading one right now. Each explanation is a YAML file
+      made of typed blocks.
+
+  - type: heading
+    level: 2
+    text: "Block types supported"
+
+  - type: list
+    style: unordered
+    items:
+      - "heading (h1 to h4)"
+      - "text with inline markdown"
+      - "image (URL or local file)"
+      - "code with syntax highlighting"
+      - "callout (tip, warning, danger, info)"
+      - "comparison (side-by-side columns)"
+      - "list (ordered or unordered)"
+      - "quote (with attribution)"
+
+  - type: callout
+    style: tip
+    text: "To ask for a new explanation, just say 'explain X in the browser' and I'll write the YAML and start the server."
+
+  - type: heading
+    level: 2
+    text: "Code example"
+
+  - type: code
+    language: python
+    content: |
+      from explainer.server import create_app
+      from explainer.config import load_config
+
+      app = create_app(load_config())
+      # That's the entire engine.
+
+  - type: heading
+    level: 2
+    text: "FastAPI vs Flask"
+
+  - type: comparison
+    title: "Two ways to build the same thing"
+    columns:
+      - header: "FastAPI"
+        items:
+          - "Modern, async-first"
+          - "Auto-generated docs"
+          - "Type hints everywhere"
+      - header: "Flask"
+        items:
+          - "Mature, sync"
+          - "Minimal API surface"
+          - "Massive ecosystem"
+
+  - type: heading
+    level: 2
+    text: "Quote"
+
+  - type: quote
+    text: "Simplicity is the ultimate sophistication."
+    attribution: "Leonardo da Vinci"
+
+  - type: heading
+    level: 2
+    text: "A warning callout"
+
+  - type: callout
+    style: warning
+    text: "The server only runs while you're viewing explanations. Stop it when you're done."

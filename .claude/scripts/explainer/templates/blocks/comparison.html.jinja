@@ -1,0 +1,13 @@
+<div class="comparison">
+  {% if title %}<div class="comparison-title">{{ title }}</div>{% endif %}
+  <div class="comparison-grid" style="grid-template-columns: repeat({{ columns | length }}, 1fr);">
+    {% for col in columns %}
+    <div class="comparison-column">
+      <div class="comparison-header">{{ col.header }}</div>
+      <ul>
+        {% for item in col['items'] %}<li>{{ item }}</li>{% endfor %}
+      </ul>
+    </div>
+    {% endfor %}
+  </div>
+</div>

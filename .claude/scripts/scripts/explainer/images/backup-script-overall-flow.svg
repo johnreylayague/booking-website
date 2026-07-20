@@ -1,0 +1,92 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 560" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif">
+  <rect width="900" height="560" fill="#fafbfc"/>
+
+  <!-- Title -->
+  <text x="450" y="32" text-anchor="middle" font-size="20" font-weight="700" fill="#1a1a1a">Three backup pipelines, one destination folder</text>
+
+  <!-- Destination box (right side, spans all 3) -->
+  <rect x="680" y="80" width="180" height="420" rx="8" fill="#fff" stroke="#374151" stroke-width="2"/>
+  <text x="770" y="108" text-anchor="middle" font-size="14" font-weight="700" fill="#1a1a1a">Windows host</text>
+  <rect x="700" y="120" width="140" height="50" rx="4" fill="#d1fae5" stroke="#16a34a" stroke-width="1.5"/>
+  <text x="770" y="142" text-anchor="middle" font-size="11" font-weight="700" fill="#15803d">D:\192-168-xx-xx</text>
+  <text x="770" y="158" text-anchor="middle" font-size="9" fill="#15803d">all .bak files</text>
+
+  <!-- Pipeline 1: SQL2017 -->
+  <rect x="60" y="100" width="200" height="120" rx="8" fill="#fff" stroke="#374151" stroke-width="1.5"/>
+  <text x="160" y="125" text-anchor="middle" font-size="13" font-weight="700" fill="#1a1a1a">SQL Server 2017</text>
+  <text x="160" y="142" text-anchor="middle" font-size="10" fill="#9ca3af">192.168.xx.xx:1436</text>
+  <rect x="80" y="155" width="160" height="22" rx="3" fill="#dbeafe" stroke="#3b82f6" stroke-width="1"/>
+  <text x="160" y="170" text-anchor="middle" font-size="10" fill="#1e40af">sp_BackupDatabases 'F'</text>
+  <text x="160" y="195" text-anchor="middle" font-size="9" fill="#9ca3af">→ writes /var/opt/mssql/dbbackup/</text>
+
+  <!-- Pipeline 2: SQL2019 -->
+  <rect x="60" y="240" width="200" height="120" rx="8" fill="#fff" stroke="#374151" stroke-width="1.5"/>
+  <text x="160" y="265" text-anchor="middle" font-size="13" font-weight="700" fill="#1a1a1a">SQL Server 2019</text>
+  <text x="160" y="282" text-anchor="middle" font-size="10" fill="#9ca3af">192.168.xx.xx:1433</text>
+  <rect x="80" y="295" width="160" height="22" rx="3" fill="#dbeafe" stroke="#3b82f6" stroke-width="1"/>
+  <text x="160" y="310" text-anchor="middle" font-size="10" fill="#1e40af">sp_BackupDatabases 'F'</text>
+  <text x="160" y="335" text-anchor="middle" font-size="9" fill="#9ca3af">→ writes /var/opt/mssql/dbbackup/</text>
+
+  <!-- Pipeline 3: Third server -->
+  <rect x="60" y="380" width="200" height="120" rx="8" fill="#fff" stroke="#374151" stroke-width="1.5"/>
+  <text x="160" y="405" text-anchor="middle" font-size="13" font-weight="700" fill="#1a1a1a">Third SQL Server</text>
+  <text x="160" y="422" text-anchor="middle" font-size="10" fill="#9ca3af">via mapped drive Z:</text>
+  <rect x="80" y="435" width="160" height="22" rx="3" fill="#dbeafe" stroke="#3b82f6" stroke-width="1"/>
+  <text x="160" y="450" text-anchor="middle" font-size="10" fill="#1e40af">sp_BackupDatabases 'F'</text>
+  <text x="160" y="475" text-anchor="middle" font-size="9" fill="#9ca3af">→ writes C:\dbbackup\</text>
+
+  <!-- Linux box (middle, only for 2017+2019) -->
+  <rect x="370" y="100" width="200" height="260" rx="8" fill="#fff" stroke="#374151" stroke-width="1.5"/>
+  <text x="470" y="125" text-anchor="middle" font-size="13" font-weight="700" fill="#1a1a1a">Ubuntu Linux host</text>
+  <text x="470" y="142" text-anchor="middle" font-size="10" fill="#9ca3af">192.168.xx.xx</text>
+  <rect x="385" y="158" width="170" height="28" rx="3" fill="#fef3c7" stroke="#f59e0b" stroke-width="1"/>
+  <text x="470" y="177" text-anchor="middle" font-size="10" fill="#92400e">/mnt/data/DBBackup_SQL2017/</text>
+  <rect x="385" y="200" width="170" height="28" rx="3" fill="#fef3c7" stroke="#f59e0b" stroke-width="1"/>
+  <text x="470" y="219" text-anchor="middle" font-size="10" fill="#92400e">/mnt/data/DBBackup_SQL2019/</text>
+  <text x="470" y="270" text-anchor="middle" font-size="10" font-weight="700" fill="#374151">SSH: plink + pscp</text>
+  <text x="470" y="288" text-anchor="middle" font-size="9" fill="#9ca3af">port 30, key file auth</text>
+
+  <!-- Mapped drive box (middle, for pipeline 3) -->
+  <rect x="370" y="380" width="200" height="120" rx="8" fill="#fff" stroke="#374151" stroke-width="1.5"/>
+  <text x="470" y="405" text-anchor="middle" font-size="13" font-weight="700" fill="#1a1a1a">Mapped drive Z:</text>
+  <text x="470" y="422" text-anchor="middle" font-size="10" fill="#9ca3af">network share</text>
+  <rect x="385" y="438" width="170" height="28" rx="3" fill="#e0e7ff" stroke="#6366f1" stroke-width="1"/>
+  <text x="470" y="457" text-anchor="middle" font-size="10" fill="#3730a3">xcopy → D:\192-168-xx-xx</text>
+
+  <!-- Arrows: SQL2017 -> Linux -->
+  <line x1="260" y1="160" x2="370" y2="172" stroke="#3b82f6" stroke-width="2" marker-end="url(#arrowblue)"/>
+  <text x="315" y="155" text-anchor="middle" font-size="9" fill="#1e40af">sqlcmd</text>
+
+  <!-- SQL2019 -> Linux -->
+  <line x1="260" y1="300" x2="370" y2="214" stroke="#3b82f6" stroke-width="2" marker-end="url(#arrowblue)"/>
+  <text x="315" y="270" text-anchor="middle" font-size="9" fill="#1e40af">sqlcmd</text>
+
+  <!-- Third server -> mapped Z -->
+  <line x1="260" y1="440" x2="370" y2="452" stroke="#3b82f6" stroke-width="2" marker-end="url(#arrowblue)"/>
+  <text x="315" y="435" text-anchor="middle" font-size="9" fill="#1e40af">sqlcmd</text>
+
+  <!-- Linux SQL2017 -> Windows dest -->
+  <line x1="570" y1="172" x2="680" y2="145" stroke="#16a34a" stroke-width="2" marker-end="url(#arrowgreen)"/>
+  <text x="625" y="155" text-anchor="middle" font-size="9" fill="#15803d">pscp</text>
+
+  <!-- Linux SQL2019 -> Windows dest -->
+  <line x1="570" y1="214" x2="680" y2="265" stroke="#16a34a" stroke-width="2" marker-end="url(#arrowgreen)"/>
+  <text x="625" y="240" text-anchor="middle" font-size="9" fill="#15803d">pscp</text>
+
+  <!-- Mapped Z -> Windows dest -->
+  <line x1="570" y1="452" x2="680" y2="385" stroke="#16a34a" stroke-width="2" marker-end="url(#arrowgreen)"/>
+  <text x="625" y="425" text-anchor="middle" font-size="9" fill="#15803d">xcopy</text>
+
+  <!-- Sequence note -->
+  <text x="450" y="525" text-anchor="middle" font-size="11" fill="#9ca3af" font-style="italic">All three pipelines run sequentially in the .bat script — never in parallel</text>
+
+  <defs>
+    <marker id="arrowblue" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto">
+      <polygon points="0 0, 8 4, 0 8" fill="#3b82f6"/>
+    </marker>
+    <marker id="arrowgreen" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto">
+      <polygon points="0 0, 8 4, 0 8" fill="#16a34a"/>
+    </marker>
+  </defs>
+</svg>

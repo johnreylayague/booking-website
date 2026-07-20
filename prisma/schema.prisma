@@ -98,3 +98,27 @@ model BlockedSlot {
   @@index([courtId])
   @@map("blocked_slot")
 }
+
+model ProfileStatus {
+  id        Int        @id @default(autoincrement())
+  uuid      String     @unique @default(uuid())
+  name      String     @unique
+  profiles  Profile[]
+
+  @@map("profile_status")
+}
+
+model Profile {
+  id             Int            @id @default(autoincrement())
+  uuid           String         @unique @default(uuid())
+  fullName       String
+  email          String         @unique
+  phoneNumber    String?
+  profileStatus  ProfileStatus  @relation(fields: [profileStatusId], references: [id])
+  profileStatusId Int
+  createdAt      DateTime       @default(now())
+  updatedAt      DateTime       @updatedAt
+
+  @@index([profileStatusId])
+  @@map("profile")
+}
