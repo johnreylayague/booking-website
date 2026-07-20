@@ -115,6 +115,50 @@ test.describe('CourtAccess Customer Flow', () => {
     await expect(logoutBtn).toBeVisible();
   });
 
+  test('Profile page - edit and save profile', async ({ page }) => {
+    await page.goto('/profile');
+
+    // Check the profile table is visible
+    const table = page.locator('table').first();
+    await expect(table).toBeVisible();
+
+    // Fill in the form fields
+    await page.locator('#fullName').fill('John Doe');
+    await page.locator('#email').fill('john@example.com');
+    await page.locator('#phoneNumber').fill('09123456789');
+
+    // Click Save Changes
+    await page.locator('button:has-text("Save Changes")').click();
+
+    // Wait for success toast (from showSuccessToast('Profile updated successfully'))
+    await expect(page.locator('text=Profile updated successfully')).toBeVisible({ timeout: 5000 });
+  });
+
+  test('Profile page - validation errors for min/max length', async ({ page }) => {
+    await page.goto('/profile');
+
+    // Test min length validation - fullName (min 2 chars)
+    await page.locator('#fullName').fill('J'); // less than 2 chars
+    await page.locator('#email').fill('john@example.com');
+    await page.locator('#phoneNumber').fill('09123456789');
+    await page.locator('button:has-text("Save Changes")').click();
+    await expect(page.locator('text=Full name must be at least 2 characters')).toBeVisible({ timeout: 3000 });
+
+    // Test email validation - invalid email
+    await page.locator('#fullName').fill('John Doe');
+    await page.locator('#email').fill('not-an-email');
+    await page.locator('#phoneNumber').fill('09123456789');
+    await page.locator('button:has-text("Save Changes")').click();
+    await expect(page.locator('text=Invalid email address')).toBeVisible({ timeout: 3000 });
+
+    // Test max length validation - email (max 255 chars)
+    await page.locator('#fullName').fill('John Doe');
+    await page.locator('#email').fill('a'.repeat(250) + '@test.com'); // over 255 chars
+    await page.locator('#phoneNumber').fill('09123456789');
+    await page.locator('button:has-text("Save Changes")').click();
+    await expect(page.locator('text=Email must be at most 255 characters')).toBeVisible({ timeout: 3000 });
+  });
+
   test('Admin Dashboard - loads with stats', async ({ page }) => {
     await page.goto('/admin');
 
