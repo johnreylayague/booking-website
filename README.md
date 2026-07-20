@@ -1,1 +1,62 @@
 # booking-website
+
+Court booking platform built with Next.js.
+
+## Tech Stack
+
+- **Framework**: Next.js 16.2.10 (App Router)
+- **React**: 19.2.4
+- **Database**: Prisma ORM with MariaDB adapter
+- **Database Version**: MariaDB 10.6.24
+- **UI**: shadcn/ui + Radix UI + Tailwind CSS 4
+- **Forms**: React Hook Form + Zod
+- **Testing**: Playwright
+
+## Prerequisites
+
+- Node.js 20+
+- MariaDB 10.6.24 (or compatible version)
+- npm
+
+## Setup
+
+```bash
+# 1. Install dependencies
+npm install
+
+# 2. Generate Prisma client
+npx prisma generate
+
+# 3. Set up environment variables
+# Copy .env.example to .env and configure database connection
+
+# 4. Run database migrations
+npx prisma migrate dev
+
+# 5. Start development server
+npm run dev
+```
+
+## Environment Variables
+
+```env
+DATABASE_URL="mysql://user:password@localhost:3306/booking_website"
+```
+
+## Development Commands
+
+```bash
+npm run dev       # Start dev server at http://localhost:3000
+npm run build     # Production build
+npm run start     # Start production server
+npm run lint      # ESLint checks
+npm run format    # Format code with Prettier
+npx playwright test              # Run E2E tests
+npx playwright test tests/<file> # Run specific test file
+```
+
+## Notes
+
+- The project uses Tailwind CSS 4 with the new CSS-based configuration
+- Database migrations use Prisma with the MariaDB adapter
+- All external IDs use UUIDs; internal DB IDs use auto-increment
