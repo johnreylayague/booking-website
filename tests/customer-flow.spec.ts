@@ -151,12 +151,12 @@ test.describe('CourtAccess Customer Flow', () => {
     await page.locator('button:has-text("Save Changes")').click();
     await expect(page.locator('text=Invalid email address')).toBeVisible({ timeout: 3000 });
 
-    // Test max length validation - email (max 255 chars)
+    // Test max length validation - email (max 100 chars)
     await page.locator('#fullName').fill('John Doe');
-    await page.locator('#email').fill('a'.repeat(250) + '@test.com'); // over 255 chars
+    await page.locator('#email').fill('a'.repeat(101) + '@test.com'); // over 100 chars
     await page.locator('#phoneNumber').fill('09123456789');
     await page.locator('button:has-text("Save Changes")').click();
-    await expect(page.locator('text=Email must be at most 255 characters')).toBeVisible({ timeout: 3000 });
+    await expect(page.locator('text=Email must be at most 100 characters')).toBeVisible({ timeout: 3000 });
   });
 
   test('Admin Dashboard - loads with stats', async ({ page }) => {
