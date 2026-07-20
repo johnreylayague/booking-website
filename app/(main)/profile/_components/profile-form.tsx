@@ -4,7 +4,7 @@ import { useForm, Controller } from 'react-hook-form';
 import { useTransition } from 'react';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { saveProfile } from '@/lib/actions/profile-actions';
-import { showSuccessToast } from '@/lib/utils/toast-utils';
+import { showSuccessToast, showFormError } from '@/lib/utils/toast-utils';
 import {
   profileFormSchema,
   type ProfileFormData,
@@ -45,15 +45,7 @@ export function ProfileForm({ initialData }: ProfileFormProps) {
       const result = await saveProfile(null, formData);
 
       if (result?.errors?.form) {
-        // Handle form-level error - use toast.error with default error options
-        const { toast } = await import('sonner');
-        toast.error(result.errors.form[0], {
-          position: 'top-right',
-          richColors: true,
-          duration: 4000,
-          closeButton: true,
-          className: 'bg-red-600 border-red-600 text-white',
-        });
+        showFormError(result.errors.form[0]);
         return;
       }
 
