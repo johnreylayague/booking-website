@@ -17,19 +17,6 @@
           }
         ]
       }
-    ],
-    "PostToolUse": [
-      {
-        "matcher": "Edit|Write",
-        "hooks": [
-          {
-            "type": "command",
-            "command": "grep -o '\"file_path\":\"[^\"]*\"' | cut -d'\"' -f4 | grep -E '\\.(ts|tsx|js|jsx|json|css)$' | xargs npx prettier --write 2>&1 || true",
-            "timeout": 30,
-            "statusMessage": "Running Prettier..."
-          }
-        ]
-      }
     ]
   }
 }

@@ -1,0 +1,688 @@
+title: "Category API Auth Standardization"
+description: "Replace @token_required with check_token_v2 + payload audit stamping across dining category CRUD."
+theme: default
+
+blocks:
+  - type: heading
+    level: 1
+    text: "What changes"
+
+  - type: text
+    content: |
+      The 4 protected dining category endpoints currently use the @token_required
+      decorator (which reads the X-Auth-Token header). They are the ONLY dining
+      views still on this old pattern. This plan moves them to the standard
+      inline auth + payload audit-stamping flow used by every other dining view
+      (orders, kitchen, product cashier endpoints).
+
+  - type: callout
+    style: info
+    text: "Execution working directory: D:\\GitHub\\one-system-project. The plan file lives in D:\\GitHub\\claude-kit\\.claude\\docs\\superpowers\\plans\\."
+
+  - type: heading
+    level: 2
+    text: "Files modified (4)"
+
+  - type: list
+    style: unordered
+    items:
+      - "dining/views/category.py - drop decorator + dead imports; inline auth pattern in 4 methods"
+      - "dining/libraries/category/process.py - consume payload via ProfileDataHandler.is_profile_exist before stamping audit fields"
+      - "dining/libraries/category/operations.py - extend update_category + update_category_status to accept UpdatedByUserID"
+      - "docs/superpowers/specs/2026-06-15-category-crud-api-design.md - replace @token_required mentions"
+
+  - type: heading
+    level: 1
+    text: "File 1: dining/views/category.py"
+
+  - type: heading
+    level: 3
+    text: "Imports (top of file)"
+
+  - type: code
+    language: python
+    content: |
+      # BEFORE
+      from django.utils.decorators import method_decorator
+      from dining.helpers.decorators import token_required
+      from api.helpers.authentication import LegacyJWTAuthentication
+
+  - type: code
+    language: python
+    content: |
+      # AFTER
+      # (both decorator imports removed; LegacyJWTAuthentication import remains)
+      from api.helpers.authentication import LegacyJWTAuthentication
+
+  - type: heading
+    level: 3
+    text: "create_category method"
+
+  - type: code
+    language: python
+    content: |
+      # BEFORE
+      @method_decorator(token_required)
+      def create_category(self, request):
+          response, context = {}, {}
+          context['system_name'] = self.connection_name
+
+          try:
+              transaction.set_autocommit(False, using=self.connection_name)
+              record = self.category_processor.handle_create_category(
+                  data=request.data,
+                  request=request,
+              )
+              transaction.commit()
+              return Response({...}, status=status.HTTP_201_CREATED)
+          except Exception as e:
+              transaction.rollback(using=self.connection_name)
+              context['system_msg'] = str(e)
+              self.logs_lib.insert(context)
+              raise
+          finally:
+              transaction.set_autocommit(True, using=self.connection_name)
+
+  - type: code
+    language: python
+    content: |
+      # AFTER
+      def create_category(self, request):
+          response, context = {}, {}
+          context['system_name'] = self.connection_name
+
+          try:
+              auth    = LegacyJWTAuthentication()
+              payload = auth.check_token_v2(request)
+
+              transaction.set_autocommit(False, using=self.connection_name)
+              record = self.category_processor.handle_create_category(
+                  data=request.data,
+                  payload=payload,
+                  request=request,
+              )
+              transaction.commit()
+              return Response({...}, status=status.HTTP_201_CREATED)
+          except Exception as e:
+              transaction.rollback(using=self.connection_name)
+              context['system_msg'] = str(e)
+              self.logs_lib.insert(context)
+              raise
+          finally:
+              transaction.set_autocommit(True, using=self.connection_name)
+
+  - type: heading
+    level: 3
+    text: "update_category, toggle_category_status, delete_category"
+
+  - type: text
+    content: |
+      Same shape as create_category: drop the @method_decorator(token_required)
+      line, add the two-line auth pattern inside try:, and add payload=payload
+      to the processor call. The delete_category handler has one extra nuance -
+      it has no data argument, only UUID; the kwarg position differs slightly.
+
+  - type: code
+    language: python
+    content: |
+      # AFTER - update_category
+      def update_category(self, request, category_uuid=None):
+          ...
+          try:
+              auth    = LegacyJWTAuthentication()
+              payload = auth.check_token_v2(request)
+              ...
+              record = self.category_processor.handle_update_category(
+                  data=request.data,
+                  payload=payload,        # <-- added
+                  request=request,
+                  UUID=category_uuid,
+              )
+
+      # AFTER - toggle_category_status
+      def toggle_category_status(self, request, category_uuid=None):
+          ...
+          try:
+              auth    = LegacyJWTAuthentication()
+              payload = auth.check_token_v2(request)
+              ...
+              record = self.category_processor.handle_toggle_category_status(
+                  data=request.data,
+                  payload=payload,        # <-- added
+                  request=request,
+                  UUID=category_uuid,
+              )
+
+      # AFTER - delete_category
+      def delete_category(self, request, category_uuid=None):
+          ...
+          try:
+              auth    = LegacyJWTAuthentication()
+              payload = auth.check_token_v2(request)
+              ...
+              self.category_processor.handle_delete_category(
+                  UUID=category_uuid,
+                  payload=payload,        # <-- added
+              )
+
+  - type: heading
+    level: 1
+    text: "File 2: dining/libraries/category/process.py"
+
+  - type: heading
+    level: 3
+    text: "Import + __init__ (ProfileDataHandler)"
+
+  - type: code
+    language: python
+    content: |
+      # BEFORE (around line 14-18)
+      from dining.libraries.category.operations import CategoryDataHandler
+      from app.libraries.branch.operations import BranchDataHandler
+      from dining.libraries.outlet.operations import OutletDataHandler
+      from dining.libraries.reference.operations import ReferenceDataHandler
+
+      class CategoryProcessor(CategoryDataHandler):
+          def __init__(self):
+              ...
+              self.reference_data_handler = ReferenceDataHandler()
+
+  - type: code
+    language: python
+    content: |
+      # AFTER (new import added + new instance in __init__)
+      from dining.libraries.category.operations import CategoryDataHandler
+      from app.libraries.branch.operations import BranchDataHandler
+      from dining.libraries.outlet.operations import OutletDataHandler
+      from dining.libraries.reference.operations import ReferenceDataHandler
+      from app.libraries.profile.operations import ProfileDataHandler   # NEW
+
+      class CategoryProcessor(CategoryDataHandler):
+          def __init__(self):
+              ...
+              self.reference_data_handler = ReferenceDataHandler()
+              self.profile_data_handler = ProfileDataHandler()           # NEW
+
+  - type: heading
+    level: 3
+    text: "handle_create_category"
+
+  - type: code
+    language: python
+    content: |
+      # BEFORE
+      def handle_create_category(self, **kwargs):
+          request_data = kwargs.get("data", {})
+          request = kwargs.get("request", {})
+          serializer = CreateCategorySerializer(data=request_data)
+          serializer.is_valid(raise_exception=True)
+          data = serializer.validated_data
+          ...
+          category = self.save_category(
+              UUID=self.common.generate_unique_transaction_id(),
+              CategoryCode=category_code,
+              CategoryName=category_name,
+              OutletID=outlet_instance.OutletID,
+              PMBranchID=pm_branch_id,
+              # AddedByUserID not passed -> saves as 999999
+          )
+          return self.get_category_by_uuid(UUID=category.UUID)
+
+  - type: code
+    language: python
+    content: |
+      # AFTER
+      def handle_create_category(self, **kwargs):
+          request_data = kwargs.get("data", {})
+          request = kwargs.get("request", {})
+          payload = kwargs.get("payload") or {}
+          user_id = payload.get("user_id")
+
+          # Referential integrity check (mirrors product.py:137)
+          if not user_id or not self.profile_data_handler.is_profile_exist(ProfileID=user_id):
+              raise AppException(
+                  status.HTTP_404_NOT_FOUND,
+                  f"Profile with ID '{user_id}' does not exist."
+              )
+
+          serializer = CreateCategorySerializer(data=request_data)
+          serializer.is_valid(raise_exception=True)
+          data = serializer.validated_data
+          ...
+          category = self.save_category(
+              UUID=self.common.generate_unique_transaction_id(),
+              CategoryCode=category_code,
+              CategoryName=category_name,
+              OutletID=outlet_instance.OutletID,
+              PMBranchID=pm_branch_id,
+              AddedByUserID=user_id,     # NEW - stamped from JWT
+          )
+          return self.get_category_by_uuid(UUID=category.UUID)
+
+  - type: heading
+    level: 3
+    text: "handle_update_category"
+
+  - type: code
+    language: python
+    content: |
+      # BEFORE
+      def handle_update_category(self, **kwargs):
+          request_data = kwargs.get("data", {})
+          request = kwargs.get("request", {})
+          category_uuid = kwargs.get("UUID")
+          ...
+          updated = self.update_category(
+              UUID=category_uuid,
+              CategoryName=category_name,
+              CategoryCode=category_code,
+              OutletUUID=outlet_uuid,
+              DateUpdated=self.common.get_current_datetime(),
+              # UpdatedByUserID not passed
+          )
+          return updated
+
+  - type: code
+    language: python
+    content: |
+      # AFTER
+      def handle_update_category(self, **kwargs):
+          request_data = kwargs.get("data", {})
+          request = kwargs.get("request", {})
+          category_uuid = kwargs.get("UUID")
+          payload = kwargs.get("payload") or {}
+          user_id = payload.get("user_id")
+
+          # Referential integrity check (mirrors product.py:293)
+          if not user_id or not self.profile_data_handler.is_profile_exist(ProfileID=user_id):
+              raise AppException(
+                  status.HTTP_404_NOT_FOUND,
+                  f"Profile with ID '{user_id}' does not exist."
+              )
+          ...
+          updated = self.update_category(
+              UUID=category_uuid,
+              CategoryName=category_name,
+              CategoryCode=category_code,
+              OutletUUID=outlet_uuid,
+              DateUpdated=self.common.get_current_datetime(),
+              UpdatedByUserID=user_id,    # NEW - stamped from JWT
+          )
+          return updated
+
+  - type: heading
+    level: 3
+    text: "handle_toggle_category_status"
+
+  - type: code
+    language: python
+    content: |
+      # BEFORE
+      def handle_toggle_category_status(self, **kwargs):
+          request_data = kwargs.get("data", {})
+          request = kwargs.get("request", {})
+          category_uuid = kwargs.get("UUID")
+          ...
+          updated = self.update_category_status(
+              UUID=category_uuid,
+              ReferenceTableStatusID=status_id,
+              # UpdatedByUserID + DateUpdated not passed
+          )
+          return updated
+
+  - type: code
+    language: python
+    content: |
+      # AFTER
+      def handle_toggle_category_status(self, **kwargs):
+          request_data = kwargs.get("data", {})
+          request = kwargs.get("request", {})
+          category_uuid = kwargs.get("UUID")
+          payload = kwargs.get("payload") or {}
+          user_id = payload.get("user_id")
+
+          # Referential integrity check (mirrors product.py:522)
+          if not user_id or not self.profile_data_handler.is_profile_exist(ProfileID=user_id):
+              raise AppException(
+                  status.HTTP_404_NOT_FOUND,
+                  f"Profile with ID '{user_id}' does not exist."
+              )
+          ...
+          updated = self.update_category_status(
+              UUID=category_uuid,
+              ReferenceTableStatusID=status_id,
+              UpdatedByUserID=user_id,                            # NEW
+              DateUpdated=self.common.get_current_datetime(),    # NEW
+          )
+          return updated
+
+  - type: heading
+    level: 3
+    text: "handle_delete_category"
+
+  - type: code
+    language: python
+    content: |
+      # BEFORE
+      def handle_delete_category(self, **kwargs):
+          category_uuid = kwargs.get("UUID")
+          if not self.is_category_uuid_exist(UUID=category_uuid):
+              raise AppException(...)
+          deleted = self.delete_category(UUID=category_uuid)
+          return deleted
+
+  - type: code
+    language: python
+    content: |
+      # AFTER  (payload accepted but not used - model has no DeletedByUserID)
+      def handle_delete_category(self, **kwargs):
+          category_uuid = kwargs.get("UUID")
+          kwargs.get("payload")     # accepted for future use
+          if not self.is_category_uuid_exist(UUID=category_uuid):
+              raise AppException(...)
+          deleted = self.delete_category(UUID=category_uuid)
+          return deleted
+
+  - type: heading
+    level: 1
+    text: "File 3: dining/libraries/category/operations.py"
+
+  - type: heading
+    level: 3
+    text: "update_category"
+
+  - type: code
+    language: python
+    content: |
+      # BEFORE
+      def update_category(self, **kwargs):
+          category_uuid = kwargs.get("UUID")
+          category_name = kwargs.get("CategoryName")
+          category_code = kwargs.get("CategoryCode")
+          outlet_uuid = kwargs.get("OutletUUID")
+          date_updated = kwargs.get("DateUpdated")
+
+          update_fields = {}
+          if category_name is not None: update_fields["CategoryName"] = category_name
+          if category_code is not None: update_fields["CategoryCode"] = category_code
+          if date_updated:              update_fields["DateUpdated"]   = date_updated
+          if outlet_uuid:
+              outlet = self._objects(M_Outlet).filter(UUID=outlet_uuid).first()
+              if outlet: update_fields["OutletID"] = outlet
+
+          if not update_fields:
+              return self.get_category_by_uuid(UUID=category_uuid)
+          self._objects(M_Category).filter(UUID=category_uuid).update(**update_fields)
+          return self.get_category_by_uuid(UUID=category_uuid)
+
+  - type: code
+    language: python
+    content: |
+      # AFTER
+      def update_category(self, **kwargs):
+          category_uuid = kwargs.get("UUID")
+          category_name = kwargs.get("CategoryName")
+          category_code = kwargs.get("CategoryCode")
+          outlet_uuid = kwargs.get("OutletUUID")
+          date_updated = kwargs.get("DateUpdated")
+          updated_by_user_id = kwargs.get("UpdatedByUserID")      # NEW
+
+          update_fields = {}
+          if category_name is not None: update_fields["CategoryName"] = category_name
+          if category_code is not None: update_fields["CategoryCode"] = category_code
+          if date_updated:              update_fields["DateUpdated"]   = date_updated
+          if updated_by_user_id is not None:                         # NEW
+              update_fields["UpdatedByUserID"] = updated_by_user_id   # NEW
+          if outlet_uuid:
+              outlet = self._objects(M_Outlet).filter(UUID=outlet_uuid).first()
+              if outlet: update_fields["OutletID"] = outlet
+
+          if not update_fields:
+              return self.get_category_by_uuid(UUID=category_uuid)
+          self._objects(M_Category).filter(UUID=category_uuid).update(**update_fields)
+          return self.get_category_by_uuid(UUID=category_uuid)
+
+  - type: heading
+    level: 3
+    text: "update_category_status"
+
+  - type: code
+    language: python
+    content: |
+      # BEFORE
+      def update_category_status(self, **kwargs):
+          category_uuid = kwargs.get("UUID")
+          status_id = kwargs.get("ReferenceTableStatusID")
+          self._objects(M_Category).filter(UUID=category_uuid).update(
+              ReferenceTableStatusID=status_id
+              # UpdatedByUserID + DateUpdated never stamped
+          )
+          return self.get_category_by_uuid(UUID=category_uuid)
+
+  - type: code
+    language: python
+    content: |
+      # AFTER
+      def update_category_status(self, **kwargs):
+          category_uuid = kwargs.get("UUID")
+          status_id = kwargs.get("ReferenceTableStatusID")
+          updated_by_user_id = kwargs.get("UpdatedByUserID")       # NEW
+          date_updated = kwargs.get("DateUpdated")                 # NEW
+
+          update_fields = {"ReferenceTableStatusID": status_id}
+          if updated_by_user_id is not None:                       # NEW
+              update_fields["UpdatedByUserID"] = updated_by_user_id
+          if date_updated:                                         # NEW
+              update_fields["DateUpdated"] = date_updated
+
+          self._objects(M_Category).filter(UUID=category_uuid).update(**update_fields)
+          return self.get_category_by_uuid(UUID=category_uuid)
+
+  - type: heading
+    level: 1
+    text: "File 4: spec doc (4 mentions)"
+
+  - type: text
+    content: |
+      The spec doc at docs/superpowers/specs/2026-06-15-category-crud-api-design.md
+      has 4 occurrences of "Token required (@token_required decorator)" that
+      need to be replaced. The exact text comes from the spec - here is the
+      pattern for each protected endpoint section.
+
+  - type: code
+    language: text
+    content: |
+      # BEFORE (appears 4 times - lines 37, 72, 184, 215, 241)
+      Token required (@token_required decorator)
+
+      # AFTER
+      Token required (LegacyJWTAuthentication.check_token_v2(request))
+
+  - type: callout
+    style: info
+    text: "If the spec describes token source as the X-Auth-Token header, replace that paragraph with: 'Authenticated requests include useraccesstoken either as a query string parameter (for GET) or in the request body (for POST/PUT/PATCH/DELETE). Validation: LegacyJWTAuthentication.check_token_v2(request) (see api/helpers/authentication.py:84).'"
+
+  - type: heading
+    level: 1
+    text: "Auth flow: before vs after"
+
+  - type: comparison
+    title: "Each protected method changes shape"
+    columns:
+      - header: "Before (decorator)"
+        items:
+          - "@method_decorator(token_required) above the method"
+          - "Token source: X-Auth-Token HTTP header"
+          - "On failure: returns 401 Response from decorator"
+          - "No payload - request.user_id, request.username set on success"
+          - "No audit fields stamped on writes"
+      - header: "After (inline check_token_v2)"
+        items:
+          - "Two lines at the top of the method body inside try:"
+          - "auth    = LegacyJWTAuthentication()"
+          - "payload = auth.check_token_v2(request)"
+          - "Token source: useraccesstoken (query for GET, body for POST/PUT/PATCH/DELETE)"
+          - "On failure: raises AuthenticationFailed -> 401"
+          - "Processor receives payload=payload and stamps AddedByUserID / UpdatedByUserID"
+
+  - type: heading
+    level: 2
+    text: "The exact code shape"
+
+  - type: code
+    language: python
+    content: |
+      def create_category(self, request):
+          response, context = {}, {}
+          context['system_name'] = self.connection_name
+
+          try:
+              auth    = LegacyJWTAuthentication()
+              payload = auth.check_token_v2(request)
+
+              transaction.set_autocommit(False, using=self.connection_name)
+
+              record = self.category_processor.handle_create_category(
+                  data=request.data,
+                  payload=payload,
+                  request=request,
+              )
+
+              transaction.commit()
+              return Response({...}, status=status.HTTP_201_CREATED)
+
+          except Exception as e:
+              transaction.rollback(using=self.connection_name)
+              context['system_msg'] = str(e)
+              self.logs_lib.insert(context)
+              raise
+          finally:
+              transaction.set_autocommit(True, using=self.connection_name)
+
+  - type: heading
+    level: 1
+    text: "Processor: payload validation pattern"
+
+  - type: text
+    content: |
+      Every write handler in process.py extracts user_id safely and validates
+      the profile exists before stamping the audit field. This mirrors the
+      established pattern in dining/libraries/product/process.py (used by
+      handle_add_product, handle_update_product, etc.).
+
+  - type: code
+    language: python
+    content: |
+      # In CategoryProcessor.__init__:
+      self.profile_data_handler = ProfileDataHandler()
+
+      # In each write handler (create / update / toggle):
+      payload = kwargs.get("payload") or {}
+      user_id = payload.get("user_id")
+
+      # Referential integrity check - mirrors product.py:137, 293, 522, 585, 653
+      if not user_id or not self.profile_data_handler.is_profile_exist(ProfileID=user_id):
+          raise AppException(
+              status.HTTP_404_NOT_FOUND,
+              f"Profile with ID '{user_id}' does not exist."
+          )
+
+  - type: callout
+    style: warning
+    text: "No defaults. The earlier draft used payload.get('user_id', 999999) and kwargs.get('AddedByUserID', 999999) - both removed. If user_id is missing or the profile doesn't exist, the handler raises a clear 404 instead of silently stamping 999999."
+
+  - type: heading
+    level: 1
+    text: "Data flow (one POST /category)"
+
+  - type: code
+    language: text
+    content: |
+      Client POST /category with useraccesstoken in body
+        |
+        v
+      dining/views/category.py: Transact.create_category
+        |  auth = LegacyJWTAuthentication()
+        |  payload = auth.check_token_v2(request)  -> payload["user_id"] = 42
+        |
+        v
+      dining/libraries/category/process.py: CategoryProcessor.handle_create_category
+        |  user_id = payload.get("user_id") = 42
+        |  profile_data_handler.is_profile_exist(ProfileID=42) -> True
+        |
+        v
+      dining/libraries/category/operations.py: CategoryDataHandler.save_category
+        |  M_Category(... AddedByUserID=42, ...)
+        |
+        v
+      DB row inserted with AddedByUserID=42, DateAdded=now()
+
+  - type: heading
+    level: 1
+    text: "Tasks (9 total)"
+
+  - type: list
+    style: ordered
+    items:
+      - "Drop dead imports in dining/views/category.py"
+      - "Refactor create_category - inline auth + payload=payload on processor"
+      - "Refactor update_category - same shape"
+      - "Refactor toggle_category_status - same shape"
+      - "Refactor delete_category - payload=payload but no audit (model has no DeletedByUserID)"
+      - "Extend operations.py - update_category + update_category_status accept UpdatedByUserID"
+      - "Update process.py - add ProfileDataHandler import + instance; refactor 4 handlers with is_profile_exist"
+      - "Update spec doc - swap @token_required mentions to check_token_v2"
+      - "End-to-end verification - curl + DB checks for AddedByUserID / UpdatedByUserID stamping"
+
+  - type: heading
+    level: 1
+    text: "Verification checklist"
+
+  - type: list
+    style: unordered
+    items:
+      - "GET endpoints stay public (no token) - 200 OK"
+      - "POST/PUT/PATCH/DELETE without useraccesstoken - 401"
+      - "POST with valid token - 201; DB row has AddedByUserID = JWT user_id (not 999999)"
+      - "PUT - 200; DB row has UpdatedByUserID + DateUpdated stamped"
+      - "PATCH status - 200; same audit fields updated again"
+      - "DELETE - 200; row removed (no DeletedByUserID field on model)"
+      - "grep: 4 occurrences of check_token_v2, 4 of payload=payload in view"
+      - "grep: 3 occurrences of is_profile_exist in process.py, 4 of profile_data_handler"
+
+  - type: heading
+    level: 1
+    text: "What is NOT touched"
+
+  - type: list
+    style: unordered
+    items:
+      - "@token_required decorator itself - stays in dining/helpers/decorators.py"
+      - "pos/views/category.py - already uses inline check_token v1, out of scope"
+      - "Frontend callers - user confirmed: only update the routes we just created"
+      - "Model dining/models/category.py - audit fields already inherited from AbstractBaseModel"
+      - "Form serializers - no auth dependencies"
+
+  - type: callout
+    style: tip
+    text: "Commits are manual. Each task ends with '*(Commit manually after the task is done.)*' in the plan - no git commit blocks. Suggested per-task commit messages are listed in the plan's Self-Review Notes."
+
+  - type: heading
+    level: 1
+    text: "Execution mode (not yet chosen)"
+
+  - type: comparison
+    title: "Two ways to run the 9 tasks"
+    columns:
+      - header: "Subagent-Driven (recommended)"
+        items:
+          - "Fresh subagent per task"
+          - "Two-stage review between tasks"
+          - "Clean isolation, easy rollback"
+          - "Best for parallel-safe work"
+      - header: "Inline Execution"
+        items:
+          - "I run all 9 tasks in this session"
+          - "Batch execution with checkpoints"
+          - "You watch each step live"
+          - "Best for tight feedback loops"

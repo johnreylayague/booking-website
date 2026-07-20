@@ -1,0 +1,10 @@
+/* Pygments-friendly minimal syntax theme */
+.codehilite { background: var(--code-bg); }
+.codehilite .c { color: #6a737d; font-style: italic; }
+.codehilite .k { color: #d73a49; font-weight: bold; }
+.codehilite .s { color: #032f62; }
+.codehilite .n { color: #24292e; }
+.codehilite .nb { color: #005cc5; }
+.codehilite .nf { color: #6f42c1; }
+.codehilite .mi { color: #005cc5; }
+.codehilite .kc { color: #005cc5; }
