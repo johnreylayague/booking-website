@@ -1,66 +1,55 @@
-"use client";
+"use client"
 
-import { createContext, useContext, ReactNode } from "react";
+import { createContext, useContext, ReactNode, useState, useEffect } from "react"
+import { getSession } from "@/lib/actions/auth-actions"
+import { login, signup, logout } from "@/lib/actions/auth-actions"
 
 interface User {
-  id: string;
-  name: string;
-  email: string;
-  phone: string;
-  role: "user" | "admin";
+  id: string
+  name: string
+  email: string
 }
 
 interface AuthContextType {
-  user: User | null;
-  isLoading: boolean;
-  login: (email: string, password: string) => Promise<void>;
-  signup: (email: string, password: string, name: string, phone: string) => Promise<void>;
-  logout: () => void;
-  updateProfile: (data: { name?: string; email?: string; phone?: string }) => Promise<void>;
+  user: User | null
+  isLoading: boolean
+  login: typeof login
+  signup: typeof signup
+  logout: typeof logout
 }
 
-const AuthContext = createContext<AuthContextType | undefined>(undefined);
-
-// Mock user for demo
-const mockUser: User = {
-  id: "u1",
-  name: "Maria Santos",
-  email: "maria@example.com",
-  phone: "+639123456789",
-  role: "user",
-};
+const AuthContext = createContext<AuthContextType | undefined>(undefined)
 
 export function AuthProvider({ children }: { children: ReactNode }) {
-  const user: User | null = mockUser;
-  const isLoading = false;
+  const [user, setUser] = useState<User | null>(null)
+  const [isLoading, setIsLoading] = useState(true)
 
-  const login = async (email: string, password: string) => {
-    console.log("Login:", email);
-  };
-
-  const signup = async (email: string, password: string, name: string, phone: string) => {
-    console.log("Signup:", email, name, phone);
-  };
-
-  const logout = () => {
-    console.log("Logout");
-  };
-
-  const updateProfile = async (data: { name?: string; email?: string; phone?: string }) => {
-    console.log("Update profile:", data);
-  };
+  useEffect(() => {
+    getSession().then((session) => {
+      if (session?.user) {
+        setUser({
+          id: session.user.id,
+          name: session.user.name || "",
+          email: session.user.email,
+        })
+      } else {
+        setUser(null)
+      }
+      setIsLoading(false)
+    })
+  }, [])
 
   return (
-    <AuthContext.Provider value={{ user, isLoading, login, signup, logout, updateProfile }}>
+    <AuthContext.Provider value={{ user, isLoading, login, signup, logout }}>
       {children}
     </AuthContext.Provider>
-  );
+  )
 }
 
 export function useAuth() {
-  const context = useContext(AuthContext);
+  const context = useContext(AuthContext)
   if (context === undefined) {
-    throw new Error("useAuth must be used within an AuthProvider");
+    throw new Error("useAuth must be used within an AuthProvider")
   }
-  return context;
+  return context
 }
