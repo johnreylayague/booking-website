@@ -1,62 +1,239 @@
 "use client";
 
-import { useState } from "react";
-import { useRouter, useSearchParams } from "next/navigation";
-import { useAuth } from "@/lib/auth-context";
-import { Button } from "@/components/ui/button";
+import { useForm, Controller } from "react-hook-form";
+import { zodResolver } from "@hookform/resolvers/zod";
+import { useTransition } from "react";
+import { useRouter } from "next/navigation";
+import { loginSchema, signupSchema, type LoginFormData, type SignupFormData } from "@/lib/schemas/auth-schema";
+import { login, signup } from "@/lib/actions/auth-actions";
+import { Field, FieldLabel, FieldError } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
+import { Button } from "@/components/ui/button";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { EyeIcon, EyeOffIcon } from "lucide-react";
+import { useState } from "react";
+import { showFormError } from "@/lib/utils/toast-utils";
+
+function LoginForm() {
+  const {
+    handleSubmit,
+    control,
+    setError,
+    formState: { errors },
+  } = useForm<LoginFormData>({
+    resolver: zodResolver(loginSchema),
+  });
+  const [isPending, startTransition] = useTransition();
+  const router = useRouter();
+  const [showPassword, setShowPassword] = useState(false);
+
+  const onSubmit = handleSubmit(async (data: LoginFormData) => {
+    startTransition(async () => {
+      const formData = new FormData();
+      Object.entries(data).forEach(([key, value]) => {
+        if (value !== undefined) formData.set(key, value);
+      });
+
+      const result = await login(formData);
+
+      if (result?.errors?.form || result?.formErrors) {
+        const msgs = result.errors?.form || result.formErrors;
+        if (msgs?.length) showFormError(msgs.join(" "));
+        return;
+      }
+
+      if (result?.errors) {
+        Object.entries(result.errors).forEach(([field, messages]) => {
+          if (Array.isArray(messages)) {
+            messages.forEach((message) => {
+              setError(field as keyof LoginFormData, { message, type: "server" });
+            });
+          }
+        });
+        return;
+      }
+
+      router.push("/");
+    });
+  });
+
+  return (
+    <form onSubmit={onSubmit} className="space-y-4">
+      <Controller
+        name="email"
+        control={control}
+        render={({ field, fieldState }) => (
+          <Field orientation="vertical" data-invalid={fieldState.invalid}>
+            <FieldLabel htmlFor={field.name}>Email</FieldLabel>
+            <Input {...field} value={field.value ?? ""} id={field.name} type="email" placeholder="email@example.com" autoComplete="email" />
+            {fieldState.invalid && <FieldError errors={[fieldState.error]} />}
+          </Field>
+        )}
+      />
+
+      <Controller
+        name="password"
+        control={control}
+        render={({ field, fieldState }) => (
+          <Field orientation="vertical" data-invalid={fieldState.invalid}>
+            <FieldLabel htmlFor={field.name}>Password</FieldLabel>
+            <div className="relative">
+              <Input
+                {...field}
+                value={field.value ?? ""}
+                id={field.name}
+                type={showPassword ? "text" : "password"}
+                placeholder="Password"
+                autoComplete="current-password"
+              />
+              <button
+                type="button"
+                className="absolute right-2 top-1/2 -translate-y-1/2 text-muted-foreground"
+                onClick={() => setShowPassword(!showPassword)}
+              >
+                {showPassword ? (
+                  <EyeOffIcon className="size-4" />
+                ) : (
+                  <EyeIcon className="size-4" />
+                )}
+              </button>
+            </div>
+            {fieldState.invalid && <FieldError errors={[fieldState.error]} />}
+          </Field>
+        )}
+      />
+
+      <Button type="submit" disabled={isPending} className="w-full">
+        {isPending ? "Logging in..." : "Login"}
+      </Button>
+    </form>
+  );
+}
+
+function SignupForm() {
+  const {
+    handleSubmit,
+    control,
+    setError,
+    formState: { errors },
+  } = useForm<SignupFormData>({
+    resolver: zodResolver(signupSchema),
+  });
+  const [isPending, startTransition] = useTransition();
+  const router = useRouter();
+  const [showPassword, setShowPassword] = useState(false);
+
+  const onSubmit = handleSubmit(async (data: SignupFormData) => {
+    startTransition(async () => {
+      const formData = new FormData();
+      Object.entries(data).forEach(([key, value]) => {
+        if (value !== undefined) formData.set(key, value);
+      });
+
+      const result = await signup(formData);
+
+      if (result?.errors?.form || result?.formErrors) {
+        const msgs = result.errors?.form || result.formErrors;
+        if (msgs?.length) showFormError(msgs.join(" "));
+        return;
+      }
+
+      if (result?.errors) {
+        Object.entries(result.errors).forEach(([field, messages]) => {
+          if (Array.isArray(messages)) {
+            messages.forEach((message) => {
+              setError(field as keyof SignupFormData, { message, type: "server" });
+            });
+          }
+        });
+        return;
+      }
+
+      router.push("/");
+    });
+  });
+
+  return (
+    <form onSubmit={onSubmit} className="space-y-4">
+      <Controller
+        name="name"
+        control={control}
+        render={({ field, fieldState }) => (
+          <Field orientation="vertical" data-invalid={fieldState.invalid}>
+            <FieldLabel htmlFor={field.name}>Full Name</FieldLabel>
+            <Input {...field} value={field.value ?? ""} id={field.name} type="text" placeholder="Juan Dela Cruz" autoComplete="name" />
+            {fieldState.invalid && <FieldError errors={[fieldState.error]} />}
+          </Field>
+        )}
+      />
+
+      <Controller
+        name="email"
+        control={control}
+        render={({ field, fieldState }) => (
+          <Field orientation="vertical" data-invalid={fieldState.invalid}>
+            <FieldLabel htmlFor={field.name}>Email</FieldLabel>
+            <Input {...field} value={field.value ?? ""} id={field.name} type="email" placeholder="email@example.com" autoComplete="email" />
+            {fieldState.invalid && <FieldError errors={[fieldState.error]} />}
+          </Field>
+        )}
+      />
+
+      <Controller
+        name="phone"
+        control={control}
+        render={({ field, fieldState }) => (
+          <Field orientation="vertical" data-invalid={fieldState.invalid}>
+            <FieldLabel htmlFor={field.name}>Phone (optional)</FieldLabel>
+            <Input {...field} value={field.value ?? ""} id="signup-phone" type="tel" placeholder="+63 9XX XXX XXXX" autoComplete="tel" />
+            {fieldState.invalid && <FieldError errors={[fieldState.error]} />}
+            <p className="text-xs text-muted-foreground">
+              We&apos;ll use this to contact you about your booking.
+            </p>
+          </Field>
+        )}
+      />
+
+      <Controller
+        name="password"
+        control={control}
+        render={({ field, fieldState }) => (
+          <Field orientation="vertical" data-invalid={fieldState.invalid}>
+            <FieldLabel htmlFor={field.name}>Password</FieldLabel>
+            <div className="relative">
+              <Input
+                {...field}
+                value={field.value ?? ""}
+                id={field.name}
+                type={showPassword ? "text" : "password"}
+                placeholder="Create a password"
+                autoComplete="new-password"
+              />
+              <button
+                type="button"
+                className="absolute right-2 top-1/2 -translate-y-1/2 text-muted-foreground"
+                onClick={() => setShowPassword(!showPassword)}
+              >
+                {showPassword ? (
+                  <EyeOffIcon className="size-4" />
+                ) : (
+                  <EyeIcon className="size-4" />
+                )}
+              </button>
+            </div>
+            {fieldState.invalid && <FieldError errors={[fieldState.error]} />}
+          </Field>
+        )}
+      />
+
+      <Button type="submit" disabled={isPending} className="w-full">
+        {isPending ? "Creating account..." : "Sign Up"}
+      </Button>
+    </form>
+  );
+}
 
 export default function AuthPage() {
-  const router = useRouter();
-  const searchParams = useSearchParams();
-  const { login, signup } = useAuth();
-
-  const [loginEmail, setLoginEmail] = useState("");
-  const [loginPassword, setLoginPassword] = useState("");
-  const [showLoginPassword, setShowLoginPassword] = useState(false);
-
-  const [signupName, setSignupName] = useState("");
-  const [signupEmail, setSignupEmail] = useState("");
-  const [signupPhone, setSignupPhone] = useState("");
-  const [signupPassword, setSignupPassword] = useState("");
-  const [showSignupPassword, setShowSignupPassword] = useState(false);
-
-  const [isLoading, setIsLoading] = useState(false);
-  const [error, setError] = useState("");
-
-  const redirect = searchParams.get("redirect") || "/";
-
-  const handleLogin = async (e: React.FormEvent) => {
-    e.preventDefault();
-    setError("");
-    setIsLoading(true);
-    try {
-      await login(loginEmail, loginPassword);
-      router.push(redirect);
-    } catch {
-      setError("Invalid email or password");
-    } finally {
-      setIsLoading(false);
-    }
-  };
-
-  const handleSignup = async (e: React.FormEvent) => {
-    e.preventDefault();
-    setError("");
-    setIsLoading(true);
-    try {
-      await signup(signupEmail, signupPassword, signupName, signupPhone);
-      router.push(redirect);
-    } catch {
-      setError("Failed to create account");
-    } finally {
-      setIsLoading(false);
-    }
-  };
-
   return (
     <div className="flex min-h-[calc(100vh-4rem)] items-center justify-center px-4 py-12">
       <div className="w-full max-w-md">
@@ -66,12 +243,6 @@ export default function AuthPage() {
             Sign in to book courts
           </p>
 
-          {error && (
-            <div className="mt-4 rounded-md bg-destructive/10 p-3 text-sm text-destructive">
-              {error}
-            </div>
-          )}
-
           <Tabs defaultValue="login" className="mt-6">
             <TabsList className="grid w-full grid-cols-2">
               <TabsTrigger value="login">Login</TabsTrigger>
@@ -79,116 +250,11 @@ export default function AuthPage() {
             </TabsList>
 
             <TabsContent value="login" className="mt-4">
-              <form onSubmit={handleLogin} className="space-y-4">
-                <div className="space-y-2">
-                  <Label htmlFor="login-email">Email</Label>
-                  <Input
-                    id="login-email"
-                    type="email"
-                    placeholder="you@example.com"
-                    value={loginEmail}
-                    onChange={(e) => setLoginEmail(e.target.value)}
-                    required
-                  />
-                </div>
-                <div className="space-y-2">
-                  <Label htmlFor="login-password">Password</Label>
-                  <div className="relative">
-                    <Input
-                      id="login-password"
-                      type={showLoginPassword ? "text" : "password"}
-                      placeholder="Your password"
-                      value={loginPassword}
-                      onChange={(e) => setLoginPassword(e.target.value)}
-                      required
-                    />
-                    <button
-                      type="button"
-                      className="absolute right-2 top-1/2 -translate-y-1/2 text-muted-foreground"
-                      onClick={() => setShowLoginPassword(!showLoginPassword)}
-                    >
-                      {showLoginPassword ? (
-                        <EyeOffIcon className="size-4" />
-                      ) : (
-                        <EyeIcon className="size-4" />
-                      )}
-                    </button>
-                  </div>
-                </div>
-                <Button type="submit" className="w-full" disabled={isLoading}>
-                  {isLoading ? "Signing in..." : "Sign In"}
-                </Button>
-              </form>
+              <LoginForm />
             </TabsContent>
 
             <TabsContent value="signup" className="mt-4">
-              <form onSubmit={handleSignup} className="space-y-4">
-                <div className="space-y-2">
-                  <Label htmlFor="signup-name">Full Name</Label>
-                  <Input
-                    id="signup-name"
-                    type="text"
-                    placeholder="Juan Dela Cruz"
-                    value={signupName}
-                    onChange={(e) => setSignupName(e.target.value)}
-                    required
-                  />
-                </div>
-                <div className="space-y-2">
-                  <Label htmlFor="signup-email">Email</Label>
-                  <Input
-                    id="signup-email"
-                    type="email"
-                    placeholder="you@example.com"
-                    value={signupEmail}
-                    onChange={(e) => setSignupEmail(e.target.value)}
-                    required
-                  />
-                </div>
-                <div className="space-y-2">
-                  <Label htmlFor="signup-phone">
-                    Phone Number <span className="text-destructive">*</span>
-                  </Label>
-                  <Input
-                    id="signup-phone"
-                    type="tel"
-                    placeholder="+63 9XX XXX XXXX"
-                    value={signupPhone}
-                    onChange={(e) => setSignupPhone(e.target.value)}
-                    required
-                  />
-                  <p className="text-xs text-muted-foreground">
-                    We&apos;ll use this to contact you about your booking.
-                  </p>
-                </div>
-                <div className="space-y-2">
-                  <Label htmlFor="signup-password">Password</Label>
-                  <div className="relative">
-                    <Input
-                      id="signup-password"
-                      type={showSignupPassword ? "text" : "password"}
-                      placeholder="Create a password"
-                      value={signupPassword}
-                      onChange={(e) => setSignupPassword(e.target.value)}
-                      required
-                    />
-                    <button
-                      type="button"
-                      className="absolute right-2 top-1/2 -translate-y-1/2 text-muted-foreground"
-                      onClick={() => setShowSignupPassword(!showSignupPassword)}
-                    >
-                      {showSignupPassword ? (
-                        <EyeOffIcon className="size-4" />
-                      ) : (
-                        <EyeIcon className="size-4" />
-                      )}
-                    </button>
-                  </div>
-                </div>
-                <Button type="submit" className="w-full" disabled={isLoading}>
-                  {isLoading ? "Creating account..." : "Sign Up"}
-                </Button>
-              </form>
+              <SignupForm />
             </TabsContent>
           </Tabs>
         </div>
