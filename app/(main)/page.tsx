@@ -6,12 +6,10 @@ import { getStats } from '@/lib/queries/stats';
 import { withErrorHandling } from '@/lib/queries/errors';
 
 export default async function HomePage() {
-  const [paginatedCourts, stats] = await Promise.all([
+  const [{ items: courts }, stats] = await Promise.all([
     withErrorHandling(() => getCourts({ page: 1, pageSize: 20 }), 'getCourts'),
     withErrorHandling(getStats, 'getStats'),
   ]);
-
-  const courts = paginatedCourts.items;
 
   const { courtCount, venueCount, sportCount, avgRating } = stats;
 

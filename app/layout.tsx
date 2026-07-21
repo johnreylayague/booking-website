@@ -3,6 +3,7 @@ import { Geist, Geist_Mono, Syne } from 'next/font/google';
 import { TooltipProvider } from '@/components/ui/tooltip';
 import { Toaster } from '@/components/ui/sonner';
 import { AuthProvider } from '@/lib/auth-context';
+import { getSession } from '@/lib/actions/auth-actions';
 import './globals.css';
 
 const geistSans = Geist({
@@ -26,21 +27,23 @@ export const metadata: Metadata = {
   description: 'Book sports courts online',
 };
 
-export default function RootLayout({
+export default async function RootLayout({
   children,
 }: Readonly<{
   children: React.ReactNode;
 }>) {
+  const session = await getSession();
+
   return (
     <html
       lang="en"
       className={`${geistSans.variable} ${geistMono.variable} ${syne.variable} h-full antialiased`}
     >
       <body className="min-h-full flex flex-col">
-        <TooltipProvider> 
-          <AuthProvider>
+        <TooltipProvider>
+          <AuthProvider initialSession={session}>
             {children}
-            <Toaster /> 
+            <Toaster />
           </AuthProvider>
         </TooltipProvider>
       </body>

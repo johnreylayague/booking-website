@@ -5,6 +5,7 @@ import { profileFormSchema, type ProfileFormState } from '@/lib/schemas/profile-
 import { getProfile, createProfile, updateProfile } from '@/lib/queries/profile';
 import { revalidatePath } from 'next/cache';
 import { z } from 'zod';
+import { ProfileStatus } from '@/prisma/generated/prisma/enums';
 
 export async function saveProfile(
   _prevState: ProfileFormState,
@@ -28,18 +29,11 @@ export async function saveProfile(
     let profile = await getProfile();
 
     if (!profile) {
-      // Fetch the "active" profile status to get its id
-      const activeStatus = await prisma.profileStatus.findUnique({
-        where: { name: 'active' },
-      });
-
-      if (!activeStatus) {
-        return { errors: { form: ['Active profile status not found. Please contact support.'] } };
-      }
-
       await createProfile({
-        ...data,
-        profileStatusId: activeStatus.id,
+        fullName: data.fullName,
+        email: data.email,
+        phoneNumber: data.phoneNumber,
+        profileStatus: ProfileStatus.ACTIVE,
       });
     } else {
       await updateProfile(profile.uuid, data);

@@ -1,9 +1,10 @@
 import { getProfile } from '@/lib/queries/profile';
 import { ProfileForm } from './_components/profile-form';
+import { ProfileStatus } from "@/prisma/generated/prisma/enums";
 
 export default async function ProfilePage() {
   const profile = await getProfile();
-  const isActive = profile?.profileStatus?.name === 'active';
+  const isActive = profile?.profileStatus === ProfileStatus.ACTIVE;
 
   return (
     <div className="container py-8">

@@ -10,6 +10,11 @@ datasource db {
   provider = "mysql"
 }
 
+enum ProfileStatus {
+  ACTIVE
+  SUSPENDED
+}
+
 model SportType {
   id          Int     @id @default(autoincrement())
   uuid        String  @unique @default(uuid())
@@ -69,13 +74,13 @@ model Court {
 }
 
 model OperatingHours {
-  id        Int     @id @default(autoincrement())
-  uuid      String  @unique @default(uuid())
+  id        Int      @id @default(autoincrement())
+  uuid      String   @unique @default(uuid())
   courtId   Int
   dayOfWeek Int
   openTime  DateTime @db.Time
   closeTime DateTime @db.Time
-  closed    Boolean @default(false)
+  closed    Boolean  @default(false)
 
   court Court @relation(fields: [courtId], references: [id], onDelete: Cascade)
 
@@ -99,26 +104,81 @@ model BlockedSlot {
   @@map("blocked_slot")
 }
 
-model ProfileStatus {
-  id        Int        @id @default(autoincrement())
-  uuid      String     @unique @default(uuid())
-  name      String     @unique
-  profiles  Profile[]
+model Profile {
+  id            Int    @id @default(autoincrement())
+  uuid          String    @unique @default(uuid())
+  fullName      String
+  email         String    @unique
+  phoneNumber   String?
+  password      String?
+  emailVerified DateTime?
+  profileStatus ProfileStatus @default(ACTIVE)
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime  @updatedAt
+  image String? @db.Text
 
-  @@map("profile_status")
+  @@map("profile")
 }
 
-model Profile {
-  id             Int            @id @default(autoincrement())
-  uuid           String         @unique @default(uuid())
-  fullName       String
-  email          String         @unique
-  phoneNumber    String?
-  profileStatus  ProfileStatus  @relation(fields: [profileStatusId], references: [id])
-  profileStatusId Int
-  createdAt      DateTime       @default(now())
-  updatedAt      DateTime       @updatedAt
+model User {
+  id            String    @id
+  name          String    @db.Text
+  email         String
+  emailVerified Boolean   @default(false)
+  image         String?   @db.Text
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime  @updatedAt
+  sessions      Session[]
+  accounts      Account[]
 
-  @@index([profileStatusId])
-  @@map("profile")
+  @@unique([email])
+  @@map("user")
+}
+
+model Session {
+  id        String   @id
+  expiresAt DateTime
+  token     String
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  ipAddress String?  @db.Text
+  userAgent String?  @db.Text
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([token])
+  @@index([userId(length: 191)])
+  @@map("session")
+}
+
+model Account {
+  id                    String    @id
+  accountId             String    @db.Text
+  providerId            String    @db.Text
+  userId                String
+  user                  User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  accessToken           String?   @db.Text
+  refreshToken          String?   @db.Text
+  idToken               String?   @db.Text
+  accessTokenExpiresAt  DateTime?
+  refreshTokenExpiresAt DateTime?
+  scope                 String?   @db.Text
+  password              String?   @db.Text
+  createdAt             DateTime  @default(now())
+  updatedAt             DateTime  @updatedAt
+
+  @@index([userId(length: 191)])
+  @@map("account")
+}
+
+model Verification {
+  id         String   @id
+  identifier String   @db.Text
+  value      String   @db.Text
+  expiresAt  DateTime
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+
+  @@index([identifier(length: 191)])
+  @@map("verification")
 }
