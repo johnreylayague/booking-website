@@ -4,7 +4,6 @@ import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { Court, TimeSlot, PendingBooking } from "@/lib/types";
 import { generateTimeSlots } from "@/lib/mock-data";
-import { useAuth } from "@/lib/auth-context";
 import { Card, CardContent, CardHeader } from "@/components/ui/card";
 import { Calendar } from "@/components/ui/calendar";
 import { Button } from "@/components/ui/button";
@@ -17,7 +16,6 @@ interface BookingPanelProps {
 
 export function BookingPanel({ court }: BookingPanelProps) {
   const router = useRouter();
-  const { user } = useAuth();
   const [selectedDate, setSelectedDate] = useState<Date | undefined>(undefined);
   const [selectedSlot, setSelectedSlot] = useState<TimeSlot | null>(null);
   const [slots, setSlots] = useState<TimeSlot[]>([]);
@@ -45,11 +43,6 @@ export function BookingPanel({ court }: BookingPanelProps) {
 
   const handleBookNow = () => {
     if (!selectedDate || !selectedSlot) return;
-
-    if (!user) {
-      router.push(`/auth?redirect=/checkout`);
-      return;
-    }
 
     const pendingBooking: PendingBooking = {
       courtId: court.id,
