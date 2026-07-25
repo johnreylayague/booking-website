@@ -139,7 +139,7 @@ components/admin/     # Admin-specific components (admin-sidebar)
 
 | Folder | Purpose |
 |--------|---------|
-| `docs/workflow/` | Project management docs (PRD, architecture, dev guide, design specs, audit reports, etc.) |
+| `docs/workflow/` | Numbered doc set: architecture, prd, developer-guide, design-system, frontend-conventions, backend-conventions, security, quality-report, index |
 | `docs/superpowers/plans/` | Superpowers implementation plans |
 | `docs/superpowers/specs/` | Superpowers design specifications |
 | `docs/notes/` | Quick-reference notes and patterns |

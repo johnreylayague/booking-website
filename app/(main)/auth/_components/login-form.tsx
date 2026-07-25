@@ -1,17 +1,17 @@
-"use client";
+'use client';
 
-import { useForm, Controller } from "react-hook-form";
-import { zodResolver } from "@hookform/resolvers/zod";
-import { useTransition } from "react";
-import { useRouter } from "next/navigation";
-import { loginSchema, type LoginFormData } from "@/lib/schemas/auth-schema";
-import { login } from "@/lib/actions/auth-actions";
-import { Field, FieldLabel, FieldError } from "@/components/ui/field";
-import { Input } from "@/components/ui/input";
-import { Button } from "@/components/ui/button";
-import { EyeIcon, EyeOffIcon } from "lucide-react";
-import { useState } from "react";
-import { showFormError } from "@/lib/utils/toast-utils";
+import { useForm, Controller } from 'react-hook-form';
+import { zodResolver } from '@hookform/resolvers/zod';
+import { useTransition } from 'react';
+import { useRouter } from 'next/navigation';
+import { loginSchema, type LoginFormData } from '@/lib/schemas/auth-schema';
+import { login } from '@/lib/actions/auth-actions';
+import { Field, FieldLabel, FieldError } from '@/components/ui/field';
+import { Input } from '@/components/ui/input';
+import { Button } from '@/components/ui/button';
+import { EyeIcon, EyeOffIcon } from 'lucide-react';
+import { useState } from 'react';
+import { showFormError } from '@/lib/utils/toast-utils';
 
 export function LoginForm() {
   const {
@@ -21,6 +21,10 @@ export function LoginForm() {
     formState: { errors },
   } = useForm<LoginFormData>({
     resolver: zodResolver(loginSchema),
+    defaultValues: {
+      email: 'test@gmail.com',
+      password: 'test@123',
+    },
   });
   const [isPending, startTransition] = useTransition();
   const router = useRouter();
@@ -37,7 +41,7 @@ export function LoginForm() {
 
       if (result?.errors?.form || result?.formErrors) {
         const msgs = result.errors?.form || result.formErrors;
-        if (msgs?.length) showFormError(msgs.join(" "));
+        if (msgs?.length) showFormError(msgs.join(' '));
         return;
       }
 
@@ -45,14 +49,17 @@ export function LoginForm() {
         Object.entries(result.errors).forEach(([field, messages]) => {
           if (Array.isArray(messages)) {
             messages.forEach((message) => {
-              setError(field as keyof LoginFormData, { message, type: "server" });
+              setError(field as keyof LoginFormData, {
+                message,
+                type: 'server',
+              });
             });
           }
         });
         return;
       }
 
-      router.push("/");
+      router.push('/');
     });
   });
 
@@ -64,7 +71,14 @@ export function LoginForm() {
         render={({ field, fieldState }) => (
           <Field orientation="vertical" data-invalid={fieldState.invalid}>
             <FieldLabel htmlFor={field.name}>Email</FieldLabel>
-            <Input {...field} value={field.value ?? ""} id={field.name} type="email" placeholder="email@example.com" autoComplete="email" />
+            <Input
+              {...field}
+              value={field.value}
+              id={field.name}
+              type="email"
+              placeholder="email@example.com"
+              autoComplete="email"
+            />
             {fieldState.invalid && <FieldError errors={[fieldState.error]} />}
           </Field>
         )}
@@ -79,9 +93,9 @@ export function LoginForm() {
             <div className="relative">
               <Input
                 {...field}
-                value={field.value ?? ""}
+                value={field.value}
                 id={field.name}
-                type={showPassword ? "text" : "password"}
+                type={showPassword ? 'text' : 'password'}
                 placeholder="Password"
                 autoComplete="current-password"
               />
@@ -103,7 +117,7 @@ export function LoginForm() {
       />
 
       <Button type="submit" disabled={isPending} className="w-full">
-        {isPending ? "Logging in..." : "Login"}
+        {isPending ? 'Logging in...' : 'Login'}
       </Button>
     </form>
   );

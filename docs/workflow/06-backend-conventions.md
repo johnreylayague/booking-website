@@ -1,0 +1,92 @@
+# Backend Conventions
+
+## Server Actions
+
+### File Structure
+
+- Location: `lib/actions/[feature]-actions.ts`
+- Each action is a named export: `export async function actionName(...)`
+- Mark with `'use server'` at the top
+
+### Action Pattern
+
+```typescript
+'use server';
+
+export async function [name]Action(
+  prevState: unknown,
+  formData: FormData
+): Promise<[Name]FormState> {
+  // 1. Parse form data
+  const rawData = Object.fromEntries(formData);
+
+  // 2. Validate with Zod
+  const result = [name]Schema.safeParse(rawData);
+  if (!result.success) {
+    return { errors: result.error.flatten().fieldErrors };
+  }
+
+  // 3. Execute business logic / DB operation
+  // ... Prisma calls, etc.
+
+  // 4. Return result
+  return { success: true };
+}
+```
+
+### Form State Shape
+
+```typescript
+type [Name]FormState = {
+  errors?: Record<string, string[]>;
+  message?: string;
+  success?: boolean;
+} | null;
+```
+
+## Zod Schemas
+
+### File Structure
+
+- Location: `lib/schemas/[feature]-schema.ts`
+- Named export for each schema: `export const [name]Schema = z.object({...})`
+- Type inference: `export type [Name]FormData = z.infer<typeof [name]Schema>`
+
+### Schema Patterns
+
+```typescript
+import { z } from 'zod';
+
+// Required string
+name: z.string({ message: 'Required' }).min(2, 'Too short')
+
+// Email
+email: z.string({ message: 'Required' }).email('Invalid email')
+
+// Optional string
+phone: z.string().nullish()
+
+// Number from string input
+price: z.string()
+  .min(1, 'Required')
+  .refine((v) => !isNaN(parseFloat(v)) && parseFloat(v) >= 0, {
+    message: 'Must be positive',
+  })
+
+// Enum
+status: z.enum(['active', 'inactive'])
+```
+
+## Database (Prisma)
+
+- Queries go in `lib/queries/[feature].ts`
+- Use Prisma client from `lib/prisma.ts`
+- Never expose Prisma models directly — transform to types first
+- Always handle `NotFoundError` / `PrismaClientKnownRequestError`
+
+## Error Handling
+
+- Server errors: return `{ errors: { field: ['message'] } }`
+- Not found: return `{ errors: { form: ['Not found'] } }`
+- Use `showFormError()` from `lib/utils/toast-utils` for client-side toasts
+- Use `showSuccessToast()` for success messages

@@ -12,6 +12,7 @@ import {
 } from '@/lib/schemas/auth-schema';
 import { createProfile } from '@/lib/queries/profile';
 import { ProfileStatus } from '@/prisma/generated/prisma/enums';
+import { isAPIError } from 'better-auth/api';
 
 export async function signup(formData: FormData): Promise<AuthFormState> {
   const rawData = {
@@ -22,8 +23,11 @@ export async function signup(formData: FormData): Promise<AuthFormState> {
   };
 
   const result = signupSchema.safeParse(rawData);
+
   if (!result.success) {
-    return { errors: z.flattenError(result.error).fieldErrors };
+    return {
+      errors: z.flattenError(result.error).fieldErrors,
+    };
   }
 
   const { email, password, name, phone } = result.data;
@@ -33,16 +37,24 @@ export async function signup(formData: FormData): Promise<AuthFormState> {
     const existingProfile = await prisma.profile.findUnique({
       where: { email },
     });
+
     if (existingProfile) {
-      return { errors: { email: ['Email already exists'] } };
+      return {
+        errors: {
+          email: ['Email already exists'],
+        },
+      };
     }
 
     await auth.api.signUpEmail({
-      body: { email, password, name },
+      body: {
+        email,
+        password,
+        name,
+      },
     });
 
     // Create Profile after successful sign-up
-    // Follows court-actions.ts pattern: use query helper from lib/queries/profile
     await createProfile({
       fullName: name,
       email,
@@ -51,9 +63,32 @@ export async function signup(formData: FormData): Promise<AuthFormState> {
     });
 
     revalidatePath('/');
-    return { message: 'Account created successfully', success: true };
+
+    return {
+      message: 'Account created successfully',
+      success: true,
+    };
   } catch (error) {
-    return { errors: { form: ['An error occurred. Please try again.'] } };
+    if (isAPIError(error)) {
+      console.error('Signup failed:', {
+        message: error.message,
+        status: error.status,
+      });
+
+      return {
+        errors: {
+          form: [error.message],
+        },
+      };
+    }
+
+    console.error('Unexpected signup error:', error);
+
+    return {
+      errors: {
+        form: ['An unexpected error occurred. Please try again.'],
+      },
+    };
   }
 }
 
@@ -64,35 +99,91 @@ export async function login(formData: FormData): Promise<AuthFormState> {
   };
 
   const result = loginSchema.safeParse(rawData);
+
   if (!result.success) {
-    return { errors: z.flattenError(result.error).fieldErrors };
+    return {
+      errors: z.flattenError(result.error).fieldErrors,
+    };
   }
 
   const { email, password } = result.data;
 
   try {
-    const response = await auth.api.signInEmail({
-      body: { email, password },
+    await auth.api.signInEmail({
+      body: {
+        email,
+        password,
+      },
     });
-  } catch (error) {
-    console.error('Login failed:', error);
-    return { errors: { form: ['An error occurred. Please try again.'] } };
-  }
 
-  revalidatePath('/');
-  return { message: 'Logged in successfully', success: true };
+    revalidatePath('/');
+
+    return {
+      message: 'Logged in successfully',
+      success: true,
+    };
+  } catch (error) {
+    if (isAPIError(error)) {
+      console.error('Login failed:', {
+        message: error.message,
+        status: error.status,
+      });
+
+      return {
+        errors: {
+          form: [error.message],
+        },
+      };
+    }
+
+    console.error('Unexpected login error:', error);
+
+    return {
+      errors: {
+        form: ['An unexpected error occurred. Please try again.'],
+      },
+    };
+  }
 }
 
 export async function logout(): Promise<void> {
-  const session = await auth.api.signOut({
-    headers: await headers(),
-  });
+  try {
+    await auth.api.signOut({
+      headers: await headers(),
+    });
 
-  revalidatePath('/');
+    revalidatePath('/');
+  } catch (error) {
+    if (isAPIError(error)) {
+      console.error('Logout failed:', {
+        message: error.message,
+        status: error.status,
+      });
+
+      return;
+    }
+
+    console.error('Unexpected logout error:', error);
+  }
 }
 
 export async function getSession() {
-  return await auth.api.getSession({
-    headers: await headers(),
-  });
+  try {
+    return await auth.api.getSession({
+      headers: await headers(),
+    });
+  } catch (error) {
+    if (isAPIError(error)) {
+      console.error('Get session failed:', {
+        message: error.message,
+        status: error.status,
+      });
+
+      return null;
+    }
+
+    console.error('Unexpected getSession error:', error);
+
+    return null;
+  }
 }
