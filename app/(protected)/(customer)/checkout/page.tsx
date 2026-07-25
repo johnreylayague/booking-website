@@ -2,7 +2,6 @@
 
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
-import { useAuth } from "@/lib/auth-context";
 import { getCourtById } from "@/lib/mock-data";
 import { PendingBooking, Court } from "@/lib/types";
 import { Button } from "@/components/ui/button";
@@ -17,20 +16,12 @@ type PaymentMethod = "gcash" | "maya" | "card";
 
 export default function CheckoutPage() {
   const router = useRouter();
-  const { user, isLoading: authLoading } = useAuth();
   const [court, setCourt] = useState<Court | null>(null);
   const [pendingBooking, setPendingBooking] = useState<PendingBooking | null>(null);
   const [paymentMethod, setPaymentMethod] = useState<PaymentMethod>("gcash");
   const [isProcessing, setIsProcessing] = useState(false);
 
   useEffect(() => {
-    if (authLoading) return;
-
-    if (!user) {
-      router.push("/auth?redirect=/checkout");
-      return;
-    }
-
     const stored = sessionStorage.getItem("pendingBooking");
     if (!stored) {
       router.push("/");
@@ -46,7 +37,7 @@ export default function CheckoutPage() {
       return;
     }
     setCourt(courtData);
-  }, [user, authLoading, router]);
+  }, [router]);
 
   const handlePayment = async () => {
     if (!pendingBooking) return;
