@@ -1,28 +1,42 @@
-"use client";
+'use client';
 
-import Link from "next/link";
-import { useAuth } from "@/lib/auth-context";
-import { Button } from "@/components/ui/button";
-import { CalendarIcon, UserIcon, MenuIcon, XIcon } from "lucide-react";
-import { useState } from "react";
+import Link from 'next/link';
+import { useEffect, useState } from 'react';
+import { getSession, logout } from '@/lib/actions/auth-actions';
+import { Button } from '@/components/ui/button';
+import { CalendarIcon, UserIcon, MenuIcon, XIcon } from 'lucide-react';
 
 export function Navbar() {
-  const { user, logout } = useAuth();
+  const [user, setUser] = useState<{ name: string } | null>(null);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
 
+  useEffect(() => {
+    getSession().then(session => {
+      setUser(session?.user ?? null);
+    });
+  }, []);
+
   return (
-    <header className="sticky top-0 z-50 w-full border-b bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/60">
+    <header className="sticky top-0 z-50 w-full border-b bg-background/95 backdrop-blur supports-backdrop-filter:bg-background/60">
       <div className="container flex h-16 items-center justify-between">
         <Link href="/" className="flex items-center gap-2">
           <CalendarIcon className="size-6" />
-          <span className="font-heading text-lg font-semibold">CourtAccess</span>
+          <span className="font-heading text-lg font-semibold">
+            CourtAccess
+          </span>
         </Link>
 
         <nav className="hidden md:flex items-center gap-6">
-          <Link href="/" className="text-sm font-medium hover:text-foreground/80">
+          <Link
+            href="/"
+            className="text-sm font-medium hover:text-foreground/80"
+          >
             Courts
           </Link>
-          <Link href="/bookings" className="text-sm font-medium hover:text-foreground/80">
+          <Link
+            href="/bookings"
+            className="text-sm font-medium hover:text-foreground/80"
+          >
             My Bookings
           </Link>
         </nav>
@@ -36,9 +50,11 @@ export function Navbar() {
                   {user.name}
                 </Button>
               </Link>
-              <Button variant="outline" size="sm" onClick={logout}>
-                Logout
-              </Button>
+              <form action={logout}>
+                <Button variant="outline" size="sm" type="submit">
+                  Logout
+                </Button>
+              </form>
             </div>
           ) : (
             <Link href="/auth">
@@ -69,9 +85,11 @@ export function Navbar() {
                 <Link href="/profile" onClick={() => setMobileMenuOpen(false)}>
                   Profile
                 </Link>
-                <Button variant="outline" onClick={logout}>
-                  Logout
-                </Button>
+                <form action={logout}>
+                  <Button variant="outline" type="submit">
+                    Logout
+                  </Button>
+                </form>
               </>
             ) : (
               <Link href="/auth" onClick={() => setMobileMenuOpen(false)}>
