@@ -6,6 +6,22 @@
 
 `D:\Github\booking-website\.claude\worktrees\2-authentication-v2` is the project root.
 
+## Communication Preference
+
+Default to concise explanations.
+
+Before giving detailed information:
+- Give the short answer first.
+- Summarize the concept in plain English.
+- Avoid dumping information.
+- Only expand when the user asks for more detail.
+
+When explaining code or architecture:
+- Explain what it does.
+- Explain why it exists.
+- Explain the flow in simple steps.
+- Avoid unnecessary theory.
+
 ## Dev Commands
 
 ```bash
