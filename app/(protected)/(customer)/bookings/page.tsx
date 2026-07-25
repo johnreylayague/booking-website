@@ -2,7 +2,6 @@
 
 import { useState } from "react";
 import Link from "next/link";
-import { useAuth } from "@/lib/auth-context";
 import { bookings as mockBookings, getCourtById } from "@/lib/mock-data";
 import { Booking } from "@/lib/types";
 import { Button } from "@/components/ui/button";
@@ -71,10 +70,9 @@ function BookingCard({ booking }: { booking: Booking }) {
 }
 
 export default function BookingsPage() {
-  const { user } = useAuth();
   const [bookings] = useState(mockBookings);
 
-  const userId = user?.id || "u1";
+  const userId = "u1";
   const userBookings = bookings.filter((b) => b.userId === userId);
 
   const upcoming = userBookings.filter((b) => b.status === "upcoming");
