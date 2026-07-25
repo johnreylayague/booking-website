@@ -135,6 +135,19 @@ components/admin/     # Admin-specific components (admin-sidebar)
 - **No bare filenames** — Markdown files always go under a folder: `docs/<folder>/<file>.md`. No exceptions. If no folder fits the topic, propose one. Never create a file at `docs/<file>.md` directly.
 - **Local-only files** — Files under `docs/local/` may be session-only; check `.gitignore` before committing anything in that folder.
 
+### Docs Folder Structure
+
+| Folder | Purpose |
+|--------|---------|
+| `docs/workflow/` | Project management docs (PRD, architecture, dev guide, design specs, audit reports, etc.) |
+| `docs/superpowers/plans/` | Superpowers implementation plans |
+| `docs/superpowers/specs/` | Superpowers design specifications |
+| `docs/notes/` | Quick-reference notes and patterns |
+| `docs/prisma/` | Prisma migration and schema docs |
+| `docs/prompt/` | Prompt engineering documents |
+| `docs/better-auth/` | better-auth setup and documentation |
+| `docs/context/` | Project-specific rules and context |
+
 ## Security Flag Rules (Secrets & Sensitive Files)
 
 - **Treat as sensitive** — Treat these filename patterns as secrets: `*.env`, `.env.*`, `.mcp.json`, `*.pem`, `*.key`, `*.p12`, `*.pfx`, `id_rsa*`, `id_dsa*`, `id_ed25519*`, `credentials.*`, `secrets.*`, `service-account*.json`, `*-firebase-adminsdk*.json`. They MUST be in `.gitignore` before being written or committed.
