@@ -44,6 +44,130 @@ type [Name]FormState = {
 } | null;
 ```
 
+## CRUD Actions
+
+Reference: `lib/actions/court-actions.ts`
+
+### Add
+
+```typescript
+export async function addCourt(formData: FormData): Promise<CourtFormState> {
+  const raw = {
+    name: formData.get('name'),
+    sportTypeUuid: formData.get('sportTypeUuid'),
+    venueUuid: formData.get('venueUuid'),
+    description: formData.get('description'),
+    pricePerHour: formData.get('pricePerHour'),
+    images: formData.get('images'),
+    amenities: formData.get('amenities'),
+    rules: formData.get('rules'),
+    location: formData.get('location'),
+  };
+
+  const result = courtFormSchema.safeParse(raw);
+  if (!result.success) {
+    return { errors: z.flattenError(result.error).fieldErrors };
+  }
+
+  const data = result.data;
+
+  const sportType = await getSportTypeByUuid(data.sportTypeUuid);
+  if (!sportType) {
+    return { errors: { sportTypeUuid: ['Sport type not found'] } };
+  }
+
+  const venue = await getVenueByUuid(data.venueUuid);
+  if (!venue) {
+    return { errors: { venueUuid: ['Venue not found'] } };
+  }
+
+  const pricePerHour = parseFloat(data.pricePerHour);
+  const images = data.images ? data.images.split(',').map(s => s.trim()) : [];
+  const amenities = data.amenities ? data.amenities.split(',').map(s => s.trim()) : [];
+  const rules = data.rules ? data.rules.split(',').map(s => s.trim()) : [];
+
+  try {
+    await prisma.court.create({ data: { name: data.name, sportTypeId: sportType.id, venueId: venue.id, description: data.description, pricePerHour, images, amenities, rules, location: data.location } });
+    revalidatePath('/admin/courts');
+    return { message: 'Court created successfully', success: true };
+  } catch (error) {
+    console.error('Court operation failed:', error);
+    return { errors: { form: ['An error occurred. Please try again.'] } };
+  }
+}
+```
+
+### Update
+
+```typescript
+export async function updateCourt(
+  courtUuid: string,
+  formData: FormData
+): Promise<CourtFormState> {
+  const raw = {
+    name: formData.get('name'),
+    sportTypeUuid: formData.get('sportTypeUuid'),
+    venueUuid: formData.get('venueUuid'),
+    description: formData.get('description'),
+    pricePerHour: formData.get('pricePerHour'),
+    images: formData.get('images'),
+    amenities: formData.get('amenities'),
+    rules: formData.get('rules'),
+    location: formData.get('location'),
+  };
+
+  const result = courtFormSchema.safeParse(raw);
+  if (!result.success) {
+    return { errors: z.flattenError(result.error).fieldErrors };
+  }
+
+  const data = result.data;
+
+  const sportType = await getSportTypeByUuid(data.sportTypeUuid);
+  if (!sportType) {
+    return { errors: { sportTypeUuid: ['Sport type not found'] } };
+  }
+
+  const venue = await getVenueByUuid(data.venueUuid);
+  if (!venue) {
+    return { errors: { venueUuid: ['Venue not found'] } };
+  }
+
+  try {
+    await prisma.court.update({
+      where: { uuid: courtUuid },
+      data: {
+        name: data.name,
+        sportTypeId: sportType.id,
+        venueId: venue.id,
+        description: data.description,
+        pricePerHour,
+        images,
+        amenities,
+        rules,
+        location: data.location,
+      },
+    });
+    revalidatePath('/admin/courts');
+    return { message: 'Court updated successfully', success: true };
+  } catch {
+    return { errors: { form: ['An error occurred. Please try again.'] } };
+  }
+}
+```
+
+### Delete
+
+```typescript
+export async function deleteCourt(
+  courtUuid: string
+): Promise<{ success: true }> {
+  await prisma.court.delete({ where: { uuid: courtUuid } });
+  revalidatePath('/admin/courts');
+  return { success: true };
+}
+```
+
 ## Zod Schemas
 
 ### File Structure
