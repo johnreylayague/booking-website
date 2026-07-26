@@ -62,18 +62,18 @@ app/(protected)/admin/[feature]/
   page.tsx                    # Server component — fetches data, passes to client
   loading.tsx                 # Loading skeleton
   _components/
-    [name]-search.tsx         # Search input + URL param sync
-    [name]-pagination-client.tsx  # Pagination controls (client)
-    [name]-dialog.tsx         # Dialog wrapper (client) — open/close + renders form
-    [name]-form.tsx           # Form UI + submission
-    [name]-actions-cell.tsx   # Table row actions (edit/delete)
-    [name]-table-skeleton.tsx  # Loading skeleton for table rows
+    <feature>-search.tsx         # Search input + URL param sync
+    <feature>-pagination-client.tsx  # Pagination controls (client)
+    <feature>-dialog.tsx         # Dialog wrapper (client) — open/close + renders form
+    <feature>-form.tsx           # Form UI + submission
+    <feature>-actions-cell.tsx   # Table row actions (edit/delete)
+    <feature>-table-skeleton.tsx  # Loading skeleton for table rows
 ```
 
 ### Dialog Wrapper Pattern
 
 ```typescript
-// app/admin/[feature]/_components/[name]-dialog.tsx
+// app/admin/[feature]/_components/<feature>-dialog.tsx
 'use client';
 
 import { useState } from 'react';
@@ -86,18 +86,20 @@ import {
   DialogTitle,
   DialogTrigger,
 } from '@/components/ui/dialog';
-import { [Name]Form } from './[name]-form';
+import { <Feature>Form } from './<feature>-form';
 
-export function [Name]Dialog(props: [Name]FormProps) {
+export function <Feature>Dialog(props: <Feature>FormProps) {
   const [open, setOpen] = useState(false);
   return (
     <Dialog open={open} onOpenChange={setOpen}>
-      <DialogTrigger render={<Button><PlusIcon className="size-4 mr-2" />Add</Button>} />
+      <DialogTrigger asChild>
+  <Button><PlusIcon className="size-4 mr-2" />Add</Button>
+</DialogTrigger>
       <DialogContent>
         <DialogHeader>
           <DialogTitle>Add New</DialogTitle>
         </DialogHeader>
-        <[Name]Form {...props} onSuccess={() => setOpen(false)} />
+        <<Feature>Form {...props} onSuccess={() => setOpen(false)} />
       </DialogContent>
     </Dialog>
   );
