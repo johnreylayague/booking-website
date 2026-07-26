@@ -1,20 +1,12 @@
-'use client';
-
 import Link from 'next/link';
-import { useEffect, useState } from 'react';
 import { getSession, logout } from '@/lib/actions/auth-actions';
 import { Button } from '@/components/ui/button';
-import { CalendarIcon, UserIcon, MenuIcon, XIcon } from 'lucide-react';
+import { CalendarIcon, UserIcon } from 'lucide-react';
+import { MobileMenuToggle } from './mobile-menu';
 
-export function Navbar() {
-  const [user, setUser] = useState<{ name: string } | null>(null);
-  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
-
-  useEffect(() => {
-    getSession().then(session => {
-      setUser(session?.user ?? null);
-    });
-  }, []);
+export async function Navbar() {
+  const session = await getSession();
+  const user = session?.user ?? null;
 
   return (
     <header className="sticky top-0 z-50 w-full border-b bg-background/95 backdrop-blur supports-backdrop-filter:bg-background/60">
@@ -63,42 +55,14 @@ export function Navbar() {
           )}
         </div>
 
-        <button
-          className="md:hidden"
-          onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
-        >
-          {mobileMenuOpen ? <XIcon /> : <MenuIcon />}
-        </button>
+        <MobileMenuToggle user={user}>
+          <form action={logout}>
+            <Button variant="outline" type="submit">
+              Logout
+            </Button>
+          </form>
+        </MobileMenuToggle>
       </div>
-
-      {mobileMenuOpen && (
-        <div className="md:hidden border-t p-4">
-          <nav className="flex flex-col gap-4">
-            <Link href="/" onClick={() => setMobileMenuOpen(false)}>
-              Courts
-            </Link>
-            <Link href="/bookings" onClick={() => setMobileMenuOpen(false)}>
-              My Bookings
-            </Link>
-            {user ? (
-              <>
-                <Link href="/profile" onClick={() => setMobileMenuOpen(false)}>
-                  Profile
-                </Link>
-                <form action={logout}>
-                  <Button variant="outline" type="submit">
-                    Logout
-                  </Button>
-                </form>
-              </>
-            ) : (
-              <Link href="/auth" onClick={() => setMobileMenuOpen(false)}>
-                Sign In
-              </Link>
-            )}
-          </nav>
-        </div>
-      )}
     </header>
   );
 }
