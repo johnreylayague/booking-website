@@ -14,7 +14,6 @@
 'use server';
 
 export async function <feature>Action(
-  prevState: unknown,
   formData: FormData
 ): Promise<<Feature>FormState> {
   // 1. Parse form data

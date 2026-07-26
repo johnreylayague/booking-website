@@ -11,8 +11,7 @@
 
 ### Component File Location
 
-- Feature forms: `app/(main)/[feature]/_components/[name]-form.tsx`
-- Admin forms: `app/admin/[feature]/_components/[name]-form.tsx`
+- Admin forms: `app/(protected)/admin/<feature>/_components/<feature>-form.tsx`
 
 ## Styling
 
@@ -62,7 +61,6 @@ export type <Feature>FormState = {
 
 import { <feature>FormSchema, type <Feature>FormState } from '@/lib/schemas/<feature>-schema';
 import { revalidatePath } from 'next/cache';
-import { z } from 'zod';
 
 export async function add<Feature>(
   formData: FormData

@@ -73,7 +73,9 @@ app/(protected)/admin/[feature]/
 ### Dialog Wrapper Pattern
 
 ```typescript
-// app/admin/[feature]/_components/<feature>-dialog.tsx
+// app/(protected)/admin/[feature]/_components/<feature>-dialog.tsx
+//                                   ^[feature] = Next.js route segment
+//                         ^<feature> = code placeholder (kebab-case)
 'use client';
 
 import { useState } from 'react';
