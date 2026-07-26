@@ -1,10 +1,18 @@
 import { Navbar } from '@/components/shared/navbar';
 import { Footer } from '@/components/shared/footer';
+import { getSession } from '@/lib/actions/auth-actions';
 
-export default function PublicLayout({ children }: { children: React.ReactNode }) {
+export default async function PublicLayout({
+  children,
+}: {
+  children: React.ReactNode;
+}) {
+  const session = await getSession();
+  const user = session?.user ?? null;
+
   return (
     <>
-      <Navbar />
+      <Navbar user={user} />
       <main className="flex-1">{children}</main>
       <Footer />
     </>
