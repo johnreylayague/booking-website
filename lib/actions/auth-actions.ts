@@ -33,12 +33,12 @@ export async function signup(formData: FormData): Promise<AuthFormState> {
   const { email, password, name, phone } = result.data;
 
   try {
-    // Check if email already exists in Profile table (unique constraint)
-    const existingProfile = await prisma.profile.findUnique({
+    // Check if email already exists in User table (unique constraint)
+    const existingUser = await prisma.user.findUnique({
       where: { email },
     });
 
-    if (existingProfile) {
+    if (existingUser) {
       return {
         errors: {
           email: ['Email already exists'],
@@ -63,6 +63,11 @@ export async function signup(formData: FormData): Promise<AuthFormState> {
     });
 
     revalidatePath('/');
+
+    console.log(`---------------------`);
+    console.log(existingProfile);
+    console.log(user);
+    console.log(`---------------------`);
 
     return {
       message: 'Account created successfully',
