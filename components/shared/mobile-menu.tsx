@@ -3,9 +3,14 @@
 import Link from 'next/link';
 import { useState } from 'react';
 import { MenuIcon, XIcon } from 'lucide-react';
+import { auth } from '@/lib/auth';
+
+type BetterAuthSessionResponse = Awaited<
+  ReturnType<typeof auth.api.getSession>
+>;
 
 interface MobileMenuToggleProps {
-  user: { name: string } | null;
+  user: BetterAuthSessionResponse['user'];
   children: React.ReactNode;
 }
 
