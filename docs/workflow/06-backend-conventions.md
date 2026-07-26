@@ -179,6 +179,26 @@ Every server action follows this pipeline:
 5. **Execute** — Prisma call inside `try/catch` → `{ errors: { form: [...] } }` on failure
 6. **Revalidate** — `revalidatePath('/admin/<feature>')` on success
 
+## Related Records Pattern
+
+When an action needs a related record (e.g. venueUuid → venueId):
+
+```typescript
+const venue = await getVenueByUuid(data.venueUuid);
+if (!venue) {
+  return { errors: { venueUuid: ['Venue not found'] } };
+}
+const venueId = venue.id;
+```
+
+Helper functions in `lib/queries/<feature>.ts`:
+
+```typescript
+export async function getVenueByUuid(uuid: string) {
+  return prisma.venue.findUnique({ where: { uuid } });
+}
+```
+
 ## Zod Schemas
 
 ### File Structure
