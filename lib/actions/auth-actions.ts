@@ -64,11 +64,6 @@ export async function signup(formData: FormData): Promise<AuthFormState> {
 
     revalidatePath('/');
 
-    console.log(`---------------------`);
-    console.log(existingProfile);
-    console.log(user);
-    console.log(`---------------------`);
-
     return {
       message: 'Account created successfully',
       success: true,
