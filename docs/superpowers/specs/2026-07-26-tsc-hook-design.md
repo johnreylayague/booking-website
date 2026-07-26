@@ -1,8 +1,8 @@
-# TypeScript Error Check Hook
+# TypeScript + ESLint Error Check Hook
 
 ## Overview
 
-Extend the existing `Stop` hook in `settings.local.json` to run `npx tsc --noEmit` after every code edit, displaying TypeScript errors in the terminal.
+Extend the existing `Stop` hook in `settings.local.json` to run `npx tsc --noEmit` and `npm run lint` after every code edit, displaying TypeScript and ESLint errors in the terminal.
 
 ## Hook Configuration
 
@@ -18,6 +18,10 @@ Extend the existing `Stop` hook in `settings.local.json` to run `npx tsc --noEmi
         },
         {
           "type": "command",
+          "command": "npm run lint"
+        },
+        {
+          "type": "command",
           "command": "[System.Media.SystemSounds]::Asterisk.Play()"
         }
       ]
@@ -30,8 +34,10 @@ Extend the existing `Stop` hook in `settings.local.json` to run `npx tsc --noEmi
 
 | Scenario | Result |
 |----------|--------|
-| No TS errors | Silent, normal flow continues |
-| TS errors found | Errors print to terminal, then sound plays |
+| No errors | Silent, normal flow continues |
+| TypeScript errors found | TS errors print to terminal |
+| ESLint errors found | ESLint errors print to terminal |
+| Any errors | Sound plays after errors |
 | Edit operation | Always completes (warn but continue) |
 
 ## Scope
@@ -42,4 +48,11 @@ Extend the existing `Stop` hook in `settings.local.json` to run `npx tsc --noEmi
 
 ## File to Modify
 
-- `.claude/settings.local.json` — add `npx tsc --noEmit` command to existing Stop hook
+- `.claude/settings.local.json` — add `npx tsc --noEmit` and `npm run lint` commands to existing Stop hook
+
+## Checks Included
+
+| Check | Command | Catches |
+|-------|---------|---------|
+| TypeScript | `npx tsc --noEmit` | Type errors |
+| ESLint | `npm run lint` | Code style, unused vars, suspicious patterns |
