@@ -1,13 +1,11 @@
 import Link from 'next/link';
-import { getSession, logout } from '@/lib/actions/auth-actions';
+import { logout } from '@/lib/actions/auth-actions';
 import { Button } from '@/components/ui/button';
 import { CalendarIcon, UserIcon } from 'lucide-react';
 import { MobileMenuToggle } from './mobile-menu';
+import type { User } from '@/lib/types';
 
-export async function Navbar() {
-  const session = await getSession();
-  const user = session?.user ?? null;
-
+export async function Navbar({ user }: { user: User | null }) {
   return (
     <header className="sticky top-0 z-50 w-full border-b bg-background/95 backdrop-blur supports-backdrop-filter:bg-background/60">
       <div className="container flex h-16 items-center justify-between">
