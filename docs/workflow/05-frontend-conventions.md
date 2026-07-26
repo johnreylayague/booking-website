@@ -2,8 +2,6 @@
 
 ## Forms
 
-See `03-developer-guide.md` for full form patterns.
-
 ### Quick Reference
 
 - Use `Controller` from react-hook-form, NOT `form.register()`
@@ -27,6 +25,8 @@ See `03-developer-guide.md` for full form patterns.
 ## Client Forms
 
 Standard pattern for `'use client'` forms using react-hook-form + Zod + server actions.
+
+> For server action validation flow, see `06-backend-conventions.md`
 
 ### File Locations
 
@@ -196,7 +196,8 @@ Standard structure for `app/(protected)/admin/<feature>/` pages:
     ├── <feature>-search.tsx   ← search input
     ├── <feature>-pagination-client.tsx  ← pagination controls
     ├── add-<feature>-dialog.tsx
-    └── <feature>-actions-cell.tsx  ← row actions (edit/delete)
+    ├── <feature>-actions-cell.tsx  ← row actions (edit/delete)
+    └── <feature>-table-skeleton.tsx  ← loading skeleton
 ```
 
 ### Page Component Pattern
