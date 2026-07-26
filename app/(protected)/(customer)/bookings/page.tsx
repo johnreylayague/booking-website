@@ -2,8 +2,9 @@
 
 import { useState } from 'react';
 import Link from 'next/link';
-import { bookings as mockBookings, getCourtById } from '@/lib/mock-data';
+import { bookings as mockBookings } from '@/lib/mock-data';
 import { Booking, Court, SportType } from '@/lib/types';
+import { BookingCardServer } from './_components/booking-card-server';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
@@ -38,12 +39,11 @@ export const EMPTY_COURT: Court = {
 
 export function BookingCard({
   booking,
-  court = EMPTY_COURT,
+  court,
 }: {
   booking: Booking;
-  court?: Court;
+  court: Court;
 }) {
-
   return (
     <div className="rounded-lg border bg-card p-4">
       <div className="flex items-start justify-between">
@@ -52,11 +52,11 @@ export function BookingCard({
             href={`/courts/${booking.courtId}`}
             className="font-heading font-semibold hover:underline"
           >
-            {court?.name || 'Unknown Court'}
+            {court.name || 'Unknown Court'}
           </Link>
           <div className="mt-1 flex items-center gap-1 text-sm text-muted-foreground">
             <MapPinIcon className="size-3.5" />
-            <span>{court?.venue || 'Unknown Venue'}</span>
+            <span>{court.venue || 'Unknown Venue'}</span>
           </div>
         </div>
         <Badge
@@ -137,7 +137,7 @@ export default function BookingsPage() {
           ) : (
             <div className="space-y-4">
               {upcoming.map((booking) => (
-                <BookingCard key={booking.id} booking={booking} />
+                <BookingCardServer key={booking.id} booking={booking} />
               ))}
             </div>
           )}
@@ -154,7 +154,7 @@ export default function BookingsPage() {
           ) : (
             <div className="space-y-4">
               {completed.map((booking) => (
-                <BookingCard key={booking.id} booking={booking} />
+                <BookingCardServer key={booking.id} booking={booking} />
               ))}
             </div>
           )}
@@ -171,7 +171,7 @@ export default function BookingsPage() {
           ) : (
             <div className="space-y-4">
               {cancelled.map((booking) => (
-                <BookingCard key={booking.id} booking={booking} />
+                <BookingCardServer key={booking.id} booking={booking} />
               ))}
             </div>
           )}
