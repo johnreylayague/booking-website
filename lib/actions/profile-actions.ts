@@ -6,6 +6,8 @@ import { getProfile, createProfile, updateProfile } from '@/lib/queries/profile'
 import { revalidatePath } from 'next/cache';
 import { z } from 'zod';
 import { ProfileStatus } from '@/prisma/generated/prisma/enums';
+import { auth } from '@/lib/auth';
+import { headers } from 'next/headers';
 
 export async function saveProfile(
   _prevState: ProfileFormState,
@@ -25,11 +27,16 @@ export async function saveProfile(
 
   const data = result.data;
 
+  const session = await auth.api.getSession({ headers: await headers() });
+  if (!session?.user?.id) {
+    return { errors: { form: ['Not authenticated'] } };
+  }
+
   try {
     let profile = await getProfile();
 
     if (!profile) {
-      await createProfile({
+      await createProfile(session.user.id, {
         fullName: data.fullName,
         email: data.email,
         phoneNumber: data.phoneNumber,

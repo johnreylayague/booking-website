@@ -8,17 +8,20 @@ export async function getProfile() {
   if (!session?.user?.id) return null;
 
   return prisma.profile.findUnique({
-    where: { id: session.user.id },
+    where: { userId: session.user.id },
   });
 }
 
-export async function createProfile(data: {
-  fullName: string;
-  email: string;
-  phoneNumber: string;
-  profileStatus?: ProfileStatus;
-}) {
-  return prisma.profile.create({ data });
+export async function createProfile(
+  userId: string,
+  data: {
+    fullName: string;
+    email: string;
+    phoneNumber: string;
+    profileStatus?: ProfileStatus;
+  }
+) {
+  return prisma.profile.create({ data: { userId, ...data } });
 }
 
 export async function updateProfile(

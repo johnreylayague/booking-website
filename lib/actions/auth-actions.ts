@@ -46,7 +46,7 @@ export async function signup(formData: FormData): Promise<AuthFormState> {
       };
     }
 
-    await auth.api.signUpEmail({
+    const user = await auth.api.signUpEmail({
       body: {
         email,
         password,
@@ -55,7 +55,7 @@ export async function signup(formData: FormData): Promise<AuthFormState> {
     });
 
     // Create Profile after successful sign-up
-    await createProfile({
+    await createProfile(user.user.id, {
       fullName: name,
       email,
       phoneNumber: phone || '',
