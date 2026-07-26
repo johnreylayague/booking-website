@@ -40,8 +40,8 @@ export function LoginForm() {
 
       const result = await login(formData);
 
-      if (result?.errors?.form || result?.formErrors) {
-        const msgs = result.errors?.form || result.formErrors;
+      if (result?.errors?.form) {
+        const msgs = result.errors?.form;
         if (msgs?.length) showFormError(msgs.join(' '));
         return;
       }

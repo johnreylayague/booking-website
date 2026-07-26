@@ -15,9 +15,21 @@ export const signupSchema = z.object({
 export type LoginFormData = z.infer<typeof loginSchema>;
 export type SignupFormData = z.infer<typeof signupSchema>;
 
-export type AuthFormState = {
-  errors?: Record<string, string[]>;
-  formErrors?: string[];
+// Derive error keys from schema fields + 'form' for general errors
+export type LoginErrors = keyof LoginFormData | 'form';
+export type SignupErrors = keyof SignupFormData | 'form';
+
+export type LoginState = {
+  errors?: Partial<Record<LoginErrors, string[]>>;
   message?: string;
   success?: boolean;
 } | null;
+
+export type SignupState = {
+  errors?: Partial<Record<SignupErrors, string[]>>;
+  message?: string;
+  success?: boolean;
+} | null;
+
+// Union for shared usage
+export type AuthFormState = LoginState | SignupState;

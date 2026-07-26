@@ -41,8 +41,8 @@ export function SignupForm() {
 
       const result = await signup(formData);
 
-      if (result?.errors?.form || result?.formErrors) {
-        const msgs = result.errors?.form || result.formErrors;
+      if (result?.errors?.form) {
+        const msgs = result.errors?.form;
         if (msgs?.length) showFormError(msgs.join(' '));
         return;
       }
