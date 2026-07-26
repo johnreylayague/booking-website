@@ -48,6 +48,10 @@ Detailed conventions live in `docs/workflow/`. Use this map:
 | Security rules | `docs/workflow/07-security.md` |
 | All docs index | `docs/workflow/09-index.md` |
 
+## Before You Code
+
+Before any code change, check the relevant `docs/workflow/` doc for current conventions on that topic. Use the table above to find the right doc. Conventions in `docs/workflow/` take precedence over memory or default patterns.
+
 ## Security Flag Rules
 
 - **Sensitive files**: `*.env`, `.env.*`, `*.pem`, `*.key`, `credentials.*`, `secrets.*`, `service-account*.json`, etc. — must be in `.gitignore` before commit.
