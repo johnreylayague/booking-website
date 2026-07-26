@@ -10,9 +10,11 @@ export default async function CustomerLayout({ children }: { children: React.Rea
     redirect('/');
   }
 
+  const user = session?.user ?? null;
+
   return (
     <>
-      <Navbar />
+      <Navbar user={user} />
       <main className="flex-1">{children}</main>
       <Footer />
     </>

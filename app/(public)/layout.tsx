@@ -8,7 +8,7 @@ export default async function PublicLayout({
   children: React.ReactNode;
 }) {
   const session = await getSession();
-  const user = session?.user ?? null;
+  const user = session ? session.user ?? null : null;
 
   return (
     <>
