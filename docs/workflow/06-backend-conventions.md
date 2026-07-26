@@ -13,6 +13,9 @@
 ```typescript
 'use server';
 
+import { z } from 'zod';
+import { revalidatePath } from 'next/cache';
+
 export async function <feature>Action(
   formData: FormData
 ): Promise<<Feature>FormState> {
@@ -22,14 +25,15 @@ export async function <feature>Action(
   // 2. Validate with Zod
   const result = <feature>FormSchema.safeParse(rawData);
   if (!result.success) {
-    return { errors: result.error.flatten().fieldErrors };
+    return { errors: z.flattenError(result.error).fieldErrors };
   }
 
   // 3. Execute business logic / DB operation
   // ... Prisma calls, etc.
 
-  // 4. Return result
-  return { success: true };
+  // 4. Revalidate and return
+  revalidatePath('/admin/<feature>');
+  return { message: 'Success', success: true };
 }
 ```
 
