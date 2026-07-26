@@ -64,7 +64,7 @@ app/(protected)/admin/[feature]/
   _components/
     <feature>-search.tsx         # Search input + URL param sync
     <feature>-pagination-client.tsx  # Pagination controls (client)
-    <feature>-dialog.tsx         # Dialog wrapper (client) — open/close + renders form
+    add-<feature>-dialog.tsx    # Add dialog wrapper (client) — open/close + renders form
     <feature>-form.tsx           # Form UI + submission
     <feature>-actions-cell.tsx   # Table row actions (edit/delete)
     <feature>-table-skeleton.tsx  # Loading skeleton for table rows
@@ -73,7 +73,7 @@ app/(protected)/admin/[feature]/
 ### Dialog Wrapper Pattern
 
 ```typescript
-// app/(protected)/admin/[feature]/_components/<feature>-dialog.tsx
+// app/(protected)/admin/[feature]/_components/add-<feature>-dialog.tsx
 //                                   ^[feature] = Next.js route segment
 //                         ^<feature> = code placeholder (kebab-case)
 'use client';
