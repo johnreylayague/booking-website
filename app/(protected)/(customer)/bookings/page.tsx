@@ -1,18 +1,48 @@
-"use client";
+'use client';
 
-import { useState } from "react";
-import Link from "next/link";
-import { bookings as mockBookings, getCourtById } from "@/lib/mock-data";
-import { Booking } from "@/lib/types";
-import { Button } from "@/components/ui/button";
-import { Badge } from "@/components/ui/badge";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { Empty, EmptyTitle, EmptyDescription } from "@/components/ui/empty";
-import { format } from "date-fns";
-import { CalendarIcon, ClockIcon, MapPinIcon } from "lucide-react";
+import { useState } from 'react';
+import Link from 'next/link';
+import { bookings as mockBookings, getCourtById } from '@/lib/mock-data';
+import { Booking, Court, SportType } from '@/lib/types';
+import { Button } from '@/components/ui/button';
+import { Badge } from '@/components/ui/badge';
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
+import { Empty, EmptyTitle, EmptyDescription } from '@/components/ui/empty';
+import { format } from 'date-fns';
+import { CalendarIcon, ClockIcon, MapPinIcon } from 'lucide-react';
 
-function BookingCard({ booking }: { booking: Booking }) {
-  const court = getCourtById(booking.courtId);
+export const EMPTY_COURT: Court = {
+  id: '1',
+  uuid: '',
+  name: '',
+  sport: '' as SportType,
+  venue: '',
+  venueUuid: '',
+  venueDbId: 0,
+  sportTypeDbId: 0,
+  sportTypeUuid: '',
+  description: '',
+  images: [],
+  pricePerHour: 1,
+  amenities: [],
+  rules: [],
+  rating: 0,
+  reviewCount: 0,
+  location: '',
+  operatingHours: [],
+  coordinates: {
+    lat: 0,
+    lng: 0,
+  },
+};
+
+export function BookingCard({
+  booking,
+  court = EMPTY_COURT,
+}: {
+  booking: Booking;
+  court?: Court;
+}) {
 
   return (
     <div className="rounded-lg border bg-card p-4">
@@ -22,20 +52,20 @@ function BookingCard({ booking }: { booking: Booking }) {
             href={`/courts/${booking.courtId}`}
             className="font-heading font-semibold hover:underline"
           >
-            {court?.name || "Unknown Court"}
+            {court?.name || 'Unknown Court'}
           </Link>
           <div className="mt-1 flex items-center gap-1 text-sm text-muted-foreground">
             <MapPinIcon className="size-3.5" />
-            <span>{court?.venue || "Unknown Venue"}</span>
+            <span>{court?.venue || 'Unknown Venue'}</span>
           </div>
         </div>
         <Badge
           variant={
-            booking.status === "upcoming"
-              ? "default"
-              : booking.status === "completed"
-              ? "secondary"
-              : "destructive"
+            booking.status === 'upcoming'
+              ? 'default'
+              : booking.status === 'completed'
+                ? 'secondary'
+                : 'destructive'
           }
         >
           {booking.status}
@@ -45,7 +75,7 @@ function BookingCard({ booking }: { booking: Booking }) {
       <div className="mt-4 grid grid-cols-2 gap-4 text-sm">
         <div className="flex items-center gap-2">
           <CalendarIcon className="size-4 text-muted-foreground" />
-          <span>{format(new Date(booking.date), "MMM d, yyyy")}</span>
+          <span>{format(new Date(booking.date), 'MMM d, yyyy')}</span>
         </div>
         <div className="flex items-center gap-2">
           <ClockIcon className="size-4 text-muted-foreground" />
@@ -72,13 +102,13 @@ function BookingCard({ booking }: { booking: Booking }) {
 export default function BookingsPage() {
   const [bookings] = useState(mockBookings);
 
-  const userId = "u1";
+  const userId = 'u1';
   const userBookings = bookings.filter((b) => b.userId === userId);
 
-  const upcoming = userBookings.filter((b) => b.status === "upcoming");
-  const completed = userBookings.filter((b) => b.status === "completed");
+  const upcoming = userBookings.filter((b) => b.status === 'upcoming');
+  const completed = userBookings.filter((b) => b.status === 'completed');
   const cancelled = userBookings.filter(
-    (b) => b.status === "cancelled" || b.status === "refunded"
+    (b) => b.status === 'cancelled' || b.status === 'refunded'
   );
 
   return (
@@ -90,9 +120,7 @@ export default function BookingsPage() {
           <TabsTrigger value="upcoming">
             Upcoming ({upcoming.length})
           </TabsTrigger>
-          <TabsTrigger value="past">
-            Past ({completed.length})
-          </TabsTrigger>
+          <TabsTrigger value="past">Past ({completed.length})</TabsTrigger>
           <TabsTrigger value="cancelled">
             Cancelled ({cancelled.length})
           </TabsTrigger>
@@ -102,7 +130,9 @@ export default function BookingsPage() {
           {upcoming.length === 0 ? (
             <Empty>
               <EmptyTitle>No upcoming bookings</EmptyTitle>
-              <EmptyDescription>Browse courts to make your first booking.</EmptyDescription>
+              <EmptyDescription>
+                Browse courts to make your first booking.
+              </EmptyDescription>
             </Empty>
           ) : (
             <div className="space-y-4">
@@ -117,7 +147,9 @@ export default function BookingsPage() {
           {completed.length === 0 ? (
             <Empty>
               <EmptyTitle>No past bookings</EmptyTitle>
-              <EmptyDescription>Your completed bookings will appear here.</EmptyDescription>
+              <EmptyDescription>
+                Your completed bookings will appear here.
+              </EmptyDescription>
             </Empty>
           ) : (
             <div className="space-y-4">
@@ -132,7 +164,9 @@ export default function BookingsPage() {
           {cancelled.length === 0 ? (
             <Empty>
               <EmptyTitle>No cancelled bookings</EmptyTitle>
-              <EmptyDescription>Any cancelled or refunded bookings will appear here.</EmptyDescription>
+              <EmptyDescription>
+                Any cancelled or refunded bookings will appear here.
+              </EmptyDescription>
             </Empty>
           ) : (
             <div className="space-y-4">
