@@ -17,17 +17,19 @@ npm run dev
 
 ```
 app/
-  (main)/           # Customer-facing routes
-  admin/            # Admin dashboard routes
+  (public)/            # Public routes (auth, landing, court browsing)
+  (protected)/
+    (customer)/       # Customer-facing routes (booking, profile, checkout)
+    admin/            # Admin dashboard routes
 lib/
-  actions/          # Server actions (*-actions.ts)
-  schemas/          # Zod validation (*-schema.ts)
-  queries/          # Database queries
-  utils/            # Utilities
+  actions/            # Server actions (*-actions.ts)
+  schemas/            # Zod validation (*-schema.ts)
+  queries/            # Database queries (*.ts in lib/queries/)
+  utils/              # Utilities (cn(), toast-utils, etc.)
 components/
-  ui/               # shadcn/ui components
-  shared/           # App-wide shared components
-  admin/            # Admin-specific components
+  ui/                 # shadcn/ui components
+  shared/             # App-wide shared components
+  admin/              # Admin-specific components
 ```
 
 ## Naming Conventions
@@ -38,6 +40,10 @@ components/
 | Zod schemas | `*-schema.ts` | `auth-schema.ts` |
 | Form components | `*-form.tsx` | `login-form.tsx` |
 | Form dialogs | `*-dialog.tsx` | `add-court-dialog.tsx` |
+| Search | `*-search.tsx` | `courts-search.tsx` |
+| Pagination client | `*-pagination-client.tsx` | `courts-pagination-client.tsx` |
+| Table skeleton | `*-table-skeleton.tsx` | `courts-table-skeleton.tsx` |
+| Actions cell | `*-actions-cell.tsx` | `court-actions-cell.tsx` |
 | DB queries | `*.ts` in `lib/queries/` | `lib/queries/court.ts` |
 | React components | PascalCase | `LoginForm`, `CourtCard` |
 | Utilities | camelCase | `cn()`, `formatDate()` |
@@ -52,13 +58,16 @@ components/
 ## Admin Feature Structure
 
 ```
-app/admin/[feature]/
+app/(protected)/admin/[feature]/
   page.tsx                    # Server component — fetches data, passes to client
   loading.tsx                 # Loading skeleton
   _components/
+    [name]-search.tsx         # Search input + URL param sync
+    [name]-pagination-client.tsx  # Pagination controls (client)
     [name]-dialog.tsx         # Dialog wrapper (client) — open/close + renders form
     [name]-form.tsx           # Form UI + submission
     [name]-actions-cell.tsx   # Table row actions (edit/delete)
+    [name]-table-skeleton.tsx  # Loading skeleton for table rows
 ```
 
 ### Dialog Wrapper Pattern
