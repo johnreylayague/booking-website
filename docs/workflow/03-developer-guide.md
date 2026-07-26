@@ -114,8 +114,8 @@ Copy from these real files instead of examples:
 
 | Pattern | Source |
 |---|---|
-| Admin form with Select | `app/admin/courts/_components/add-court-form.tsx` |
-| Edit dialog | `app/admin/courts/_components/edit-court-dialog.tsx` |
+| Admin form with Select | `app/(protected)/admin/courts/_components/add-court-form.tsx` |
+| Edit dialog | `app/(protected)/admin/courts/_components/edit-court-dialog.tsx` |
 | Server action | `lib/actions/court-actions.ts` |
 | Zod schema | `lib/schemas/court-schema.ts` |
 | DB queries | `lib/queries/court.ts` |
