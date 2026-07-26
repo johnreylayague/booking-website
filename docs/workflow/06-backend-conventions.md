@@ -13,15 +13,15 @@
 ```typescript
 'use server';
 
-export async function [name]Action(
+export async function <feature>Action(
   prevState: unknown,
   formData: FormData
-): Promise<[Name]FormState> {
+): Promise<<Feature>FormState> {
   // 1. Parse form data
   const rawData = Object.fromEntries(formData);
 
   // 2. Validate with Zod
-  const result = [name]Schema.safeParse(rawData);
+  const result = <feature>FormSchema.safeParse(rawData);
   if (!result.success) {
     return { errors: result.error.flatten().fieldErrors };
   }
@@ -37,7 +37,7 @@ export async function [name]Action(
 ### Form State Shape
 
 ```typescript
-type [Name]FormState = {
+type <Feature>FormState = {
   errors?: Record<string, string[]>;
   message?: string;
   success?: boolean;
@@ -47,6 +47,8 @@ type [Name]FormState = {
 ## CRUD Actions
 
 Reference: `lib/actions/court-actions.ts`
+
+> For client form implementation, see `05-frontend-conventions.md`
 
 ### Add
 
@@ -64,7 +66,7 @@ export async function addCourt(formData: FormData): Promise<CourtFormState> {
     location: formData.get('location'),
   };
 
-  const result = courtFormSchema.safeParse(raw);
+  const result = <feature>FormSchema.safeParse(raw);
   if (!result.success) {
     return { errors: z.flattenError(result.error).fieldErrors };
   }
@@ -116,7 +118,7 @@ export async function updateCourt(
     location: formData.get('location'),
   };
 
-  const result = courtFormSchema.safeParse(raw);
+  const result = <feature>FormSchema.safeParse(raw);
   if (!result.success) {
     return { errors: z.flattenError(result.error).fieldErrors };
   }
@@ -204,8 +206,8 @@ export async function getVenueByUuid(uuid: string) {
 ### File Structure
 
 - Location: `lib/schemas/[feature]-schema.ts`
-- Named export for each schema: `export const [name]Schema = z.object({...})`
-- Type inference: `export type [Name]FormData = z.infer<typeof [name]Schema>`
+- Named export for each schema: `export const <feature>FormSchema = z.object({...})`
+- Type inference: `export type <Feature>FormData = z.infer<typeof <feature>FormSchema>`
 
 ### Schema Patterns
 
@@ -232,6 +234,8 @@ price: z.string()
 status: z.enum(['active', 'inactive'])
 ```
 
+**Error flattening:** Use `z.flattenError(result.error).fieldErrors` to convert Zod errors to the `Record<string, string[]>` format.
+
 ## Database (Prisma)
 
 - Queries go in `lib/queries/[feature].ts`
@@ -244,7 +248,7 @@ status: z.enum(['active', 'inactive'])
 - Server errors: return `{ errors: { field: ['message'] } }`
 - Not found: return `{ errors: { form: ['Not found'] } }`
 - Use `showFormError()` from `lib/utils/toast-utils` for client-side toasts
-- Use `showSuccessToast()` for success messages
+- Use `showSuccessToast()` from `@/lib/utils/toast-utils` for success messages
 
 | Scenario | Return |
 |----------|--------|
