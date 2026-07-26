@@ -168,6 +168,17 @@ export async function deleteCourt(
 }
 ```
 
+## Validation Flow
+
+Every server action follows this pipeline:
+
+1. **Extract** — pull fields from `FormData` by key
+2. **Parse** — `schema.safeParse(raw)` → return `flattenedFieldErrors` if invalid
+3. **Resolve UUIDs** — look up related records by UUID → field error if not found
+4. **Transform** — `parseFloat` for prices, `split(',').map(trim)` for comma-separated lists
+5. **Execute** — Prisma call inside `try/catch` → `{ errors: { form: [...] } }` on failure
+6. **Revalidate** — `revalidatePath('/admin/<feature>')` on success
+
 ## Zod Schemas
 
 ### File Structure
@@ -214,3 +225,11 @@ status: z.enum(['active', 'inactive'])
 - Not found: return `{ errors: { form: ['Not found'] } }`
 - Use `showFormError()` from `lib/utils/toast-utils` for client-side toasts
 - Use `showSuccessToast()` for success messages
+
+| Scenario | Return |
+|----------|--------|
+| Zod validation failure | `{ errors: fieldErrors }` |
+| Related record not found | `{ errors: { field: ['Not found'] } }` |
+| Record not found (update/delete) | `{ errors: { form: ['Not found'] } }` |
+| DB error | `{ errors: { form: ['An error occurred. Please try again.'] } }` |
+| Success | `{ message: '...', success: true }` |
