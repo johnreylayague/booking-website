@@ -8,13 +8,16 @@ import { z } from 'zod';
 import {
   loginSchema,
   signupSchema,
-  type AuthFormState,
+  type LoginState,
+  type SignupState,
+  type LoginErrors,
+  type SignupErrors,
 } from '@/lib/schemas/auth-schema';
 import { createProfile } from '@/lib/queries/profile';
 import { ProfileStatus } from '@/prisma/generated/prisma/enums';
 import { isAPIError } from 'better-auth/api';
 
-export async function signup(formData: FormData): Promise<AuthFormState> {
+export async function signup(formData: FormData): Promise<SignupState> {
   const rawData = {
     email: formData.get('email'),
     password: formData.get('password'),
@@ -26,7 +29,7 @@ export async function signup(formData: FormData): Promise<AuthFormState> {
 
   if (!result.success) {
     return {
-      errors: z.flattenError(result.error).fieldErrors,
+      errors: z.flattenError(result.error).fieldErrors as Partial<Record<SignupErrors, string[]>>,
     };
   }
 
@@ -92,7 +95,7 @@ export async function signup(formData: FormData): Promise<AuthFormState> {
   }
 }
 
-export async function login(formData: FormData): Promise<AuthFormState> {
+export async function login(formData: FormData): Promise<LoginState> {
   const rawData = {
     email: formData.get('email'),
     password: formData.get('password'),
@@ -102,7 +105,7 @@ export async function login(formData: FormData): Promise<AuthFormState> {
 
   if (!result.success) {
     return {
-      errors: z.flattenError(result.error).fieldErrors,
+      errors: z.flattenError(result.error).fieldErrors as Partial<Record<LoginErrors, string[]>>,
     };
   }
 
