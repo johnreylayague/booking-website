@@ -284,3 +284,23 @@ export async function getFeatures(
 - Use semantic HTML (button for actions, anchor for links)
 - Focus states visible: `focus-visible:ring-2`
 - Color contrast meets WCAG AA
+
+## Session / User Access
+
+When passing session user to a component prop or function argument, always extract to a variable first. Never inline `session?.user ?? null` in a prop or argument.
+
+```tsx
+// Bad — inline in prop
+<Navbar user={session?.user ?? null} />
+<Button onClick={() => saveUser(session?.user ?? null)} />
+
+// Good — extracted to variable first
+const user = session?.user ?? null;
+<Navbar user={user} />
+<Button onClick={() => saveUser(user)} />
+```
+
+**Why:**
+- Easier to read and scan
+- Simpler to debug (log the variable before use)
+- Can add explicit typing if needed

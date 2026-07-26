@@ -9,8 +9,10 @@ type BetterAuthSessionResponse = Awaited<
   ReturnType<typeof auth.api.getSession>
 >;
 
+type BetterAuthUser = NonNullable<BetterAuthSessionResponse>['user'] | null;
+
 interface MobileMenuToggleProps {
-  user: BetterAuthSessionResponse['user'];
+  user: BetterAuthUser;
   children: React.ReactNode;
 }
 

@@ -8,11 +8,10 @@ export default async function PublicLayout({
   children: React.ReactNode;
 }) {
   const session = await getSession();
-  const user = session?.user ?? null;
 
   return (
     <>
-      <Navbar user={user} />
+      <Navbar user={session} />
       <main className="flex-1">{children}</main>
       <Footer />
     </>

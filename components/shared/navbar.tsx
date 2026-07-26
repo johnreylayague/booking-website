@@ -10,6 +10,8 @@ type BetterAuthSessionResponse = Awaited<
 >;
 
 export async function Navbar({ user }: { user: BetterAuthSessionResponse }) {
+  const sessionUser = user?.user ?? null;
+
   return (
     <header className="sticky top-0 z-50 w-full border-b bg-background/95 backdrop-blur supports-backdrop-filter:bg-background/60">
       <div className="container flex h-16 items-center justify-between">
@@ -36,12 +38,12 @@ export async function Navbar({ user }: { user: BetterAuthSessionResponse }) {
         </nav>
 
         <div className="hidden md:flex items-center gap-4">
-          {user ? (
+          {sessionUser ? (
             <div className="flex items-center gap-4">
               <Link href="/profile">
                 <Button variant="ghost" size="sm">
                   <UserIcon className="size-4 mr-2" />
-                  {user.user.name}
+                  {sessionUser.name}
                 </Button>
               </Link>
               <form action={logout}>
@@ -57,7 +59,7 @@ export async function Navbar({ user }: { user: BetterAuthSessionResponse }) {
           )}
         </div>
 
-        <MobileMenuToggle user={user?.user ?? null}>
+        <MobileMenuToggle user={sessionUser}>
           <form action={logout}>
             <Button variant="outline" type="submit">
               Logout

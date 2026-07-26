@@ -29,7 +29,9 @@ export async function signup(formData: FormData): Promise<SignupState> {
 
   if (!result.success) {
     return {
-      errors: z.flattenError(result.error).fieldErrors as Partial<Record<SignupErrors, string[]>>,
+      errors: z.flattenError(result.error).fieldErrors as Partial<
+        Record<SignupErrors, string[]>
+      >,
     };
   }
 
@@ -105,7 +107,9 @@ export async function login(formData: FormData): Promise<LoginState> {
 
   if (!result.success) {
     return {
-      errors: z.flattenError(result.error).fieldErrors as Partial<Record<LoginErrors, string[]>>,
+      errors: z.flattenError(result.error).fieldErrors as Partial<
+        Record<LoginErrors, string[]>
+      >,
     };
   }
 
@@ -119,7 +123,7 @@ export async function login(formData: FormData): Promise<LoginState> {
       },
     });
 
-    revalidatePath('/');
+    revalidatePath('/', 'layout');
 
     return {
       message: 'Logged in successfully',
