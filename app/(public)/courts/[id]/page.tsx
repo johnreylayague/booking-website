@@ -1,21 +1,48 @@
-import { notFound } from "next/navigation";
-import { getCourtById } from "@/lib/queries/court";
-import { ImageGallery } from "@/components/shared/image-gallery";
-import { BookingPanel } from "@/components/shared/booking-panel";
-import { Badge } from "@/components/ui/badge";
-import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from "@/components/ui/accordion";
-import { Breadcrumb, BreadcrumbItem, BreadcrumbLink, BreadcrumbPage, BreadcrumbSeparator } from "@/components/ui/breadcrumb";
-import { StarIcon, MapPinIcon, CheckIcon } from "lucide-react";
+import { notFound } from 'next/navigation';
+import { getCourtDTO } from '@/data/court-dto';
+import { getReviewsDTO } from '@/data/review-dto';
+import { ImageGallery } from '@/components/shared/image-gallery';
+import { ReviewCard } from '@/components/shared/review-card';
+import { BookingPanel } from '@/components/shared/booking-panel';
+import { Badge } from '@/components/ui/badge';
+import {
+  Accordion,
+  AccordionContent,
+  AccordionItem,
+  AccordionTrigger,
+} from '@/components/ui/accordion';
+import {
+  Breadcrumb,
+  BreadcrumbItem,
+  BreadcrumbLink,
+  BreadcrumbPage,
+  BreadcrumbSeparator,
+} from '@/components/ui/breadcrumb';
+import { StarIcon, MapPinIcon, CheckIcon } from 'lucide-react';
 
-const DAYS = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
+const DAYS = [
+  'Sunday',
+  'Monday',
+  'Tuesday',
+  'Wednesday',
+  'Thursday',
+  'Friday',
+  'Saturday',
+];
 
-export default async function CourtDetailPage({ params }: { params: Promise<{ id: string }> }) {
+export default async function CourtDetailPage({
+  params,
+}: {
+  params: Promise<{ id: string }>;
+}) {
   const { id } = await params;
-  const court = await getCourtById(id);
+  const court = await getCourtDTO(id);
 
   if (!court) {
     notFound();
   }
+
+  const reviews = await getReviewsDTO(court.courtDbId);
 
   return (
     <div className="container py-6">
@@ -47,19 +74,25 @@ export default async function CourtDetailPage({ params }: { params: Promise<{ id
                 <div className="flex items-center gap-1 text-amber-500">
                   <StarIcon className="size-4 fill-current" />
                   <span className="font-medium">{court.rating.toFixed(1)}</span>
-                  <span className="text-muted-foreground">({court.reviewCount})</span>
+                  <span className="text-muted-foreground">
+                    ({court.reviewCount})
+                  </span>
                 </div>
               </div>
             </div>
           </div>
 
           <div>
-            <h2 className="font-heading text-xl font-semibold">About This Court</h2>
+            <h2 className="font-heading text-xl font-semibold">
+              About This Court
+            </h2>
             <p className="mt-2 text-muted-foreground">{court.description}</p>
           </div>
 
           <div>
-            <h2 className="font-heading text-xl font-semibold">What&apos;s Included</h2>
+            <h2 className="font-heading text-xl font-semibold">
+              What&apos;s Included
+            </h2>
             <ul className="mt-3 space-y-2">
               {court.amenities.map((amenity) => (
                 <li key={amenity} className="flex items-center gap-2">
@@ -84,7 +117,9 @@ export default async function CourtDetailPage({ params }: { params: Promise<{ id
           </Accordion>
 
           <div>
-            <h2 className="font-heading text-xl font-semibold">Operating Hours</h2>
+            <h2 className="font-heading text-xl font-semibold">
+              Operating Hours
+            </h2>
             <div className="mt-3 overflow-hidden rounded-lg border">
               <table className="w-full text-sm">
                 <thead className="bg-muted">
@@ -98,7 +133,9 @@ export default async function CourtDetailPage({ params }: { params: Promise<{ id
                     <tr key={hours.dayOfWeek} className="border-t">
                       <td className="px-4 py-2">{DAYS[hours.dayOfWeek]}</td>
                       <td className="px-4 py-2">
-                        {hours.closed ? "Closed" : `${hours.openTime} - ${hours.closeTime}`}
+                        {hours.closed
+                          ? 'Closed'
+                          : `${hours.openTime} - ${hours.closeTime}`}
                       </td>
                     </tr>
                   ))}
@@ -121,7 +158,7 @@ export default async function CourtDetailPage({ params }: { params: Promise<{ id
             </div>
           </div>
 
-          {/* {reviews.length > 0 && (
+          {reviews.length > 0 && (
             <div>
               <h2 className="font-heading text-xl font-semibold">Reviews</h2>
               <div className="mt-4 space-y-4">
@@ -130,7 +167,7 @@ export default async function CourtDetailPage({ params }: { params: Promise<{ id
                 ))}
               </div>
             </div>
-          )} */}
+          )}
         </div>
 
         <div>

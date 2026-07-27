@@ -65,6 +65,7 @@ model Court {
   sportType      SportType        @relation(fields: [sportTypeId], references: [id])
   operatingHours OperatingHours[]
   blockedSlots   BlockedSlot[]
+  reviews        Review[]
 
   @@index([venueId])
   @@index([sportTypeId])
@@ -104,6 +105,23 @@ model BlockedSlot {
   @@map("blocked_slot")
 }
 
+model Review {
+  id        Int      @id @default(autoincrement())
+  uuid      String   @unique @default(uuid())
+  courtId   Int
+  userId    String
+  rating    Decimal  @db.Decimal(2, 1)
+  comment   String   @db.Text
+  createdAt DateTime @default(now())
+
+  court Court @relation(fields: [courtId], references: [id], onDelete: Cascade)
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([courtId])
+  @@index([userId])
+  @@map("review")
+}
+
 model Profile {
   id            Int    @id @default(autoincrement())
   uuid          String    @unique @default(uuid())
@@ -134,6 +152,7 @@ model User {
   sessions      Session[]
   accounts      Account[]
   profile       Profile?
+  reviews       Review[]
 
   @@unique([email])
   @@map("user")

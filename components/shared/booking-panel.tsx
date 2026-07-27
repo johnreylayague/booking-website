@@ -1,20 +1,21 @@
-"use client";
+'use client';
 
-import { useState } from "react";
-import { useRouter } from "next/navigation";
-import { Court, TimeSlot, PendingBooking } from "@/lib/types";
-import { generateTimeSlots } from "@/lib/mock-data";
-import { Card, CardContent, CardHeader } from "@/components/ui/card";
-import { Calendar } from "@/components/ui/calendar";
-import { Button } from "@/components/ui/button";
-import { Separator } from "@/components/ui/separator";
-import { format } from "date-fns";
+import { useState } from 'react';
+import { useRouter } from 'next/navigation';
+import { Court, TimeSlot, PendingBooking } from '@/lib/types';
+import { generateTimeSlots } from '@/lib/mock-data';
+import { Card, CardContent, CardHeader } from '@/components/ui/card';
+import { Calendar } from '@/components/ui/calendar';
+import { Button } from '@/components/ui/button';
+import { Separator } from '@/components/ui/separator';
+import { format } from 'date-fns';
 
 interface BookingPanelProps {
   court: Court;
 }
 
 export function BookingPanel({ court }: BookingPanelProps) {
+  console.log(court);
   const router = useRouter();
   const [selectedDate, setSelectedDate] = useState<Date | undefined>(undefined);
   const [selectedSlot, setSelectedSlot] = useState<TimeSlot | null>(null);
@@ -46,17 +47,17 @@ export function BookingPanel({ court }: BookingPanelProps) {
 
     const pendingBooking: PendingBooking = {
       courtId: court.id,
-      date: format(selectedDate, "yyyy-MM-dd"),
+      date: format(selectedDate, 'yyyy-MM-dd'),
       startTime: selectedSlot.time,
-      endTime: `${(parseInt(selectedSlot.time.split(":")[0]) + 1).toString().padStart(2, "0")}:00`,
+      endTime: `${(parseInt(selectedSlot.time.split(':')[0]) + 1).toString().padStart(2, '0')}:00`,
       duration: 1,
       subtotal,
       convenienceFee,
       total,
     };
 
-    sessionStorage.setItem("pendingBooking", JSON.stringify(pendingBooking));
-    router.push("/checkout");
+    sessionStorage.setItem('pendingBooking', JSON.stringify(pendingBooking));
+    router.push('/checkout');
   };
 
   const pastDate = (date: Date) => {
@@ -92,10 +93,12 @@ export function BookingPanel({ court }: BookingPanelProps) {
                 {slots.map((slot) => (
                   <Button
                     key={slot.time}
-                    variant={selectedSlot?.time === slot.time ? "default" : "outline"}
+                    variant={
+                      selectedSlot?.time === slot.time ? 'default' : 'outline'
+                    }
                     size="sm"
                     disabled={!slot.available}
-                    className={!slot.available ? "opacity-50" : ""}
+                    className={!slot.available ? 'opacity-50' : ''}
                     onClick={() => handleSlotSelect(slot)}
                   >
                     {slot.time}
@@ -110,13 +113,13 @@ export function BookingPanel({ court }: BookingPanelProps) {
                 <div className="space-y-2 text-sm">
                   <div className="flex justify-between">
                     <span className="text-muted-foreground">Date</span>
-                    <span>{format(selectedDate, "MMM d, yyyy")}</span>
+                    <span>{format(selectedDate, 'MMM d, yyyy')}</span>
                   </div>
                   <div className="flex justify-between">
                     <span className="text-muted-foreground">Time</span>
                     <span>
-                      {selectedSlot.time} -{" "}
-                      {`${(parseInt(selectedSlot.time.split(":")[0]) + 1).toString().padStart(2, "0")}:00`}
+                      {selectedSlot.time} -{' '}
+                      {`${(parseInt(selectedSlot.time.split(':')[0]) + 1).toString().padStart(2, '0')}:00`}
                     </span>
                   </div>
                   <div className="flex justify-between">
@@ -124,7 +127,9 @@ export function BookingPanel({ court }: BookingPanelProps) {
                     <span>₱{subtotal.toLocaleString()}</span>
                   </div>
                   <div className="flex justify-between">
-                    <span className="text-muted-foreground">Convenience Fee (5%)</span>
+                    <span className="text-muted-foreground">
+                      Convenience Fee (5%)
+                    </span>
                     <span>₱{convenienceFee.toLocaleString()}</span>
                   </div>
                   <Separator />
