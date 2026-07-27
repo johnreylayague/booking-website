@@ -1,6 +1,3 @@
-"use client";
-
-import { use } from "react";
 import { notFound } from "next/navigation";
 import { getCourtById, getReviewsByCourtId, sportLabels } from "@/lib/mock-data";
 import { ImageGallery } from "@/components/shared/image-gallery";
@@ -10,13 +7,11 @@ import { Badge } from "@/components/ui/badge";
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from "@/components/ui/accordion";
 import { Breadcrumb, BreadcrumbItem, BreadcrumbLink, BreadcrumbPage, BreadcrumbSeparator } from "@/components/ui/breadcrumb";
 import { StarIcon, MapPinIcon, CheckIcon } from "lucide-react";
-import { format } from "date-fns";
 
 const DAYS = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
 
-export default function CourtDetailPage({ params }: { params: Promise<{ id: string }> }) {
-  const { id } = use(params);
-  const court = getCourtById(id);
+export default async function CourtDetailPage({ params }: { params: Promise<{ id: string }> }) {
+  const court = getCourtById(`id`);
 
   if (!court) {
     notFound();

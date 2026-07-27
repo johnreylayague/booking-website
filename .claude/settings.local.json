@@ -1,10 +1,15 @@
 {
-  "enabledPlugins": {
-    "superpowers@claude-plugins-official": true
-  },
   "permissions": {
-    "allow": ["Read", "Write(**)", "Edit(**)", "Bash(**)"],
-    "bypass": ["Edit(**)", "Write(**)"]
+    "allow": [
+      "Read",
+      "Write(**)",
+      "Edit(**)",
+      "Bash(**)"
+    ],
+    "bypass": [
+      "Edit(**)",
+      "Write(**)"
+    ]
   },
   "hooks": {
     "PostToolUse": [
@@ -33,5 +38,8 @@
         ]
       }
     ]
+  },
+  "enabledPlugins": {
+    "superpowers@claude-plugins-official": false
   }
 }
