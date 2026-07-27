@@ -117,3 +117,17 @@ export interface PendingBooking {
   convenienceFee: number;
   total: number;
 }
+
+export interface PendingBookingDTO {
+  courtDbId: number;
+  courtUuid: string;
+  courtName: string;
+  venue: string;
+  date: string;
+  startTime: string;
+  endTime: string;
+  duration: number;
+  subtotal: number;
+  convenienceFee: number;
+  total: number;
+}

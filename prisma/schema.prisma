@@ -66,6 +66,7 @@ model Court {
   operatingHours OperatingHours[]
   blockedSlots   BlockedSlot[]
   reviews        Review[]
+  bookings       Booking[]
 
   @@index([venueId])
   @@index([sportTypeId])
@@ -153,6 +154,7 @@ model User {
   accounts      Account[]
   profile       Profile?
   reviews       Review[]
+  bookings      Booking[]
 
   @@unique([email])
   @@map("user")
@@ -204,4 +206,40 @@ model Verification {
 
   @@index([identifier(length: 191)])
   @@map("verification")
+}
+
+model Booking {
+  id              String        @id @default(uuid())
+  referenceNumber String        @unique
+  userId          String
+  courtId         Int
+  date            DateTime      @db.Date
+  startTime       DateTime      @db.Time
+  endTime         DateTime      @db.Time
+  duration        Int           @default(1)
+  subtotal        Decimal       @db.Decimal(12, 2)
+  convenienceFee  Decimal       @db.Decimal(12, 2)
+  total           Decimal       @db.Decimal(12, 2)
+  status          BookingStatus @default(CONFIRMED)
+  paymentMethod   PaymentMethod?
+  createdAt       DateTime      @default(now())
+
+  court Court @relation(fields: [courtId], references: [id])
+  user  User  @relation(fields: [userId], references: [id])
+
+  @@index([courtId, date])
+  @@map("booking")
+}
+
+enum BookingStatus {
+  CONFIRMED
+  CANCELLED
+  COMPLETED
+  REFUNDED
+}
+
+enum PaymentMethod {
+  GCASH
+  MAYA
+  CARD
 }

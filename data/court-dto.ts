@@ -2,7 +2,7 @@ import 'server-only';
 import { prisma } from '@/lib/prisma';
 import { SportType } from '@/lib/types';
 
-interface CourtDTO {
+export interface CourtDTO {
   id: string;
   uuid: string;
   courtDbId: number;
