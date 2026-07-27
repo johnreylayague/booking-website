@@ -45,6 +45,7 @@ export async function getCourts(
     sport: court.sportType.name.toLowerCase() as Court['sport'],
     sportTypeDbId: court.sportTypeId,
     sportTypeUuid: court.sportType.uuid,
+    sportTypeName: court.sportType.name,
     venue: court.venue.name,
     venueUuid: court.venue.uuid,
     venueDbId: court.venueId,
@@ -93,14 +94,27 @@ export async function getCourtById(uuid: string): Promise<Court | null> {
     sport: court.sportType.name.toLowerCase() as Court['sport'],
     sportTypeDbId: court.sportTypeId,
     sportTypeUuid: court.sportType.uuid,
+    sportTypeName: court.sportType.name,
     venue: court.venue.name,
     venueUuid: court.venue.uuid,
     venueDbId: court.venueId,
     description: court.description || '',
-    images: JSON.parse(court.images as string),
+    images: Array.isArray(court.images)
+      ? court.images
+      : typeof court.images === 'string'
+        ? JSON.parse(court.images)
+        : [],
     pricePerHour: Number(court.pricePerHour),
-    amenities: JSON.parse(court.amenities as string),
-    rules: JSON.parse(court.rules as string),
+    amenities: Array.isArray(court.amenities)
+      ? court.amenities
+      : typeof court.amenities === 'string'
+        ? JSON.parse(court.amenities)
+        : [],
+    rules: Array.isArray(court.rules)
+      ? court.rules
+      : typeof court.rules === 'string'
+        ? JSON.parse(court.rules)
+        : [],
     rating: Number(court.rating),
     reviewCount: court.reviewCount,
     location: court.location,

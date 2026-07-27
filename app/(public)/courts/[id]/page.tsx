@@ -1,7 +1,6 @@
 import { notFound } from "next/navigation";
-import { getCourtById, getReviewsByCourtId, sportLabels } from "@/lib/mock-data";
+import { getCourtById } from "@/lib/queries/court";
 import { ImageGallery } from "@/components/shared/image-gallery";
-import { ReviewCard } from "@/components/shared/review-card";
 import { BookingPanel } from "@/components/shared/booking-panel";
 import { Badge } from "@/components/ui/badge";
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from "@/components/ui/accordion";
@@ -11,13 +10,12 @@ import { StarIcon, MapPinIcon, CheckIcon } from "lucide-react";
 const DAYS = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
 
 export default async function CourtDetailPage({ params }: { params: Promise<{ id: string }> }) {
-  const court = getCourtById(`id`);
+  const { id } = await params;
+  const court = await getCourtById(id);
 
   if (!court) {
     notFound();
   }
-
-  const reviews = getReviewsByCourtId(court.id);
 
   return (
     <div className="container py-6">
@@ -38,7 +36,7 @@ export default async function CourtDetailPage({ params }: { params: Promise<{ id
           <div className="flex items-start justify-between">
             <div>
               <Badge variant="secondary" className="mb-2">
-                {sportLabels[court.sport]}
+                {court.sportTypeName}
               </Badge>
               <h1 className="font-heading text-3xl font-bold">{court.name}</h1>
               <div className="mt-2 flex items-center gap-4 text-muted-foreground">
@@ -123,7 +121,7 @@ export default async function CourtDetailPage({ params }: { params: Promise<{ id
             </div>
           </div>
 
-          {reviews.length > 0 && (
+          {/* {reviews.length > 0 && (
             <div>
               <h2 className="font-heading text-xl font-semibold">Reviews</h2>
               <div className="mt-4 space-y-4">
@@ -132,7 +130,7 @@ export default async function CourtDetailPage({ params }: { params: Promise<{ id
                 ))}
               </div>
             </div>
-          )}
+          )} */}
         </div>
 
         <div>
