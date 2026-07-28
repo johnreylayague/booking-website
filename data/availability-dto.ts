@@ -1,9 +1,18 @@
 // data/availability-dto.ts
 import 'server-only';
 import { prisma } from '@/lib/prisma';
+import { getCurrentSession } from '@/data/auth';
 import type { CourtDTO, BlockedSlotDTO } from '@/lib/dto/availability';
 
+async function requireAdmin(): Promise<void> {
+  const session = await getCurrentSession();
+  if (!session?.user) {
+    throw new Error('Unauthorized');
+  }
+}
+
 export async function getCourtsDTO(): Promise<CourtDTO[]> {
+  await requireAdmin();
   const courts = await prisma.court.findMany({
     include: {
       venue: {
@@ -25,6 +34,7 @@ export async function getBlockedSlotsDTO(
   courtId: number,
   dateStr: string
 ): Promise<BlockedSlotDTO[]> {
+  await requireAdmin();
   const date = new Date(dateStr);
   // Set to midnight for date-only comparison
   date.setHours(0, 0, 0, 0);
@@ -51,6 +61,7 @@ export async function createBlockedSlotDTO(
   dateStr: string,
   timeStr: string
 ): Promise<void> {
+  await requireAdmin();
   const date = new Date(dateStr);
   date.setHours(0, 0, 0, 0);
 
@@ -71,6 +82,7 @@ export async function deleteBlockedSlotDTO(
   dateStr: string,
   timeStr: string
 ): Promise<void> {
+  await requireAdmin();
   const date = new Date(dateStr);
   date.setHours(0, 0, 0, 0);
 
