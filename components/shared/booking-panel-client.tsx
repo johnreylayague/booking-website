@@ -339,9 +339,7 @@ export function BookingPanelClient({ court }: { court: CourtDTO }) {
                   if (!open) resetBookingState();
                   setModalOpen(open);
                 }}>
-                  <DialogTrigger>
-                    <Button className="w-full">Book Now</Button>
-                  </DialogTrigger>
+                  <DialogTrigger render={<Button className="w-full">Book Now</Button>} />
                   <DialogContent>
                     {step === 'confirmation' ? <ConfirmationContent /> : <CheckoutFormContent />}
                   </DialogContent>
