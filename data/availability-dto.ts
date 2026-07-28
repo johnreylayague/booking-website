@@ -47,21 +47,13 @@ export async function getBlockedSlotsDTO(
 
   return blockedSlots
     .filter((slot) => {
-      // Convert to local date string for comparison
-      const localDate = new Date(slot.date.getTime() + slot.date.getTimezoneOffset() * 60000);
-      console.log(`=---------------------=`)
-      console.log(localDate.toISOString().split('T')[0]);
-      console.log(dateStr);
-      console.log(slot.date);
-      console.log(`=---------------------=`)
-      return localDate.toISOString().split('T')[0] === dateStr;
+      return slot.date.toISOString().split('T')[0] === dateStr;
     })
     .map((slot) => {
-      const localDate = new Date(slot.date.getTime() + slot.date.getTimezoneOffset() * 60000);
       return {
         id: slot.id,
         courtId: slot.courtId,
-        date: localDate.toISOString().split('T')[0],
+        date: slot.date.toISOString().split('T')[0],
         time: slot.time.toISOString().slice(11, 16),
         reason: slot.reason,
       };
