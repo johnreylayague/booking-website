@@ -6,7 +6,6 @@ import { CopyIcon, CheckIcon, EyeIcon } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
-import { Input } from "@/components/ui/input";
 import {
   Table,
   TableBody,
@@ -152,94 +151,75 @@ function CopyButton({ value }: { value: string }) {
 }
 
 export function BookingsTable({ bookings }: { bookings: AdminBookingDetailDTO[] }) {
-  const [searchQuery, setSearchQuery] = useState("");
   const [selectedBooking, setSelectedBooking] = useState<AdminBookingDetailDTO | null>(null);
-
-  const filteredBookings = bookings.filter((booking) => {
-    const query = searchQuery.toLowerCase();
-    return (
-      booking.referenceNumber.toLowerCase().includes(query) ||
-      booking.userName.toLowerCase().includes(query) ||
-      (booking.userPhone && booking.userPhone.includes(query))
-    );
-  });
 
   return (
     <>
-      <div className="flex items-center gap-4">
-        <Input
-          placeholder="Search by reference, name, or phone..."
-          value={searchQuery}
-          onChange={(e) => setSearchQuery(e.target.value)}
-          className="max-w-sm"
-        />
-      </div>
-
       <Table>
-        <TableHeader>
-          <TableRow>
-            <TableHead>Reference</TableHead>
-            <TableHead>Player Name</TableHead>
-            <TableHead>Phone</TableHead>
-            <TableHead>Court</TableHead>
-            <TableHead>Date/Time</TableHead>
-            <TableHead>Amount</TableHead>
-            <TableHead>Status</TableHead>
-            <TableHead className="text-right">Actions</TableHead>
+      <TableHeader>
+        <TableRow>
+          <TableHead>Reference</TableHead>
+          <TableHead>Player Name</TableHead>
+          <TableHead>Phone</TableHead>
+          <TableHead>Court</TableHead>
+          <TableHead>Date/Time</TableHead>
+          <TableHead>Amount</TableHead>
+          <TableHead>Status</TableHead>
+          <TableHead className="text-right">Actions</TableHead>
+        </TableRow>
+      </TableHeader>
+      <TableBody>
+        {bookings.map((booking) => (
+          <TableRow key={booking.id}>
+            <TableCell className="font-medium">{booking.referenceNumber}</TableCell>
+            <TableCell>{booking.userName}</TableCell>
+            <TableCell>
+              <div className="flex items-center gap-1">
+                <span>{booking.userPhone || "N/A"}</span>
+                {booking.userPhone && <CopyButton value={booking.userPhone} />}
+              </div>
+            </TableCell>
+            <TableCell>{booking.courtName}</TableCell>
+            <TableCell>
+              <div>
+                <div>{format(new Date(booking.date), "MMM d, yyyy")}</div>
+                <div className="text-xs text-muted-foreground">
+                  {booking.startTime} - {booking.endTime}
+                </div>
+              </div>
+            </TableCell>
+            <TableCell>${booking.total.toFixed(2)}</TableCell>
+            <TableCell>
+              <Badge variant={getStatusBadgeVariant(booking.status)}>
+                {booking.status}
+              </Badge>
+            </TableCell>
+            <TableCell className="text-right">
+              <Dialog>
+                <DialogTrigger asChild>
+                  <Button
+                    variant="ghost"
+                    size="icon-sm"
+                    onClick={() => setSelectedBooking(booking)}
+                  >
+                    <EyeIcon className="size-4" />
+                  </Button>
+                </DialogTrigger>
+                {selectedBooking?.id === booking.id && (
+                  <BookingDetailsDialog booking={selectedBooking} />
+                )}
+              </Dialog>
+            </TableCell>
           </TableRow>
-        </TableHeader>
-        <TableBody>
-          {filteredBookings.map((booking) => (
-            <TableRow key={booking.id}>
-              <TableCell className="font-medium">{booking.referenceNumber}</TableCell>
-              <TableCell>{booking.userName}</TableCell>
-              <TableCell>
-                <div className="flex items-center gap-1">
-                  <span>{booking.userPhone || "N/A"}</span>
-                  {booking.userPhone && <CopyButton value={booking.userPhone} />}
-                </div>
-              </TableCell>
-              <TableCell>{booking.courtName}</TableCell>
-              <TableCell>
-                <div>
-                  <div>{format(new Date(booking.date), "MMM d, yyyy")}</div>
-                  <div className="text-xs text-muted-foreground">
-                    {booking.startTime} - {booking.endTime}
-                  </div>
-                </div>
-              </TableCell>
-              <TableCell>${booking.total.toFixed(2)}</TableCell>
-              <TableCell>
-                <Badge variant={getStatusBadgeVariant(booking.status)}>
-                  {booking.status}
-                </Badge>
-              </TableCell>
-              <TableCell className="text-right">
-                <Dialog>
-                  <DialogTrigger asChild>
-                    <Button
-                      variant="ghost"
-                      size="icon-sm"
-                      onClick={() => setSelectedBooking(booking)}
-                    >
-                      <EyeIcon className="size-4" />
-                    </Button>
-                  </DialogTrigger>
-                  {selectedBooking?.id === booking.id && (
-                    <BookingDetailsDialog booking={selectedBooking} />
-                  )}
-                </Dialog>
-              </TableCell>
-            </TableRow>
-          ))}
-        </TableBody>
-      </Table>
+        ))}
+      </TableBody>
+    </Table>
 
-      {filteredBookings.length === 0 && (
-        <div className="text-center py-8 text-muted-foreground">
-          No bookings found matching your search.
-        </div>
-      )}
+    {bookings.length === 0 && (
+      <div className="text-center py-8 text-muted-foreground">
+        No bookings found.
+      </div>
+    )}
     </>
   );
 }
