@@ -1,21 +1,35 @@
 'use client';
 
 import { useState } from 'react';
-import { useRouter } from 'next/navigation';
 import { CourtDTO } from '@/data/court-dto';
-import { getAvailableSlots } from '@/actions/booking-actions';
-import { TimeSlot, PendingBookingDTO } from '@/lib/types';
+import { getAvailableSlots, bookCourt } from '@/actions/booking-actions';
+import { TimeSlot } from '@/lib/types';
 import { Card, CardContent, CardHeader } from '@/components/ui/card';
 import { Calendar } from '@/components/ui/calendar';
 import { Button } from '@/components/ui/button';
 import { Separator } from '@/components/ui/separator';
 import { format } from 'date-fns';
+import {
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+  DialogTrigger,
+} from '@/components/ui/dialog';
+import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group';
+import { Label } from '@/components/ui/label';
+import { PaymentMethod } from '@/prisma/generated/prisma/enums';
 
 export function BookingPanelClient({ court }: { court: CourtDTO }) {
-  const router = useRouter();
   const [selectedDate, setSelectedDate] = useState<Date | undefined>(undefined);
   const [selectedSlot, setSelectedSlot] = useState<TimeSlot | null>(null);
   const [slots, setSlots] = useState<TimeSlot[]>([]);
+
+  const [modalOpen, setModalOpen] = useState(false);
+  const [step, setStep] = useState<'checkout' | 'confirmation'>('checkout');
+  const [selectedPaymentMethod, setSelectedPaymentMethod] = useState<PaymentMethod | null>(null);
+  const [referenceNumber, setReferenceNumber] = useState<string | null>(null);
+  const [isBooking, setIsBooking] = useState(false);
 
   const handleDateSelect = async (date: Date | undefined) => {
     setSelectedDate(date);
@@ -39,25 +53,37 @@ export function BookingPanelClient({ court }: { court: CourtDTO }) {
   const convenienceFee = Math.round(subtotal * 0.05);
   const total = subtotal + convenienceFee;
 
-  const handleBookNow = () => {
-    if (!selectedDate || !selectedSlot) return;
+  const resetBookingState = () => {
+    setStep('checkout');
+    setSelectedPaymentMethod(null);
+    setReferenceNumber(null);
+    setIsBooking(false);
+  };
 
-    const pendingBooking: PendingBookingDTO = {
-      courtDbId: court.courtDbId,
-      courtUuid: court.uuid,
-      courtName: court.name,
-      venue: court.venue,
-      date: format(selectedDate, 'yyyy-MM-dd'),
-      startTime: selectedSlot.time,
-      endTime: `${(parseInt(selectedSlot.time.split(':')[0]) + 1).toString().padStart(2, '0')}:00`,
-      duration: 1,
-      subtotal,
-      convenienceFee,
-      total,
-    };
-
-    sessionStorage.setItem('pendingBooking', JSON.stringify(pendingBooking));
-    router.push('/checkout');
+  const handleBook = async () => {
+    if (!selectedDate || !selectedSlot || !selectedPaymentMethod) return;
+    setIsBooking(true);
+    const endTime = `${(parseInt(selectedSlot.time.split(':')[0]) + 1).toString().padStart(2, '0')}:00`;
+    try {
+      await bookCourt({
+        courtDbId: court.courtDbId,
+        date: format(selectedDate, 'yyyy-MM-dd'),
+        startTime: selectedSlot.time,
+        endTime,
+        subtotal,
+        convenienceFee,
+        total,
+        paymentMethod: selectedPaymentMethod,
+      });
+      const year = new Date().getFullYear();
+      const random = Math.floor(Math.random() * 999999).toString().padStart(6, '0');
+      setReferenceNumber(`CA-${year}-${random}`);
+      setStep('confirmation');
+    } catch (error) {
+      console.error('Booking failed:', error);
+    } finally {
+      setIsBooking(false);
+    }
   };
 
   const pastDate = (date: Date) => {
@@ -66,6 +92,152 @@ export function BookingPanelClient({ court }: { court: CourtDTO }) {
 
     return date < today;
   };
+
+  function CheckoutFormContent() {
+    return (
+      <div className="space-y-6">
+        <DialogHeader>
+          <DialogTitle>Complete Your Booking</DialogTitle>
+        </DialogHeader>
+
+        <div className="space-y-4 text-sm">
+          <div className="flex justify-between">
+            <span className="text-muted-foreground">Court</span>
+            <span className="font-medium">{court.name}</span>
+          </div>
+          <div className="flex justify-between">
+            <span className="text-muted-foreground">Venue</span>
+            <span className="font-medium">{court.venue}</span>
+          </div>
+          <div className="flex justify-between">
+            <span className="text-muted-foreground">Date</span>
+            <span className="font-medium">{format(selectedDate!, 'MMM d, yyyy')}</span>
+          </div>
+          <div className="flex justify-between">
+            <span className="text-muted-foreground">Time</span>
+            <span className="font-medium">
+              {selectedSlot!.time} - {`${(parseInt(selectedSlot!.time.split(':')[0]) + 1).toString().padStart(2, '0')}:00`}
+            </span>
+          </div>
+          <Separator />
+          <div className="flex justify-between">
+            <span className="text-muted-foreground">Subtotal</span>
+            <span>₱{subtotal.toLocaleString()}</span>
+          </div>
+          <div className="flex justify-between">
+            <span className="text-muted-foreground">Convenience Fee (5%)</span>
+            <span>₱{convenienceFee.toLocaleString()}</span>
+          </div>
+          <Separator />
+          <div className="flex justify-between font-semibold text-base">
+            <span>Total</span>
+            <span>₱{total.toLocaleString()}</span>
+          </div>
+        </div>
+
+        <Separator />
+
+        <div className="space-y-3">
+          <Label className="text-sm font-medium">Select Payment Method</Label>
+          <RadioGroup
+            value={selectedPaymentMethod ?? ''}
+            onValueChange={(value) => setSelectedPaymentMethod(value as PaymentMethod)}
+            className="space-y-2"
+          >
+            <div className="flex items-center space-x-2 border rounded-md p-3">
+              <RadioGroupItem value="GCASH" id="gcash" />
+              <Label htmlFor="gcash" className="flex-1 cursor-pointer">GCash</Label>
+            </div>
+            <div className="flex items-center space-x-2 border rounded-md p-3">
+              <RadioGroupItem value="MAYA" id="maya" />
+              <Label htmlFor="maya" className="flex-1 cursor-pointer">Maya</Label>
+            </div>
+            <div className="flex items-center space-x-2 border rounded-md p-3">
+              <RadioGroupItem value="CARD" id="card" />
+              <Label htmlFor="card" className="flex-1 cursor-pointer">Card</Label>
+            </div>
+          </RadioGroup>
+        </div>
+
+        <Button
+          className="w-full"
+          disabled={!selectedPaymentMethod || isBooking}
+          onClick={handleBook}
+        >
+          {isBooking ? 'Processing...' : `Pay ₱${total.toLocaleString()}`}
+        </Button>
+      </div>
+    );
+  }
+
+  function ConfirmationContent() {
+    return (
+      <div className="space-y-6 text-center py-4">
+        <DialogHeader>
+          <DialogTitle className="text-center text-xl">Booking Confirmed!</DialogTitle>
+        </DialogHeader>
+
+        <div className="space-y-4">
+          <div className="flex justify-center">
+            <div className="h-16 w-16 rounded-full bg-green-100 flex items-center justify-center">
+              <svg
+                className="h-8 w-8 text-green-600"
+                fill="none"
+                stroke="currentColor"
+                viewBox="0 0 24 24"
+              >
+                <path
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  strokeWidth={2}
+                  d="M5 13l4 4L19 7"
+                />
+              </svg>
+            </div>
+          </div>
+
+          <div className="space-y-2 text-sm">
+            <div className="flex justify-between">
+              <span className="text-muted-foreground">Reference Number</span>
+              <span className="font-mono font-semibold">{referenceNumber}</span>
+            </div>
+            <div className="flex justify-between">
+              <span className="text-muted-foreground">Court</span>
+              <span className="font-medium">{court.name}</span>
+            </div>
+            <div className="flex justify-between">
+              <span className="text-muted-foreground">Venue</span>
+              <span className="font-medium">{court.venue}</span>
+            </div>
+            <div className="flex justify-between">
+              <span className="text-muted-foreground">Date</span>
+              <span className="font-medium">{format(selectedDate!, 'MMM d, yyyy')}</span>
+            </div>
+            <div className="flex justify-between">
+              <span className="text-muted-foreground">Time</span>
+              <span className="font-medium">
+                {selectedSlot!.time} - {`${(parseInt(selectedSlot!.time.split(':')[0]) + 1).toString().padStart(2, '0')}:00`}
+              </span>
+            </div>
+            <Separator />
+            <div className="flex justify-between font-semibold text-base">
+              <span>Total Paid</span>
+              <span>₱{total.toLocaleString()}</span>
+            </div>
+          </div>
+        </div>
+
+        <div className="space-y-2">
+          <p className="text-sm text-muted-foreground">
+            A confirmation receipt has been sent to your email.
+          </p>
+          <Button className="w-full" onClick={() => setModalOpen(false)}>
+            Done
+          </Button>
+        </div>
+      </div>
+    );
+  }
 
   return (
     <Card className="sticky top-20">
@@ -139,9 +311,17 @@ export function BookingPanelClient({ court }: { court: CourtDTO }) {
                     <span>₱{total.toLocaleString()}</span>
                   </div>
                 </div>
-                <Button className="w-full" onClick={handleBookNow}>
-                  Book Now
-                </Button>
+                <Dialog open={modalOpen} onOpenChange={(open) => {
+                  if (!open) resetBookingState();
+                  setModalOpen(open);
+                }}>
+                  <DialogTrigger asChild>
+                    <Button className="w-full">Book Now</Button>
+                  </DialogTrigger>
+                  <DialogContent>
+                    {step === 'confirmation' ? <ConfirmationContent /> : <CheckoutFormContent />}
+                  </DialogContent>
+                </Dialog>
               </>
             )}
           </>
