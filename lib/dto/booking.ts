@@ -1,6 +1,6 @@
 export type BookingStatusDTO = 'upcoming' | 'completed' | 'cancelled' | 'refunded';
 
-export interface BookingDTO {
+export interface AdminBookingDTO {
   id: string;
   referenceNumber: string;
   courtName: string;
@@ -16,5 +16,5 @@ export interface DashboardDataDTO {
   todaysRevenue: number;
   totalCourts: number;
   upcomingBookings: number;
-  recentBookings: BookingDTO[];
+  recentBookings: AdminBookingDTO[];
 }

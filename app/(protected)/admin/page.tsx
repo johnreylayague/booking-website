@@ -14,7 +14,7 @@ import {
 } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
-import { getAdminDashboardData } from "@/lib/actions/admin-actions";
+import { getAdminDashboardDataAction } from "@/lib/actions/admin-actions";
 
 function StatCard({
   title,
@@ -62,7 +62,7 @@ function getStatusBadgeVariant(
 }
 
 export default async function AdminDashboardPage() {
-  const data = await getAdminDashboardData();
+  const data = await getAdminDashboardDataAction();
 
   return (
     <div className="space-y-8">

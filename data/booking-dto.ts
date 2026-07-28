@@ -3,6 +3,7 @@ import { prisma } from '@/lib/prisma';
 import { BookingStatus, PaymentMethod } from '@/prisma/generated/prisma/enums';
 import { TimeSlot } from '@/lib/types';
 import { getCurrentSession } from '@/data/auth';
+import type { AdminBookingDTO, DashboardDataDTO } from '@/lib/dto/booking';
 
 export interface BookingConfirmationDTO {
   referenceNumber: string;
@@ -119,4 +120,89 @@ export async function getAvailableSlots(
   }
 
   return slots;
+}
+
+function mapStatusToUI(status: BookingStatus): AdminBookingDTO['status'] {
+  switch (status) {
+    case BookingStatus.CONFIRMED:
+      return 'upcoming';
+    case BookingStatus.COMPLETED:
+      return 'completed';
+    case BookingStatus.CANCELLED:
+      return 'cancelled';
+    case BookingStatus.REFUNDED:
+      return 'refunded';
+    default:
+      return 'upcoming';
+  }
+}
+
+function formatDate(date: Date): string {
+  const d = new Date(date);
+  const year = d.getFullYear();
+  const month = String(d.getMonth() + 1).padStart(2, '0');
+  const day = String(d.getDate()).padStart(2, '0');
+  return `${year}-${month}-${day}`;
+}
+
+function formatTime(time: Date): string {
+  return time.toString().slice(0, 5); // e.g. "09:00"
+}
+
+export async function getAdminDashboardData(): Promise<DashboardDataDTO> {
+  const session = await getCurrentSession();
+  if (!session?.user) {
+    throw new Error('Unauthorized');
+  }
+
+  const today = new Date();
+  today.setHours(0, 0, 0, 0);
+  const tomorrow = new Date(today.getTime() + 24 * 60 * 60 * 1000);
+
+  const [
+    todaysBookingsCount,
+    todaysRevenueSum,
+    totalCourts,
+    upcomingCount,
+    recentBookingsRaw,
+  ] = await Promise.all([
+    prisma.booking.count({
+      where: { date: { gte: today, lt: tomorrow } },
+    }),
+    prisma.booking.aggregate({
+      where: { date: { gte: today, lt: tomorrow } },
+      _sum: { total: true },
+    }),
+    prisma.court.count(),
+    prisma.booking.count({
+      where: {
+        status: BookingStatus.CONFIRMED,
+        date: { gte: today },
+      },
+    }),
+    prisma.booking.findMany({
+      take: 5,
+      orderBy: { createdAt: 'desc' },
+      include: { court: { select: { name: true } } },
+    }),
+  ]);
+
+  const recentBookings: AdminBookingDTO[] = recentBookingsRaw.map((b) => ({
+    id: b.id,
+    referenceNumber: b.referenceNumber,
+    courtName: b.court.name,
+    date: formatDate(b.date),
+    startTime: formatTime(b.startTime),
+    endTime: formatTime(b.endTime),
+    total: Number(b.total),
+    status: mapStatusToUI(b.status),
+  }));
+
+  return {
+    todaysBookings: todaysBookingsCount,
+    todaysRevenue: todaysRevenueSum._sum.total ? Number(todaysRevenueSum._sum.total) : 0,
+    totalCourts,
+    upcomingBookings: upcomingCount,
+    recentBookings,
+  };
 }

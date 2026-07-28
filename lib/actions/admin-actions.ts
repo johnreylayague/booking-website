@@ -1,15 +1,14 @@
 // lib/actions/admin-actions.ts
 'use server';
 
-import { getDashboardData } from '@/lib/queries/booking';
+import { getAdminDashboardData } from '@/data/booking-dto';
 import { DashboardDataDTO } from '@/lib/dto/booking';
 
-export async function getAdminDashboardData(): Promise<DashboardDataDTO> {
+export async function getAdminDashboardDataAction(): Promise<DashboardDataDTO> {
   try {
-    return await getDashboardData();
+    return await getAdminDashboardData();
   } catch (error) {
     console.error('Failed to fetch admin dashboard data:', error);
-    // Return empty data on error so page still renders
     return {
       todaysBookings: 0,
       todaysRevenue: 0,
