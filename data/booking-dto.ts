@@ -251,14 +251,43 @@ export async function getAdminDashboardData(): Promise<DashboardDataDTO> {
   };
 }
 
-export async function getAdminBookingsDTO(): Promise<AdminBookingDetailDTO[]> {
-  const bookings = await prisma.booking.findMany({
-    orderBy: { createdAt: 'desc' },
-    include: {
-      court: { select: { name: true, location: true } },
-      user: { include: { profile: { select: { fullName: true, phoneNumber: true } } } },
-    },
-  });
+export async function getAdminBookingsDTO(params: {
+  page: number;
+  pageSize: number;
+  search?: string;
+}): Promise<{ items: AdminBookingDetailDTO[]; total: number; totalPages: number }> {
+  const { page, pageSize, search } = params;
+  const skip = (page - 1) * pageSize;
 
-  return bookings.map(mapBookingToDetailDTO);
+  const where = search
+    ? {
+        OR: [
+          { referenceNumber: { contains: search } },
+          { user: { profile: { fullName: { contains: search } } } },
+          { user: { profile: { phoneNumber: { contains: search } } } },
+        ],
+      }
+    : {};
+
+  const [bookings, total] = await Promise.all([
+    prisma.booking.findMany({
+      where,
+      skip,
+      take: pageSize,
+      orderBy: { createdAt: 'desc' },
+      include: {
+        court: { select: { name: true, location: true } },
+        user: { include: { profile: { select: { fullName: true, phoneNumber: true } } } },
+      },
+    }),
+    prisma.booking.count({ where }),
+  ]);
+
+  const totalPages = Math.ceil(total / pageSize);
+
+  return {
+    items: bookings.map(mapBookingToDetailDTO),
+    total,
+    totalPages,
+  };
 }
