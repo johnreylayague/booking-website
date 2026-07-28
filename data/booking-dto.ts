@@ -1,9 +1,10 @@
 import 'server-only';
 import { prisma } from '@/lib/prisma';
 import { BookingStatus, PaymentMethod } from '@/prisma/generated/prisma/enums';
+import type { Decimal } from '@prisma/client';
 import { TimeSlot } from '@/lib/types';
 import { getCurrentSession } from '@/data/auth';
-import type { AdminBookingDTO, DashboardDataDTO } from '@/lib/dto/booking';
+import type { AdminBookingDTO, AdminBookingDetailDTO, DashboardDataDTO } from '@/lib/dto/booking';
 
 export interface BookingConfirmationDTO {
   referenceNumber: string;
@@ -148,6 +149,38 @@ function mapStatusToUI(status: BookingStatus): AdminBookingDTO['status'] {
   }
 }
 
+function mapBookingToDetailDTO(booking: {
+  id: string;
+  referenceNumber: string;
+  date: Date;
+  startTime: Date;
+  endTime: Date;
+  subtotal: Decimal;
+  convenienceFee: Decimal;
+  total: Decimal;
+  status: BookingStatus;
+  createdAt: Date;
+  court: { name: string; location: string };
+  user: { profile: { fullName: string; phoneNumber: string | null } | null };
+}): AdminBookingDetailDTO {
+  return {
+    id: booking.id,
+    referenceNumber: booking.referenceNumber,
+    userName: booking.user.profile?.fullName ?? 'Unknown',
+    userPhone: booking.user.profile?.phoneNumber ?? null,
+    courtName: booking.court.name,
+    courtVenue: booking.court.location,
+    date: formatDate(booking.date),
+    startTime: formatTime(booking.startTime),
+    endTime: formatTime(booking.endTime),
+    subtotal: Number(booking.subtotal),
+    convenienceFee: Number(booking.convenienceFee),
+    total: Number(booking.total),
+    status: mapStatusToUI(booking.status),
+    createdAt: booking.createdAt.toISOString(),
+  };
+}
+
 function formatDate(date: Date): string {
   const d = new Date(date);
   const year = d.getFullYear();
@@ -216,4 +249,16 @@ export async function getAdminDashboardData(): Promise<DashboardDataDTO> {
     upcomingBookings: upcomingCount,
     recentBookings,
   };
+}
+
+export async function getAdminBookingsDTO(): Promise<AdminBookingDetailDTO[]> {
+  const bookings = await prisma.booking.findMany({
+    orderBy: { createdAt: 'desc' },
+    include: {
+      court: { select: { name: true, location: true } },
+      user: { include: { profile: { select: { fullName: true, phoneNumber: true } } } },
+    },
+  });
+
+  return bookings.map(mapBookingToDetailDTO);
 }

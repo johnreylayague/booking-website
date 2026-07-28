@@ -92,8 +92,8 @@ export default function AdminAvailabilityPage() {
   const hasUnsavedChanges = JSON.stringify(pendingBlockedSlots.sort()) !== JSON.stringify(blockedSlots.sort());
 
   const handleSaveChanges = () => {
-    if (!selectedCourtId || !selectedDate) return;
-
+    if (!selectedCourtId || !selectedDate) return; 
+ 
     setIsSaving(true);
     const dateStr = format(selectedDate, "yyyy-MM-dd");
     const courtDbId = parseInt(selectedCourtId, 10);
@@ -117,18 +117,20 @@ export default function AdminAvailabilityPage() {
       const parts = key.split("-");
       return { time: parts[3] };
     });
-
+ 
+  
     startTransition(async () => {
       try {
         // Delete removed slots first (unblock)
         for (const { time } of deletes) {
           await toggleBlockedSlotAction(courtDbId, dateStr, time, false);
         }
+
         // Create added slots (block)
         for (const { time } of creates) {
           await toggleBlockedSlotAction(courtDbId, dateStr, time, true);
         }
-
+        
         // Refresh blocked slots
         const updated = await getBlockedSlotsAction(courtDbId, dateStr);
         const slotKeys = updated.map((s) => `${s.date}-${s.time}`);
