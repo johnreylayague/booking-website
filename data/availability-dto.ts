@@ -36,26 +36,36 @@ export async function getBlockedSlotsDTO(
 ): Promise<BlockedSlotDTO[]> {
   await requireAdmin();
 
-  // Parse date string "yyyy-MM-dd" manually to avoid timezone issues
-  const [year, month, day] = dateStr.split('-').map(Number);
-  // Create date at local midnight
-  const date = new Date(year, month - 1, day);
-
+  // Query all blocked slots for this court, then filter by date string
+  // This avoids timezone issues with date comparisons
   const blockedSlots = await prisma.blockedSlot.findMany({
     where: {
       courtId,
-      date,
     },
     orderBy: { time: 'asc' },
   });
 
-  return blockedSlots.map((slot) => ({
-    id: slot.id,
-    courtId: slot.courtId,
-    date: slot.date.toISOString().split('T')[0],
-    time: slot.time.toString().slice(0, 5), // e.g. "09:00"
-    reason: slot.reason,
-  }));
+  return blockedSlots
+    .filter((slot) => {
+      // Convert to local date string for comparison
+      const localDate = new Date(slot.date.getTime() + slot.date.getTimezoneOffset() * 60000);
+      console.log(`=---------------------=`)
+      console.log(localDate.toISOString().split('T')[0]);
+      console.log(dateStr);
+      console.log(slot.date);
+      console.log(`=---------------------=`)
+      return localDate.toISOString().split('T')[0] === dateStr;
+    })
+    .map((slot) => {
+      const localDate = new Date(slot.date.getTime() + slot.date.getTimezoneOffset() * 60000);
+      return {
+        id: slot.id,
+        courtId: slot.courtId,
+        date: localDate.toISOString().split('T')[0],
+        time: slot.time.toISOString().slice(11, 16),
+        reason: slot.reason,
+      };
+    });
 }
 
 export async function createBlockedSlotDTO(
@@ -65,13 +75,13 @@ export async function createBlockedSlotDTO(
 ): Promise<void> {
   await requireAdmin();
 
-  // Parse date string "yyyy-MM-dd" manually to avoid timezone issues
+  // Parse date string "yyyy-MM-dd" as local date
   const [year, month, day] = dateStr.split('-').map(Number);
-  const date = new Date(year, month - 1, day);
+  const date = new Date(`${String(year)}-${String(month).padStart(2, '0')}-${String(day).padStart(2, '0')}`);
 
-  // Parse time string "HH:mm" to create a time value on 1970-01-01
+  // Parse time string "HH:mm" to create a UTC time
   const [hours, minutes] = timeStr.split(':').map(Number);
-  const time = new Date(1970, 0, 1, hours, minutes);
+  const time = new Date(Date.UTC(1970, 0, 1, hours, minutes));
 
   await prisma.blockedSlot.create({
     data: {
@@ -89,13 +99,13 @@ export async function deleteBlockedSlotDTO(
 ): Promise<void> {
   await requireAdmin();
 
-  // Parse date string "yyyy-MM-dd" manually to avoid timezone issues
+  // Parse date string "yyyy-MM-dd" as UTC midnight
   const [year, month, day] = dateStr.split('-').map(Number);
-  const date = new Date(year, month - 1, day);
+  const date = new Date(Date.UTC(year, month - 1, day));
 
-  // Parse time string "HH:mm" to create a time value on 1970-01-01
+  // Parse time string "HH:mm" to create a UTC time
   const [hours, minutes] = timeStr.split(':').map(Number);
-  const time = new Date(1970, 0, 1, hours, minutes);
+  const time = new Date(Date.UTC(1970, 0, 1, hours, minutes));
 
   await prisma.blockedSlot.deleteMany({
     where: {
