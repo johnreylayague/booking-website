@@ -1,4 +1,4 @@
-export type BookingStatusDTO = 'upcoming' | 'completed' | 'cancelled' | 'refunded';
+export type BookingStatusDTO = 'upcoming' | 'pending' | 'completed' | 'cancelled' | 'refunded';
 
 export interface AdminBookingDTO {
   id: string;
