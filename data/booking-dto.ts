@@ -1,7 +1,7 @@
 import 'server-only';
 import { prisma } from '@/lib/prisma';
 import { BookingStatus, PaymentMethod } from '@/prisma/generated/prisma/enums';
-import type { Decimal } from '@prisma/client';
+import type { Decimal } from '@prisma/client/runtime/client';
 import { TimeSlot } from '@/lib/types';
 import { getCurrentSession } from '@/data/auth';
 import type { AdminBookingDTO, AdminBookingDetailDTO, DashboardDataDTO } from '@/lib/dto/booking';
