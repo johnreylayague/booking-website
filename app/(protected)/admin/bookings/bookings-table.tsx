@@ -130,18 +130,17 @@ function CopyButton({ value }: { value: string }) {
   return (
     <Tooltip>
       <TooltipTrigger asChild>
-        <Button
-          variant="ghost"
-          size="icon-sm"
+        <button
+          type="button"
           onClick={handleCopy}
-          className="text-muted-foreground"
+          className="inline-flex items-center justify-center shrink-0 rounded-md border border-transparent bg-transparent p-1.5 text-sm text-muted-foreground hover:bg-muted hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:pointer-events-none"
         >
           {copied ? (
             <CheckIcon className="size-3" />
           ) : (
             <CopyIcon className="size-3" />
           )}
-        </Button>
+        </button>
       </TooltipTrigger>
       <TooltipContent>
         {copied ? "Copied!" : "Copy"}
