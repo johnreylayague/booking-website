@@ -108,14 +108,14 @@ export default function AdminAvailabilityPage() {
     );
 
     // Determine which slots to create (added) and which to delete (removed)
-    // Key format: "yyyy-MM-dd-HH:mm", split gives ["yyyy", "MM", "dd", "HH", "mm"]
+    // Key format: "yyyy-MM-dd-HH:mm", split gives ["yyyy", "MM", "dd", "HH:mm"]
     const creates = addedSlots.map((key) => {
       const parts = key.split("-");
-      return { time: `${parts[3]}:${parts[4]}` };
+      return { time: parts[3] };
     });
     const deletes = removedSlots.map((key) => {
       const parts = key.split("-");
-      return { time: `${parts[3]}:${parts[4]}` };
+      return { time: parts[3] };
     });
 
     startTransition(async () => {
