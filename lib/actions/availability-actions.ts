@@ -38,9 +38,9 @@ export async function toggleBlockedSlotAction(
 ): Promise<void> {
   try {
     if (isBlocked) {
-      await deleteBlockedSlotDTO(courtId, dateStr, timeStr);
-    } else {
       await createBlockedSlotDTO(courtId, dateStr, timeStr);
+    } else {
+      await deleteBlockedSlotDTO(courtId, dateStr, timeStr);
     }
   } catch (error) {
     console.error('Failed to toggle blocked slot:', error);

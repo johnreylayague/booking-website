@@ -119,13 +119,13 @@ export default function AdminAvailabilityPage() {
 
     startTransition(async () => {
       try {
-        // Delete removed slots first
+        // Delete removed slots first (unblock)
         for (const { time } of deletes) {
-          await toggleBlockedSlotAction(courtDbId, dateStr, time, true);
-        }
-        // Create added slots
-        for (const { time } of creates) {
           await toggleBlockedSlotAction(courtDbId, dateStr, time, false);
+        }
+        // Create added slots (block)
+        for (const { time } of creates) {
+          await toggleBlockedSlotAction(courtDbId, dateStr, time, true);
         }
 
         // Refresh blocked slots
