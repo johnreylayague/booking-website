@@ -185,15 +185,9 @@ export function BookingsTable({ bookings }: { bookings: AdminBookingDetailDTO[] 
             </TableCell>
             <TableCell className="text-right">
               <Dialog>
-                <DialogTrigger asChild>
-                  <Button
-                    variant="ghost"
-                    size="icon-sm"
-                    onClick={() => setSelectedBooking(booking)}
-                  >
-                    <EyeIcon className="size-4" />
-                  </Button>
-                </DialogTrigger>
+                <DialogTrigger
+                  render={<Button variant="ghost" size="icon-sm" onClick={() => setSelectedBooking(booking)} />}
+                />
                 {selectedBooking?.id === booking.id && (
                   <BookingDetailsDialog booking={selectedBooking} />
                 )}
