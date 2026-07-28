@@ -2,8 +2,9 @@
 
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
-import { getCourtById } from "@/lib/mock-data";
-import { PendingBooking, Court } from "@/lib/types";
+import { bookCourt } from "@/actions/booking-actions";
+import { PaymentMethod } from "@/prisma/generated/prisma/enums";
+import { PendingBookingDTO } from "@/lib/types";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -12,13 +13,12 @@ import { Separator } from "@/components/ui/separator";
 import { format } from "date-fns";
 import { Loader2Icon, CreditCardIcon } from "lucide-react";
 
-type PaymentMethod = "gcash" | "maya" | "card";
+type PaymentMethodOption = "gcash" | "maya" | "card";
 
 export default function CheckoutPage() {
   const router = useRouter();
-  const [court, setCourt] = useState<Court | null>(null);
-  const [pendingBooking, setPendingBooking] = useState<PendingBooking | null>(null);
-  const [paymentMethod, setPaymentMethod] = useState<PaymentMethod>("gcash");
+  const [pendingBooking, setPendingBooking] = useState<PendingBookingDTO | null>(null);
+  const [paymentMethod, setPaymentMethod] = useState<PaymentMethodOption>("gcash");
   const [isProcessing, setIsProcessing] = useState(false);
 
   useEffect(() => {
@@ -28,15 +28,8 @@ export default function CheckoutPage() {
       return;
     }
 
-    const booking = JSON.parse(stored) as PendingBooking;
+    const booking = JSON.parse(stored) as PendingBookingDTO;
     setPendingBooking(booking);
-
-    const courtData = getCourtById(booking.courtId);
-    if (!courtData) {
-      router.push("/");
-      return;
-    }
-    setCourt(courtData);
   }, [router]);
 
   const handlePayment = async () => {
@@ -47,25 +40,24 @@ export default function CheckoutPage() {
     // Simulate payment processing
     await new Promise((resolve) => setTimeout(resolve, 2000));
 
-    // Generate reference number
-    const refNumber = `CA-${new Date().getFullYear()}-${Math.floor(Math.random() * 999999)
-      .toString()
-      .padStart(6, "0")}`;
+    const booking = await bookCourt({
+      courtDbId: pendingBooking.courtDbId,
+      date: pendingBooking.date,
+      startTime: pendingBooking.startTime,
+      endTime: pendingBooking.endTime,
+      subtotal: pendingBooking.subtotal,
+      convenienceFee: pendingBooking.convenienceFee,
+      total: pendingBooking.total,
+      paymentMethod: paymentMethod.toUpperCase() as PaymentMethod,
+    });
 
-    const lastBooking = {
-      ...pendingBooking,
-      refNumber,
-      courtName: court?.name,
-      venueName: court?.venue,
-    };
-
-    sessionStorage.setItem("lastBooking", JSON.stringify(lastBooking));
+    sessionStorage.setItem("referenceNumber", booking.referenceNumber);
     sessionStorage.removeItem("pendingBooking");
 
     router.push("/booking/confirmation");
   };
 
-  if (!court || !pendingBooking) {
+  if (!pendingBooking) {
     return (
       <div className="flex min-h-[calc(100vh-4rem)] items-center justify-center">
         <Loader2Icon className="size-8 animate-spin text-muted-foreground" />
@@ -83,7 +75,7 @@ export default function CheckoutPage() {
             <h2 className="font-heading text-lg font-semibold">Payment Method</h2>
             <RadioGroup
               value={paymentMethod}
-              onValueChange={(v) => setPaymentMethod(v as PaymentMethod)}
+              onValueChange={(v) => setPaymentMethod(v as PaymentMethodOption)}
               className="mt-4 space-y-3"
             >
               <div className="flex items-center space-x-3">
@@ -135,8 +127,8 @@ export default function CheckoutPage() {
 
             <div className="mt-4 space-y-3">
               <div>
-                <p className="font-medium">{court.name}</p>
-                <p className="text-sm text-muted-foreground">{court.venue}</p>
+                <p className="font-medium">{pendingBooking.courtName}</p>
+                <p className="text-sm text-muted-foreground">{pendingBooking.venue}</p>
               </div>
 
               <Separator />

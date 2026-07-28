@@ -160,8 +160,46 @@ async function main() {
     }
   }
 
+  // 5. Create Reviews for courts
+  const reviews = [
+    {
+      courtId: court1.id,
+      userId: 'user-1',
+      rating: 4.5,
+      comment: 'Championship-size court with great lighting and clean facilities.',
+    },
+    {
+      courtId: court1.id,
+      userId: 'user-2',
+      rating: 5.0,
+      comment: 'Amazing experience! The court was well-maintained.',
+    },
+    {
+      courtId: court2.id,
+      userId: 'user-3',
+      rating: 4.0,
+      comment: 'Good court for the price. A bit crowded on weekends.',
+    },
+    {
+      courtId: court3.id,
+      userId: 'user-4',
+      rating: 4.8,
+      comment: 'Professional-grade tennis court. Loved the acrylic surface!',
+    },
+    {
+      courtId: court4.id,
+      userId: 'user-5',
+      rating: 4.2,
+      comment: 'Great practice court. Ball machine is a nice touch.',
+    },
+  ];
+
+  for (const review of reviews) {
+    await prisma.review.create({ data: review });
+  }
+
   console.log("Seed completed successfully!");
-  console.log(`Created: 4 sport types, 2 venues, 6 courts, ${6 * 7} operating hours`);
+  console.log(`Created: 4 sport types, 2 venues, 6 courts, ${6 * 7} operating hours, ${reviews.length} reviews`);
 }
 
 main()

@@ -10,6 +10,7 @@ export interface Court {
   venueDbId: number;
   sportTypeDbId: number;
   sportTypeUuid: string;
+  sportTypeName: string;
   description: string;
   images: string[];
   pricePerHour: number;
@@ -108,6 +109,20 @@ export interface PaginatedResult<T> {
 
 export interface PendingBooking {
   courtId: string;
+  date: string;
+  startTime: string;
+  endTime: string;
+  duration: number;
+  subtotal: number;
+  convenienceFee: number;
+  total: number;
+}
+
+export interface PendingBookingDTO {
+  courtDbId: number;
+  courtUuid: string;
+  courtName: string;
+  venue: string;
   date: string;
   startTime: string;
   endTime: string;

@@ -1,49 +1,31 @@
-"use client";
+import { notFound } from 'next/navigation';
+import Link from 'next/link';
+import { getBookingDTO } from '@/data/booking-dto';
+import { Button } from '@/components/ui/button';
+import { format } from 'date-fns';
+import { CircleCheckIcon, CalendarIcon } from 'lucide-react';
 
-import { useEffect, useState } from "react";
-import { useRouter } from "next/navigation";
-import Link from "next/link";
-import { Button } from "@/components/ui/button";
-import { format } from "date-fns";
-import { CircleCheckIcon, CalendarIcon } from "lucide-react";
-
-interface LastBooking {
-  courtId: string;
-  courtName?: string;
-  venueName?: string;
-  date: string;
-  startTime: string;
-  endTime: string;
-  total: number;
-  refNumber: string;
+interface ConfirmationPageProps {
+  searchParams: Promise<{ ref?: string }>;
 }
 
-export default function ConfirmationPage() {
-  const router = useRouter();
-  const [booking, setBooking] = useState<LastBooking | null>(null);
+export default async function ConfirmationPage({ searchParams }: ConfirmationPageProps) {
+  const { ref } = await searchParams;
 
-  useEffect(() => {
-    const stored = sessionStorage.getItem("lastBooking");
-    if (!stored) {
-      router.push("/");
-      return;
-    }
-    setBooking(JSON.parse(stored));
+  if (!ref) {
+    notFound();
+  }
 
-    // Clear after render
-    return () => {
-      sessionStorage.removeItem("lastBooking");
-    };
-  }, [router]);
+  const booking = await getBookingDTO(ref);
 
   if (!booking) {
-    return null;
+    notFound();
   }
 
   const calendarUrl = `https://calendar.google.com/calendar/render?action=TEMPLATE&text=${encodeURIComponent(
     `Court Booking: ${booking.courtName}`
-  )}&dates=${new Date(booking.date).toISOString().replace(/[-:]/g, "").split(".")[0]}Z/${new Date(booking.date).toISOString().replace(/[-:]/g, "").split(".")[0]}Z&details=${encodeURIComponent(
-    `Booking at ${booking.venueName}`
+  )}&dates=${new Date(booking.date).toISOString().replace(/[-:]/g, '').split('.')[0]}Z/${new Date(booking.date).toISOString().replace(/[-:]/g, '').split('.')[0]}Z&details=${encodeURIComponent(
+    `Booking at ${booking.venue}`
   )}`;
 
   return (
@@ -61,7 +43,7 @@ export default function ConfirmationPage() {
         <div className="mt-8 rounded-lg border bg-card p-6">
           <div className="mb-4">
             <p className="text-sm text-muted-foreground">Reference Number</p>
-            <p className="font-heading text-2xl font-bold">{booking.refNumber}</p>
+            <p className="font-heading text-2xl font-bold">{booking.referenceNumber}</p>
           </div>
 
           <div className="space-y-2 text-left">
@@ -71,12 +53,12 @@ export default function ConfirmationPage() {
             </div>
             <div className="flex justify-between">
               <span className="text-muted-foreground">Venue</span>
-              <span className="font-medium">{booking.venueName}</span>
+              <span className="font-medium">{booking.venue}</span>
             </div>
             <div className="flex justify-between">
               <span className="text-muted-foreground">Date</span>
               <span className="font-medium">
-                {format(new Date(booking.date), "MMMM d, yyyy")}
+                {format(new Date(booking.date), 'MMMM d, yyyy')}
               </span>
             </div>
             <div className="flex justify-between">
@@ -95,7 +77,7 @@ export default function ConfirmationPage() {
         <div className="mt-6 flex flex-col gap-3">
           <Button
             variant="outline"
-            onClick={() => window.open(calendarUrl, "_blank")}
+            onClick={() => window.open(calendarUrl, '_blank')}
           >
             <CalendarIcon className="mr-2 size-4" />
             Add to Calendar
