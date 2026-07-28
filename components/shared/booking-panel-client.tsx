@@ -68,6 +68,9 @@ export function BookingPanelClient({ court }: { court: CourtDTO }) {
     setSelectedPaymentMethod(null);
     setReferenceNumber(null);
     setIsBooking(false);
+    setSelectedDate(undefined);
+    setSelectedSlot(null);
+    setSlots([]);
   };
 
   const handleBook = async () => {
@@ -256,7 +259,7 @@ export function BookingPanelClient({ court }: { court: CourtDTO }) {
           <p className="text-sm text-muted-foreground">
             A confirmation receipt has been sent to your email.
           </p>
-          <Button className="w-full" onClick={() => setModalOpen(false)}>
+          <Button className="w-full" onClick={() => { resetBookingState(); setModalOpen(false); }}>
             Done
           </Button>
         </div>
