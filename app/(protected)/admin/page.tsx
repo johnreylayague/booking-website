@@ -14,7 +14,7 @@ import {
 } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
-import { bookings, courts } from "@/lib/mock-data";
+import { getAdminDashboardData } from "@/lib/actions/admin-actions";
 
 function StatCard({
   title,
@@ -61,15 +61,8 @@ function getStatusBadgeVariant(
   }
 }
 
-export default function AdminDashboardPage() {
-  const today = format(new Date(), "yyyy-MM-dd");
-
-  const todaysBookings = bookings.filter((b) => b.date === today);
-  const todaysRevenue = todaysBookings.reduce((sum, b) => sum + b.total, 0);
-  const totalCourts = courts.length;
-  const upcomingBookings = bookings.filter(
-    (b) => b.status === "upcoming" && b.date >= today
-  ).length;
+export default async function AdminDashboardPage() {
+  const data = await getAdminDashboardData();
 
   return (
     <div className="space-y-8">
@@ -83,25 +76,25 @@ export default function AdminDashboardPage() {
       <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
         <StatCard
           title="Today's Bookings"
-          value={todaysBookings.length}
+          value={data.todaysBookings}
           subtitle={`${format(new Date(), "MMMM d, yyyy")}`}
           icon={CalendarIcon}
         />
         <StatCard
           title="Today's Revenue"
-          value={`$${todaysRevenue.toFixed(2)}`}
+          value={`$${data.todaysRevenue.toFixed(2)}`}
           subtitle="From today's bookings"
           icon={DollarSignIcon}
         />
         <StatCard
           title="Total Courts"
-          value={totalCourts}
-          subtitle={`${courts.length} total`}
+          value={data.totalCourts}
+          subtitle={`${data.totalCourts} total`}
           icon={LayoutGridIcon}
         />
         <StatCard
           title="Upcoming Bookings"
-          value={upcomingBookings}
+          value={data.upcomingBookings}
           subtitle="Confirmed future bookings"
           icon={ListOrderedIcon}
         />
@@ -123,28 +116,25 @@ export default function AdminDashboardPage() {
               </TableRow>
             </TableHeader>
             <TableBody>
-              {bookings.slice(0, 5).map((booking) => {
-                const court = courts.find((c) => c.id === booking.courtId);
-                return (
-                  <TableRow key={booking.id}>
-                    <TableCell className="font-medium">
-                      {booking.referenceNumber}
-                    </TableCell>
-                    <TableCell>{court?.name || "Unknown"}</TableCell>
-                    <TableCell>
-                      {format(new Date(booking.date), "MMM d, yyyy")}
-                    </TableCell>
-                    <TableCell>${booking.total.toFixed(2)}</TableCell>
-                    <TableCell>
-                      <Badge
-                        variant={getStatusBadgeVariant(booking.status)}
-                      >
-                        {booking.status}
-                      </Badge>
-                    </TableCell>
-                  </TableRow>
-                );
-              })}
+              {data.recentBookings.map((booking) => (
+                <TableRow key={booking.id}>
+                  <TableCell className="font-medium">
+                    {booking.referenceNumber}
+                  </TableCell>
+                  <TableCell>{booking.courtName}</TableCell>
+                  <TableCell>
+                    {format(new Date(booking.date), "MMM d, yyyy")}
+                  </TableCell>
+                  <TableCell>${booking.total.toFixed(2)}</TableCell>
+                  <TableCell>
+                    <Badge
+                      variant={getStatusBadgeVariant(booking.status)}
+                    >
+                      {booking.status}
+                    </Badge>
+                  </TableCell>
+                </TableRow>
+              ))}
             </TableBody>
           </Table>
         </CardContent>
