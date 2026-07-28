@@ -35,9 +35,11 @@ export async function getBlockedSlotsDTO(
   dateStr: string
 ): Promise<BlockedSlotDTO[]> {
   await requireAdmin();
-  const date = new Date(dateStr);
-  // Set to midnight for date-only comparison
-  date.setHours(0, 0, 0, 0);
+
+  // Parse date string "yyyy-MM-dd" manually to avoid timezone issues
+  const [year, month, day] = dateStr.split('-').map(Number);
+  // Create date at local midnight
+  const date = new Date(year, month - 1, day);
 
   const blockedSlots = await prisma.blockedSlot.findMany({
     where: {
@@ -62,11 +64,14 @@ export async function createBlockedSlotDTO(
   timeStr: string
 ): Promise<void> {
   await requireAdmin();
-  const date = new Date(dateStr);
-  date.setHours(0, 0, 0, 0);
 
-  // Parse time string "HH:mm" to create a time value
-  const time = new Date('1970-01-01T' + timeStr + ':00');
+  // Parse date string "yyyy-MM-dd" manually to avoid timezone issues
+  const [year, month, day] = dateStr.split('-').map(Number);
+  const date = new Date(year, month - 1, day);
+
+  // Parse time string "HH:mm" to create a time value on 1970-01-01
+  const [hours, minutes] = timeStr.split(':').map(Number);
+  const time = new Date(1970, 0, 1, hours, minutes);
 
   await prisma.blockedSlot.create({
     data: {
@@ -83,10 +88,14 @@ export async function deleteBlockedSlotDTO(
   timeStr: string
 ): Promise<void> {
   await requireAdmin();
-  const date = new Date(dateStr);
-  date.setHours(0, 0, 0, 0);
 
-  const time = new Date('1970-01-01T' + timeStr + ':00');
+  // Parse date string "yyyy-MM-dd" manually to avoid timezone issues
+  const [year, month, day] = dateStr.split('-').map(Number);
+  const date = new Date(year, month - 1, day);
+
+  // Parse time string "HH:mm" to create a time value on 1970-01-01
+  const [hours, minutes] = timeStr.split(':').map(Number);
+  const time = new Date(1970, 0, 1, hours, minutes);
 
   await prisma.blockedSlot.deleteMany({
     where: {
