@@ -99,9 +99,9 @@ export async function deleteBlockedSlotDTO(
 ): Promise<void> {
   await requireAdmin();
 
-  // Parse date string "yyyy-MM-dd" as UTC midnight
+  // Parse date string "yyyy-MM-dd" as local date
   const [year, month, day] = dateStr.split('-').map(Number);
-  const date = new Date(Date.UTC(year, month - 1, day));
+  const date = new Date(`${String(year)}-${String(month).padStart(2, '0')}-${String(day).padStart(2, '0')}`);
 
   // Parse time string "HH:mm" to create a UTC time
   const [hours, minutes] = timeStr.split(':').map(Number);
