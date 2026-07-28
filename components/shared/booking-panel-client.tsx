@@ -159,13 +159,22 @@ export function BookingPanelClient({ court }: { court: CourtDTO }) {
           </RadioGroup>
         </div>
 
-        <Button
-          className="w-full"
-          disabled={!selectedPaymentMethod || isBooking}
-          onClick={handleBook}
-        >
-          {isBooking ? 'Processing...' : `Pay ₱${total.toLocaleString()}`}
-        </Button>
+        <div className="flex gap-2">
+          <Button
+            variant="outline"
+            className="flex-1"
+            onClick={() => setModalOpen(false)}
+          >
+            Cancel
+          </Button>
+          <Button
+            className="flex-1"
+            disabled={!selectedPaymentMethod || isBooking}
+            onClick={handleBook}
+          >
+            {isBooking ? 'Processing...' : `Pay ₱${total.toLocaleString()}`}
+          </Button>
+        </div>
       </div>
     );
   }
@@ -217,6 +226,12 @@ export function BookingPanelClient({ court }: { court: CourtDTO }) {
               <span className="text-muted-foreground">Time</span>
               <span className="font-medium">
                 {selectedSlot!.time} - {`${(parseInt(selectedSlot!.time.split(':')[0]) + 1).toString().padStart(2, '0')}:00`}
+              </span>
+            </div>
+            <div className="flex justify-between">
+              <span className="text-muted-foreground">Payment Method</span>
+              <span className="text-muted-foreground capitalize">
+                {selectedPaymentMethod?.toLowerCase()}
               </span>
             </div>
             <Separator />
