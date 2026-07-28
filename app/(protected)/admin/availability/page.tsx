@@ -1,6 +1,7 @@
+// app/(protected)/admin/availability/page.tsx
 "use client";
 
-import { useState } from "react";
+import { useState, useTransition, useEffect } from "react";
 import { format } from "date-fns";
 import { Calendar } from "@/components/ui/calendar";
 import { Button } from "@/components/ui/button";
@@ -18,8 +19,13 @@ import {
   CardHeader,
   CardTitle,
 } from "@/components/ui/card";
-import { courts } from "@/lib/mock-data";
 import { cn } from "@/lib/utils";
+import {
+  getCourtsAction,
+  getBlockedSlotsAction,
+  toggleBlockedSlotAction,
+} from "@/lib/actions/availability-actions";
+import type { CourtDTO, BlockedSlotDTO } from "@/lib/dto/availability";
 
 const TIME_SLOTS = [
   "06:00", "07:00", "08:00", "09:00", "10:00", "11:00",
@@ -28,11 +34,42 @@ const TIME_SLOTS = [
 ];
 
 export default function AdminAvailabilityPage() {
+  const [courts, setCourts] = useState<CourtDTO[]>([]);
   const [selectedCourtId, setSelectedCourtId] = useState<string>("");
   const [selectedDate, setSelectedDate] = useState<Date | undefined>(undefined);
   const [blockedSlots, setBlockedSlots] = useState<string[]>([]);
+  const [pendingBlockedSlots, setPendingBlockedSlots] = useState<string[]>([]);
+  const [isLoadingCourts, setIsLoadingCourts] = useState(true);
+  const [isLoadingSlots, setIsLoadingSlots] = useState(false);
+  const [isSaving, setIsSaving] = useState(false);
+  const [isPending, startTransition] = useTransition();
 
-  const selectedCourt = courts.find((c) => c.id === selectedCourtId);
+  // Fetch courts on mount
+  useEffect(() => {
+    getCourtsAction().then((data) => {
+      setCourts(data);
+      setIsLoadingCourts(false);
+    });
+  }, []);
+
+  // Fetch blocked slots when court + date selected
+  useEffect(() => {
+    if (!selectedCourtId || !selectedDate) return;
+
+    setIsLoadingSlots(true);
+    const dateStr = format(selectedDate, "yyyy-MM-dd");
+    const courtDbId = parseInt(selectedCourtId, 10);
+
+    getBlockedSlotsAction(courtDbId, dateStr)
+      .then((slots: BlockedSlotDTO[]) => {
+        const slotKeys = slots.map((s) => `${s.date}-${s.time}`);
+        setBlockedSlots(slotKeys);
+        setPendingBlockedSlots(slotKeys);
+      })
+      .finally(() => setIsLoadingSlots(false));
+  }, [selectedCourtId, selectedDate]);
+
+  const selectedCourt = courts.find((c) => c.id.toString() === selectedCourtId);
 
   const getSlotKey = (date: Date, time: string) => {
     return `${format(date, "yyyy-MM-dd")}-${time}`;
@@ -40,16 +77,71 @@ export default function AdminAvailabilityPage() {
 
   const isSlotBlocked = (date: Date, time: string) => {
     if (!date) return false;
-    return blockedSlots.includes(getSlotKey(date, time));
+    return pendingBlockedSlots.includes(getSlotKey(date, time));
   };
 
   const toggleSlot = (date: Date, time: string) => {
     const key = getSlotKey(date, time);
-    if (blockedSlots.includes(key)) {
-      setBlockedSlots(blockedSlots.filter((s) => s !== key));
+    if (pendingBlockedSlots.includes(key)) {
+      setPendingBlockedSlots(pendingBlockedSlots.filter((s) => s !== key));
     } else {
-      setBlockedSlots([...blockedSlots, key]);
+      setPendingBlockedSlots([...pendingBlockedSlots, key]);
     }
+  };
+
+  const hasUnsavedChanges = JSON.stringify(pendingBlockedSlots.sort()) !== JSON.stringify(blockedSlots.sort());
+
+  const handleSaveChanges = () => {
+    if (!selectedCourtId || !selectedDate) return; 
+ 
+    setIsSaving(true);
+    const dateStr = format(selectedDate, "yyyy-MM-dd");
+    const courtDbId = parseInt(selectedCourtId, 10);
+
+    // Find added slots (in pending but not in blocked)
+    const addedSlots = pendingBlockedSlots.filter(
+      (s) => !blockedSlots.includes(s)
+    );
+    // Find removed slots (in blocked but not in pending)
+    const removedSlots = blockedSlots.filter(
+      (s) => !pendingBlockedSlots.includes(s)
+    );
+
+    // Determine which slots to create (added) and which to delete (removed)
+    // Key format: "yyyy-MM-dd-HH:mm", split gives ["yyyy", "MM", "dd", "HH:mm"]
+    const creates = addedSlots.map((key) => {
+      const parts = key.split("-");
+      return { time: parts[3] };
+    });
+    const deletes = removedSlots.map((key) => {
+      const parts = key.split("-");
+      return { time: parts[3] };
+    });
+ 
+  
+    startTransition(async () => {
+      try {
+        // Delete removed slots first (unblock)
+        for (const { time } of deletes) {
+          await toggleBlockedSlotAction(courtDbId, dateStr, time, false);
+        }
+
+        // Create added slots (block)
+        for (const { time } of creates) {
+          await toggleBlockedSlotAction(courtDbId, dateStr, time, true);
+        }
+        
+        // Refresh blocked slots
+        const updated = await getBlockedSlotsAction(courtDbId, dateStr);
+        const slotKeys = updated.map((s) => `${s.date}-${s.time}`);
+        setBlockedSlots(slotKeys);
+        setPendingBlockedSlots(slotKeys);
+      } catch (error) {
+        console.error("Failed to save changes:", error);
+      } finally {
+        setIsSaving(false);
+      }
+    });
   };
 
   return (
@@ -63,13 +155,20 @@ export default function AdminAvailabilityPage() {
 
       <div className="flex flex-col gap-4 md:flex-row md:items-center">
         <div className="w-full md:w-64">
-          <Select value={selectedCourtId} onValueChange={(value) => setSelectedCourtId(value || "")}>
+          <Select
+            value={selectedCourtId}
+            onValueChange={(value) => {
+              setSelectedCourtId(value || "");
+              setBlockedSlots([]);
+              setPendingBlockedSlots([]);
+            }}
+          >
             <SelectTrigger>
               <SelectValue placeholder="Select court" />
             </SelectTrigger>
             <SelectContent>
               {courts.map((court) => (
-                <SelectItem key={court.id} value={court.id}>
+                <SelectItem key={court.id} value={court.id.toString()}>
                   {court.name}
                 </SelectItem>
               ))}
@@ -79,7 +178,7 @@ export default function AdminAvailabilityPage() {
 
         {selectedCourt && (
           <Badge variant="outline" className="md:ml-2">
-            {selectedCourt.venue}
+            {selectedCourt.venueName}
           </Badge>
         )}
       </div>
@@ -93,7 +192,9 @@ export default function AdminAvailabilityPage() {
             <Calendar
               mode="single"
               selected={selectedDate}
-              onSelect={setSelectedDate}
+              onSelect={(date) => {
+                setSelectedDate(date);
+              }}
               className="rounded-md border"
             />
           </CardContent>
@@ -116,25 +217,42 @@ export default function AdminAvailabilityPage() {
               <p className="text-muted-foreground text-center py-8">
                 Select a court to view time slots
               </p>
+            ) : isLoadingSlots ? (
+              <p className="text-muted-foreground text-center py-8">
+                Loading...
+              </p>
             ) : (
-              <div className="grid grid-cols-3 sm:grid-cols-4 gap-2">
-                {TIME_SLOTS.map((time) => {
-                  const blocked = isSlotBlocked(selectedDate, time);
-                  return (
+              <div className="space-y-4">
+                <div className="grid grid-cols-3 sm:grid-cols-4 gap-2">
+                  {TIME_SLOTS.map((time) => {
+                    const blocked = isSlotBlocked(selectedDate, time);
+                    return (
+                      <Button
+                        key={time}
+                        variant={blocked ? "secondary" : "outline"}
+                        size="sm"
+                        onClick={() => toggleSlot(selectedDate, time)}
+                        className={cn(
+                          "text-xs",
+                          blocked && "bg-muted line-through opacity-60"
+                        )}
+                      >
+                        {time}
+                      </Button>
+                    );
+                  })}
+                </div>
+
+                {hasUnsavedChanges && (
+                  <div className="flex justify-end">
                     <Button
-                      key={time}
-                      variant={blocked ? "secondary" : "outline"}
-                      size="sm"
-                      onClick={() => toggleSlot(selectedDate, time)}
-                      className={cn(
-                        "text-xs",
-                        blocked && "bg-muted line-through opacity-60"
-                      )}
+                      onClick={handleSaveChanges}
+                      disabled={isSaving || isPending}
                     >
-                      {time}
+                      {isSaving ? "Saving..." : "Save Changes"}
                     </Button>
-                  );
-                })}
+                  </div>
+                )}
               </div>
             )}
           </CardContent>

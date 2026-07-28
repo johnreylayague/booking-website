@@ -98,6 +98,7 @@ Before any code change, check the relevant `docs/workflow/` doc for current conv
 | `docs/prisma/` | Prisma migration and schema docs |
 | `docs/better-auth/` | better-auth setup and documentation |
 | `docs/context/` | Project-specific rules |
+| `docs/fix/` | Implementation errors and fixes (debug log) |
 
 ## Skills Routing
 
