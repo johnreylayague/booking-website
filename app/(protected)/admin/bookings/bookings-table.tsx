@@ -130,7 +130,7 @@ function CopyButton({ value }: { value: string }) {
 
   return (
     <Tooltip>
-      <TooltipTrigger>
+      <TooltipTrigger asChild>
         <Button
           variant="ghost"
           size="icon-sm"
@@ -216,7 +216,7 @@ export function BookingsTable({ bookings }: { bookings: AdminBookingDetailDTO[] 
               </TableCell>
               <TableCell className="text-right">
                 <Dialog>
-                  <DialogTrigger>
+                  <DialogTrigger asChild>
                     <Button
                       variant="ghost"
                       size="icon-sm"
