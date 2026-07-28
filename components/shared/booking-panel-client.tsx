@@ -19,6 +19,16 @@ import {
 import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group';
 import { Label } from '@/components/ui/label';
 import { PaymentMethod } from '@/prisma/generated/prisma/enums';
+import { toast } from 'sonner';
+
+const CONVENIENCE_FEE_RATE = 0.05;
+const MAX_REFERENCE_RANDOM = 999999;
+const REFERENCE_PREFIX = 'CA';
+
+const getEndTime = (startTime: string) => {
+  const hour = parseInt(startTime.split(':')[0]) + 1;
+  return `${hour.toString().padStart(2, '0')}:00`;
+};
 
 export function BookingPanelClient({ court }: { court: CourtDTO }) {
   const [selectedDate, setSelectedDate] = useState<Date | undefined>(undefined);
@@ -50,7 +60,7 @@ export function BookingPanelClient({ court }: { court: CourtDTO }) {
   };
 
   const subtotal = selectedSlot ? court.pricePerHour : 0;
-  const convenienceFee = Math.round(subtotal * 0.05);
+  const convenienceFee = Math.round(subtotal * CONVENIENCE_FEE_RATE);
   const total = subtotal + convenienceFee;
 
   const resetBookingState = () => {
@@ -63,7 +73,7 @@ export function BookingPanelClient({ court }: { court: CourtDTO }) {
   const handleBook = async () => {
     if (!selectedDate || !selectedSlot || !selectedPaymentMethod) return;
     setIsBooking(true);
-    const endTime = `${(parseInt(selectedSlot.time.split(':')[0]) + 1).toString().padStart(2, '0')}:00`;
+    const endTime = getEndTime(selectedSlot.time);
     try {
       await bookCourt({
         courtDbId: court.courtDbId,
@@ -76,11 +86,11 @@ export function BookingPanelClient({ court }: { court: CourtDTO }) {
         paymentMethod: selectedPaymentMethod,
       });
       const year = new Date().getFullYear();
-      const random = Math.floor(Math.random() * 999999).toString().padStart(6, '0');
-      setReferenceNumber(`CA-${year}-${random}`);
+      const random = Math.floor(Math.random() * MAX_REFERENCE_RANDOM).toString().padStart(6, '0');
+      setReferenceNumber(`${REFERENCE_PREFIX}-${year}-${random}`);
       setStep('confirmation');
     } catch (error) {
-      console.error('Booking failed:', error);
+      toast.error('Booking failed. Please try again.');
     } finally {
       setIsBooking(false);
     }
@@ -116,7 +126,7 @@ export function BookingPanelClient({ court }: { court: CourtDTO }) {
           <div className="flex justify-between">
             <span className="text-muted-foreground">Time</span>
             <span className="font-medium">
-              {selectedSlot!.time} - {`${(parseInt(selectedSlot!.time.split(':')[0]) + 1).toString().padStart(2, '0')}:00`}
+              {selectedSlot!.time} - {getEndTime(selectedSlot!.time)}
             </span>
           </div>
           <Separator />
@@ -225,7 +235,7 @@ export function BookingPanelClient({ court }: { court: CourtDTO }) {
             <div className="flex justify-between">
               <span className="text-muted-foreground">Time</span>
               <span className="font-medium">
-                {selectedSlot!.time} - {`${(parseInt(selectedSlot!.time.split(':')[0]) + 1).toString().padStart(2, '0')}:00`}
+                {selectedSlot!.time} - {getEndTime(selectedSlot!.time)}
               </span>
             </div>
             <div className="flex justify-between">
@@ -306,8 +316,7 @@ export function BookingPanelClient({ court }: { court: CourtDTO }) {
                   <div className="flex justify-between">
                     <span className="text-muted-foreground">Time</span>
                     <span>
-                      {selectedSlot.time} -{' '}
-                      {`${(parseInt(selectedSlot.time.split(':')[0]) + 1).toString().padStart(2, '0')}:00`}
+                      {selectedSlot.time} - {getEndTime(selectedSlot.time)}
                     </span>
                   </div>
                   <div className="flex justify-between">
