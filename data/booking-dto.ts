@@ -103,6 +103,16 @@ export async function getAvailableSlots(
     select: { startTime: true, endTime: true },
   });
 
+  // Query blocked slots for this court
+  const blockedSlots = await prisma.blockedSlot.findMany({
+    where: { courtId: courtDbId },
+  });
+
+  const dateOnly = date.toISOString().split('T')[0];
+  const blockedTimes = blockedSlots
+    .filter(slot => slot.date.toISOString().split('T')[0] === dateOnly)
+    .map(slot => slot.time.toISOString().slice(11, 16));
+
   const slots: TimeSlot[] = [];
   const openHour = operatingHours.openTime.getHours();
   const closeHour = operatingHours.closeTime.getHours();
@@ -110,13 +120,14 @@ export async function getAvailableSlots(
   for (let h = openHour; h < closeHour; h++) {
     const timeStr = `${h.toString().padStart(2, '0')}:00`;
 
+    const isBlocked = blockedTimes.includes(timeStr);
     const isBooked = bookings.some((booking) => {
       const bookingStart = booking.startTime.getHours();
       const bookingEnd = booking.endTime.getHours();
       return h >= bookingStart && h < bookingEnd;
     });
 
-    slots.push({ time: timeStr, available: !isBooked });
+    slots.push({ time: timeStr, available: !isBooked && !isBlocked });
   }
 
   return slots;
