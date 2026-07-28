@@ -1,7 +1,6 @@
 'use client';
 
 import { useState } from 'react';
-import { Slot } from '@radix-ui/react-slot';
 import { CourtDTO } from '@/data/court-dto';
 import { getAvailableSlots, bookCourt } from '@/actions/booking-actions';
 import { TimeSlot } from '@/lib/types';
@@ -340,10 +339,8 @@ export function BookingPanelClient({ court }: { court: CourtDTO }) {
                   if (!open) resetBookingState();
                   setModalOpen(open);
                 }}>
-                  <DialogTrigger>
-                    <Slot>
-                      <Button className="w-full">Book Now</Button>
-                    </Slot>
+                  <DialogTrigger className="w-full inline-flex items-center justify-center rounded-md text-sm font-medium transition-colors hover:bg-accent hover:text-accent-foreground focus-visible:outline-none focus-visible:ring-2 disabled:pointer-events-none disabled:opacity-50 bg-primary text-primary-foreground hover:bg-primary/90 h-10 px-4 py-2">
+                    Book Now
                   </DialogTrigger>
                   <DialogContent>
                     {step === 'confirmation' ? <ConfirmationContent /> : <CheckoutFormContent />}
