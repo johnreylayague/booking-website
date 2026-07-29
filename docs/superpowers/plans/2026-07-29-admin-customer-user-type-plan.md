@@ -23,6 +23,8 @@
 | Route | `app/(public)/auth/staff/login/page.tsx` | Create |
 | Component | `app/(public)/auth/staff/login/_components/staff-login-form.tsx` | Create |
 | Middleware | `middleware.ts` | Create |
+| Layout | `app/(protected)/admin/layout.tsx` | Modify (remove auth check) |
+| Layout | `app/(protected)/staff/layout.tsx` | Create |
 
 ---
 
@@ -652,38 +654,55 @@ Co-Authored-By: Claude Opus 4.7 <noreply@anthropic.com>"
 **Files:**
 - Create: `middleware.ts` at project root
 
+**Why middleware:** Runs BEFORE page renders — no flash of protected content. Single place for all route protection. Auth check happens at the edge, not in layout code.
+
 - [ ] **Step 1: Create middleware**
 
 ```typescript
 import { NextResponse } from "next/server";
 import type { NextRequest } from "next/server";
+import { auth } from "@/lib/auth";
+
+type BetterAuthUser = typeof auth.$Infer.Session.User;
 
 export async function middleware(request: NextRequest) {
   const { pathname } = request.nextUrl;
 
-  // Protect /admin/** routes
+  // Protect /admin/** routes — require admin role
   if (pathname.startsWith("/admin")) {
-    const sessionToken =
-      request.cookies.get("better-auth.session_token") ||
-      request.cookies.get("session_token");
+    const session = await auth.api.getSession({
+      headers: request.headers,
+    });
 
-    if (!sessionToken) {
+    if (!session) {
       const loginUrl = new URL("/auth/admin/login", request.url);
       loginUrl.searchParams.set("callbackUrl", pathname);
       return NextResponse.redirect(loginUrl);
     }
+
+    const user = session.user as BetterAuthUser;
+    if (user.role !== "admin") {
+      // User is logged in but not admin — redirect to home
+      return NextResponse.redirect(new URL("/", request.url));
+    }
   }
 
-  // Protect /staff/** routes
+  // Protect /staff/** routes — require staff role
   if (pathname.startsWith("/staff")) {
-    const sessionToken =
-      request.cookies.get("better-auth.session_token") ||
-      request.cookies.get("session_token");
+    const session = await auth.api.getSession({
+      headers: request.headers,
+    });
 
-    if (!sessionToken) {
+    if (!session) {
       const loginUrl = new URL("/auth/staff/login", request.url);
       loginUrl.searchParams.set("callbackUrl", pathname);
       return NextResponse.redirect(loginUrl);
+    }
+
+    const user = session.user as BetterAuthUser;
+    if (user.role !== "staff") {
+      // User is logged in but not staff — redirect to home
+      return NextResponse.redirect(new URL("/", request.url));
     }
   }
 
@@ -695,11 +714,63 @@ export const config = {
 };
 ```
 
-- [ ] **Step 2: Commit**
+- [ ] **Step 2: Update admin layout to remove redundant auth check**
+
+The admin layout currently has auth checks that are now handled by middleware. Simplify it to just render the layout.
+
+Read `app/(protected)/admin/layout.tsx` and update:
+
+```typescript
+import { AdminSidebar } from "@/components/admin/admin-sidebar";
+
+export default async function AdminLayout({
+  children,
+}: {
+  children: React.ReactNode;
+}) {
+  // Auth and role check is handled by middleware
+  // Middleware redirects to /auth/admin/login if not authenticated
+  // Middleware redirects to / if authenticated but not admin
+
+  return (
+    <div className="flex min-h-screen">
+      <AdminSidebar />
+      <div className="flex-1 p-8 overflow-auto">{children}</div>
+    </div>
+  );
+}
+```
+
+- [ ] **Step 3: Create staff layout**
+
+Create `app/(protected)/staff/layout.tsx`:
+
+```typescript
+export default async function StaffLayout({
+  children,
+}: {
+  children: React.ReactNode;
+}) {
+  // Auth and role check is handled by middleware
+
+  return (
+    <div className="flex min-h-screen">
+      {/* TODO: Add staff sidebar when staff UI is implemented */}
+      <div className="flex-1 p-8 overflow-auto">{children}</div>
+    </div>
+  );
+}
+```
+
+- [ ] **Step 4: Commit**
 
 ```bash
-git add middleware.ts
-git commit -m "feat(middleware): protect /admin and /staff routes with session check
+git add middleware.ts app/(protected)/admin/layout.tsx app/(protected)/staff/layout.tsx
+git commit -m "feat(middleware): protect /admin and /staff routes with role check
+
+- Add middleware that verifies session and role before page renders
+- Simplify admin layout (middleware handles auth)
+- Add staff layout (middleware handles auth)
 
 Co-Authored-By: Claude Opus 4.7 <noreply@anthropic.com>"
 ```
@@ -820,3 +891,6 @@ Co-Authored-By: Claude Opus 4.7 <noreply@anthropic.com>"
 - [ ] All code snippets are complete
 - [ ] Role field used consistently (not userType)
 - [ ] All 3 roles covered (admin, staff, customer)
+- [ ] Middleware checks role (not just session cookie)
+- [ ] Admin layout updated to remove redundant auth check
+- [ ] Staff layout created (middleware handles auth)
