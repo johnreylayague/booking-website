@@ -1,32 +1,9 @@
-export type RoleDTO = "admin" | "staff" | "customer";
-
+/**
+ * Lightweight session user — does NOT include permissions.
+ * Permissions are fetched separately via getUserPermissions() / can().
+ */
 export interface SessionUserDTO {
   id: string;
   email: string;
   name: string;
-  role: RoleDTO;
-}
-
-export interface AdminUserDTO {
-  id: string;
-  email: string;
-  name: string;
-  role: RoleDTO;
-  createdAt: string;
-}
-
-export interface StaffUserDTO {
-  id: string;
-  email: string;
-  name: string;
-  role: RoleDTO;
-  createdAt: string;
-}
-
-export interface CustomerUserDTO {
-  id: string;
-  email: string;
-  name: string;
-  role: RoleDTO;
-  createdAt: string;
 }
