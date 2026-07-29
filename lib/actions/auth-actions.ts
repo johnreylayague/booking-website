@@ -38,20 +38,8 @@ export async function signup(formData: FormData): Promise<SignupState> {
   const { email, password, name, phone } = result.data;
 
   try {
-    // Check if email already exists in User table (unique constraint)
-    const existingUser = await prisma.user.findUnique({
-      where: { email },
-    });
-
-    if (existingUser) {
-      return {
-        errors: {
-          email: ['Email already exists'],
-        },
-      };
-    }
-
-    const user = await auth.api.signUpEmail({
+    // Use Better Auth for user creation
+    const userResult = await auth.api.signUpEmail({
       body: {
         email,
         password,
@@ -59,13 +47,45 @@ export async function signup(formData: FormData): Promise<SignupState> {
       },
     });
 
+    // Better Auth may not return user directly — fetch via email if needed
+    const user = userResult.user ?? (await prisma.user.findUnique({ where: { email } }));
+
+    if (!user) {
+      return {
+        errors: {
+          form: ['Failed to create user'],
+        },
+      };
+    }
+
     // Create Profile after successful sign-up
-    await createProfile(user.user.id, {
+    await createProfile(user.id, {
       fullName: name,
       email,
       phoneNumber: phone || '',
       profileStatus: ProfileStatus.ACTIVE,
     });
+
+    // Assign to Customers group idempotently (upsert — safe to retry)
+    const customersGroup = await prisma.group.findUnique({
+      where: { slug: 'customers' },
+    });
+
+    if (customersGroup) {
+      await prisma.userGroup.upsert({
+        where: {
+          userId_groupId: {
+            userId: user.id,
+            groupId: customersGroup.id,
+          },
+        },
+        update: {},
+        create: {
+          userId: user.id,
+          groupId: customersGroup.id,
+        },
+      });
+    }
 
     return {
       message: 'Account created successfully',
