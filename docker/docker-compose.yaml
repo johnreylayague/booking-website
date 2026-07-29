@@ -1,0 +1,16 @@
+name: booking_website
+
+services:
+  mariadb:
+    image: mariadb:10.6.24
+    environment:
+      MARIADB_ROOT_PASSWORD: "Default123"
+    ports:
+      - "3310:3306"
+    volumes:
+      - mariadb_data:/var/lib/mysql
+    healthcheck:
+      test: ["CMD", "healthcheck.sh", "--connect", "--innodb_initialized"]
+
+volumes:
+  mariadb_data:
