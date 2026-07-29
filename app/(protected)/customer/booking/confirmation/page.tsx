@@ -82,7 +82,7 @@ export default async function ConfirmationPage({ searchParams }: ConfirmationPag
             <CalendarIcon className="mr-2 size-4" />
             Add to Calendar
           </Button>
-          <Link href="/bookings">
+          <Link href="/customer/bookings">
             <Button className="w-full">View My Bookings</Button>
           </Link>
           <Link href="/">

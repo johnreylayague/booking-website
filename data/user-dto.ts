@@ -2,6 +2,15 @@ import 'server-only';
 import { prisma } from '@/lib/prisma';
 import { getCurrentSession } from './auth';
 import { ProfileStatus } from '@/prisma/generated/prisma/enums';
+import { auth } from '@/lib/auth';
+import { headers } from 'next/headers';
+import type {
+  SessionUserDTO,
+  AdminUserDTO,
+  StaffUserDTO,
+  CustomerUserDTO,
+  RoleDTO,
+} from '@/lib/dto/user';
 
 class UserDTO {
   id: string;
@@ -63,4 +72,75 @@ export async function getProfileDTO() {
   if (!profile) throw new Error('Profile not found');
 
   return new ProfileDTO(profile);
+}
+
+/**
+ * Type representing the user object from better-auth session.
+ * role is included via additionalFields config.
+ */
+type BetterAuthUser = typeof auth.$Infer.Session.user;
+
+export async function getSessionUserDTO(): Promise<SessionUserDTO | null> {
+  const session = await auth.api.getSession({ headers: await headers() });
+  if (!session?.user) return null;
+
+  const user = session.user as BetterAuthUser;
+
+  return {
+    id: user.id,
+    email: user.email,
+    name: user.name,
+    role: user.role as RoleDTO,
+  };
+}
+
+export async function getAdminUserDTO(
+  userId: string
+): Promise<AdminUserDTO | null> {
+  const user = await prisma.user.findUnique({
+    where: { id: userId, role: 'admin' },
+  });
+  if (!user) return null;
+
+  return {
+    id: user.id,
+    email: user.email,
+    name: user.name,
+    role: user.role as RoleDTO,
+    createdAt: user.createdAt.toISOString(),
+  };
+}
+
+export async function getStaffUserDTO(
+  userId: string
+): Promise<StaffUserDTO | null> {
+  const user = await prisma.user.findUnique({
+    where: { id: userId, role: 'staff' },
+  });
+  if (!user) return null;
+
+  return {
+    id: user.id,
+    email: user.email,
+    name: user.name,
+    role: user.role as RoleDTO,
+    createdAt: user.createdAt.toISOString(),
+  };
+}
+
+export async function getCustomerUserDTO(
+  userId: string
+): Promise<CustomerUserDTO | null> {
+  const user = await prisma.user.findUnique({
+    where: { id: userId, role: 'customer' },
+  });
+  if (!user) return null;
+
+  return {
+    id: user.id,
+    email: user.email,
+    name: user.name,
+    role: user.role as RoleDTO,
+    createdAt: user.createdAt.toISOString(),
+  };
 }

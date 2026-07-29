@@ -166,8 +166,79 @@ async function main() {
       id: 'user-1',
       email: 'test@example.com',
       name: 'Test User',
+      role: 'customer',
     },
   });
+
+  // 4b. Create admin user
+  // Requires ADMIN_EMAIL and ADMIN_PASSWORD env vars — no fallback values
+  const adminEmail = process.env.ADMIN_EMAIL;
+  const adminPassword = process.env.ADMIN_PASSWORD;
+
+  if (!adminEmail || !adminPassword) {
+    throw new Error('ADMIN_EMAIL and ADMIN_PASSWORD env vars are required');
+  }
+
+  if (!(await prisma.user.findUnique({ where: { email: adminEmail } }))) {
+    const { hashPassword } = await import('better-auth/crypto');
+    const { generateId } = await import('@better-auth/core/utils/id');
+
+    const admin = await prisma.user.create({
+      data: {
+        id: generateId(),
+        email: adminEmail,
+        name: 'Admin',
+        role: 'admin',
+      },
+    });
+
+    await prisma.account.create({
+      data: {
+        id: generateId(),
+        userId: admin.id,
+        accountId: admin.email,
+        providerId: 'credential',
+        password: await hashPassword(adminPassword),
+      },
+    });
+
+    console.log(`Admin user created: ${adminEmail}`);
+  }
+
+  // 4c. Create staff user
+  // Requires STAFF_EMAIL and STAFF_PASSWORD env vars — no fallback values
+  const staffEmail = process.env.STAFF_EMAIL;
+  const staffPassword = process.env.STAFF_PASSWORD;
+
+  if (!staffEmail || !staffPassword) {
+    throw new Error('STAFF_EMAIL and STAFF_PASSWORD env vars are required');
+  }
+
+  if (!(await prisma.user.findUnique({ where: { email: staffEmail } }))) {
+    const { hashPassword } = await import('better-auth/crypto');
+    const { generateId } = await import('@better-auth/core/utils/id');
+
+    const staff = await prisma.user.create({
+      data: {
+        id: generateId(),
+        email: staffEmail,
+        name: 'Staff',
+        role: 'staff',
+      },
+    });
+
+    await prisma.account.create({
+      data: {
+        id: generateId(),
+        userId: staff.id,
+        accountId: staff.email,
+        providerId: 'credential',
+        password: await hashPassword(staffPassword),
+      },
+    });
+
+    console.log(`Staff user created: ${staffEmail}`);
+  }
 
   // 5. Create Reviews for courts (all referencing the same test user)
   const reviews = [
@@ -208,7 +279,7 @@ async function main() {
   }
 
   console.log("Seed completed successfully!");
-  console.log(`Created: 4 sport types, 2 venues, 6 courts, ${6 * 7} operating hours, ${reviews.length} reviews`);
+  console.log(`Created: 4 sport types, 2 venues, 6 courts, ${6 * 7} operating hours, ${reviews.length} reviews, 1 admin, 1 staff`);
 }
 
 main()

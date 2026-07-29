@@ -1,17 +1,18 @@
-import { getSession } from '@/lib/actions/auth-actions';
 import { redirect } from 'next/navigation';
 import { AdminSidebar } from '@/components/admin/admin-sidebar';
+import { getSessionUserDTO } from '@/data/user-dto';
 
-export default async function AdminLayout({ children }: { children: React.ReactNode }) {
-  const session = await getSession();
+export default async function AdminLayout({
+  children,
+}: {
+  children: React.ReactNode;
+}) {
+  // Middleware checks session cookie, but role verification needs Node runtime
+  const session = await getSessionUserDTO();
 
-  if (!session) {
+  if (!session || session.role !== 'admin') {
     redirect('/');
   }
-
-  // TODO: Add admin role check when roles are implemented
-  // const isAdmin = session.user.role === 'ADMIN';
-  // if (!isAdmin) redirect('/');
 
   return (
     <div className="flex min-h-screen">

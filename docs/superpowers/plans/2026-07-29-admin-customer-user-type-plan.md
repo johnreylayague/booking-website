@@ -25,6 +25,8 @@
 | Middleware | `middleware.ts` | Create |
 | Layout | `app/(protected)/admin/layout.tsx` | Modify (remove auth check) |
 | Layout | `app/(protected)/staff/layout.tsx` | Create |
+| Route rename | `app/(protected)/(customer)/` → `app/(protected)/customer/` | Rename |
+| Layout | `app/(protected)/customer/layout.tsx` | Modify (remove auth check) |
 
 ---
 
@@ -649,7 +651,7 @@ Co-Authored-By: Claude Opus 4.7 <noreply@anthropic.com>"
 
 ---
 
-## Task 9: Create `middleware.ts` to protect `/admin/**` and `/staff/**` routes
+## Task 9: Create `middleware.ts` to protect `/admin/**`, `/staff/**`, and `/customer/**` routes
 
 **Files:**
 - Create: `middleware.ts` at project root
@@ -682,7 +684,6 @@ export async function middleware(request: NextRequest) {
 
     const user = session.user as BetterAuthUser;
     if (user.role !== "admin") {
-      // User is logged in but not admin — redirect to home
       return NextResponse.redirect(new URL("/", request.url));
     }
   }
@@ -701,8 +702,20 @@ export async function middleware(request: NextRequest) {
 
     const user = session.user as BetterAuthUser;
     if (user.role !== "staff") {
-      // User is logged in but not staff — redirect to home
       return NextResponse.redirect(new URL("/", request.url));
+    }
+  }
+
+  // Protect /customer/** routes — require session only (any authenticated user)
+  if (pathname.startsWith("/customer")) {
+    const session = await auth.api.getSession({
+      headers: request.headers,
+    });
+
+    if (!session) {
+      const loginUrl = new URL("/auth/login", request.url);
+      loginUrl.searchParams.set("callbackUrl", pathname);
+      return NextResponse.redirect(loginUrl);
     }
   }
 
@@ -710,13 +723,21 @@ export async function middleware(request: NextRequest) {
 }
 
 export const config = {
-  matcher: ["/admin/:path*", "/staff/:path*"],
+  matcher: ["/admin/:path*", "/staff/:path*", "/customer/:path*"],
 };
 ```
 
-- [ ] **Step 2: Update admin layout to remove redundant auth check**
+- [ ] **Step 2: Rename `(customer)` route group to `customer`**
 
-The admin layout currently has auth checks that are now handled by middleware. Simplify it to just render the layout.
+Rename `app/(protected)/(customer)/` → `app/(protected)/customer/`
+
+URL changes:
+- `/bookings` → `/customer/bookings`
+- `/checkout` → `/customer/checkout`
+- `/booking/confirmation` → `/customer/booking/confirmation`
+- `/profile` → `/customer/profile`
+
+- [ ] **Step 3: Update admin layout to remove redundant auth check**
 
 Read `app/(protected)/admin/layout.tsx` and update:
 
@@ -741,7 +762,7 @@ export default async function AdminLayout({
 }
 ```
 
-- [ ] **Step 3: Create staff layout**
+- [ ] **Step 4: Create staff layout**
 
 Create `app/(protected)/staff/layout.tsx`:
 
@@ -762,15 +783,39 @@ export default async function StaffLayout({
 }
 ```
 
-- [ ] **Step 4: Commit**
+- [ ] **Step 5: Remove layout auth check from customer layout**
+
+Read `app/(protected)/customer/layout.tsx` and update to remove the `getSession()` + redirect block:
+
+```typescript
+export default async function CustomerLayout({
+  children,
+}: {
+  children: React.ReactNode;
+}) {
+  // Auth check is handled by middleware
+  // Middleware redirects to /auth/login if not authenticated
+
+  return (
+    <div className="flex min-h-screen">
+      {/* TODO: Add customer sidebar/nav when implemented */}
+      <div className="flex-1 p-8 overflow-auto">{children}</div>
+    </div>
+  );
+}
+```
+
+- [ ] **Step 6: Commit**
 
 ```bash
-git add middleware.ts app/(protected)/admin/layout.tsx app/(protected)/staff/layout.tsx
-git commit -m "feat(middleware): protect /admin and /staff routes with role check
+git add middleware.ts app/(protected)/admin/layout.tsx app/(protected)/staff/layout.tsx app/(protected)/customer/
+git commit -m "feat(middleware): protect /admin, /staff, and /customer routes
 
 - Add middleware that verifies session and role before page renders
 - Simplify admin layout (middleware handles auth)
 - Add staff layout (middleware handles auth)
+- Move (customer) route group to /customer URL prefix
+- Remove layout-level auth check from customer layout
 
 Co-Authored-By: Claude Opus 4.7 <noreply@anthropic.com>"
 ```
@@ -891,6 +936,10 @@ Co-Authored-By: Claude Opus 4.7 <noreply@anthropic.com>"
 - [ ] All code snippets are complete
 - [ ] Role field used consistently (not userType)
 - [ ] All 3 roles covered (admin, staff, customer)
-- [ ] Middleware checks role (not just session cookie)
+- [ ] Middleware checks role (not just session cookie) for admin/staff
+- [ ] Middleware checks session only for customer routes
 - [ ] Admin layout updated to remove redundant auth check
 - [ ] Staff layout created (middleware handles auth)
+- [ ] Customer layout updated to remove redundant auth check
+- [ ] `(customer)` route group renamed to `customer` (URLs shift to `/customer/**`)
+- [ ] Middleware matcher includes `/customer/:path*`

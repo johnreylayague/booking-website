@@ -30,7 +30,7 @@ export async function Navbar({ user }: { user: BetterAuthSessionResponse }) {
             Courts
           </Link>
           <Link
-            href="/bookings"
+            href="/customer/bookings"
             className="text-sm font-medium hover:text-foreground/80"
           >
             My Bookings
@@ -40,7 +40,7 @@ export async function Navbar({ user }: { user: BetterAuthSessionResponse }) {
         <div className="hidden md:flex items-center gap-4">
           {sessionUser ? (
             <div className="flex items-center gap-4">
-              <Link href="/profile">
+              <Link href="/customer/profile">
                 <Button variant="ghost" size="sm">
                   <UserIcon className="size-4 mr-2" />
                   {sessionUser.name}

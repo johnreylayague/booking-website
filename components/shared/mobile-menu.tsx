@@ -34,12 +34,12 @@ export function MobileMenuToggle({ user, children }: MobileMenuToggleProps) {
             <Link href="/" onClick={() => setMobileMenuOpen(false)}>
               Courts
             </Link>
-            <Link href="/bookings" onClick={() => setMobileMenuOpen(false)}>
+            <Link href="/customer/bookings" onClick={() => setMobileMenuOpen(false)}>
               My Bookings
             </Link>
             {user ? (
               <>
-                <Link href="/profile" onClick={() => setMobileMenuOpen(false)}>
+                <Link href="/customer/profile" onClick={() => setMobileMenuOpen(false)}>
                   Profile
                 </Link>
                 {children}

@@ -1,5 +1,6 @@
-import { getSession } from '@/lib/actions/auth-actions';
 import { redirect } from 'next/navigation';
+import { getSessionUserDTO } from '@/data/user-dto';
+import { getSession } from '@/lib/actions/auth-actions';
 import { Navbar } from '@/components/shared/navbar';
 import { Footer } from '@/components/shared/footer';
 
@@ -8,9 +9,13 @@ export default async function CustomerLayout({
 }: {
   children: React.ReactNode;
 }) {
-  const session = await getSession();
+  // Middleware checks session cookie, but role verification needs Node runtime
+  const [sessionUser, session] = await Promise.all([
+    getSessionUserDTO(),
+    getSession(),
+  ]);
 
-  if (!session) {
+  if (!sessionUser || sessionUser.role !== 'customer') {
     redirect('/');
   }
 
