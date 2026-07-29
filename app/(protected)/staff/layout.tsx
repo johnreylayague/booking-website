@@ -1,17 +1,12 @@
-import { redirect } from 'next/navigation';
-import { getSessionUserDTO } from '@/data/user-dto';
+import { requireStaff } from '@/lib/auth/actions';
 
 export default async function StaffLayout({
   children,
 }: {
   children: React.ReactNode;
 }) {
-  // Middleware checks session cookie, but role verification needs Node runtime
-  const session = await getSessionUserDTO();
-
-  if (!session || session.role !== 'staff') {
-    redirect('/');
-  }
+  // Middleware checks session cookie, requireStaff checks permissions
+  await requireStaff();
 
   return (
     <div className="flex min-h-screen">

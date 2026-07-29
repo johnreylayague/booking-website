@@ -1,7 +1,12 @@
 import { auth } from '@/lib/auth';
 import { headers } from 'next/headers';
 
-type SessionUser = typeof auth.$Infer.Session.User;
+type SessionUser = {
+  id: string;
+  email: string;
+  name: string;
+  image?: string | null;
+};
 
 /**
  * Get current session. Use this instead of calling auth.api.getSession() directly.

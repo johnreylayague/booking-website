@@ -1,6 +1,6 @@
 'use client';
 
-import { createContext, useContext } from 'react';
+import { createContext, useContext, useMemo } from 'react';
 import type { PermissionString } from './permissions-seed';
 
 interface PermissionsContextValue {
@@ -30,8 +30,13 @@ export function PermissionsProvider({ permissions, children }: PermissionsProvid
     return false;
   };
 
+  const value = useMemo(
+    () => ({ permissions, hasPermission }),
+    [permissions]
+  );
+
   return (
-    <PermissionsContext.Provider value={{ permissions, hasPermission }}>
+    <PermissionsContext.Provider value={value}>
       {children}
     </PermissionsContext.Provider>
   );

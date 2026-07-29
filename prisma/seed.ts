@@ -1,8 +1,26 @@
 import 'server-only';
-import { PrismaClient } from './generated/prisma';
+import 'dotenv/config';
+import { PrismaClient } from '../prisma/generated/prisma/client';
+import { PrismaMariaDb } from '@prisma/adapter-mariadb';
 import { PERMISSION_DEFINITIONS, ROLE_PERMISSION_KEYS } from '../lib/auth/permissions-seed';
 
-const prisma = new PrismaClient();
+const host = process.env.DB_HOST;
+const port = process.env.DB_PORT ? parseInt(process.env.DB_PORT, 10) : undefined;
+const user = process.env.DB_USER;
+const password = process.env.DB_PASSWORD;
+const database = process.env.DB_NAME;
+
+const missing = [];
+if (!host) missing.push('DB_HOST');
+if (!process.env.DB_PORT) missing.push('DB_PORT');
+if (!user) missing.push('DB_USER');
+if (!password) missing.push('DB_PASSWORD');
+if (!database) missing.push('DB_NAME');
+
+if (missing.length > 0) throw new Error(`Missing required env vars: ${missing.join(', ')}`);
+
+const adapter = new PrismaMariaDb({ host, port, user, password, database, connectionLimit: 5 });
+const prisma = new PrismaClient({ adapter });
 
 async function main() {
   await prisma.$transaction(async (tx) => {

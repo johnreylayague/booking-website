@@ -1,5 +1,4 @@
-import { redirect } from 'next/navigation';
-import { getSessionUserDTO } from '@/data/user-dto';
+import { requireAuth } from '@/lib/auth/actions';
 import { getSession } from '@/lib/actions/auth-actions';
 import { Navbar } from '@/components/shared/navbar';
 import { Footer } from '@/components/shared/footer';
@@ -9,19 +8,14 @@ export default async function CustomerLayout({
 }: {
   children: React.ReactNode;
 }) {
-  // Middleware checks session cookie, but role verification needs Node runtime
-  const [sessionUser, session] = await Promise.all([
-    getSessionUserDTO(),
-    getSession(),
+  // Middleware checks session cookie, requireAuth checks authentication
+  const [authSession] = await Promise.all([
+    requireAuth(),
   ]);
-
-  if (!sessionUser || sessionUser.role !== 'customer') {
-    redirect('/');
-  }
 
   return (
     <>
-      <Navbar user={session} />
+      <Navbar user={authSession} />
       <main className="flex-1">{children}</main>
       <Footer />
     </>
