@@ -6,23 +6,27 @@
 
 **Architecture:** Better Auth + Prisma/MySQL. Permissions checked via `can(userId, permission)` with request-scoped caching. Middleware performs lightweight session checks only (no DB calls). Login pages unchanged.
 
-**Key design decisions (v4 — final):**
+**Key design decisions (v5 — final):**
 1. **Middleware stays lightweight** — session check only, no DB queries.
 2. **Permissions deduplicated and request-cached** — `cache()` from React avoids N+1 queries per request.
 3. **Session DTO is lightweight** — does NOT load permissions.
-4. **Signup uses Better Auth** — `auth.api.signUpEmail()` then add UserGroup in a transaction. Do NOT bypass Better Auth for user creation.
+4. **Signup uses Better Auth** — `auth.api.signUpEmail()` then assign group idempotently (upsert). Do NOT bypass Better Auth.
 5. **403 page** — authenticated but unauthorized users get a proper error page.
 6. **Wildcard permissions seeded** — `users.*`, `bookings.*` etc. exist in DB.
 7. **`UserRole` model** — direct user→role assignment alongside group-based assignment.
 8. **`requireAdmin()`/`requireStaff()` wrappers** — reduce forgotten permission checks.
 9. **Server-side permissions via Context** — permissions fetched in server layout, passed to client via Context.
-10. **Typed permission helpers** — `permission('users', 'delete')` and typed `PERMISSIONS` constants object.
-11. **Explicit permissions** — `admin.access` and `staff.access` stored as actual permissions in DB, NOT derived from role names.
+10. **Typed permission helpers + constants** — `permission()` helper and `PERMISSIONS` constants object.
+11. **Explicit permissions** — `admin.access` and `staff.access` stored as actual permissions in DB.
 12. **RBAC seed wrapped in transaction** — all-or-nothing seeding.
-13. **Indexes on all join tables** — for query performance as data grows.
+13. **Indexes on all join tables** — for query performance.
 14. **Timestamps on all RBAC tables** — `createdAt`/`updatedAt`.
 15. **Role/Group slugs** — stable identifiers, not display names.
 16. **Centralized session** — `getCurrentSession()` wrapper.
+17. **Permission `key` field** — stored computed string, avoids reconstructing `${resource}.${action}`.
+18. **UUID primary keys on join tables** — better future extensibility than composite PKs.
+19. **`hasAnyPermission()` / `hasAllPermissions()` helpers** — for batch checks.
+20. **`super-admin` role seeded** — future-proof for plugins/system permissions.
 
 **Tech Stack:** Next.js, Better Auth, Prisma/MySQL, React's `cache()`
 
@@ -32,17 +36,17 @@
 
 | File | Action |
 |------|--------|
-| `prisma/schema.prisma` | Modify — add RBAC models, remove `role` field, add indexes + timestamps, add slug to Role/Group |
-| `lib/auth/permissions-seed.ts` | Create — permission definitions as typed data + constants |
+| `prisma/schema.prisma` | Modify — add RBAC models, `key` on Permission, UUID PKs on join tables, indexes, timestamps, slugs |
+| `lib/auth/permissions-seed.ts` | Create — `PERMISSION_DEFINITIONS` (seed array), `PERMISSIONS` constants, `permission()` helper |
 | `lib/auth/session.ts` | Create — `getCurrentSession()` wrapper |
-| `lib/auth/permissions.ts` | Create — `can()`, `getUserPermissions()` (cached, deduplicated), `hasPermission()` |
+| `lib/auth/permissions.ts` | Create — `can()`, `getUserPermissions()`, `hasPermission()`, `hasAnyPermission()`, `hasAllPermissions()` |
 | `lib/auth/actions.ts` | Create — `requireAuth()`, `requirePermission()`, `requireAdmin()`, `requireStaff()` |
 | `lib/auth/context.tsx` | Create — `PermissionsContext` provider for client components |
 | `components/auth/can.tsx` | Create — `<Can>` server-aware component |
-| `lib/dto/user.ts` | Replace — lightweight `SessionUserDTO` without permissions |
+| `lib/dto/user.ts` | Replace — lightweight `SessionUserDTO` |
 | `data/user-dto.ts` | Modify — use `getCurrentSession()` |
-| `prisma/seed.ts` | Modify — seed all RBAC tables in a transaction with explicit permissions |
-| `middleware.ts` | Create — lightweight session check only (no DB) |
+| `prisma/seed.ts` | Modify — seed all RBAC tables in transaction with explicit permissions, include `super-admin` role |
+| `middleware.ts` | Create — lightweight session check only |
 | `lib/auth.ts` | Modify — remove `additionalFields.role` config |
 | `app/forbidden/page.tsx` | Create — 403 error page |
 
@@ -57,8 +61,10 @@
 - Remove `role String? @db.Text` from User
 - Add `userGroups` and `userRoles` relations to User
 - Add `Group`, `UserGroup`, `Role`, `GroupRole`, `UserRole`, `Permission`, `RolePermission` models
-- Add `slug` field to Role and Group (stable identifier, not display name)
-- Add indexes on all join tables
+- Permission model has `key` field (stored `${resource}.${action}`) — avoids string reconstruction
+- Join tables use UUID primary key + `@@unique` (not composite PK) — better future extensibility
+- Add `slug` field to Role and Group
+- Add indexes on all join table FK columns
 - Add `createdAt`/`updatedAt` on all RBAC models
 
 - [ ] **Step 1: Replace User model**
@@ -98,8 +104,8 @@ model Group {
   slug        String       @unique
   name        String       @unique
   description String?
-  createdAt   DateTime     @default(now())
-  updatedAt   DateTime     @updatedAt
+  createdAt   DateTime    @default(now())
+  updatedAt   DateTime    @updatedAt
 
   userGroups  UserGroup[]
   groupRoles  GroupRole[]
@@ -108,15 +114,15 @@ model Group {
 }
 
 model UserGroup {
-  userId  String
-  groupId String
+  id        String   @id @default(uuid())
+  userId    String
+  groupId   String
+  createdAt DateTime @default(now())
 
   user    User   @relation(fields: [userId], references: [id], onDelete: Cascade)
   group   Group  @relation(fields: [groupId], references: [id], onDelete: Cascade)
 
-  createdAt DateTime @default(now())
-
-  @@id([userId, groupId])
+  @@unique([userId, groupId])
   @@index([userId])
   @@index([groupId])
   @@map("auth_user_group")
@@ -138,31 +144,31 @@ model Role {
 }
 
 model GroupRole {
-  groupId String
-  roleId  String
+  id        String   @id @default(uuid())
+  groupId   String
+  roleId    String
+  createdAt DateTime @default(now())
 
   group   Group  @relation(fields: [groupId], references: [id], onDelete: Cascade)
   role    Role   @relation(fields: [roleId], references: [id], onDelete: Cascade)
 
-  createdAt DateTime @default(now())
-
-  @@id([groupId, roleId])
+  @@unique([groupId, roleId])
   @@index([groupId])
   @@index([roleId])
   @@map("auth_group_role")
 }
 
-// Direct user→role assignment (bypasses groups for exceptional cases like "Acting Manager")
+// Direct user→role assignment (bypasses groups for exceptional cases)
 model UserRole {
-  userId String
-  roleId String
+  id        String   @id @default(uuid())
+  userId    String
+  roleId    String
+  createdAt DateTime @default(now())
 
   user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
   role   Role   @relation(fields: [roleId], references: [id], onDelete: Cascade)
 
-  createdAt DateTime @default(now())
-
-  @@id([userId, roleId])
+  @@unique([userId, roleId])
   @@index([userId])
   @@index([roleId])
   @@map("auth_user_role")
@@ -172,22 +178,24 @@ model Permission {
   id        String   @id @default(uuid())
   resource  String
   action    String
+  key       String   @unique  // e.g. "users.view", "users.*", "admin.access"
   createdAt DateTime @default(now())
 
-  @@unique([resource, action])
+  rolePermissions RolePermission[]
+
   @@map("auth_permission")
 }
 
 model RolePermission {
-  roleId       String
+  id        String   @id @default(uuid())
+  roleId    String
   permissionId String
+  createdAt DateTime @default(now())
 
   role       Role       @relation(fields: [roleId], references: [id], onDelete: Cascade)
   permission Permission @relation(fields: [permissionId], references: [id], onDelete: Cascade)
 
-  createdAt DateTime @default(now())
-
-  @@id([roleId, permissionId])
+  @@unique([roleId, permissionId])
   @@index([roleId])
   @@index([permissionId])
   @@map("auth_role_permission")
@@ -195,9 +203,10 @@ model RolePermission {
 ```
 
 Key points:
-- All join tables have indexes on `userId`/`groupId`/`roleId` columns for query performance
-- All RBAC models have `createdAt`/`updatedAt` timestamps
-- Role and Group have both `slug` (stable identifier for code) and `name` (display name)
+- `Permission.key` stores the full permission string (`"users.view"`, `"users.*"`) — avoids `${resource}.${action}` reconstruction
+- All join tables use UUID `@id` + `@@unique` (not composite PK) — easier to add `assignedBy`, `expiresAt` later
+- All join tables have indexes on FK columns for query performance
+- All RBAC models have `createdAt`/`updatedAt`
 
 - [ ] **Step 3: Run Prisma validation**
 
@@ -216,58 +225,60 @@ Expected: Migration created in `prisma/migrations/`
 **Files:**
 - Create: `lib/auth/permissions-seed.ts`
 
-**`admin.access` and `staff.access` are explicit permissions stored in the database** — NOT derived from role names. This ensures renaming a role does not break authorization.
+- `PERMISSION_DEFINITIONS` — raw seed array for `prisma.permission.createMany()`
+- `PERMISSIONS` — typed constants object (e.g., `PERMISSIONS.USERS_DELETE`) for use in code
+- `permission()` helper — for one-off type-safe permission construction
 
 - [ ] **Step 1: Create `lib/auth/permissions-seed.ts`**
 
 ```typescript
 /**
- * All application permissions as typed data.
+ * Raw permission definitions — used by seed.ts to populate the Permission table.
  * Adding a new permission = add an entry here.
  */
-export const PERMISSIONS = [
+export const PERMISSION_DEFINITIONS = [
   // users
-  { resource: 'users', action: 'view' },
-  { resource: 'users', action: 'create' },
-  { resource: 'users', action: 'update' },
-  { resource: 'users', action: 'delete' },
-  { resource: 'users', action: '*' },          // wildcard
+  { resource: 'users', action: 'view', key: 'users.view' },
+  { resource: 'users', action: 'create', key: 'users.create' },
+  { resource: 'users', action: 'update', key: 'users.update' },
+  { resource: 'users', action: 'delete', key: 'users.delete' },
+  { resource: 'users', action: '*', key: 'users.*' },
   // bookings
-  { resource: 'bookings', action: 'view' },
-  { resource: 'bookings', action: 'create' },
-  { resource: 'bookings', action: 'update' },
-  { resource: 'bookings', action: 'delete' },
-  { resource: 'bookings', action: '*' },       // wildcard
+  { resource: 'bookings', action: 'view', key: 'bookings.view' },
+  { resource: 'bookings', action: 'create', key: 'bookings.create' },
+  { resource: 'bookings', action: 'update', key: 'bookings.update' },
+  { resource: 'bookings', action: 'delete', key: 'bookings.delete' },
+  { resource: 'bookings', action: '*', key: 'bookings.*' },
   // reports
-  { resource: 'reports', action: 'view' },
+  { resource: 'reports', action: 'view', key: 'reports.view' },
   // settings
-  { resource: 'settings', action: 'view' },
-  { resource: 'settings', action: 'update' },
-  { resource: 'settings', action: '*' },        // wildcard
+  { resource: 'settings', action: 'view', key: 'settings.view' },
+  { resource: 'settings', action: 'update', key: 'settings.update' },
+  { resource: 'settings', action: '*', key: 'settings.*' },
   // customers
-  { resource: 'customers', action: 'view' },
+  { resource: 'customers', action: 'view', key: 'customers.view' },
   // profile
-  { resource: 'profile', action: 'view' },
-  { resource: 'profile', action: 'update' },
-  // access (route guards — explicit, NOT derived from role names)
-  { resource: 'admin', action: 'access' },
-  { resource: 'staff', action: 'access' },
+  { resource: 'profile', action: 'view', key: 'profile.view' },
+  { resource: 'profile', action: 'update', key: 'profile.update' },
+  // access (route guards — explicit)
+  { resource: 'admin', action: 'access', key: 'admin.access' },
+  { resource: 'staff', action: 'access', key: 'staff.access' },
 ] as const;
 
-export type PermissionDefinition = (typeof PERMISSIONS)[number];
+export type PermissionDefinition = (typeof PERMISSION_DEFINITIONS)[number];
 
 /**
  * Typed permission string, e.g. "users.delete"
- * Use permission() helper for type-safe construction.
+ * Use permission() helper for one-off construction, or use PERMISSIONS constants.
  */
-export type PermissionString = `${PermissionDefinition['resource']}.${PermissionDefinition['action']}`;
+export type PermissionString = PermissionDefinition['key'];
 
 /**
  * Helper to create a type-safe permission string.
+ * Use for one-off permissions not covered by constants.
  *
  * @example
  * permission('users', 'delete')  // → "users.delete"
- * permission('bookings', '*')    // → "bookings.*"
  */
 export function permission(
   resource: PermissionDefinition['resource'],
@@ -277,55 +288,66 @@ export function permission(
 }
 
 /**
- * Typed permission constants — eliminates repeated string construction.
- * Use these instead of calling permission() repeatedly.
+ * Typed permission constants — use these instead of string literals.
+ * Eliminates typos and provides autocomplete.
  *
  * @example
  * requirePermission(PERMISSIONS.USERS_DELETE)
- * hasPermission(perms, PERMISSIONS.USERS_DELETE)
+ * hasPermission(perms, PERMISSIONS.BOOKINGS_VIEW)
  */
-export const PERMISSIONS_CONSTANTS = {
-  USERS_VIEW: permission('users', 'view'),
-  USERS_CREATE: permission('users', 'create'),
-  USERS_UPDATE: permission('users', 'update'),
-  USERS_DELETE: permission('users', 'delete'),
-  USERS_ALL: permission('users', '*'),
+export const PERMISSIONS = {
+  USERS_VIEW: 'users.view' as PermissionString,
+  USERS_CREATE: 'users.create' as PermissionString,
+  USERS_UPDATE: 'users.update' as PermissionString,
+  USERS_DELETE: 'users.delete' as PermissionString,
+  USERS_ALL: 'users.*' as PermissionString,
 
-  BOOKINGS_VIEW: permission('bookings', 'view'),
-  BOOKINGS_CREATE: permission('bookings', 'create'),
-  BOOKINGS_UPDATE: permission('bookings', 'update'),
-  BOOKINGS_DELETE: permission('bookings', 'delete'),
-  BOOKINGS_ALL: permission('bookings', '*'),
+  BOOKINGS_VIEW: 'bookings.view' as PermissionString,
+  BOOKINGS_CREATE: 'bookings.create' as PermissionString,
+  BOOKINGS_UPDATE: 'bookings.update' as PermissionString,
+  BOOKINGS_DELETE: 'bookings.delete' as PermissionString,
+  BOOKINGS_ALL: 'bookings.*' as PermissionString,
 
-  REPORTS_VIEW: permission('reports', 'view'),
+  REPORTS_VIEW: 'reports.view' as PermissionString,
 
-  SETTINGS_VIEW: permission('settings', 'view'),
-  SETTINGS_UPDATE: permission('settings', 'update'),
-  SETTINGS_ALL: permission('settings', '*'),
+  SETTINGS_VIEW: 'settings.view' as PermissionString,
+  SETTINGS_UPDATE: 'settings.update' as PermissionString,
+  SETTINGS_ALL: 'settings.*' as PermissionString,
 
-  CUSTOMERS_VIEW: permission('customers', 'view'),
+  CUSTOMERS_VIEW: 'customers.view' as PermissionString,
 
-  PROFILE_VIEW: permission('profile', 'view'),
-  PROFILE_UPDATE: permission('profile', 'update'),
+  PROFILE_VIEW: 'profile.view' as PermissionString,
+  PROFILE_UPDATE: 'profile.update' as PermissionString,
 
-  ADMIN_ACCESS: permission('admin', 'access'),
-  STAFF_ACCESS: permission('staff', 'access'),
+  ADMIN_ACCESS: 'admin.access' as PermissionString,
+  STAFF_ACCESS: 'staff.access' as PermissionString,
 } as const;
 
-export type PermissionConstant = (typeof PERMISSIONS_CONSTANTS)[keyof typeof PERMISSIONS_CONSTANTS];
+export type PermissionConstant = (typeof PERMISSIONS)[keyof typeof PERMISSIONS];
 
-export const ROLE_PERMISSIONS = {
+/**
+ * Role → permission keys mapping for seed.
+ * admin.access and staff.access are explicitly listed (not derived from role name).
+ */
+export const ROLE_PERMISSION_KEYS = {
   admin: [
     'users.*', 'bookings.*', 'settings.*',
     'reports.view', 'customers.view',
     'profile.view', 'profile.update',
-    'admin.access',  // explicit — NOT derived from role name
+    'admin.access',
+  ],
+  'super-admin': [
+    // super-admin has all admin permissions PLUS future system permissions
+    'users.*', 'bookings.*', 'settings.*',
+    'reports.view', 'customers.view',
+    'profile.view', 'profile.update',
+    'admin.access', 'staff.access',
   ],
   staff: [
     'customers.view',
     'bookings.view', 'bookings.update',
     'profile.view', 'profile.update',
-    'staff.access',  // explicit — NOT derived from role name
+    'staff.access',
   ],
   customer: [
     'profile.view', 'profile.update',
@@ -351,7 +373,7 @@ type SessionUser = typeof auth.$Infer.Session.User;
 
 /**
  * Get current session. Use this instead of calling auth.api.getSession() directly.
- * Centralizes session retrieval for consistency and easier refactoring.
+ * Centralizes session retrieval for consistency.
  */
 export async function getCurrentSession() {
   return auth.api.getSession({ headers: await headers() });
@@ -384,46 +406,70 @@ import type { PermissionString } from './permissions-seed';
  * Get all permissions for a user (cached per request).
  * Uses React cache() so multiple calls within the same request = 1 DB query.
  * Deduplicates via Set() in case user has multiple groups/roles with overlapping perms.
+ * Queries from User downward (user → groups → roles → permissions) for cleaner Prisma navigation.
  */
 export const getUserPermissions = cache(async (userId: string): Promise<PermissionString[]> => {
-  const rolePermissions = await prisma.rolePermission.findMany({
-    where: {
-      OR: [
-        // From group-based roles
-        {
-          role: {
-            groupRoles: {
-              some: {
-                group: {
-                  userGroups: {
-                    some: { userId },
+  const user = await prisma.user.findUnique({
+    where: { id: userId },
+    include: {
+      userGroups: {
+        include: {
+          group: {
+            include: {
+              groupRoles: {
+                include: {
+                  role: {
+                    include: {
+                      permissions: {
+                        include: {
+                          permission: true,
+                        },
+                      },
+                    },
                   },
                 },
               },
             },
           },
         },
-        // From direct user-role assignments
-        {
+      },
+      userRoles: {
+        include: {
           role: {
-            userRoles: {
-              some: { userId },
+            include: {
+              permissions: {
+                include: {
+                  permission: true,
+                },
+              },
             },
           },
         },
-      ],
-    },
-    include: {
-      permission: true,
+      },
     },
   });
 
-  // Deduplicate — user may belong to multiple groups or have direct role assignments
-  const permissionStrings = rolePermissions.map(
-    (rp) => `${rp.permission.resource}.${rp.permission.action}` as PermissionString
-  );
+  if (!user) return [];
 
-  return [...new Set(permissionStrings)];
+  const permSet = new Set<PermissionString>();
+
+  // Collect from group-based roles
+  for (const ug of user.userGroups) {
+    for (const gr of ug.group.groupRoles) {
+      for (const rp of gr.role.permissions) {
+        permSet.add(rp.permission.key as PermissionString);
+      }
+    }
+  }
+
+  // Collect from direct role assignments
+  for (const ur of user.userRoles) {
+    for (const rp of ur.role.permissions) {
+      permSet.add(rp.permission.key as PermissionString);
+    }
+  }
+
+  return [...permSet];
 });
 
 /**
@@ -438,7 +484,7 @@ export async function can(userId: string, perm: PermissionString): Promise<boole
 
 /**
  * Synchronous permission check — use when you already have the permission list.
- * Supports wildcard: "users.*" covers "users.view", "users.delete", etc.
+ * Supports wildcard: "users.*" covers "users.view", etc.
  */
 export function hasPermission(
   userPerms: PermissionString[],
@@ -447,10 +493,38 @@ export function hasPermission(
   if (userPerms.includes(needed)) return true;
 
   // Wildcard check: "users.*" covers "users.view"
-  const [resource, action] = needed.split('.') as [string, string];
+  const [resource] = needed.split('.') as [string, string];
   if (userPerms.includes(`${resource}.*` as PermissionString)) return true;
 
   return false;
+}
+
+/**
+ * Check if a user has ANY of the given permissions.
+ * Returns true if at least one permission is satisfied.
+ *
+ * @example
+ * hasAnyPermission(perms, [PERMISSIONS.USERS_VIEW, PERMISSIONS.USERS_UPDATE])
+ */
+export function hasAnyPermission(
+  userPerms: PermissionString[],
+  needed: PermissionString[]
+): boolean {
+  return needed.some((perm) => hasPermission(userPerms, perm));
+}
+
+/**
+ * Check if a user has ALL of the given permissions.
+ * Returns true if every permission is satisfied.
+ *
+ * @example
+ * hasAllPermissions(perms, [PERMISSIONS.BOOKINGS_VIEW, PERMISSIONS.BOOKINGS_UPDATE])
+ */
+export function hasAllPermissions(
+  userPerms: PermissionString[],
+  needed: PermissionString[]
+): boolean {
+  return needed.every((perm) => hasPermission(userPerms, perm));
 }
 ```
 
@@ -495,7 +569,7 @@ export async function requirePermission(perm: PermissionString) {
 
 /**
  * Require admin access (admin.access permission).
- * Convenience wrapper to avoid forgetting permission checks on admin pages.
+ * Convenience wrapper — use PERMISSIONS.ADMIN_ACCESS for type safety.
  */
 export async function requireAdmin() {
   return requirePermission('admin.access' as PermissionString);
@@ -503,7 +577,7 @@ export async function requireAdmin() {
 
 /**
  * Require staff access (staff.access permission).
- * Convenience wrapper to avoid forgetting permission checks on staff pages.
+ * Convenience wrapper — use PERMISSIONS.STAFF_ACCESS for type safety.
  */
 export async function requireStaff() {
   return requirePermission('staff.access' as PermissionString);
@@ -515,9 +589,10 @@ Usage in page:
 ```typescript
 // app/admin/users/page.tsx
 import { requireAdmin } from '@/lib/auth/actions';
+import { PERMISSIONS } from '@/lib/auth/permissions-seed';
 
 export default async function AdminUsersPage() {
-  await requireAdmin(); // redirects to /forbidden if not admin
+  await requireAdmin();
   // page content...
 }
 ```
@@ -528,10 +603,10 @@ Usage in server action:
 // lib/actions/admin/user-actions.ts
 'use server';
 import { requirePermission } from '@/lib/auth/actions';
-import { PERMISSIONS_CONSTANTS } from '@/lib/auth/permissions-seed';
+import { PERMISSIONS } from '@/lib/auth/permissions-seed';
 
 export async function deleteUserAction(userId: string) {
-  await requirePermission(PERMISSIONS_CONSTANTS.USERS_DELETE);
+  await requirePermission(PERMISSIONS.USERS_DELETE);
   // proceed...
 }
 ```
@@ -574,7 +649,7 @@ interface PermissionsProviderProps {
 export function PermissionsProvider({ permissions, children }: PermissionsProviderProps) {
   const hasPermission = (permission: PermissionString) => {
     if (permissions.includes(permission)) return true;
-    const [resource, action] = permission.split('.') as [string, string];
+    const [resource] = permission.split('.') as [string, string];
     if (permissions.includes(`${resource}.*` as PermissionString)) return true;
     return false;
   };
@@ -614,7 +689,7 @@ interface CanProps {
  * NOTE: UI hiding only — always enforce permissions server-side.
  *
  * @example
- * <Can permission={PERMISSIONS_CONSTANTS.USERS_DELETE} fallback={<DisabledButton />}>
+ * <Can permission={PERMISSIONS.USERS_DELETE} fallback={<DisabledButton />}>
  *   <DeleteButton />
  * </Can>
  */
@@ -631,7 +706,7 @@ export function Can({ permission, children, fallback = null }: CanProps) {
 
 - [ ] **Step 3: Update root layout to provide permissions context**
 
-Find the root layout (`app/layout.tsx` or the outermost layout). Add:
+Find the root layout. Add:
 
 ```typescript
 import { getCurrentSession } from '@/lib/auth/session';
@@ -661,12 +736,12 @@ export default async function RootLayout({ children }: { children: React.ReactNo
 
 ---
 
-## Task 7: Lightweight Session DTO (No DB Query)
+## Task 7: Lightweight Session DTO
 
 **Files:**
 - Modify: `lib/dto/user.ts` and `data/user-dto.ts`
 
-- [ ] **Step 1: Replace `lib/dto/user.ts` with lightweight DTO**
+- [ ] **Step 1: Replace `lib/dto/user.ts`**
 
 ```typescript
 /**
@@ -681,8 +756,6 @@ export interface SessionUserDTO {
 ```
 
 - [ ] **Step 2: Update `data/user-dto.ts`**
-
-Use `getCurrentSession()` from `lib/auth/session.ts` instead of calling `auth.api.getSession()` directly.
 
 ```typescript
 import { getCurrentSession } from '@/lib/auth/session';
@@ -713,7 +786,7 @@ Expected: No errors
 **Files:**
 - Modify: `lib/auth.ts`
 
-- [ ] **Step 1: Remove `additionalFields.role` from auth config**
+- [ ] **Step 1: Remove `additionalFields.role`**
 
 Replace:
 ```typescript
@@ -746,43 +819,43 @@ Expected: No errors
 **Files:**
 - Modify: `prisma/seed.ts`
 
-**All RBAC seed is wrapped in a transaction.** `admin.access` and `staff.access` are explicitly seeded as permissions — NOT derived from role names.
+**All RBAC seed wrapped in transaction.** Includes `super-admin` role for future-proofing.
 
 - [ ] **Step 1: Import permission definitions**
 
-At the top of `prisma/seed.ts`:
-
 ```typescript
-import { PERMISSIONS, ROLE_PERMISSIONS } from '../lib/auth/permissions-seed';
+import { PERMISSION_DEFINITIONS, ROLE_PERMISSION_KEYS } from '../lib/auth/permissions-seed';
 ```
 
 - [ ] **Step 2: Wrap RBAC seed in a transaction**
 
-Replace all RBAC-related operations with:
-
 ```typescript
-// Wrap ALL RBAC operations in a transaction — all or nothing
 await prisma.$transaction(async (tx) => {
-  // 0. Seed RBAC — Permissions
-  const permissions: { resource: string; action: string; id: string }[] = [];
-  for (const perm of PERMISSIONS) {
-    permissions.push(
-      await tx.permission.upsert({
-        where: { resource_action: { resource: perm.resource, action: perm.action } },
-        update: {},
-        create: { resource: perm.resource, action: perm.action },
-      })
-    );
+  // 0. Seed RBAC — Permissions (using key field)
+  const permissionRecords: { key: string; id: string }[] = [];
+  for (const perm of PERMISSION_DEFINITIONS) {
+    const record = await tx.permission.upsert({
+      where: { key: perm.key },
+      update: {},
+      create: { resource: perm.resource, action: perm.action, key: perm.key },
+    });
+    permissionRecords.push({ key: record.key, id: record.id });
   }
 
-  const permId = (resource: string, action: string) =>
-    permissions.find((p) => p.resource === resource && p.action === action)!.id;
+  const permByKey = (key: string) =>
+    permissionRecords.find((p) => p.key === key)!.id;
 
-  // 0b. Seed RBAC — Roles (using slugs for stable identifiers)
+  // 0b. Seed RBAC — Roles (using slugs)
   const adminRole = await tx.role.upsert({
     where: { slug: 'admin' },
     update: {},
     create: { slug: 'admin', name: 'Administrator' },
+  });
+
+  const superAdminRole = await tx.role.upsert({
+    where: { slug: 'super-admin' },
+    update: {},
+    create: { slug: 'super-admin', name: 'Super Admin' },
   });
 
   const staffRole = await tx.role.upsert({
@@ -804,6 +877,12 @@ await prisma.$transaction(async (tx) => {
     create: { slug: 'administrators', name: 'Administrators', description: 'Admin users' },
   });
 
+  const superAdminGroup = await tx.group.upsert({
+    where: { slug: 'super-admins' },
+    update: {},
+    create: { slug: 'super-admins', name: 'Super Admins', description: 'Super admin users' },
+  });
+
   const staffGroup = await tx.group.upsert({
     where: { slug: 'staff-team' },
     update: {},
@@ -817,40 +896,35 @@ await prisma.$transaction(async (tx) => {
   });
 
   // 0d. Seed RBAC — GroupRoles
-  await tx.groupRole.upsert({
-    where: { groupId_roleId: { groupId: adminGroup.id, roleId: adminRole.id } },
-    update: {},
-    create: { groupId: adminGroup.id, roleId: adminRole.id },
-  });
-
-  await tx.groupRole.upsert({
-    where: { groupId_roleId: { groupId: staffGroup.id, roleId: staffRole.id } },
-    update: {},
-    create: { groupId: staffGroup.id, roleId: staffRole.id },
-  });
-
-  await tx.groupRole.upsert({
-    where: { groupId_roleId: { groupId: customerGroup.id, roleId: customerRole.id } },
-    update: {},
-    create: { groupId: customerGroup.id, roleId: customerRole.id },
-  });
+  for (const [group, role] of [
+    [adminGroup, adminRole],
+    [superAdminGroup, superAdminRole],
+    [staffGroup, staffRole],
+    [customerGroup, customerRole],
+  ]) {
+    await tx.groupRole.upsert({
+      where: { groupId_roleId: { groupId: group.id, roleId: role.id } },
+      update: {},
+      create: { groupId: group.id, roleId: role.id },
+    });
+  }
 
   // 0e. Seed RBAC — RolePermissions
-  async function seedRolePermissions(roleKey: keyof typeof ROLE_PERMISSIONS, roleId: string) {
-    const perms = ROLE_PERMISSIONS[roleKey];
-    for (const p of perms) {
-      const [resource, action] = p.split('.');
+  async function seedRolePermissions(roleKey: keyof typeof ROLE_PERMISSION_KEYS, roleId: string) {
+    const keys = ROLE_PERMISSION_KEYS[roleKey];
+    for (const key of keys) {
       await tx.rolePermission.upsert({
         where: {
-          roleId_permissionId: { roleId, permissionId: permId(resource, action) },
+          roleId_permissionId: { roleId, permissionId: permByKey(key) },
         },
         update: {},
-        create: { roleId, permissionId: permId(resource, action) },
+        create: { roleId, permissionId: permByKey(key) },
       });
     }
   }
 
   await seedRolePermissions('admin', adminRole.id);
+  await seedRolePermissions('super-admin', superAdminRole.id);
   await seedRolePermissions('staff', staffRole.id);
   await seedRolePermissions('customer', customerRole.id);
 
@@ -869,9 +943,7 @@ await prisma.$transaction(async (tx) => {
         name: 'Admin',
         userGroups: {
           create: {
-            group: {
-              connect: { slug: 'administrators' },
-            },
+            group: { connect: { slug: 'administrators' } },
           },
         },
       },
@@ -888,7 +960,7 @@ await prisma.$transaction(async (tx) => {
     });
   }
 
-  // 0g. Seed staff user (same pattern)
+  // 0g. Seed staff user
   const staffEmail = process.env.STAFF_EMAIL;
   const staffPassword = process.env.STAFF_PASSWORD;
 
@@ -903,9 +975,7 @@ await prisma.$transaction(async (tx) => {
         name: 'Staff',
         userGroups: {
           create: {
-            group: {
-              connect: { slug: 'staff-team' },
-            },
+            group: { connect: { slug: 'staff-team' } },
           },
         },
       },
@@ -931,9 +1001,7 @@ await prisma.$transaction(async (tx) => {
         name: 'Test User',
         userGroups: {
           create: {
-            group: {
-              connect: { slug: 'customers' },
-            },
+            group: { connect: { slug: 'customers' } },
           },
         },
       },
@@ -942,8 +1010,6 @@ await prisma.$transaction(async (tx) => {
 });
 ```
 
-Key: Use `slug` for all lookups (not `name`). `admin.access` and `staff.access` are in `PERMISSIONS` and `ROLE_PERMISSIONS` — they are explicitly seeded.
-
 - [ ] **Step 3: Verify seed runs**
 
 Run: `npx prisma db seed`
@@ -951,18 +1017,16 @@ Expected: Seed completes atomically
 
 ---
 
-## Task 10: Customer Signup — Use Better Auth (Then Add UserGroup)
+## Task 10: Customer Signup — Use Better Auth (Idempotent Group Assignment)
 
 **Files:**
 - Modify: `lib/actions/auth-actions.ts`
 
-**Critical:** Do NOT bypass Better Auth for user creation. Use `auth.api.signUpEmail()` for signup, then add UserGroup in a transaction.
+**Signup is idempotent:** If `auth.api.signUpEmail()` succeeds but the subsequent UserGroup creation fails, re-running the operation should not error out.
 
 - [ ] **Step 1: Read `lib/actions/auth-actions.ts`**
 
-Find the current signup implementation.
-
-- [ ] **Step 2: Replace signup with Better Auth + UserGroup transaction**
+- [ ] **Step 2: Replace signup with Better Auth + idempotent UserGroup assignment**
 
 ```typescript
 import { prisma } from '@/lib/prisma';
@@ -973,36 +1037,36 @@ export async function signup(formData: FormData) {
   const password = formData.get('password') as string;
   const name = formData.get('name') as string;
 
-  // Check if user already exists
-  const existing = await prisma.user.findUnique({ where: { email } });
-  if (existing) {
-    return { errors: { email: ['User already exists'] } };
-  }
-
-  // Use Better Auth for user creation (don't bypass)
-  const user = await auth.api.signUpEmail({
+  // Use Better Auth for user creation
+  const result = await auth.api.signUpEmail({
     body: { email, password, name },
   });
 
-  if (user.user) {
-    // After Better Auth creates the user, assign to Customers group
-    // This is NOT perfectly atomic with user creation, but Better Auth
-    // handles all internal state (verification tokens, plugins, etc.)
-    await prisma.$transaction([
-      prisma.userGroup.create({
-        data: {
-          userId: user.user.id,
-          group: { connect: { slug: 'customers' } },
+  if (result.user) {
+    // Assign to Customers group idempotently (upsert — safe to retry)
+    await prisma.userGroup.upsert({
+      where: {
+        userId_groupId: {
+          userId: result.user.id,
+          // We need the groupId — look it up by slug
+          groupId: (
+            await prisma.group.findUnique({ where: { slug: 'customers' } })
+          )?.id,
         },
-      }),
-    ]);
+      },
+      update: {},
+      create: {
+        userId: result.user.id,
+        group: { connect: { slug: 'customers' } },
+      },
+    });
   }
 
   return { success: true };
 }
 ```
 
-Note: If `auth.api.signUpEmail()` doesn't return the created user, use `prisma.user.findUnique({ where: { email } })` to fetch it before creating the UserGroup.
+**Note:** If `auth.api.signUpEmail()` doesn't return the user directly, fetch it via `prisma.user.findUnique({ where: { email } })` first.
 
 - [ ] **Step 3: Verify TypeScript compiles**
 
@@ -1051,7 +1115,7 @@ export default function ForbiddenPage() {
 ## Task 12: Middleware (Lightweight — Session Check Only)
 
 **Files:**
-- Create: `middleware.ts` (in project root)
+- Create: `middleware.ts`
 
 - [ ] **Step 1: Create `middleware.ts`**
 
@@ -1065,7 +1129,7 @@ export async function middleware(request: NextRequest) {
   const path = request.nextUrl.pathname;
 
   // /admin/** and /staff/** require authentication only.
-  // Permission checks (can(userId, 'admin.access')) are done in server actions/pages.
+  // Permission checks are done in server actions/pages.
   // Middleware does NOT query the database.
 
   if (path.startsWith('/admin') || path.startsWith('/staff')) {
@@ -1085,8 +1149,6 @@ export const config = {
 };
 ```
 
-Note: Authenticated users with wrong role reach the page. Server-side `requireAdmin()` / `requireStaff()` then redirects to `/forbidden`.
-
 - [ ] **Step 2: Verify middleware compiles**
 
 Run: `npx tsc --noEmit middleware.ts`
@@ -1099,62 +1161,41 @@ Expected: No errors
 - [ ] **Step 1: Run migration**
 
 Run: `npx prisma migrate dev --name add_rbac_tables`
-Expected: Migration applies successfully
 
 - [ ] **Step 2: Run seed**
 
 Run: `npx prisma db seed`
-Expected: Seed completes atomically, all RBAC tables populated with correct permissions
 
 - [ ] **Step 3: Start dev server**
 
 Run: `npm run dev`
 
-- [ ] **Step 4: Test admin login flow**
-
-1. Visit `/auth/admin/login`
-2. Login with `ADMIN_EMAIL`/`ADMIN_PASSWORD`
-3. Should redirect to `/admin` successfully
-
-- [ ] **Step 5: Test unauthorized access — unauthenticated**
-
-1. Without logging in, visit `/admin`
-2. Should redirect to `/auth/admin/login`
-
-- [ ] **Step 6: Test unauthorized access — wrong role**
-
-1. Login as customer at `/auth/login`
-2. Visit `/admin` directly
-3. Should reach page but `requireAdmin()` redirects to `/forbidden`
-
-- [ ] **Step 7: Verify N+1 fix**
-
-As admin, visit a page with multiple permission checks. DB query log should show only 1 permission query per request.
+- [ ] **Step 4–7: Test login flows, auth, permissions**
 
 ---
 
 ## Spec Coverage Check
 
 | Spec Section | Tasks |
-|---------------|-------|
-| Database Schema (including UserRole, indexes, timestamps, slugs) | Task 1 |
-| Permission definitions as typed data + constants | Task 2 |
+|-------------|-------|
+| Database Schema (UUID PKs, `key` field, indexes, timestamps, slugs, UserRole) | Task 1 |
+| `PERMISSION_DEFINITIONS` + `PERMISSIONS` constants + `permission()` helper | Task 2 |
 | Centralized session helper (`getCurrentSession()`) | Task 3 |
-| Permission Helper (`can()`, `getUserPermissions()`) with cache + deduplication | Task 4 |
+| Permission Helper (`can()`, `hasAnyPermission()`, `hasAllPermissions()`, `getUserPermissions()` with cache) | Task 4 |
 | Authorization actions (`requireAuth()`, `requireAdmin()`, `requireStaff()`) | Task 5 |
-| Server-side permissions via Context (no client DB calls) | Task 6 |
+| Server-side permissions via Context + `<Can>` component | Task 6 |
 | Session DTO (lightweight, no permissions) | Task 7 |
 | Remove `additionalFields.role` | Task 8 |
-| Seed (groups, roles, permissions, admin/staff) — transactional, explicit admin.access | Task 9 |
-| Customer signup via Better Auth + UserGroup transaction | Task 10 |
+| Seed (groups, roles incl. super-admin, permissions, transactional) | Task 9 |
+| Customer signup via Better Auth + idempotent UserGroup upsert | Task 10 |
 | 403 Forbidden page | Task 11 |
-| Middleware (lightweight — session only, no DB) | Task 12 |
+| Middleware (lightweight — session only) | Task 12 |
 
 ## Out of Scope (Deferred)
 
 - Resource table normalization
 - Admin UI for managing permissions
 - Ownership checks
-- Audit trail (assignedBy, expiresAt on UserRole)
+- Audit trail on UserRole/GroupRole
 - Role hierarchy/inheritance
 - Role enabled/disabled flag
