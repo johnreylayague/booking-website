@@ -17,8 +17,11 @@ async function main() {
       permissionRecords.push({ key: record.key, id: record.id });
     }
 
-    const permByKey = (key: string) =>
-      permissionRecords.find((p) => p.key === key)!.id;
+    const permByKey = (key: string) => {
+      const found = permissionRecords.find((p) => p.key === key);
+      if (!found) throw new Error(`Permission not found: ${key}`);
+      return found.id;
+    };
 
     // 0b. Seed RBAC — Roles (using slugs)
     const adminRole = await tx.role.upsert({
