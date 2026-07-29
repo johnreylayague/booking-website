@@ -22,8 +22,8 @@ Verifies CLAUDE.md settings against actual project state. Reports issues with ex
 
 ### Check: project-root
 
-1. In CLAUDE.md, find the line under `## Project Root` that contains a path in backticks followed by "is the project root"
-   - Pattern: `` `D:\path\to\project` is the project root. ``
+1. In CLAUDE.md, find the line under `## Project Root` that contains a path in backticks, followed by literal text "is the project root."
+   - If section not found → report failure: `✗ project-root: FAILED — section not found in CLAUDE.md`
 2. Extract the path between the backticks
 3. Check if this path exists on disk using `ls` or test command
 4. **If path exists:** → report `✓ project-root: OK`
@@ -38,8 +38,10 @@ Verifies CLAUDE.md settings against actual project state. Reports issues with ex
 ### Check: dev-commands
 
 1. In CLAUDE.md, find the `## Dev Commands` section
+   - If section not found → report failure: `✗ dev-commands: FAILED — section not found in CLAUDE.md`
 2. Extract all `npm run X` commands from the code block in that section
 3. Read `package.json` from the current directory
+   - If package.json not found → report `✗ dev-commands: package.json not found`
 4. Parse the `scripts` object from package.json
 5. For each extracted npm command:
    - If script key exists in package.json → OK (no report)
@@ -53,6 +55,7 @@ Verifies CLAUDE.md settings against actual project state. Reports issues with ex
 ### Check: docs-folder-structure
 
 1. In CLAUDE.md, find the `### Docs Folder Structure` table under `## Docs Conventions`
+   - If section not found → report failure: `✗ docs-folder-structure: FAILED — section not found in CLAUDE.md`
 2. Parse the table: it has columns `Folder` and `Purpose`
 3. For each row, extract the folder path from the Folder column
    - Example row: `| \`docs/workflow/\` | Architecture, PRD...` → extract `docs/workflow/`
@@ -68,6 +71,7 @@ Verifies CLAUDE.md settings against actual project state. Reports issues with ex
 ### Check: skills-routing
 
 1. In CLAUDE.md, find the `### Custom skills` table under `## Skills Routing`
+   - If section not found → report failure: `✗ skills-routing: FAILED — section not found in CLAUDE.md`
 2. Parse the table: it has columns `Skill` and `Trigger`
 3. For each row, extract the skill path from the Skill column
    - Example: `| \`helper\` | Open file/folder...` → skill name is "helper", trigger is in Trigger column
