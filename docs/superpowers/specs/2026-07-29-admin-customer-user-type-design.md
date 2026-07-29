@@ -182,10 +182,18 @@ Better-auth stores credentials (password hash) in the `account` table linked to 
 import { hashPassword } from 'better-auth/crypto'
 import { prisma } from '@/lib/prisma'
 
+// Requires ADMIN_EMAIL and ADMIN_PASSWORD env vars — no fallback values
+const adminEmail = process.env.ADMIN_EMAIL;
+const adminPassword = process.env.ADMIN_PASSWORD;
+
+if (!adminEmail || !adminPassword) {
+  throw new Error("ADMIN_EMAIL and ADMIN_PASSWORD env vars are required");
+}
+
 // 1. Create user with userType
 const admin = await prisma.user.create({
   data: {
-    email: 'admin@example.com',
+    email: adminEmail,
     name: 'Admin',
     userType: 'admin',
   },
@@ -198,7 +206,7 @@ await prisma.account.create({
     userId: admin.id,
     accountId: admin.email,     // accountId = email for credential auth
     providerId: 'credential',
-    password: await hashPassword('admin-secure-password'),
+    password: await hashPassword(adminPassword),
   },
 });
 ```

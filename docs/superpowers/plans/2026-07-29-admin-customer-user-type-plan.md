@@ -475,8 +475,13 @@ Add after the test user creation (around line 170):
 
 ```typescript
 // 4b. Create admin user
-const adminEmail = process.env.ADMIN_EMAIL ?? "admin@example.com";
-const adminPassword = process.env.ADMIN_PASSWORD ?? "admin-secure-password";
+// Requires ADMIN_EMAIL and ADMIN_PASSWORD env vars — no fallback values
+const adminEmail = process.env.ADMIN_EMAIL;
+const adminPassword = process.env.ADMIN_PASSWORD;
+
+if (!adminEmail || !adminPassword) {
+  throw new Error("ADMIN_EMAIL and ADMIN_PASSWORD env vars are required");
+}
 
 if (!(await prisma.user.findUnique({ where: { email: adminEmail } }))) {
   const admin = await prisma.user.create({
