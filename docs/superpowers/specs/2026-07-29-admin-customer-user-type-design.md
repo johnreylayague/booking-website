@@ -122,6 +122,14 @@ export interface StaffUserDTO {
   role: RoleDTO;
   createdAt: string;
 }
+
+export interface CustomerUserDTO {
+  id: string;
+  email: string;
+  name: string;
+  role: RoleDTO;
+  createdAt: string;
+}
 ```
 
 ---
@@ -135,7 +143,7 @@ import 'server-only';
 import { prisma } from '@/lib/prisma';
 import { auth } from '@/lib/auth';
 import { headers } from 'next/headers';
-import type { SessionUserDTO, AdminUserDTO, StaffUserDTO, RoleDTO } from '@/lib/dto/user';
+import type { SessionUserDTO, AdminUserDTO, StaffUserDTO, CustomerUserDTO, RoleDTO } from '@/lib/dto/user';
 
 /**
  * Type representing the user object from better-auth session.
@@ -175,6 +183,21 @@ export async function getAdminUserDTO(userId: string): Promise<AdminUserDTO | nu
 export async function getStaffUserDTO(userId: string): Promise<StaffUserDTO | null> {
   const user = await prisma.user.findUnique({
     where: { id: userId, role: 'staff' },
+  });
+  if (!user) return null;
+
+  return {
+    id: user.id,
+    email: user.email,
+    name: user.name,
+    role: user.role as RoleDTO,
+    createdAt: user.createdAt.toISOString(),
+  };
+}
+
+export async function getCustomerUserDTO(userId: string): Promise<CustomerUserDTO | null> {
+  const user = await prisma.user.findUnique({
+    where: { id: userId, role: 'customer' },
   });
   if (!user) return null;
 
@@ -313,8 +336,8 @@ await prisma.account.create({
 | Layer | File | Change |
 |-------|------|--------|
 | Config | `lib/auth.ts` | Add `user.additionalFields.role` config |
-| DTO | `lib/dto/user.ts` | New — `SessionUserDTO`, `AdminUserDTO`, `StaffUserDTO`, `RoleDTO` |
-| DAL | `data/user-dto.ts` | New — `getSessionUserDTO()`, `getAdminUserDTO()`, `getStaffUserDTO()` |
+| DTO | `lib/dto/user.ts` | New — `SessionUserDTO`, `AdminUserDTO`, `StaffUserDTO`, `CustomerUserDTO`, `RoleDTO` |
+| DAL | `data/user-dto.ts` | New — `getSessionUserDTO()`, `getAdminUserDTO()`, `getStaffUserDTO()`, `getCustomerUserDTO()` |
 | Seed | `prisma/seed.ts` | Add admin and staff user creation with `role` |
 | Route | `app/(public)/auth/admin/login/page.tsx` | New admin login page |
 | Component | `app/(public)/auth/admin/login/_components/admin-login-form.tsx` | New admin login form |
