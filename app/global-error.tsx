@@ -1,10 +1,27 @@
 'use client';
 
 import { AlertCircleIcon } from 'lucide-react';
+import { Geist, Geist_Mono, Syne } from 'next/font/google';
 import { Alert, AlertTitle, AlertDescription } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { Card, CardContent } from '@/components/ui/card';
+
+const geistSans = Geist({
+  variable: '--font-geist-sans',
+  subsets: ['latin'],
+});
+
+const geistMono = Geist_Mono({
+  variable: '--font-geist-mono',
+  subsets: ['latin'],
+});
+
+const syne = Syne({
+  variable: '--font-syne',
+  subsets: ['latin'],
+  weight: ['400', '500', '600', '700', '800'],
+});
 
 export default function GlobalError({
   error,
@@ -12,7 +29,10 @@ export default function GlobalError({
   error: Error & { digest?: string };
 }) {
   return (
-    <html lang="en">
+    <html
+      lang="en"
+      className={`${geistSans.variable} ${geistMono.variable} ${syne.variable} h-full antialiased`}
+    >
       <body>
         <div className="flex min-h-screen items-center justify-center">
           <div className="w-full max-w-md px-4">
