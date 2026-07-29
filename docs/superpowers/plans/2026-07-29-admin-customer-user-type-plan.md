@@ -153,6 +153,14 @@ export interface StaffUserDTO {
   role: RoleDTO;
   createdAt: string;
 }
+
+export interface CustomerUserDTO {
+  id: string;
+  email: string;
+  name: string;
+  role: RoleDTO;
+  createdAt: string;
+}
 ```
 
 - [ ] **Step 2: Commit**
@@ -182,6 +190,7 @@ import type {
   SessionUserDTO,
   AdminUserDTO,
   StaffUserDTO,
+  CustomerUserDTO,
   RoleDTO,
 } from "@/lib/dto/user";
 
@@ -227,6 +236,23 @@ export async function getStaffUserDTO(
 ): Promise<StaffUserDTO | null> {
   const user = await prisma.user.findUnique({
     where: { id: userId, role: "staff" },
+  });
+  if (!user) return null;
+
+  return {
+    id: user.id,
+    email: user.email,
+    name: user.name,
+    role: user.role as RoleDTO,
+    createdAt: user.createdAt.toISOString(),
+  };
+}
+
+export async function getCustomerUserDTO(
+  userId: string
+): Promise<CustomerUserDTO | null> {
+  const user = await prisma.user.findUnique({
+    where: { id: userId, role: "customer" },
   });
   if (!user) return null;
 
