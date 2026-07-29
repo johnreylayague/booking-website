@@ -1,10 +1,10 @@
-# Admin & Customer User Type Implementation Plan
+# Admin, Staff, and Customer Roles Implementation Plan
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
-**Goal:** Add user type differentiation (admin/customer) to the auth system using better-auth. Admin accounts created via seed only, with dedicated admin login page and middleware protection.
+**Goal:** Add role-based authorization (admin/staff/customer) to the auth system using better-auth. Admin and staff accounts created via seed only, customers via signup.
 
-**Architecture:** Add `userType` field via better-auth's `additionalFields`. New customers get `userType = 'customer'` by default. Admin gets `userType = 'admin'` via seed. Separate admin login page at `/auth/admin/login` with middleware protecting `/admin/**` routes.
+**Architecture:** One authentication system (Better Auth), one session, one user table. Separate login pages for admin (`/auth/admin/login`), staff (`/auth/staff/login`), and customer (`/auth/login`) — same auth, different authorization via `role` field.
 
 **Tech Stack:** better-auth ^1.6.23, @better-auth/prisma-adapter ^1.6.23, Prisma/MySQL
 
@@ -20,11 +20,13 @@
 | Seed | `prisma/seed.ts` | Modify |
 | Route | `app/(public)/auth/admin/login/page.tsx` | Create |
 | Component | `app/(public)/auth/admin/login/_components/admin-login-form.tsx` | Create |
+| Route | `app/(public)/auth/staff/login/page.tsx` | Create |
+| Component | `app/(public)/auth/staff/login/_components/staff-login-form.tsx` | Create |
 | Middleware | `middleware.ts` | Create |
 
 ---
 
-## Task 1: Update `lib/auth.ts` — Add `userType` to better-auth config
+## Task 1: Update `lib/auth.ts` — Add `role` to better-auth config
 
 **Files:**
 - Modify: `lib/auth.ts`
@@ -53,7 +55,7 @@ export const auth = betterAuth({
 });
 ```
 
-- [ ] **Step 2: Add `user.additionalFields` to auth config**
+- [ ] **Step 2: Add `user.additionalFields.role` to auth config**
 
 ```typescript
 import { betterAuth, } from "better-auth";
@@ -75,8 +77,8 @@ export const auth = betterAuth({
   },
   user: {
     additionalFields: {
-      userType: {
-        type: ["admin", "customer"] as const,
+      role: {
+        type: ["admin", "staff", "customer"] as const,
         required: false,
         defaultValue: "customer" as const,
         input: false, // server-only — set by seed only
@@ -91,14 +93,14 @@ export const auth = betterAuth({
 
 ```bash
 git add lib/auth.ts
-git commit -m "feat(auth): add userType additionalField to better-auth config
+git commit -m "feat(auth): add role additionalField to better-auth config
 
 Co-Authored-By: Claude Opus 4.7 <noreply@anthropic.com>"
 ```
 
 ---
 
-## Task 2: Run better-auth migration to add `userType` column
+## Task 2: Run better-auth migration to add `role` column
 
 **Files:**
 - None (runs Prisma migration)
@@ -106,13 +108,13 @@ Co-Authored-By: Claude Opus 4.7 <noreply@anthropic.com>"
 - [ ] **Step 1: Run `npx auth migrate`**
 
 Run: `npx auth migrate`
-Expected: Migration runs and adds `userType` column to `user` table
+Expected: Migration runs and adds `role` column to `user` table
 
 - [ ] **Step 2: Commit migration**
 
 ```bash
 git add prisma/
-git commit -m "chore(db): add userType column to user table via better-auth migrate
+git commit -m "chore(db): add role column to user table via better-auth migrate
 
 Co-Authored-By: Claude Opus 4.7 <noreply@anthropic.com>"
 ```
@@ -127,20 +129,28 @@ Co-Authored-By: Claude Opus 4.7 <noreply@anthropic.com>"
 - [ ] **Step 1: Create DTO file**
 
 ```typescript
-export type UserTypeDTO = "admin" | "customer";
+export type RoleDTO = "admin" | "staff" | "customer";
 
 export interface SessionUserDTO {
   id: string;
   email: string;
   name: string;
-  userType: UserTypeDTO;
+  role: RoleDTO;
 }
 
 export interface AdminUserDTO {
   id: string;
   email: string;
   name: string;
-  userType: UserTypeDTO;
+  role: RoleDTO;
+  createdAt: string;
+}
+
+export interface StaffUserDTO {
+  id: string;
+  email: string;
+  name: string;
+  role: RoleDTO;
   createdAt: string;
 }
 ```
@@ -149,7 +159,7 @@ export interface AdminUserDTO {
 
 ```bash
 git add lib/dto/user.ts
-git commit -m "feat(dto): add user DTOs (SessionUserDTO, AdminUserDTO, UserTypeDTO)
+git commit -m "feat(dto): add user DTOs (SessionUserDTO, AdminUserDTO, StaffUserDTO, RoleDTO)
 
 Co-Authored-By: Claude Opus 4.7 <noreply@anthropic.com>"
 ```
@@ -171,12 +181,13 @@ import { headers } from "next/headers";
 import type {
   SessionUserDTO,
   AdminUserDTO,
-  UserTypeDTO,
+  StaffUserDTO,
+  RoleDTO,
 } from "@/lib/dto/user";
 
 /**
  * Type representing the user object from better-auth session.
- * userType is included via additionalFields config.
+ * role is included via additionalFields config.
  */
 type BetterAuthUser = typeof auth.$Infer.Session.User;
 
@@ -190,7 +201,7 @@ export async function getSessionUserDTO(): Promise<SessionUserDTO | null> {
     id: user.id,
     email: user.email,
     name: user.name,
-    userType: user.userType as UserTypeDTO,
+    role: user.role as RoleDTO,
   };
 }
 
@@ -198,7 +209,7 @@ export async function getAdminUserDTO(
   userId: string
 ): Promise<AdminUserDTO | null> {
   const user = await prisma.user.findUnique({
-    where: { id: userId, userType: "admin" },
+    where: { id: userId, role: "admin" },
   });
   if (!user) return null;
 
@@ -206,7 +217,24 @@ export async function getAdminUserDTO(
     id: user.id,
     email: user.email,
     name: user.name,
-    userType: user.userType as UserTypeDTO,
+    role: user.role as RoleDTO,
+    createdAt: user.createdAt.toISOString(),
+  };
+}
+
+export async function getStaffUserDTO(
+  userId: string
+): Promise<StaffUserDTO | null> {
+  const user = await prisma.user.findUnique({
+    where: { id: userId, role: "staff" },
+  });
+  if (!user) return null;
+
+  return {
+    id: user.id,
+    email: user.email,
+    name: user.name,
+    role: user.role as RoleDTO,
     createdAt: user.createdAt.toISOString(),
   };
 }
@@ -216,7 +244,7 @@ export async function getAdminUserDTO(
 
 ```bash
 git add data/user-dto.ts
-git commit -m "feat(dal): add user DAL (getSessionUserDTO, getAdminUserDTO)
+git commit -m "feat(dal): add user DAL (getSessionUserDTO, getAdminUserDTO, getStaffUserDTO)
 
 Co-Authored-By: Claude Opus 4.7 <noreply@anthropic.com>"
 ```
@@ -228,11 +256,7 @@ Co-Authored-By: Claude Opus 4.7 <noreply@anthropic.com>"
 **Files:**
 - Create: `app/(public)/auth/admin/login/page.tsx`
 
-- [ ] **Step 1: Check existing auth layout at `app/(public)/auth/`**
-
-Read `app/(public)/auth/layout.tsx` to understand the layout structure.
-
-- [ ] **Step 2: Create admin login page**
+- [ ] **Step 1: Create admin login page**
 
 ```typescript
 import { AdminLoginForm } from "../_components/admin-login-form";
@@ -254,7 +278,7 @@ export default function AdminLoginPage() {
 }
 ```
 
-- [ ] **Step 3: Commit**
+- [ ] **Step 2: Commit**
 
 ```bash
 git add app/(public)/auth/admin/login/page.tsx
@@ -272,17 +296,7 @@ Co-Authored-By: Claude Opus 4.7 <noreply@anthropic.com>"
 
 Reference: `app/(public)/auth/_components/login-form.tsx`
 
-- [ ] **Step 1: Read existing `login-form.tsx` for reference**
-
-```typescript
-// app/(public)/auth/_components/login-form.tsx
-// Key differences for admin form:
-// - No default email/password values
-// - Redirects to /admin instead of /
-// - Shows "Admin Login" context
-```
-
-- [ ] **Step 2: Create admin login form**
+- [ ] **Step 1: Create admin login form**
 
 ```typescript
 "use client";
@@ -409,7 +423,7 @@ export function AdminLoginForm() {
 }
 ```
 
-- [ ] **Step 3: Commit**
+- [ ] **Step 2: Commit**
 
 ```bash
 git add app/(public)/auth/admin/login/_components/admin-login-form.tsx
@@ -420,7 +434,194 @@ Co-Authored-By: Claude Opus 4.7 <noreply@anthropic.com>"
 
 ---
 
-## Task 7: Create `middleware.ts` to protect `/admin/**` routes
+## Task 7: Create staff login page at `app/(public)/auth/staff/login/page.tsx`
+
+**Files:**
+- Create: `app/(public)/auth/staff/login/page.tsx`
+
+- [ ] **Step 1: Create staff login page**
+
+```typescript
+import { StaffLoginForm } from "../_components/staff-login-form";
+
+export default function StaffLoginPage() {
+  return (
+    <div className="flex min-h-screen flex-col items-center justify-center px-4">
+      <div className="w-full max-w-md space-y-6">
+        <div className="text-center">
+          <h1 className="text-2xl font-bold">Staff Login</h1>
+          <p className="text-muted-foreground mt-1">
+            Sign in to access the staff dashboard
+          </p>
+        </div>
+        <StaffLoginForm />
+      </div>
+    </div>
+  );
+}
+```
+
+- [ ] **Step 2: Commit**
+
+```bash
+git add app/(public)/auth/staff/login/page.tsx
+git commit -m "feat(auth): add staff login page route
+
+Co-Authored-By: Claude Opus 4.7 <noreply@anthropic.com>"
+```
+
+---
+
+## Task 8: Create `app/(public)/auth/staff/login/_components/staff-login-form.tsx`
+
+**Files:**
+- Create: `app/(public)/auth/staff/login/_components/staff-login-form.tsx`
+
+Reference: `app/(public)/auth/admin/login/_components/admin-login-form.tsx`
+
+- [ ] **Step 1: Create staff login form**
+
+Same as admin login form but:
+- Redirects to `/staff` on success instead of `/admin`
+- Button text: "Login as Staff" instead of "Login as Admin"
+
+```typescript
+"use client";
+
+import { useForm, Controller } from "react-hook-form";
+import { zodResolver } from "@hookform/resolvers/zod";
+import { useTransition } from "react";
+import { useRouter } from "next/navigation";
+import { loginSchema, type LoginFormData } from "@/lib/schemas/auth-schema";
+import { login } from "@/lib/actions/auth-actions";
+import { Field, FieldLabel, FieldError } from "@/components/ui/field";
+import { Input } from "@/components/ui/input";
+import { Button } from "@/components/ui/button";
+import { EyeIcon, EyeOffIcon } from "lucide-react";
+import { useState } from "react";
+import { showFormError } from "@/lib/utils/toast-utils";
+
+export function StaffLoginForm() {
+  const {
+    handleSubmit,
+    control,
+    setError,
+    formState: { errors },
+  } = useForm<LoginFormData>({
+    resolver: zodResolver(loginSchema),
+  });
+
+  const [isPending, startTransition] = useTransition();
+  const router = useRouter();
+  const [showPassword, setShowPassword] = useState(false);
+
+  const onSubmit = handleSubmit(async (data: LoginFormData) => {
+    startTransition(async () => {
+      const formData = new FormData();
+      Object.entries(data).forEach(([key, value]) => {
+        if (value != null) formData.set(key, value);
+      });
+
+      const result = await login(formData);
+
+      if (result?.errors?.form) {
+        const msgs = result.errors?.form;
+        if (msgs?.length) showFormError(msgs.join(" "));
+        return;
+      }
+
+      if (result?.errors) {
+        Object.entries(result.errors).forEach(([field, messages]) => {
+          if (Array.isArray(messages)) {
+            messages.forEach((message) => {
+              setError(field as keyof LoginFormData, {
+                message,
+                type: "server",
+              });
+            });
+          }
+        });
+        return;
+      }
+
+      router.push("/staff");
+      router.refresh();
+    });
+  });
+
+  return (
+    <form onSubmit={onSubmit} className="space-y-4">
+      <Controller
+        name="email"
+        control={control}
+        render={({ field, fieldState }) => (
+          <Field orientation="vertical" data-invalid={fieldState.invalid}>
+            <FieldLabel htmlFor={field.name}>Email</FieldLabel>
+            <Input
+              {...field}
+              value={field.value ?? ""}
+              id={field.name}
+              type="email"
+              placeholder="staff@example.com"
+              autoComplete="email"
+            />
+            {fieldState.invalid && <FieldError errors={[fieldState.error]} />}
+          </Field>
+        )}
+      />
+
+      <Controller
+        name="password"
+        control={control}
+        render={({ field, fieldState }) => (
+          <Field orientation="vertical" data-invalid={fieldState.invalid}>
+            <FieldLabel htmlFor={field.name}>Password</FieldLabel>
+            <div className="relative">
+              <Input
+                {...field}
+                value={field.value ?? ""}
+                id={field.name}
+                type={showPassword ? "text" : "password"}
+                placeholder="Password"
+                autoComplete="current-password"
+              />
+              <button
+                type="button"
+                className="absolute right-2 top-1/2 -translate-y-1/2 text-muted-foreground"
+                onClick={() => setShowPassword(!showPassword)}
+              >
+                {showPassword ? (
+                  <EyeOffIcon className="size-4" />
+                ) : (
+                  <EyeIcon className="size-4" />
+                )}
+              </button>
+            </div>
+            {fieldState.invalid && <FieldError errors={[fieldState.error]} />}
+          </Field>
+        )}
+      />
+
+      <Button type="submit" disabled={isPending} className="w-full">
+        {isPending ? "Logging in..." : "Login as Staff"}
+      </Button>
+    </form>
+  );
+}
+```
+
+- [ ] **Step 2: Commit**
+
+```bash
+git add app/(public)/auth/staff/login/_components/staff-login-form.tsx
+git commit -m "feat(auth): add staff login form component
+
+Co-Authored-By: Claude Opus 4.7 <noreply@anthropic.com>"
+```
+
+---
+
+## Task 9: Create `middleware.ts` to protect `/admin/**` and `/staff/**` routes
 
 **Files:**
 - Create: `middleware.ts` at project root
@@ -436,7 +637,6 @@ export async function middleware(request: NextRequest) {
 
   // Protect /admin/** routes
   if (pathname.startsWith("/admin")) {
-    // Check for session cookie
     const sessionToken =
       request.cookies.get("better-auth.session_token") ||
       request.cookies.get("session_token");
@@ -446,18 +646,26 @@ export async function middleware(request: NextRequest) {
       loginUrl.searchParams.set("callbackUrl", pathname);
       return NextResponse.redirect(loginUrl);
     }
+  }
 
-    // Note: Full userType verification requires reading the session.
-    // For middleware-level redirect, we verify via the session API in server actions.
-    // The middleware here just ensures a session cookie exists.
-    // Full authorization is done server-side per Section 4.1 of spec.
+  // Protect /staff/** routes
+  if (pathname.startsWith("/staff")) {
+    const sessionToken =
+      request.cookies.get("better-auth.session_token") ||
+      request.cookies.get("session_token");
+
+    if (!sessionToken) {
+      const loginUrl = new URL("/auth/staff/login", request.url);
+      loginUrl.searchParams.set("callbackUrl", pathname);
+      return NextResponse.redirect(loginUrl);
+    }
   }
 
   return NextResponse.next();
 }
 
 export const config = {
-  matcher: ["/admin/:path*"],
+  matcher: ["/admin/:path*", "/staff/:path*"],
 };
 ```
 
@@ -465,25 +673,25 @@ export const config = {
 
 ```bash
 git add middleware.ts
-git commit -m "feat(middleware): protect /admin routes with session check
+git commit -m "feat(middleware): protect /admin and /staff routes with session check
 
 Co-Authored-By: Claude Opus 4.7 <noreply@anthropic.com>"
 ```
 
 ---
 
-## Task 8: Update `prisma/seed.ts` to add admin user
+## Task 10: Update `prisma/seed.ts` to add admin and staff users
 
 **Files:**
 - Modify: `prisma/seed.ts`
 
 - [ ] **Step 1: Read current seed.ts**
 
-Check lines 163-170 where test user is created. Add admin user creation before closing `main()`.
+Check where test user is created. Add admin and staff user creation.
 
-- [ ] **Step 2: Add admin user creation after existing user creation**
+- [ ] **Step 2: Add admin user creation**
 
-Add after the test user creation (around line 170):
+Add after test user creation:
 
 ```typescript
 // 4b. Create admin user
@@ -500,14 +708,11 @@ if (!(await prisma.user.findUnique({ where: { email: adminEmail } }))) {
     data: {
       email: adminEmail,
       name: "Admin",
-      userType: "admin",
+      role: "admin",
     },
   });
 
-  // Import hashPassword from better-auth/crypto
   const { hashPassword } = await import("better-auth/crypto");
-
-  // Generate ID like better-auth does
   const { generateId } = await import("@better-auth/core/utils/id");
 
   await prisma.account.create({
@@ -524,11 +729,51 @@ if (!(await prisma.user.findUnique({ where: { email: adminEmail } }))) {
 }
 ```
 
-- [ ] **Step 3: Commit**
+- [ ] **Step 3: Add staff user creation**
+
+Add after admin user creation:
+
+```typescript
+// 4c. Create staff user
+// Requires STAFF_EMAIL and STAFF_PASSWORD env vars — no fallback values
+const staffEmail = process.env.STAFF_EMAIL;
+const staffPassword = process.env.STAFF_PASSWORD;
+
+if (!staffEmail || !staffPassword) {
+  throw new Error("STAFF_EMAIL and STAFF_PASSWORD env vars are required");
+}
+
+if (!(await prisma.user.findUnique({ where: { email: staffEmail } }))) {
+  const staff = await prisma.user.create({
+    data: {
+      email: staffEmail,
+      name: "Staff",
+      role: "staff",
+    },
+  });
+
+  const { hashPassword } = await import("better-auth/crypto");
+  const { generateId } = await import("@better-auth/core/utils/id");
+
+  await prisma.account.create({
+    data: {
+      id: generateId(),
+      userId: staff.id,
+      accountId: staff.email,
+      providerId: "credential",
+      password: await hashPassword(staffPassword),
+    },
+  });
+
+  console.log(`Staff user created: ${staffEmail} / ${staffPassword}`);
+}
+```
+
+- [ ] **Step 4: Commit**
 
 ```bash
 git add prisma/seed.ts
-git commit -m "feat(seed): add admin user creation with userType admin
+git commit -m "feat(seed): add admin and staff user creation with role field
 
 Co-Authored-By: Claude Opus 4.7 <noreply@anthropic.com>"
 ```
@@ -538,12 +783,14 @@ Co-Authored-By: Claude Opus 4.7 <noreply@anthropic.com>"
 ## Self-Review Checklist
 
 - [ ] Spec Section 1 (Database Migration) → Task 1, 2
-- [ ] Spec Section 2 (Auth Routes) → Task 5, 6
+- [ ] Spec Section 2 (Auth Routes - admin) → Task 5, 6
+- [ ] Spec Section 2 (Auth Routes - staff) → Task 7, 8
 - [ ] Spec Section 3.1 (DTO Layer) → Task 3
-- [ ] Spec Section 3.2 (Query/DAL Layer) → Task 4 (data/user-dto.ts)
-- [ ] Spec Section 4 (Middleware) → Task 7
-- [ ] Spec Section 4.1 (Server-side Authorization) — handled by existing server action patterns (admin-actions.ts already exists)
-- [ ] Spec Section 5 (Seed) → Task 8
+- [ ] Spec Section 3.2 (DAL Layer) → Task 4
+- [ ] Spec Section 4 (Middleware) → Task 9
+- [ ] Spec Section 5 (Seed) → Task 10
 - [ ] No placeholder TODOs in plan
 - [ ] All file paths are exact
 - [ ] All code snippets are complete
+- [ ] Role field used consistently (not userType)
+- [ ] All 3 roles covered (admin, staff, customer)
