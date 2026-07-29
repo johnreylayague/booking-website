@@ -6,21 +6,13 @@
 
 `D:\Github\booking-website\.claude\worktrees\15-forms-implement-server-actions-pattern-per-nextjs-docs` is the project root.
 
-## Communication Preference
+## Communication Rules (Always Apply)
 
-Default to concise explanations.
-
-Before giving detailed information:
-- Give the short answer first.
-- Summarize the concept in plain English.
-- Avoid dumping information.
-- Only expand when the user asks for more detail.
-
-When explaining code or architecture:
-- Explain what it does.
-- Explain why it exists.
-- Explain the flow in simple steps.
-- Avoid unnecessary theory.
+MUST give the short answer first.
+MUST summarize the concept in plain English before expanding.
+MUST avoid dumping information — only expand when asked.
+MUST explain what code/architecture does, why it exists, and the flow in simple steps.
+MUST avoid unnecessary theory.
 
 ## Dev Commands
 
