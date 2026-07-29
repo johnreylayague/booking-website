@@ -168,17 +168,29 @@ import "server-only";
 import { prisma } from "@/lib/prisma";
 import { auth } from "@/lib/auth";
 import { headers } from "next/headers";
-import type { SessionUserDTO, AdminUserDTO, UserTypeDTO } from "@/lib/dto/user";
+import type {
+  SessionUserDTO,
+  AdminUserDTO,
+  UserTypeDTO,
+} from "@/lib/dto/user";
+
+/**
+ * Type representing the user object from better-auth session.
+ * userType is included via additionalFields config.
+ */
+type BetterAuthUser = typeof auth.$Infer.Session.User;
 
 export async function getSessionUserDTO(): Promise<SessionUserDTO | null> {
   const session = await auth.api.getSession({ headers: await headers() });
   if (!session?.user) return null;
 
+  const user = session.user as BetterAuthUser;
+
   return {
-    id: session.user.id,
-    email: session.user.email,
-    name: session.user.name,
-    userType: (session.user as any).userType as UserTypeDTO,
+    id: user.id,
+    email: user.email,
+    name: user.name,
+    userType: user.userType as UserTypeDTO,
   };
 }
 
