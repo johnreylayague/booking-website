@@ -4,7 +4,7 @@
 
 ## Project Root
 
-`D:\Github\booking-website\.claude\worktrees\15-forms-implement-server-actions-pattern-per-nextjs-docs` is the project root.
+`D:\Github\booking-website\.claude\worktrees\20-auth-add-user-type-admincustomer-role` is the project root.
 
 ## Communication Rules (Always Apply)
 
