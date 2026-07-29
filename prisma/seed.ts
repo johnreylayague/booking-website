@@ -160,35 +160,44 @@ async function main() {
     }
   }
 
-  // 5. Create Reviews for courts
+  // 4a. Create a test user for reviews
+  const testUser = await prisma.user.create({
+    data: {
+      id: 'user-1',
+      email: 'test@example.com',
+      name: 'Test User',
+    },
+  });
+
+  // 5. Create Reviews for courts (all referencing the same test user)
   const reviews = [
     {
       courtId: court1.id,
-      userId: 'user-1',
+      userId: testUser.id,
       rating: 4.5,
       comment: 'Championship-size court with great lighting and clean facilities.',
     },
     {
       courtId: court1.id,
-      userId: 'user-2',
+      userId: testUser.id,
       rating: 5.0,
       comment: 'Amazing experience! The court was well-maintained.',
     },
     {
       courtId: court2.id,
-      userId: 'user-3',
+      userId: testUser.id,
       rating: 4.0,
       comment: 'Good court for the price. A bit crowded on weekends.',
     },
     {
       courtId: court3.id,
-      userId: 'user-4',
+      userId: testUser.id,
       rating: 4.8,
       comment: 'Professional-grade tennis court. Loved the acrylic surface!',
     },
     {
       courtId: court4.id,
-      userId: 'user-5',
+      userId: testUser.id,
       rating: 4.2,
       comment: 'Great practice court. Ball machine is a nice touch.',
     },
