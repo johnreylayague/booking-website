@@ -73,6 +73,71 @@ Better-auth's `additionalFields` exposes `userType` through the authenticated us
 
 ---
 
+## 3.1 DTO Layer
+
+File: `lib/dto/user.ts` (new)
+
+```typescript
+export type UserTypeDTO = 'admin' | 'customer';
+
+export interface SessionUserDTO {
+  id: string;
+  email: string;
+  name: string;
+  userType: UserTypeDTO;
+}
+
+export interface AdminUserDTO {
+  id: string;
+  email: string;
+  name: string;
+  userType: UserTypeDTO;
+  createdAt: string;
+}
+```
+
+---
+
+## 3.2 Query/DAL Layer
+
+File: `lib/queries/user.ts` (new)
+
+```typescript
+import { prisma } from '@/lib/prisma';
+import { auth } from '@/lib/auth';
+import { headers } from 'next/headers';
+import type { SessionUserDTO, AdminUserDTO } from '@/lib/dto/user';
+
+export async function getSessionUser(): Promise<SessionUserDTO | null> {
+  const session = await auth.api.getSession({ headers: await headers() });
+  if (!session?.user) return null;
+
+  return {
+    id: session.user.id,
+    email: session.user.email,
+    name: session.user.name,
+    userType: (session.user as any).userType as UserTypeDTO,
+  };
+}
+
+export async function getAdminUser(userId: string): Promise<AdminUserDTO | null> {
+  const user = await prisma.user.findUnique({
+    where: { id: userId, userType: 'admin' },
+  });
+  if (!user) return null;
+
+  return {
+    id: user.id,
+    email: user.email,
+    name: user.name,
+    userType: user.userType as UserTypeDTO,
+    createdAt: user.createdAt.toISOString(),
+  };
+}
+```
+
+---
+
 ## 4. Middleware Protection
 
 File: `middleware.ts` (or update existing)
@@ -141,17 +206,19 @@ await prisma.account.create({
 
 ## 6. Files to Change
 
-| File | Change |
-|------|--------|
-| `lib/auth.ts` | Add `user.additionalFields.userType` config |
-| `prisma/seed.ts` | Add admin user creation with `userType: 'admin'` |
-| `app/(public)/auth/admin/login/page.tsx` | New admin login page |
-| `app/(public)/auth/admin/login/_components/admin-login-form.tsx` | New admin login form |
-| `middleware.ts` | Protect `/admin/**` routes with `userType` check |
+| Layer | File | Change |
+|-------|------|--------|
+| Config | `lib/auth.ts` | Add `user.additionalFields.userType` config |
+| DTO | `lib/dto/user.ts` | New — `SessionUserDTO`, `AdminUserDTO` |
+| Query/DAL | `lib/queries/user.ts` | New — `getSessionUser()`, `getAdminUser()` |
+| Seed | `prisma/seed.ts` | Add admin user creation with `userType: 'admin'` |
+| Route | `app/(public)/auth/admin/login/page.tsx` | New admin login page |
+| Component | `app/(public)/auth/admin/login/_components/admin-login-form.tsx` | New admin login form |
+| Middleware | `middleware.ts` | Protect `/admin/**` routes with `userType` check |
 
 ---
 
-## 7. Security Measures
+## 8. Security Measures
 
 | Measure | Implementation |
 |---------|---------------|
@@ -161,7 +228,7 @@ await prisma.account.create({
 
 ---
 
-## 8. Future Consideration: Better-Auth Admin Plugin
+## 9. Future Consideration: Better-Auth Admin Plugin
 
 Better-auth has an **Admin plugin** designed for administrative capabilities:
 - Admin dashboard
@@ -170,7 +237,7 @@ Better-auth has an **Admin plugin** designed for administrative capabilities:
 
 If long-term admin features are planned, evaluate this plugin before locking in a custom `userType`-only authorization model.
 
-## 9. Out of Scope
+## 10. Out of Scope
 
 - Rate limiting (removed)
 - Failed login logging (removed)
