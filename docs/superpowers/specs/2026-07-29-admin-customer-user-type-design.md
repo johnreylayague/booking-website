@@ -69,7 +69,7 @@ Mirror of existing `login-form.tsx` but:
 
 ## 3. Session Extension
 
-Better-auth's `additionalFields` automatically exposes `userType` in the session object. No extra config needed — `session.user.userType` is available after login.
+Better-auth's `additionalFields` exposes `userType` through the authenticated user/session returned by its APIs. After running `npx auth migrate` and regenerating types, verify that `session.user.userType` is available in both server and client helpers. TypeScript types may need regeneration even if runtime data is present.
 
 ---
 
@@ -88,17 +88,30 @@ Protect `/admin/**` routes:
 
 File: `prisma/seed.ts`
 
-Add admin user creation:
+Better-auth stores credentials (password hash) in its own `account` table linked to `user`, not directly on the `user` table. The admin user must be created in a way compatible with better-auth's credential storage.
+
+Approach:
+1. Use `auth.api.signUpEmail()` to create the admin user (ensures correct credential storage)
+2. Then update the `userType` to `'admin'` via Prisma
+
 ```typescript
-await prisma.user.create({
-  data: {
+// Create admin via better-auth API (handles password hashing)
+const admin = await auth.api.signUpEmail({
+  body: {
     email: 'admin@example.com',
+    password: 'admin-secure-password',
     name: 'Admin',
-    userType: 'admin',
-    // ... other required fields
   },
 });
+
+// Update userType to admin
+await prisma.user.update({
+  where: { id: admin.user.id },
+  data: { userType: 'admin' },
+});
 ```
+
+**Note:** Verify seed approach against current better-auth adapter version — credential storage may vary.
 
 ---
 
@@ -118,14 +131,24 @@ await prisma.user.create({
 
 | Measure | Implementation |
 |---------|---------------|
-| `input: false` on `userType` | Server-only — cannot be set via signup/login API |
-| Middleware guard | `userType` check on every `/admin/**` request |
-| Separate session | Admin session isolated from customer session |
+| `input: false` on `userType` | Server-only — better-auth ignores any `userType` value sent by client during signup/login |
+| Middleware guard | `session.user.userType === 'admin'` check on every `/admin/**` request |
+| Authorization | Single session model — authorization via `userType` field, not separate sessions |
 
 ---
 
-## 8. Out of Scope
+## 8. Future Consideration: Better-Auth Admin Plugin
+
+Better-auth has an **Admin plugin** designed for administrative capabilities:
+- Admin dashboard
+- User management (banning, impersonation, role changes)
+- Listing users
+
+If long-term admin features are planned, evaluate this plugin before locking in a custom `userType`-only authorization model.
+
+## 9. Out of Scope
 
 - Rate limiting (removed)
 - Failed login logging (removed)
 - User groups (deferred to future iteration)
+- Better-auth Admin plugin (deferred — use `userType` for now)
