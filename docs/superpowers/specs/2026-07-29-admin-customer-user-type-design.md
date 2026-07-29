@@ -98,17 +98,18 @@ export interface AdminUserDTO {
 
 ---
 
-## 3.2 Query/DAL Layer
+## 3.2 DAL Layer
 
-File: `lib/queries/user.ts` (new)
+File: `data/user-dto.ts` (new)
 
 ```typescript
+import 'server-only';
 import { prisma } from '@/lib/prisma';
 import { auth } from '@/lib/auth';
 import { headers } from 'next/headers';
 import type { SessionUserDTO, AdminUserDTO } from '@/lib/dto/user';
 
-export async function getSessionUser(): Promise<SessionUserDTO | null> {
+export async function getSessionUserDTO(): Promise<SessionUserDTO | null> {
   const session = await auth.api.getSession({ headers: await headers() });
   if (!session?.user) return null;
 
@@ -120,7 +121,7 @@ export async function getSessionUser(): Promise<SessionUserDTO | null> {
   };
 }
 
-export async function getAdminUser(userId: string): Promise<AdminUserDTO | null> {
+export async function getAdminUserDTO(userId: string): Promise<AdminUserDTO | null> {
   const user = await prisma.user.findUnique({
     where: { id: userId, userType: 'admin' },
   });
@@ -210,7 +211,7 @@ await prisma.account.create({
 |-------|------|--------|
 | Config | `lib/auth.ts` | Add `user.additionalFields.userType` config |
 | DTO | `lib/dto/user.ts` | New — `SessionUserDTO`, `AdminUserDTO` |
-| Query/DAL | `lib/queries/user.ts` | New — `getSessionUser()`, `getAdminUser()` |
+| DAL | `data/user-dto.ts` | New — `getSessionUserDTO()`, `getAdminUserDTO()` |
 | Seed | `prisma/seed.ts` | Add admin user creation with `userType: 'admin'` |
 | Route | `app/(public)/auth/admin/login/page.tsx` | New admin login page |
 | Component | `app/(public)/auth/admin/login/_components/admin-login-form.tsx` | New admin login form |

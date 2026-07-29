@@ -16,7 +16,7 @@
 |-------|------|--------|
 | Config | `lib/auth.ts` | Modify |
 | DTO | `lib/dto/user.ts` | Create |
-| Query/DAL | `lib/queries/user.ts` | Create |
+| DAL | `data/user-dto.ts` | Create |
 | Seed | `prisma/seed.ts` | Modify |
 | Route | `app/(public)/auth/admin/login/page.tsx` | Create |
 | Component | `app/(public)/auth/admin/login/_components/admin-login-form.tsx` | Create |
@@ -156,20 +156,21 @@ Co-Authored-By: Claude Opus 4.7 <noreply@anthropic.com>"
 
 ---
 
-## Task 4: Create `lib/queries/user.ts`
+## Task 4: Create `data/user-dto.ts`
 
 **Files:**
-- Create: `lib/queries/user.ts`
+- Create: `data/user-dto.ts`
 
-- [ ] **Step 1: Create user queries file**
+- [ ] **Step 1: Create user DAL file**
 
 ```typescript
+import "server-only";
 import { prisma } from "@/lib/prisma";
 import { auth } from "@/lib/auth";
 import { headers } from "next/headers";
 import type { SessionUserDTO, AdminUserDTO, UserTypeDTO } from "@/lib/dto/user";
 
-export async function getSessionUser(): Promise<SessionUserDTO | null> {
+export async function getSessionUserDTO(): Promise<SessionUserDTO | null> {
   const session = await auth.api.getSession({ headers: await headers() });
   if (!session?.user) return null;
 
@@ -181,7 +182,9 @@ export async function getSessionUser(): Promise<SessionUserDTO | null> {
   };
 }
 
-export async function getAdminUser(userId: string): Promise<AdminUserDTO | null> {
+export async function getAdminUserDTO(
+  userId: string
+): Promise<AdminUserDTO | null> {
   const user = await prisma.user.findUnique({
     where: { id: userId, userType: "admin" },
   });
@@ -200,8 +203,8 @@ export async function getAdminUser(userId: string): Promise<AdminUserDTO | null>
 - [ ] **Step 2: Commit**
 
 ```bash
-git add lib/queries/user.ts
-git commit -m "feat(queries): add user queries (getSessionUser, getAdminUser)
+git add data/user-dto.ts
+git commit -m "feat(dal): add user DAL (getSessionUserDTO, getAdminUserDTO)
 
 Co-Authored-By: Claude Opus 4.7 <noreply@anthropic.com>"
 ```
@@ -637,7 +640,7 @@ Co-Authored-By: Claude Opus 4.7 <noreply@anthropic.com>"
 - [ ] Spec Section 1 (Database Migration) → Task 1, 2
 - [ ] Spec Section 2 (Auth Routes) → Task 5, 6
 - [ ] Spec Section 3.1 (DTO Layer) → Task 3
-- [ ] Spec Section 3.2 (Query/DAL Layer) → Task 4
+- [ ] Spec Section 3.2 (Query/DAL Layer) → Task 4 (data/user-dto.ts)
 - [ ] Spec Section 4 (Middleware) → Task 7
 - [ ] Spec Section 4.1 (Server-side Authorization) — handled by existing server action patterns (admin-actions.ts already exists)
 - [ ] Spec Section 5 (Seed) → Task 8
