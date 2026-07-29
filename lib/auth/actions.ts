@@ -1,6 +1,7 @@
 import { getCurrentSession } from './session';
 import { can } from './permissions';
 import { redirect } from 'next/navigation';
+import { PERMISSIONS } from './permissions-seed';
 import type { PermissionString } from './permissions-seed';
 
 /**
@@ -32,7 +33,7 @@ export async function requirePermission(perm: PermissionString) {
  * Convenience wrapper — use PERMISSIONS.ADMIN_ACCESS for type safety.
  */
 export async function requireAdmin() {
-  return requirePermission('admin.access' as PermissionString);
+  return requirePermission(PERMISSIONS.ADMIN_ACCESS);
 }
 
 /**
@@ -40,5 +41,5 @@ export async function requireAdmin() {
  * Convenience wrapper — use PERMISSIONS.STAFF_ACCESS for type safety.
  */
 export async function requireStaff() {
-  return requirePermission('staff.access' as PermissionString);
+  return requirePermission(PERMISSIONS.STAFF_ACCESS);
 }
