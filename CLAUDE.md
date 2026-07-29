@@ -4,7 +4,7 @@
 
 ## Project Root
 
-`D:\Github\booking-website\.claude\worktrees\2-authentication-v2` is the project root.
+`D:\Github\booking-website\.claude\worktrees\15-forms-implement-server-actions-pattern-per-nextjs-docs` is the project root.
 
 ## Communication Preference
 
@@ -109,9 +109,6 @@ Process/methodology: brainstorming, writing-plans, TDD, debugging, code review. 
 
 | Skill | Trigger |
 |-------|---------|
-| `helper` | Open file/folder; `path:line` citations |
-| `viewing-file-changes` | Show diffs, worktree changes |
-| `explain-concept` | "what is X", "explain X" |
 | `playwright-testing` | Browser tests with Playwright |
 | `mcp-mysql` | MySQL/MariaDB operations |
 | `github-repo-operations` | Issues, PRs on private repo |
