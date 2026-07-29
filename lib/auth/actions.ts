@@ -1,0 +1,44 @@
+import { getCurrentSession } from './session';
+import { can } from './permissions';
+import { redirect } from 'next/navigation';
+import type { PermissionString } from './permissions-seed';
+
+/**
+ * Get current session user. Redirects to /auth/login if not authenticated.
+ */
+export async function requireAuth() {
+  const session = await getCurrentSession();
+  if (!session?.user) {
+    redirect('/auth/login');
+  }
+  return session;
+}
+
+/**
+ * Require a specific permission. Redirects to /forbidden if denied.
+ * Use this in server actions and page components.
+ */
+export async function requirePermission(perm: PermissionString) {
+  const session = await requireAuth();
+  const allowed = await can(session.user.id, perm);
+  if (!allowed) {
+    redirect('/forbidden');
+  }
+  return session;
+}
+
+/**
+ * Require admin access (admin.access permission).
+ * Convenience wrapper — use PERMISSIONS.ADMIN_ACCESS for type safety.
+ */
+export async function requireAdmin() {
+  return requirePermission('admin.access' as PermissionString);
+}
+
+/**
+ * Require staff access (staff.access permission).
+ * Convenience wrapper — use PERMISSIONS.STAFF_ACCESS for type safety.
+ */
+export async function requireStaff() {
+  return requirePermission('staff.access' as PermissionString);
+}
