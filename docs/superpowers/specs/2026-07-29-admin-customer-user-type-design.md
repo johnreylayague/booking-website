@@ -82,36 +82,60 @@ Protect `/admin/**` routes:
 - Check `session.user.userType === 'admin'`
 - Redirect to `/auth/admin/login` if not authorized
 
+### 4.1 Server-side Authorization
+
+Middleware protects page navigation. All server actions and API routes under `/admin/**` must also verify `session.user.userType === 'admin'`.
+
+Middleware is for routing/UX. Server-side authorization is the final enforcement.
+
+```typescript
+'use server';
+
+import { getSession } from '@/lib/actions/auth-actions';
+
+export async function adminAction(...) {
+  const session = await getSession();
+  if (session?.user?.userType !== 'admin') {
+    return { error: 'Unauthorized' };
+  }
+  // proceed with action
+}
+```
+
 ---
 
 ## 5. Seed
 
 File: `prisma/seed.ts`
 
-Better-auth stores credentials (password hash) in its own `account` table linked to `user`, not directly on the `user` table. The admin user must be created in a way compatible with better-auth's credential storage.
+Better-auth stores credentials (password hash) in the `account` table linked to `user`, not directly on the `user` table. Use **Option B** (Prisma + hashPassword) — verified viable for seed scripts.
 
-Approach:
-1. Use `auth.api.signUpEmail()` to create the admin user (ensures correct credential storage)
-2. Then update the `userType` to `'admin'` via Prisma
+**Note:** `auth.api.signUpEmail()` is NOT callable from seed scripts — it's an HTTP endpoint handler, not a standalone function.
 
 ```typescript
-// Create admin via better-auth API (handles password hashing)
-const admin = await auth.api.signUpEmail({
-  body: {
+import { hashPassword } from 'better-auth/crypto'
+import { prisma } from '@/lib/prisma'
+
+// 1. Create user with userType
+const admin = await prisma.user.create({
+  data: {
     email: 'admin@example.com',
-    password: 'admin-secure-password',
     name: 'Admin',
+    userType: 'admin',
   },
 });
 
-// Update userType to admin
-await prisma.user.update({
-  where: { id: admin.user.id },
-  data: { userType: 'admin' },
+// 2. Create account record with hashed password
+await prisma.account.create({
+  data: {
+    id: generateId(),           // better-auth uses generateId for IDs
+    userId: admin.id,
+    accountId: admin.email,     // accountId = email for credential auth
+    providerId: 'credential',
+    password: await hashPassword('admin-secure-password'),
+  },
 });
 ```
-
-**Note:** Verify seed approach against current better-auth adapter version — credential storage may vary.
 
 ---
 
