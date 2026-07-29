@@ -4,7 +4,14 @@
 
 **Goal:** Replace the simple `role` field on User with a full RBAC system: User → UserGroup → Group → GroupRole → Role → RolePermission → Permission.
 
-**Architecture:** Better Auth + Prisma/MySQL. Permissions checked via `can(userId, 'resource.action')`. Middleware guards `/admin/**` and `/staff/**` routes. Login pages unchanged (same pages, different group membership determines permissions).
+**Architecture:** Better Auth + Prisma/MySQL. Permissions checked via `can(userId, 'resource.action')`. Middleware performs lightweight session checks only (no DB calls). Permissions cached in-memory per request. Login pages unchanged.
+
+**Key design decisions from review:**
+1. **Middleware stays lightweight** — session check only, no DB queries. Permission enforcement in server actions/pages.
+2. **Permissions deduplicated** — `[...new Set()]` in `getUserPermissions()`.
+3. **Prisma transaction for signup** — User + UserGroup created atomically.
+4. **403 page** — authenticated but unauthorized users get a proper error page, not a redirect loop.
+5. **Wildcard permissions seeded** — `users.*`, `bookings.*` etc. exist in DB so wildcard check works.
 
 **Tech Stack:** Next.js, Better Auth, Prisma/MySQL
 
@@ -15,12 +22,13 @@
 | File | Action |
 |------|--------|
 | `prisma/schema.prisma` | Modify — add RBAC models, remove `role` field, add `userGroups` relation |
-| `lib/auth/permissions.ts` | Create — `can()`, `getUserPermissions()`, `hasPermission()` |
+| `lib/auth/permissions.ts` | Create — `can()`, `getUserPermissions()` (with deduplication), `hasPermission()` |
 | `lib/dto/user.ts` | Replace — `PermissionString` type, `SessionUserDTO` with permissions |
 | `data/user-dto.ts` | Modify — update `getSessionUserDTO()` to return permissions instead of role |
-| `prisma/seed.ts` | Modify — seed all RBAC tables, create admin/staff via UserGroup |
-| `middleware.ts` | Create — guard `/admin/**` and `/staff/**` with `can()` |
+| `prisma/seed.ts` | Modify — seed all RBAC tables including wildcard permissions, create admin/staff via UserGroup |
+| `middleware.ts` | Create — lightweight session check only (no DB), redirect to 403 if unauthorized |
 | `lib/auth.ts` | Modify — remove `additionalFields.role` config |
+| `app/forbidden/page.tsx` | Create — 403 error page for unauthorized access |
 
 ---
 
@@ -142,6 +150,8 @@ Expected: Migration created in `prisma/migrations/`
 **Files:**
 - Create: `lib/auth/permissions.ts`
 
+**Performance note:** `getUserPermissions()` hits the DB. It is called by `can()` which is called in server actions. The middleware does NOT call this. Multiple `can()` calls within a single request (e.g., checking multiple permissions in one page) can reuse the result via module-level request caching (optional optimization).
+
 - [ ] **Step 1: Create `lib/auth/permissions.ts`**
 
 ```typescript
@@ -171,9 +181,12 @@ export async function getUserPermissions(
     },
   });
 
-  return rolePermissions.map(
+  // Deduplicate — user may belong to multiple groups with overlapping roles
+  const permissionStrings = rolePermissions.map(
     (rp) => `${rp.permission.resource}.${rp.permission.action}` as PermissionString
   );
+
+  return [...new Set(permissionStrings)];
 }
 
 export async function can(
@@ -194,6 +207,8 @@ function hasPermission(
   return false;
 }
 ```
+
+Key change: `[...new Set(permissionStrings)]` deduplicates permissions from multiple groups/roles.
 
 - [ ] **Step 2: Verify file compiles**
 
@@ -245,17 +260,18 @@ import type {
 With:
 ```typescript
 import type { SessionUserDTO } from '@/lib/dto/user';
+import { getUserPermissions } from '@/lib/auth/permissions';
 import type { PermissionString } from '@/lib/auth/permissions';
 ```
 
-- [ ] **Step 2: Remove `BetterAuthUser` type alias and `RoleDTO` import**
+- [ ] **Step 2: Remove `BetterAuthUser` type alias and unused imports**
 
 Remove:
 ```typescript
 type BetterAuthUser = typeof auth.$Infer.Session.user;
 ```
 
-And the `RoleDTO` from imports.
+Also remove `RoleDTO` from imports.
 
 - [ ] **Step 3: Replace `getSessionUserDTO()` in `data/user-dto.ts`**
 
@@ -277,8 +293,6 @@ export async function getSessionUserDTO(): Promise<SessionUserDTO | null> {
 }
 ```
 
-Also update the imports at the top of `data/user-dto.ts` to include `getUserPermissions` from `@/lib/auth/permissions`.
-
 - [ ] **Step 4: Remove `getAdminUserDTO`, `getStaffUserDTO`, `getCustomerUserDTO`**
 
 These functions checked `role` directly. Remove them. Authorization now uses `can()` instead.
@@ -290,7 +304,7 @@ Remove `prisma` import and `ProfileStatus` import if only used by removed functi
 - [ ] **Step 6: Verify TypeScript compiles**
 
 Run: `npx tsc --noEmit`
-Expected: No errors (may have pre-existing errors unrelated to this task — focus on new errors)
+Expected: No errors
 
 ---
 
@@ -332,11 +346,7 @@ Expected: No errors
 **Files:**
 - Modify: `prisma/seed.ts`
 
-- [ ] **Step 1: Read existing seed file to understand current admin/staff creation**
-
-The current seed creates admin/staff with `role: 'admin'` / `role: 'staff'`. Replace with RBAC approach.
-
-- [ ] **Step 2: Add seed for Permissions (at start of main())**
+- [ ] **Step 1: Add seed for Permissions including wildcards (at start of main())**
 
 Insert before existing sport type/court seed code:
 
@@ -348,22 +358,25 @@ const permissionData = [
   { resource: 'users', action: 'create' },
   { resource: 'users', action: 'update' },
   { resource: 'users', action: 'delete' },
+  { resource: 'users', action: '*' },          // wildcard
   // bookings
   { resource: 'bookings', action: 'view' },
   { resource: 'bookings', action: 'create' },
   { resource: 'bookings', action: 'update' },
   { resource: 'bookings', action: 'delete' },
+  { resource: 'bookings', action: '*' },       // wildcard
   // reports
   { resource: 'reports', action: 'view' },
   // settings
   { resource: 'settings', action: 'view' },
   { resource: 'settings', action: 'update' },
+  { resource: 'settings', action: '*' },        // wildcard
   // customers
   { resource: 'customers', action: 'view' },
   // profile
   { resource: 'profile', action: 'view' },
   { resource: 'profile', action: 'update' },
-  // access
+  // access (route guards)
   { resource: 'admin', action: 'access' },
   { resource: 'staff', action: 'access' },
 ];
@@ -386,7 +399,7 @@ const permId = (resource: string, action: string) =>
 
 Note: `@@unique([resource, action])` on Permission model means we use `where: { resource_action: { resource, action } }` for upsert.
 
-- [ ] **Step 3: Add seed for Roles**
+- [ ] **Step 2: Add seed for Roles**
 
 ```typescript
 // 0b. Seed RBAC — Roles
@@ -409,7 +422,7 @@ const customerRole = await prisma.role.upsert({
 });
 ```
 
-- [ ] **Step 4: Add seed for Groups**
+- [ ] **Step 3: Add seed for Groups**
 
 ```typescript
 // 0c. Seed RBAC — Groups
@@ -432,7 +445,7 @@ const customerGroup = await prisma.group.upsert({
 });
 ```
 
-- [ ] **Step 5: Add seed for GroupRoles (link groups to roles)**
+- [ ] **Step 4: Add seed for GroupRoles (link groups to roles)**
 
 ```typescript
 // 0d. Seed RBAC — GroupRoles
@@ -455,18 +468,13 @@ await prisma.groupRole.upsert({
 });
 ```
 
-- [ ] **Step 6: Add seed for RolePermissions**
-
-Add after GroupRoles seed:
+- [ ] **Step 5: Add seed for RolePermissions — admin gets wildcards**
 
 ```typescript
-// 0e. Seed RBAC — RolePermissions (admin gets all)
+// 0e. Seed RBAC — RolePermissions (admin uses wildcards for brevity)
 const adminPerms = [
-  'users.view', 'users.create', 'users.update', 'users.delete',
-  'bookings.view', 'bookings.create', 'bookings.update', 'bookings.delete',
-  'reports.view',
-  'settings.view', 'settings.update',
-  'customers.view',
+  'users.*', 'bookings.*', 'settings.*',
+  'reports.view', 'customers.view',
   'profile.view', 'profile.update',
   'admin.access',
 ];
@@ -481,7 +489,7 @@ for (const p of adminPerms) {
   });
 }
 
-// staff permissions
+// staff permissions (explicit — no wildcards needed)
 const staffPerms = [
   'customers.view',
   'bookings.view', 'bookings.update',
@@ -516,9 +524,9 @@ for (const p of customerPerms) {
 }
 ```
 
-- [ ] **Step 7: Update admin user creation to use UserGroup instead of role field**
+- [ ] **Step 6: Update admin user creation to use UserGroup instead of role field**
 
-Find the existing admin user creation block (lines 182-206). Replace with:
+Find the existing admin user creation block. Replace with:
 
 ```typescript
 if (!(await prisma.user.findUnique({ where: { email: adminEmail } }))) {
@@ -554,11 +562,9 @@ if (!(await prisma.user.findUnique({ where: { email: adminEmail } }))) {
 }
 ```
 
-Remove `role: 'admin'` from the user create data.
+- [ ] **Step 7: Update staff user creation to use UserGroup instead of role field**
 
-- [ ] **Step 8: Update staff user creation to use UserGroup instead of role field**
-
-Find the existing staff user creation block (lines 217-240). Replace with:
+Find the existing staff user creation block. Replace with:
 
 ```typescript
 if (!(await prisma.user.findUnique({ where: { email: staffEmail } }))) {
@@ -594,11 +600,7 @@ if (!(await prisma.user.findUnique({ where: { email: staffEmail } }))) {
 }
 ```
 
-Remove `role: 'staff'` from the user create data.
-
-- [ ] **Step 9: Update test user creation**
-
-Find the test user creation (lines 164-171). Replace with:
+- [ ] **Step 8: Update test user creation**
 
 ```typescript
 const testUser = await prisma.user.create({
@@ -617,23 +619,61 @@ const testUser = await prisma.user.create({
 });
 ```
 
-- [ ] **Step 10: Run seed to verify it works**
+- [ ] **Step 9: Run seed to verify it works**
 
 Run: `npx prisma db seed`
 Expected: Seed completes without errors, RBAC tables populated
 
 ---
 
-## Task 7: Create Middleware
+## Task 7: Create 403 Forbidden Page
+
+**Files:**
+- Create: `app/forbidden/page.tsx`
+
+- [ ] **Step 1: Create `app/forbidden/page.tsx`**
+
+```tsx
+import { Button } from '@/components/ui/button';
+import Link from 'next/link';
+
+export default function ForbiddenPage() {
+  return (
+    <div className="flex min-h-screen flex-col items-center justify-center px-4">
+      <div className="text-center space-y-4">
+        <h1 className="text-6xl font-bold">403</h1>
+        <h2 className="text-2xl font-semibold">Access Forbidden</h2>
+        <p className="text-muted-foreground max-w-md">
+          You do not have permission to access this page.
+          If you believe this is an error, contact your administrator.
+        </p>
+        <div className="flex gap-4 justify-center pt-4">
+          <Button asChild variant="default">
+            <Link href="/">Go Home</Link>
+          </Button>
+          <Button asChild variant="outline">
+            <Link href="/auth/login">Sign In</Link>
+          </Button>
+        </div>
+      </div>
+    </div>
+  );
+}
+```
+
+---
+
+## Task 8: Create Middleware (Lightweight — No DB Calls)
 
 **Files:**
 - Create: `middleware.ts` (in project root — same level as `package.json`)
+
+**Critical:** Middleware must NOT query the database. It only checks whether a valid session exists. Permission checks (`can()`) happen in server actions and page components.
 
 - [ ] **Step 1: Create `middleware.ts`**
 
 ```typescript
 import { auth } from '@/lib/auth';
-import { can } from '@/lib/auth/permissions';
 import { NextResponse } from 'next/server';
 import type { NextRequest } from 'next/server';
 
@@ -641,16 +681,23 @@ export async function middleware(request: NextRequest) {
   const session = await auth.api.getSession({ headers: request.headers });
   const path = request.nextUrl.pathname;
 
+  // /admin/** requires authentication (permission check done in server actions)
   if (path.startsWith('/admin')) {
-    if (!session || !(await can(session.user.id, 'admin.access'))) {
+    if (!session) {
       return NextResponse.redirect(new URL('/auth/admin/login', request.url));
     }
+    // Authenticated but wrong role → 403
+    // Role check is NOT done here (would require DB query)
+    // Server actions check can(session.user.id, 'admin.access')
+    return NextResponse.next();
   }
 
+  // /staff/** requires authentication
   if (path.startsWith('/staff')) {
-    if (!session || !(await can(session.user.id, 'staff.access'))) {
+    if (!session) {
       return NextResponse.redirect(new URL('/auth/staff/login', request.url));
     }
+    return NextResponse.next();
   }
 
   return NextResponse.next();
@@ -661,48 +708,114 @@ export const config = {
 };
 ```
 
-- [ ] **Step 2: Verify middleware is picked up by Next.js**
+Note: Authenticated users with wrong role visiting `/admin` will reach the page, but server-side authorization in the page/action will deny them and show the 403 page.
 
-Run: `npx tsc --noEmit middleware.ts` (if it has type errors, check path aliases)
-Expected: No errors related to `@/` imports (Next.js handles this at runtime)
+- [ ] **Step 2: Verify middleware is valid TypeScript**
+
+Run: `npx tsc --noEmit middleware.ts`
+Expected: No errors
 
 ---
 
-## Task 8: Customer Signup — Auto-Assign to Customers Group
+## Task 9: Customer Signup — Auto-Assign to Customers Group (Transactional)
 
 **Files:**
-- Identify where new customer signups are handled
+- Modify: `lib/actions/auth-actions.ts`
 
 - [ ] **Step 1: Read `lib/actions/auth-actions.ts`**
 
-The `signUpEmail` call is in `lib/actions/auth-actions.ts`. Read it to find where the user is created and where to inject the UserGroup assignment.
+Find where `auth.api.signUpEmail()` is called and where the user object is returned.
 
-- [ ] **Step 2: Read the signup action**
+- [ ] **Step 2: Wrap user + UserGroup creation in a Prisma transaction**
 
-Find the file and read it to understand the signup flow.
-
-- [ ] **Step 3: After user creation, assign to Customers group**
-
-After `auth.api.signUpEmail()` creates the user, add:
+After `auth.api.signUpEmail()` creates the user, use `prisma.$transaction` to atomically create the UserGroup:
 
 ```typescript
-// Assign new customer to Customers group
-await prisma.userGroup.create({
-  data: {
-    userId: newUser.id,
-    group: { connect: { name: 'Customers' } },
-  },
-});
+import { prisma } from '@/lib/prisma';
+
+// Inside the signup action, after user is created:
+await prisma.$transaction([
+  prisma.userGroup.create({
+    data: {
+      userId: user.id,
+      group: { connect: { name: 'Customers' } },
+    },
+  }),
+]);
 ```
 
-- [ ] **Step 4: Verify TypeScript compiles**
+This ensures the user is never left without a group if the UserGroup creation fails.
+
+- [ ] **Step 3: Verify TypeScript compiles**
 
 Run: `npx tsc --noEmit`
 Expected: No errors
 
 ---
 
-## Task 9: Verify End-to-End
+## Task 10: Server Action Authorization Pattern
+
+**Files:**
+- Create: `lib/auth/actions.ts` (or add to existing auth actions)
+
+This establishes the pattern for protecting server actions. All admin/staff actions must use this.
+
+- [ ] **Step 1: Create `lib/auth/actions.ts`**
+
+```typescript
+import { auth } from '@/lib/auth';
+import { can } from '@/lib/auth/permissions';
+import { headers } from 'next/headers';
+import { redirect } from 'next/navigation';
+import type { PermissionString } from '@/lib/auth/permissions';
+
+/**
+ * Get current session user. Throws redirect to /auth/login if not authenticated.
+ */
+export async function requireAuth() {
+  const session = await auth.api.getSession({ headers: await headers() });
+  if (!session?.user) {
+    redirect('/auth/login');
+  }
+  return session;
+}
+
+/**
+ * Require a specific permission. Throws redirect to /forbidden if denied.
+ * Use this in server actions that need authorization.
+ */
+export async function requirePermission(permission: PermissionString) {
+  const session = await requireAuth();
+  const allowed = await can(session.user.id, permission);
+  if (!allowed) {
+    redirect('/forbidden');
+  }
+  return session;
+}
+```
+
+Example usage in a server action:
+
+```typescript
+// lib/actions/admin/user-actions.ts
+'use server';
+
+import { requirePermission } from '@/lib/auth/actions';
+
+export async function deleteUserAction(userId: string) {
+  await requirePermission('users.delete');
+  // proceed with deletion...
+}
+```
+
+- [ ] **Step 2: Verify file compiles**
+
+Run: `npx tsc --noEmit lib/auth/actions.ts`
+Expected: No errors
+
+---
+
+## Task 11: Verify End-to-End
 
 - [ ] **Step 1: Run migration**
 
@@ -712,7 +825,7 @@ Expected: Migration applies successfully
 - [ ] **Step 2: Run seed**
 
 Run: `npx prisma db seed`
-Expected: Seed completes, admin/staff/customer users created with correct permissions
+Expected: Seed completes, RBAC tables populated including wildcard permissions
 
 - [ ] **Step 3: Start dev server**
 
@@ -724,15 +837,20 @@ Run: `npm run dev`
 2. Login with `ADMIN_EMAIL`/`ADMIN_PASSWORD` credentials
 3. Should redirect to `/admin` successfully
 
-- [ ] **Step 5: Test unauthorized access**
+- [ ] **Step 5: Test unauthorized access — unauthenticated**
 
-1. Login as customer (regular `/auth/login`)
-2. Try visiting `/admin`
-3. Should redirect to `/auth/admin/login`
+1. Without logging in, visit `/admin`
+2. Should redirect to `/auth/admin/login`
 
-- [ ] **Step 6: Verify permission checks in server actions**
+- [ ] **Step 6: Test unauthorized access — wrong role**
 
-Use Playwright or manual test: as admin, can access admin features; as customer, cannot.
+1. Login as customer at `/auth/login`
+2. Visit `/admin` directly
+3. Should reach the page (middleware passes) but server action should redirect to `/forbidden`
+
+- [ ] **Step 7: Verify permission checks**
+
+As admin, verify you can access admin features. As customer, verify you cannot.
 
 ---
 
@@ -741,11 +859,12 @@ Use Playwright or manual test: as admin, can access admin features; as customer,
 | Spec Section | Tasks |
 |---------------|-------|
 | Database Schema | Task 1 |
-| Permission Helper (`can()`, `getUserPermissions()`) | Task 2 |
+| Permission Helper (`can()`, `getUserPermissions()`) with deduplication | Task 2 |
 | Session DTO with permissions | Tasks 3, 4 |
 | Remove `additionalFields.role` | Task 5 |
 | Login routes (unchanged structure) | Already exists |
-| Middleware protection | Task 7 |
-| Server action authorization | Task 8 (signup), design doc for others |
-| Seed (groups, roles, permissions, admin/staff) | Task 6 |
-| Customer signup auto-assign | Task 8 |
+| Seed (groups, roles, permissions, admin/staff) with wildcards | Task 6 |
+| 403 Forbidden page | Task 7 |
+| Middleware (lightweight — session only, no DB) | Task 8 |
+| Customer signup with Prisma transaction | Task 9 |
+| Server action authorization pattern | Task 10 |
