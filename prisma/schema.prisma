@@ -150,16 +150,122 @@ model User {
   image         String?   @db.Text
   createdAt     DateTime  @default(now())
   updatedAt     DateTime  @updatedAt
+
   sessions      Session[]
   accounts      Account[]
   profile       Profile?
   reviews       Review[]
   bookings      Booking[]
 
-  role String? @db.Text
+  // RBAC
+  userGroups    UserGroup[]
+  userRoles     UserRole[]
 
   @@unique([email])
   @@map("user")
+}
+
+model Group {
+  id          String       @id @default(uuid())
+  slug        String       @unique
+  name        String       @unique
+  description String?
+  createdAt   DateTime    @default(now())
+  updatedAt   DateTime    @updatedAt
+
+  userGroups  UserGroup[]
+  groupRoles  GroupRole[]
+
+  @@map("auth_group")
+}
+
+model UserGroup {
+  id        String   @id @default(uuid())
+  userId    String
+  groupId   String
+  createdAt DateTime @default(now())
+
+  user    User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+  group   Group  @relation(fields: [groupId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, groupId])
+  @@index([userId])
+  @@index([groupId])
+  @@map("auth_user_group")
+}
+
+model Role {
+  id          String            @id @default(uuid())
+  slug        String            @unique
+  name        String            @unique
+  description String?
+  createdAt   DateTime          @default(now())
+  updatedAt   DateTime          @updatedAt
+
+  permissions RolePermission[]
+  groupRoles  GroupRole[]
+  userRoles   UserRole[]
+
+  @@map("auth_role")
+}
+
+model GroupRole {
+  id        String   @id @default(uuid())
+  groupId   String
+  roleId    String
+  createdAt DateTime @default(now())
+
+  group   Group  @relation(fields: [groupId], references: [id], onDelete: Cascade)
+  role    Role   @relation(fields: [roleId], references: [id], onDelete: Cascade)
+
+  @@unique([groupId, roleId])
+  @@index([groupId])
+  @@index([roleId])
+  @@map("auth_group_role")
+}
+
+// Direct user→role assignment (bypasses groups for exceptional cases)
+model UserRole {
+  id        String   @id @default(uuid())
+  userId    String
+  roleId    String
+  createdAt DateTime @default(now())
+
+  user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+  role   Role   @relation(fields: [roleId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, roleId])
+  @@index([userId])
+  @@index([roleId])
+  @@map("auth_user_role")
+}
+
+model Permission {
+  id        String   @id @default(uuid())
+  resource  String
+  action    String
+  key       String   @unique  // e.g. "users.view", "users.*", "admin.access"
+  createdAt DateTime @default(now())
+
+  rolePermissions RolePermission[]
+
+  @@index([resource, action])
+  @@map("auth_permission")
+}
+
+model RolePermission {
+  id        String   @id @default(uuid())
+  roleId    String
+  permissionId String
+  createdAt DateTime @default(now())
+
+  role       Role       @relation(fields: [roleId], references: [id], onDelete: Cascade)
+  permission Permission @relation(fields: [permissionId], references: [id], onDelete: Cascade)
+
+  @@unique([roleId, permissionId])
+  @@index([roleId])
+  @@index([permissionId])
+  @@map("auth_role_permission")
 }
 
 model Session {
