@@ -11,6 +11,10 @@ export async function middleware(request: NextRequest) {
   // Middleware does NOT query the database.
 
   if (path.startsWith('/admin') || path.startsWith('/staff')) {
+    // Skip redirect for the login pages themselves
+    if (path === '/auth/admin/login' || path === '/auth/staff/login') {
+      return NextResponse.next();
+    }
     if (!session) {
       const loginPath = path.startsWith('/admin')
         ? '/auth/admin/login'
