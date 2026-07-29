@@ -67,8 +67,6 @@ export async function signup(formData: FormData): Promise<SignupState> {
       profileStatus: ProfileStatus.ACTIVE,
     });
 
-    revalidatePath('/');
-
     return {
       message: 'Account created successfully',
       success: true,
@@ -122,8 +120,6 @@ export async function login(formData: FormData): Promise<LoginState> {
         password,
       },
     });
-
-    revalidatePath('/', 'layout');
 
     return {
       message: 'Logged in successfully',
