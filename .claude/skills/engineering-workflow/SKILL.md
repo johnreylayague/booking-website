@@ -379,15 +379,154 @@ Prefer the simplest solution that satisfies requirements.
 
 ---
 
+## Plan File Requirement (Mandatory)
+
+The plan MUST be written to a markdown file. A plan that exists only in chat is not a plan.
+
+Location:
+
+```
+docs/superpowers/plans/<task-slug>-plan.md
+```
+
+Rules:
+
+- One file per task. Use a short kebab-case slug describing the task (e.g. `add-user-role-plan.md`).
+- Check `docs/superpowers/plans/` first — if a plan file for this task already exists, update it instead of creating a duplicate.
+- Write the file before requesting approval.
+- Never write the plan file outside the project root.
+
+Required sections:
+
+```markdown
+# <Task Title>
+
+## Objective
+
+What must be achieved, in plain English.
+
+## Current Behavior
+
+What happens today, with file:line evidence.
+
+## Approach
+
+The chosen solution and why it was chosen over alternatives.
+
+## Affected Files
+
+| File | Change |
+| ---- | ------ |
+| path/to/file.ts | what changes and why |
+
+## Steps
+
+- [ ] 1. First atomic change
+- [ ] 2. Second atomic change
+
+## Risks
+
+Known risks and what may break.
+
+## Verification Strategy
+
+Exact commands and checks that prove the change works.
+
+## Deviations
+
+(empty until implementation begins)
+```
+
+---
+
+## Approval Gate (Hard Stop)
+
+After writing the plan file:
+
+STOP.
+
+Do not implement anything.
+
+Do:
+
+- state the plan file path
+- summarize the approach in a few lines
+- explicitly ask the user for approval
+
+Then wait.
+
+Proceed to Phase 6 ONLY after the user explicitly approves.
+
+This is a hard stop with no exceptions. It applies even when:
+
+- the change looks trivial
+- the change is a one-liner
+- the fix seems obvious
+- you are highly confident
+
+Silence is not approval. Ambiguity is not approval. Ask again if unclear.
+
+If the user requests changes, update the plan file and ask for approval again.
+
+---
+
 ## Exit Criteria
 
 A complete implementation plan exists.
+
+The plan file exists at `docs/superpowers/plans/<task-slug>-plan.md`.
+
+The user has explicitly approved that plan file.
 
 ---
 
 # Phase 6 — Implementation
 
 Implement the approved plan.
+
+## Execute From the Plan File
+
+The approved plan file is the source of truth for implementation.
+
+Rules:
+
+- Re-read the plan file before starting.
+- Work the `## Steps` checklist in order, one step at a time.
+- Implement only what the approved plan describes.
+- If work requires something not in the plan, stop and return to Phase 5 for re-approval.
+
+---
+
+## Keep the Plan File Live
+
+The plan file is the work log during implementation.
+
+After each step:
+
+- tick its checkbox: `- [ ]` becomes `- [x]`
+
+Whenever reality differs from the plan:
+
+- append an entry under `## Deviations`
+- record what changed, why, and the evidence (file:line, MCP result, error output)
+
+Example:
+
+```markdown
+## Steps
+
+- [x] 1. Add `role` to Prisma schema
+- [x] 2. Migration `add_user_role`
+- [ ] 3. Guard admin routes
+
+## Deviations
+
+- Step 2: used enum instead of string — Prisma MCP confirmed enum support (prisma/schema.prisma:41)
+```
+
+Do not mark a step complete before it actually works.
+
+---
 
 Rules:
 
@@ -631,6 +770,10 @@ Never:
 - continue endlessly without new evidence
 - skip verification
 - skip type checking
+- implement without a written plan file
+- implement before the user approves the plan file
+- treat silence as approval
+- deviate from the approved plan without recording it
 
 ---
 
@@ -641,6 +784,9 @@ A task is complete only when:
 - objective is achieved
 - solution is understood
 - architecture is respected
+- the plan file was approved before implementation
+- every step in the plan file is ticked, or the remainder is explained
+- deviations are recorded in the plan file
 - changed files pass validation
 - type checking succeeds
 - tests/build verification succeeds where applicable

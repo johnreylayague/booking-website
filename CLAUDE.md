@@ -90,19 +90,26 @@ Before any code change, check the relevant `docs/workflow/` doc for current conv
 | Folder                    | Purpose                                                        |
 | ------------------------- | -------------------------------------------------------------- |
 | `docs/workflow/`          | Architecture, PRD, developer guide, design system, conventions |
-| `docs/superpowers/plans/` | Superpowers implementation plans                               |
-| `docs/superpowers/specs/` | Superpowers design specifications                              |
 | `docs/notes/`             | Quick-reference notes and patterns                             |
 | `docs/prisma/`            | Prisma migration and schema docs                               |
 | `docs/better-auth/`       | better-auth setup and documentation                            |
 | `docs/context/`           | Project-specific rules                                         |
 | `docs/fix/`               | Implementation errors and fixes (debug log)                    |
 
+<!-- Superpowers uninstalled — folders kept here for reference only, do not use:
+| `docs/superpowers/plans/` | Superpowers implementation plans                               |
+| `docs/superpowers/specs/` | Superpowers design specifications                              |
+-->
+
 ## Skills Routing
+
+<!-- Superpowers uninstalled — routing kept here for reference only, do not use:
 
 ### Superpowers skills (`superpowers:*`)
 
 Process/methodology: brainstorming, writing-plans, TDD, debugging, code review. Invoke `superpowers:using-superpowers` first.
+
+-->
 
 ### Custom skills (`.claude/skills/*`)
 
