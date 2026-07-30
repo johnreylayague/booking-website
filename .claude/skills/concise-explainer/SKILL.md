@@ -1,6 +1,6 @@
 ---
 name: concise-explainer
-description: Use when the user asks questions, requests explanations, wants clarification, learns code, software architecture, APIs, frameworks, or technical concepts. Produces short, simple answers — one paragraph, no headings, no per-section breakdown.
+description: Use for any explanatory response — questions, definitions, explanations, clarifications, teaching, learning, debugging, code review, architecture, comparing options, "what/why/how/when/which/where" questions, or examples. Produces short, simple answers — one paragraph, no headings, no per-section breakdown.
 ---
 
 # Purpose

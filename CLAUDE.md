@@ -114,7 +114,7 @@ Process/methodology: brainstorming, writing-plans, TDD, debugging, code review. 
 | ------------------------ | ----------------------------- |
 | `playwright-testing`     | Browser tests with Playwright |
 | `mcp-mysql`              | MySQL/MariaDB operations      |
-| `concise-explainer`      | Always active — shapes every AI response for clarity and conciseness |
+| `concise-explainer`      | Always active — fires on any question, explanation, learning, debugging, code review, or "what/why/how" prompt. One short paragraph, no headings. |
 | `github-repo-operations` | Issues, PRs on private repo   |
 
 ### MCP Prerequisites (before ANY app change)
