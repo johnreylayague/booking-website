@@ -170,6 +170,60 @@ Do not waste time searching when evidence already exists locally.
 
 ---
 
+# Phase 0.5 — MCP Prerequisites
+
+## Goal
+
+Verify and use the MCP servers configured in `.mcp.json` before any code change. MCPs provide version-accurate docs, runtime diagnostics, and live database introspection — they are preferred over training-data recall.
+
+## Configured MCPs (this project)
+
+| MCP | Use for |
+|-----|---------|
+| `next-devtools` | Next.js runtime state, errors, routes, **version-accurate docs** (bundled in `node_modules/next/dist/docs/`) |
+| `shadcn` | Up-to-date shadcn component registry, examples, install commands |
+| `mysql` | Live database tables, schema exploration, read queries, seed planning |
+
+## When to use each MCP
+
+- **About to write/modify Next.js code** → `next-devtools` first
+  - `nextjs_index` to discover the running dev server
+  - `nextjs_docs` to find the matching guide in `node_modules/next/dist/docs/`
+  - `get_errors` / `get_routes` / `get_logs` to inspect runtime state
+- **About to add a shadcn component or modify existing UI** → `shadcn` first
+  - `get_project_registries` to confirm available registries
+  - `search_items_in_registries` / `view_items_in_registries` to inspect
+  - `get_item_examples_from_registries` for current usage patterns
+- **About to query or inspect database tables** → `mysql` first
+  - `test_connection` to confirm reachable
+  - `list_tables` / `get_database_summary` / `get_schema_rag_context` for schema discovery
+  - `run_select_query` for read-only queries
+
+## Connection check (do this once per session)
+
+Before relying on an MCP, confirm it connects:
+
+```bash
+# next-devtools — discover running dev server
+mcp__next-devtools__nextjs_index
+
+# shadcn — confirm registries configured
+mcp__shadcn__get_project_registries
+
+# mysql — confirm DB reachable
+mcp__mysql__test_connection
+```
+
+If any MCP fails to connect, document the failure in the work log and fall back to reading the relevant `docs/workflow/` doc or repository evidence — do not guess.
+
+## Skip when
+
+- The MCP is irrelevant to the task (e.g., MySQL MCP for a pure frontend change).
+- The information already exists in `docs/workflow/` or the current code.
+- A previous check in this session already confirmed the connection.
+
+---
+
 # Phase 1 — Understand
 
 ## Goal
