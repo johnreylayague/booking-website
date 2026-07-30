@@ -4,7 +4,6 @@ import { prisma } from '@/lib/prisma';
 import { nextCookies } from 'better-auth/next-js';
 
 export const auth = betterAuth({
-  user: {},
   database: prismaAdapter(prisma, {
     provider: 'mysql',
   }),
