@@ -3,6 +3,7 @@ name: booking_website
 services:
   mariadb:
     image: mariadb:10.6.24
+    restart: on-failure:2
     environment:
       MARIADB_ROOT_PASSWORD: ${DB_PASSWORD}
     ports:
