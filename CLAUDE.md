@@ -59,7 +59,6 @@ Before any code change, check the relevant `docs/workflow/` doc for current conv
 - **Sensitive files**: `*.env`, `.env.*`, `*.pem`, `*.key`, `credentials.*`, `secrets.*`, `service-account*.json`, etc. — must be in `.gitignore` before commit.
 - **Inline secrets**: Hardcoded API keys, tokens, passwords, connection strings with credentials — flag and recommend env vars.
 - **Pre-write check**: Before writing a sensitive file, verify `.gitignore` excludes it.
-- **Pre-commit check**: Before `git add` on a new sensitive file, pause and confirm with user.
 - **Assume-leaked protocol**: If a key was pushed, advise immediate rotation/revocation.
 - **AI Restrictions**: No PII. No hardcoded credentials.
 
@@ -67,8 +66,6 @@ Before any code change, check the relevant `docs/workflow/` doc for current conv
 
 - **Show diff on request** — `diff app/layout.tsx` outputs unified diff
 - **Focused commits** — Atomic, one purpose per commit
-- **No auto-push** — Never push without explicit user approval
-- **Always ask before committing or pushing** — Show diff + commit message first
 
 ## Undo Rules
 
@@ -85,7 +82,6 @@ Before any code change, check the relevant `docs/workflow/` doc for current conv
 
 - **Markdown files always in a folder** — `docs/<folder>/<file>.md`. Never `docs/<file>.md`.
 - **Existing folders take priority** — Check `docs/` first before creating a new folder.
-- **No auto-commit docs** — Don't auto-commit `docs/logs/activity-log.md` or any doc files; user reviews and commits.
 - **Quick-ref notes format** — In `docs/notes/*`, use numbered code blocks (`# 1. …`) with inline comments.
 - **Project rules** — For code conditionals, check `docs/context/RULES.md`.
 
