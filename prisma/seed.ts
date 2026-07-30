@@ -1,4 +1,3 @@
-import 'server-only';
 import 'dotenv/config';
 import { PrismaClient } from '../prisma/generated/prisma/client';
 import { PrismaMariaDb } from '@prisma/adapter-mariadb';
@@ -106,23 +105,24 @@ async function main() {
     }
 
     // 0e. Seed RBAC — RolePermissions
-    async function seedRolePermissions(roleKey: keyof typeof ROLE_PERMISSION_KEYS, roleId: string) {
-      const keys = ROLE_PERMISSION_KEYS[roleKey];
-      for (const key of keys) {
-        await tx.rolePermission.upsert({
-          where: {
-            roleId_permissionId: { roleId, permissionId: permByKey(key) },
-          },
-          update: {},
-          create: { roleId, permissionId: permByKey(key) },
-        });
-      }
-    }
+    const rolePermissionSeeds: Array<[keyof typeof ROLE_PERMISSION_KEYS, string]> = [
+      ['admin', adminRole.id],
+      ['super-admin', superAdminRole.id],
+      ['staff', staffRole.id],
+      ['customer', customerRole.id],
+    ];
 
-    await seedRolePermissions('admin', adminRole.id);
-    await seedRolePermissions('super-admin', superAdminRole.id);
-    await seedRolePermissions('staff', staffRole.id);
-    await seedRolePermissions('customer', customerRole.id);
+    const rolePermissions = rolePermissionSeeds.flatMap(([roleKey, roleId]) =>
+      ROLE_PERMISSION_KEYS[roleKey].map((key) => ({
+        roleId,
+        permissionId: permByKey(key),
+      }))
+    );
+
+    await tx.rolePermission.createMany({
+      data: rolePermissions,
+      skipDuplicates: true,
+    });
 
     // 0f. Seed admin user
     const adminEmail = process.env.ADMIN_EMAIL;
@@ -203,7 +203,7 @@ async function main() {
         },
       });
     }
-  });
+  }, { timeout: 30000 });
 }
 
 main()
