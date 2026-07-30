@@ -6,6 +6,15 @@ export async function proxy(request: NextRequest) {
   const { pathname } = request.nextUrl;
   const sessionCookie = getSessionCookie(request);
 
+  // Skip redirect for the login pages themselves
+  if (
+    pathname === "/auth/admin/login" ||
+    pathname === "/auth/staff/login" ||
+    pathname === "/auth/login"
+  ) {
+    return NextResponse.next();
+  }
+
   // Protect /admin/** routes — require admin role
   // Actual role verification happens in admin/layout.tsx (Node runtime)
   if (pathname.startsWith("/admin")) {
