@@ -11,11 +11,16 @@ import {
 } from '@/lib/auth/rbac-policy';
 import type { Prisma } from '@/prisma/generated/prisma/client';
 import {
+  adminCreateUserSchema,
   setUserGroupsSchema,
   setUserRolesSchema,
   type RbacFormState,
 } from '@/lib/schemas/rbac-schema';
 import { buildSuccess, buildValidationError, mapErrorToFormState } from './action-utils';
+import { auth } from '@/lib/auth';
+import { isAPIError } from 'better-auth/api';
+import { createProfile } from '@/lib/queries/profile';
+import { ProfileStatus } from '@/prisma/generated/prisma/enums';
 
 async function verifyGroupIdsExist(
   tx: Prisma.TransactionClient,
@@ -166,4 +171,107 @@ export async function setUserRoles(
   } catch (err) {
     return mapErrorToFormState(err);
   }
+}
+
+/**
+ * Admin creates a brand-new user account.
+ *
+ * Flow:
+ *  1. Validate form (email, name, password).
+ *  2. `auth.api.signUpEmail` to create the auth user (handles hashing,
+ *     unique-email collision, and account row).
+ *  3. Create a Profile row matching the public signup pattern.
+ *  4. In one transaction, verify submitted groups/roles exist and write
+ *     the initial memberships.
+ *
+ * The user is NOT auto-signed-in (better-auth `autoSignIn: false` in
+ * lib/auth.ts) and no verification email is sent (no email transport
+ * configured). The admin is expected to share the password out-of-band.
+ */
+export async function createUserAsAdmin(
+  formData: FormData
+): Promise<RbacFormState> {
+  await requirePermission(PERMISSIONS.RBAC_CREATE);
+
+  const raw = {
+    email: formData.get('email'),
+    name: formData.get('name'),
+    password: formData.get('password'),
+    groupIds: formData
+      .getAll('groupIds')
+      .filter((v): v is string => typeof v === 'string'),
+    roleIds: formData
+      .getAll('roleIds')
+      .filter((v): v is string => typeof v === 'string'),
+  };
+
+  const result = adminCreateUserSchema.safeParse(raw);
+  if (!result.success) {
+    return buildValidationError(z.flattenError(result.error).fieldErrors);
+  }
+
+  const { email, name, password, groupIds, roleIds } = result.data;
+
+  let userId: string;
+
+  try {
+    const signupResult = await auth.api.signUpEmail({
+      body: { email, password, name },
+    });
+
+    userId = signupResult.user?.id ?? '';
+    if (!userId) {
+      const existing = await prisma.user.findUnique({
+        where: { email },
+        select: { id: true },
+      });
+      userId = existing?.id ?? '';
+    }
+
+    if (!userId) {
+      return {
+        success: false,
+        errors: { form: ['Failed to create user account.'] },
+      };
+    }
+
+    await createProfile(userId, {
+      fullName: name,
+      email,
+      phoneNumber: '',
+      profileStatus: ProfileStatus.ACTIVE,
+    });
+  } catch (err) {
+    if (isAPIError(err)) {
+      return {
+        success: false,
+        errors: { form: [err.message ?? 'Sign-up failed.'] },
+      };
+    }
+    return mapErrorToFormState(err);
+  }
+
+  try {
+    await prisma.$transaction(async (tx) => {
+      if (groupIds.length) await verifyGroupIdsExist(tx, groupIds);
+      if (roleIds.length) await verifyRoleIdsExist(tx, roleIds);
+
+      if (groupIds.length) {
+        await tx.userGroup.createMany({
+          data: groupIds.map((groupId) => ({ userId, groupId })),
+          skipDuplicates: true,
+        });
+      }
+      if (roleIds.length) {
+        await tx.userRole.createMany({
+          data: roleIds.map((roleId) => ({ userId, roleId })),
+          skipDuplicates: true,
+        });
+      }
+    });
+  } catch (err) {
+    return mapErrorToFormState(err);
+  }
+
+  return buildSuccess(`User ${email} created successfully`);
 }

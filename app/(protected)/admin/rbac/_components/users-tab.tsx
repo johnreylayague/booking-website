@@ -16,6 +16,7 @@ import type {
 import { UserAccessDialog } from './users/user-access-dialog';
 import { UsersSearch } from './users/users-search';
 import { UsersPaginationClient } from './users/users-pagination-client';
+import { AddUserDialog } from './users/add-user-dialog';
 
 interface UsersTabProps {
   page: number;
@@ -49,6 +50,12 @@ export function UsersTab({
             Each user inherits roles from their groups. Direct roles are exceptional overrides.
           </p>
         </div>
+        {capabilities.canCreate && (
+          <AddUserDialog
+            groupsLookup={groupsLookup}
+            rolesLookup={rolesLookup}
+          />
+        )}
       </div>
 
       <UsersSearch initialValue={search} />

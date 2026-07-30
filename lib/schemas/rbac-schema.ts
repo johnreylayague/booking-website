@@ -168,6 +168,23 @@ export const setUserRolesSchema = z.object({
 });
 export type SetUserRolesData = z.infer<typeof setUserRolesSchema>;
 
+/**
+ * Admin-created user form. Email + name + initial password + optional
+ * initial group/role memberships. Password rules mirror the public
+ * signup policy (see lib/schemas/auth-schema.ts).
+ */
+export const adminCreateUserSchema = z.object({
+  email: z.string().trim().toLowerCase().email('Invalid email'),
+  name: displayNameSchema,
+  password: z
+    .string()
+    .min(8, 'Password must be at least 8 characters')
+    .max(128, 'Password must be 128 characters or fewer'),
+  groupIds: idListSchema,
+  roleIds: idListSchema,
+});
+export type AdminCreateUserData = z.infer<typeof adminCreateUserSchema>;
+
 // ─────────────────────────────────────────────────────────────────────────────
 // Form state shape (consistent across all RBAC actions)
 // ─────────────────────────────────────────────────────────────────────────────

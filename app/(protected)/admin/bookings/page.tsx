@@ -2,6 +2,8 @@ import { getAdminBookingsAction } from "@/lib/actions/admin-bookings-actions";
 import { BookingsTable } from "./bookings-table";
 import { BookingsSearch } from "./_components/bookings-search";
 import { BookingsPaginationClient } from "./_components/bookings-pagination-client";
+import { requirePermission } from "@/lib/auth/actions";
+import { PERMISSIONS } from "@/lib/auth/permissions-seed";
 
 interface PageProps {
   searchParams: Promise<{
@@ -14,6 +16,8 @@ interface PageProps {
 const DEFAULT_PAGE_SIZE = 10;
 
 export default async function AdminBookingsPage({ searchParams }: PageProps) {
+  await requirePermission(PERMISSIONS.PAGES_BOOKINGS);
+
   const params = await searchParams;
 
   const page = Math.max(1, parseInt(params.page ?? '1', 10));

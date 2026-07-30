@@ -31,7 +31,11 @@ interface PageProps {
 const DEFAULT_PAGE_SIZE = 20;
 
 export default async function AdminRbacPage({ searchParams }: PageProps) {
-  // Page-level gate (defense-in-depth — layout already requires admin.access).
+  // Per-page gate (layout already requires admin.access; this restricts
+  // to users who also have pages.rbac).
+  await requirePermission(PERMISSIONS.PAGES_RBAC);
+
+  // Page-level permission gate (RBAC view).
   const session = await requirePermission(PERMISSIONS.RBAC_VIEW);
 
   const params = await searchParams;

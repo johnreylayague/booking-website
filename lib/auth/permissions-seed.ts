@@ -35,6 +35,12 @@ export const PERMISSION_DEFINITIONS = [
   { resource: 'rbac', action: 'update', key: 'rbac.update' },
   { resource: 'rbac', action: 'delete', key: 'rbac.delete' },
   { resource: 'rbac', action: '*', key: 'rbac.*' },
+  // pages (per-page admin access — controls which admin pages a user can see)
+  { resource: 'pages', action: 'courts', key: 'pages.courts' },
+  { resource: 'pages', action: 'bookings', key: 'pages.bookings' },
+  { resource: 'pages', action: 'availability', key: 'pages.availability' },
+  { resource: 'pages', action: 'rbac', key: 'pages.rbac' },
+  { resource: 'pages', action: '*', key: 'pages.*' },
 ] as const;
 
 export type PermissionDefinition = (typeof PERMISSION_DEFINITIONS)[number];
@@ -99,6 +105,12 @@ export const PERMISSIONS = {
   RBAC_UPDATE: 'rbac.update' as PermissionString,
   RBAC_DELETE: 'rbac.delete' as PermissionString,
   RBAC_ALL: 'rbac.*' as PermissionString,
+
+  PAGES_COURTS: 'pages.courts' as PermissionString,
+  PAGES_BOOKINGS: 'pages.bookings' as PermissionString,
+  PAGES_AVAILABILITY: 'pages.availability' as PermissionString,
+  PAGES_RBAC: 'pages.rbac' as PermissionString,
+  PAGES_ALL: 'pages.*' as PermissionString,
 } as const;
 
 export type PermissionConstant = (typeof PERMISSIONS)[keyof typeof PERMISSIONS];
@@ -112,14 +124,14 @@ export const ROLE_PERMISSION_KEYS = {
     'users.*', 'bookings.*', 'settings.*',
     'reports.view', 'customers.view',
     'profile.view', 'profile.update',
-    'admin.access', 'rbac.*',
+    'admin.access', 'rbac.*', 'pages.*',
   ],
   'super-admin': [
     // super-admin has all admin permissions PLUS future system permissions
     'users.*', 'bookings.*', 'settings.*',
     'reports.view', 'customers.view',
     'profile.view', 'profile.update',
-    'admin.access', 'staff.access', 'rbac.*',
+    'admin.access', 'staff.access', 'rbac.*', 'pages.*',
   ],
   staff: [
     'customers.view',
