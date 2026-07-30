@@ -38,7 +38,11 @@ export default async function AdminLayout({
 
   return (
     <div className="flex min-h-screen">
-      <AdminSidebar visibleHrefs={visibleHrefs} />
+      <AdminSidebar
+        visibleHrefs={visibleHrefs}
+        userName={session.user.name}
+        userEmail={session.user.email}
+      />
       <div className="flex-1 p-8 overflow-auto">{children}</div>
     </div>
   );
