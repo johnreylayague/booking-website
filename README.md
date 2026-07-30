@@ -33,15 +33,28 @@ npx prisma generate
 # 4. Run database migrations
 npx prisma migrate dev
 
-# 5. Start development server
+# 5. Seed the database (run both, in order)
+npx prisma db seed              # RBAC: permissions, roles, groups, users
+npx tsx prisma/court-seed.ts    # Catalog: sport types, venues, courts, hours, reviews
+
+# 6. Start development server
 npm run dev
 ```
+
+The two seed scripts are idempotent and safe to re-run on a populated database.
 
 ## Environment Variables
 
 ```env
 DATABASE_URL="mysql://user:password@localhost:3306/booking_website"
+DB_HOST="localhost"
+DB_PORT="3306"
+DB_USER="root"
+DB_PASSWORD="your-password"
+DB_NAME="booking_website"
 ```
+
+`DATABASE_URL` is used by Prisma migrations; the `DB_*` variables are required by `prisma/seed.ts` and `prisma/court-seed.ts`.
 
 ## Development Commands
 
@@ -51,6 +64,8 @@ npm run build     # Production build
 npm run start     # Start production server
 npm run lint      # ESLint checks
 npm run format    # Format code with Prettier
+npx prisma db seed             # Seed RBAC data (idempotent)
+npx tsx prisma/court-seed.ts   # Seed catalog data (idempotent)
 npx playwright test              # Run E2E tests
 npx playwright test tests/<file> # Run specific test file
 ```
