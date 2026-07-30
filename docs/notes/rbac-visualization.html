@@ -1,0 +1,744 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>RBAC — visualized</title>
+<style>
+  :root {
+    --bg: #0f172a;
+    --bg-2: #111c33;
+    --panel: #18243f;
+    --panel-2: #1f2c4a;
+    --line: #2a3a5e;
+    --text: #e2e8f0;
+    --muted: #94a3b8;
+    --accent: #60a5fa;
+    --accent-2: #38bdf8;
+    --join: #a78bfa;
+    --user: #fbbf24;
+    --role: #f472b6;
+    --perm: #34d399;
+    --group: #fb923c;
+    --danger: #ef4444;
+    --ok: #22c55e;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    font: 15px/1.5 ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    color: var(--text);
+    background: linear-gradient(180deg, var(--bg), var(--bg-2));
+    min-height: 100vh;
+  }
+  header {
+    padding: 28px 24px 18px;
+    border-bottom: 1px solid var(--line);
+    background: rgba(15, 23, 42, 0.6);
+  }
+  header h1 {
+    margin: 0 0 6px;
+    font-size: 26px;
+    letter-spacing: -0.01em;
+  }
+  header p {
+    margin: 0;
+    color: var(--muted);
+    font-size: 14px;
+  }
+  .stats {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+    gap: 10px;
+    margin-top: 16px;
+  }
+  .stat {
+    background: var(--panel);
+    border: 1px solid var(--line);
+    border-radius: 10px;
+    padding: 12px 14px;
+  }
+  .stat .n {
+    font-size: 22px;
+    font-weight: 700;
+    color: var(--accent-2);
+  }
+  .stat .l {
+    font-size: 12px;
+    color: var(--muted);
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+  }
+  main {
+    max-width: 1100px;
+    margin: 0 auto;
+    padding: 22px 24px 80px;
+    display: grid;
+    gap: 22px;
+  }
+  section {
+    background: var(--panel);
+    border: 1px solid var(--line);
+    border-radius: 14px;
+    padding: 18px 20px 22px;
+  }
+  section h2 {
+    margin: 0 0 4px;
+    font-size: 18px;
+  }
+  section .sub {
+    color: var(--muted);
+    font-size: 13px;
+    margin: 0 0 14px;
+  }
+
+  /* ===== Chain diagram ===== */
+  .chain {
+    display: grid;
+    grid-template-columns: repeat(8, 1fr);
+    gap: 6px;
+    align-items: stretch;
+    margin: 6px 0 6px;
+  }
+  .node {
+    border-radius: 10px;
+    padding: 12px 10px;
+    border: 1px solid var(--line);
+    background: var(--panel-2);
+    text-align: center;
+    cursor: pointer;
+    transition: transform 0.12s ease, border-color 0.12s ease;
+    position: relative;
+  }
+  .node:hover { transform: translateY(-2px); border-color: var(--accent); }
+  .node small {
+    display: block;
+    font-size: 10px;
+    color: var(--muted);
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    margin-bottom: 4px;
+  }
+  .node strong { font-size: 13px; }
+  .node.user { border-color: rgba(251, 191, 36, 0.5); background: rgba(251, 191, 36, 0.08); }
+  .node.group { border-color: rgba(251, 146, 60, 0.5); background: rgba(251, 146, 60, 0.08); }
+  .node.role { border-color: rgba(244, 114, 182, 0.5); background: rgba(244, 114, 182, 0.08); }
+  .node.perm { border-color: rgba(52, 211, 153, 0.5); background: rgba(52, 211, 153, 0.08); }
+  .node.join { border-color: rgba(167, 139, 250, 0.5); background: rgba(167, 139, 250, 0.08); }
+  .chain .arrow {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: var(--muted);
+    font-size: 14px;
+  }
+  .chain-wrap {
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: 8px;
+  }
+  .chain-legend {
+    display: flex;
+    gap: 12px;
+    flex-wrap: wrap;
+    font-size: 12px;
+    color: var(--muted);
+    margin-top: 10px;
+  }
+  .chain-legend span::before {
+    content: "■ ";
+    margin-right: 4px;
+  }
+  .chain-legend .u::before { color: var(--user); }
+  .chain-legend .g::before { color: var(--group); }
+  .chain-legend .r::before { color: var(--role); }
+  .chain-legend .p::before { color: var(--perm); }
+  .chain-legend .j::before { color: var(--join); }
+
+  /* ===== Tables list ===== */
+  .tables {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+    gap: 10px;
+  }
+  .tcard {
+    background: var(--panel-2);
+    border: 1px solid var(--line);
+    border-radius: 10px;
+    padding: 12px;
+    cursor: pointer;
+    transition: border-color 0.12s ease;
+  }
+  .tcard:hover { border-color: var(--accent); }
+  .tcard.active { border-color: var(--accent-2); }
+  .tcard h3 {
+    margin: 0 0 4px;
+    font-size: 14px;
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  }
+  .tcard .meta {
+    color: var(--muted);
+    font-size: 11px;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+  }
+  .tcard .preview {
+    color: var(--muted);
+    font-size: 12px;
+    margin-top: 6px;
+  }
+
+  /* ===== Detail panel ===== */
+  .detail {
+    margin-top: 14px;
+    background: var(--panel-2);
+    border: 1px solid var(--line);
+    border-radius: 10px;
+    padding: 14px;
+    display: none;
+  }
+  .detail.open { display: block; }
+  .detail h4 {
+    margin: 0 0 6px;
+    font-size: 14px;
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  }
+  .detail .where {
+    color: var(--muted);
+    font-size: 12px;
+    margin-bottom: 10px;
+  }
+  .detail ul {
+    margin: 6px 0 0;
+    padding: 0;
+    list-style: none;
+  }
+  .detail li {
+    padding: 4px 0;
+    border-bottom: 1px dashed var(--line);
+    font-size: 13px;
+  }
+  .detail li:last-child { border-bottom: none; }
+  .detail li code {
+    color: var(--accent-2);
+    background: rgba(56, 189, 248, 0.08);
+    padding: 1px 6px;
+    border-radius: 4px;
+    font-size: 12px;
+  }
+
+  /* ===== Seed tables ===== */
+  .seed {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+    gap: 14px;
+  }
+  .seedcard {
+    background: var(--panel-2);
+    border: 1px solid var(--line);
+    border-radius: 10px;
+    padding: 14px;
+  }
+  .seedcard h3 {
+    margin: 0 0 8px;
+    font-size: 14px;
+  }
+  .seedcard .tag {
+    font-size: 11px;
+    color: var(--muted);
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    margin-bottom: 8px;
+  }
+  .seedcard table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 12px;
+  }
+  .seedcard th, .seedcard td {
+    text-align: left;
+    padding: 6px 8px;
+    border-bottom: 1px solid var(--line);
+  }
+  .seedcard th {
+    color: var(--muted);
+    font-weight: 600;
+    text-transform: uppercase;
+    font-size: 10px;
+    letter-spacing: 0.06em;
+  }
+  .seedcard .role-pill {
+    display: inline-block;
+    padding: 2px 8px;
+    border-radius: 999px;
+    font-size: 11px;
+    border: 1px solid var(--line);
+  }
+  .role-pill.admin { background: rgba(244, 114, 182, 0.15); border-color: var(--role); }
+  .role-pill.super { background: rgba(167, 139, 250, 0.15); border-color: var(--join); }
+  .role-pill.staff { background: rgba(251, 146, 60, 0.15); border-color: var(--group); }
+  .role-pill.customer { background: rgba(52, 211, 153, 0.15); border-color: var(--perm); }
+
+  /* ===== Flow demo ===== */
+  .flow {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 14px;
+    margin-top: 10px;
+  }
+  @media (max-width: 720px) { .flow { grid-template-columns: 1fr; } }
+  .flow .panel {
+    background: var(--panel-2);
+    border: 1px solid var(--line);
+    border-radius: 10px;
+    padding: 14px;
+  }
+  .flow .panel h4 { margin: 0 0 10px; font-size: 14px; }
+  .flow-step {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 6px 8px;
+    border-radius: 6px;
+    background: rgba(15, 23, 42, 0.4);
+    border: 1px solid var(--line);
+    margin-bottom: 6px;
+    font-size: 12px;
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  }
+  .flow-step .badge {
+    padding: 2px 6px;
+    border-radius: 4px;
+    font-size: 10px;
+    background: var(--accent);
+    color: var(--bg);
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+  }
+  .flow-step.ok { border-color: var(--ok); }
+  .flow-step.ok .badge { background: var(--ok); }
+  .flow-step.deny { border-color: var(--danger); }
+  .flow-step.deny .badge { background: var(--danger); }
+  .flow-step .where { color: var(--muted); margin-left: auto; font-size: 10px; }
+
+  .role-toggle {
+    display: flex;
+    gap: 6px;
+    flex-wrap: wrap;
+    margin-bottom: 12px;
+  }
+  .role-toggle button {
+    background: var(--panel-2);
+    border: 1px solid var(--line);
+    color: var(--text);
+    padding: 6px 12px;
+    border-radius: 8px;
+    cursor: pointer;
+    font-size: 13px;
+  }
+  .role-toggle button.on {
+    border-color: var(--accent-2);
+    background: rgba(56, 189, 248, 0.12);
+  }
+  footer {
+    color: var(--muted);
+    font-size: 12px;
+    text-align: center;
+    padding: 24px 12px 36px;
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <h1>RBAC — Role-Based Access Control</h1>
+  <p>Visualization of how <code>prisma/schema.prisma:145-269</code> resolves "who can do what". Source of truth: <code>docs/notes/rbac-explained.md</code>.</p>
+  <div class="stats">
+    <div class="stat"><div class="n">8</div><div class="l">Tables</div></div>
+    <div class="stat"><div class="n">4</div><div class="l">Groups</div></div>
+    <div class="stat"><div class="n">4</div><div class="l">Roles</div></div>
+    <div class="stat"><div class="n">22</div><div class="l">Permissions</div></div>
+    <div class="stat"><div class="n">4</div><div class="l">Wildcards</div></div>
+  </div>
+</header>
+
+<main>
+
+  <!-- 1. Chain diagram -->
+  <section>
+    <h2>1. The chain</h2>
+    <p class="sub">Eight tables link one user to one permission. The four join tables are highlighted in purple.</p>
+
+    <div class="chain-wrap">
+      <div class="chain" id="chain"></div>
+      <div class="chain-legend">
+        <span class="u">user</span>
+        <span class="g">group</span>
+        <span class="r">role</span>
+        <span class="p">permission</span>
+        <span class="j">join table</span>
+      </div>
+    </div>
+  </section>
+
+  <!-- 2. Tables list -->
+  <section>
+    <h2>2. Tables — click to inspect</h2>
+    <p class="sub">Each card opens its definition (columns, joins, file location).</p>
+    <div class="tables" id="tables"></div>
+    <div class="detail" id="detail"></div>
+  </section>
+
+  <!-- 3. Seeded values -->
+  <section>
+    <h2>3. Seeded values</h2>
+    <p class="sub">Default data inserted by <code>prisma/seed.ts</code> and <code>lib/auth/permissions-seed.ts</code>.</p>
+
+    <div class="seed">
+      <div class="seedcard">
+        <div class="tag">Groups</div>
+        <h3>4 groups</h3>
+        <table>
+          <thead><tr><th>slug</th><th>name</th></tr></thead>
+          <tbody>
+            <tr><td>administrators</td><td>Administrators</td></tr>
+            <tr><td>super-admins</td><td>Super Admins</td></tr>
+            <tr><td>staff-team</td><td>Staff Team</td></tr>
+            <tr><td>customers</td><td>Customers</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div class="seedcard">
+        <div class="tag">Roles</div>
+        <h3>4 roles</h3>
+        <table>
+          <thead><tr><th>slug</th><th>name</th></tr></thead>
+          <tbody>
+            <tr><td>admin</td><td>Administrator</td></tr>
+            <tr><td>super-admin</td><td>Super Admin</td></tr>
+            <tr><td>staff</td><td>Staff</td></tr>
+            <tr><td>customer</td><td>Customer</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div class="seedcard">
+        <div class="tag">Group → Role</div>
+        <h3>4 links</h3>
+        <table>
+          <thead><tr><th>group</th><th>role</th></tr></thead>
+          <tbody>
+            <tr><td>administrators</td><td><span class="role-pill admin">admin</span></td></tr>
+            <tr><td>super-admins</td><td><span class="role-pill super">super-admin</span></td></tr>
+            <tr><td>staff-team</td><td><span class="role-pill staff">staff</span></td></tr>
+            <tr><td>customers</td><td><span class="role-pill customer">customer</span></td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div class="seedcard" style="grid-column: 1 / -1;">
+        <div class="tag">Role → Permissions</div>
+        <h3>Click a role to see its permissions</h3>
+        <div class="role-toggle">
+          <button class="on" data-role="admin">admin</button>
+          <button data-role="super">super-admin</button>
+          <button data-role="staff">staff</button>
+          <button data-role="customer">customer</button>
+        </div>
+        <div id="rolePerms"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 4. Live flow demo -->
+  <section>
+    <h2>4. Request-time flow</h2>
+    <p class="sub">Trace <code>GET /admin/courts</code> for the selected role. Toggle the role to see what changes.</p>
+
+    <div class="role-toggle">
+      <button class="on" data-flow="admin">as admin</button>
+      <button data-flow="customer">as customer</button>
+      <button data-flow="anon">unauthenticated</button>
+    </div>
+
+    <div class="flow">
+      <div class="panel">
+        <h4>Browser → server</h4>
+        <div id="flowA"></div>
+      </div>
+      <div class="panel">
+        <h4>Permission resolution</h4>
+        <div id="flowB"></div>
+      </div>
+    </div>
+  </section>
+
+</main>
+
+<footer>
+  Single-file visualization. Open <code>docs/notes/rbac-visualization.html</code> in any browser.
+  References: <code>prisma/schema.prisma</code>, <code>prisma/seed.ts</code>, <code>lib/auth/permissions*.ts</code>, <code>lib/auth/actions.ts</code>, <code>proxy.ts</code>, <code>app/(protected)/admin/layout.tsx</code>.
+</footer>
+
+<script>
+// ===== 1. Chain diagram =====
+const chain = [
+  { name: 'user',            kind: 'user',  prisma: '145-166' },
+  { name: 'auth_user_group', kind: 'join',  prisma: '182-195' },
+  { name: 'auth_group',      kind: 'group', prisma: '168-180' },
+  { name: 'auth_group_role', kind: 'join',  prisma: '212-225' },
+  { name: 'auth_role',       kind: 'role',  prisma: '197-210' },
+  { name: 'auth_role_perm',  kind: 'join',  prisma: '256-269' },
+  { name: 'auth_perm',       kind: 'perm',  prisma: '243-254' },
+  { name: '→',               kind: 'arrow', prisma: '' },
+];
+
+const chainEl = document.getElementById('chain');
+chain.forEach((n) => {
+  if (n.kind === 'arrow') {
+    const d = document.createElement('div');
+    d.className = 'arrow';
+    d.textContent = '→';
+    chainEl.appendChild(d);
+    return;
+  }
+  const el = document.createElement('div');
+  el.className = `node ${n.kind}`;
+  el.innerHTML = `<small>${n.kind === 'join' ? 'join' : n.kind}</small><strong>${n.name}</strong>`;
+  el.title = `prisma/schema.prisma:${n.prisma}`;
+  chainEl.appendChild(el);
+});
+
+// ===== 2. Tables =====
+const tables = [
+  {
+    name: 'user',
+    prisma: '145-166',
+    map: 'user',
+    summary: 'Better Auth account',
+    cols: ['id (PK, set by Better Auth)', 'email (unique)', 'name', 'emailVerified', 'image', 'createdAt', 'updatedAt'],
+    rels: ['userGroups → auth_user_group', 'userRoles → auth_user_role']
+  },
+  {
+    name: 'auth_group',
+    prisma: '168-180',
+    map: 'auth_group',
+    summary: 'Team bucket',
+    cols: ['id (PK, uuid)', 'slug (unique)', 'name (unique)', 'description?'],
+    rels: ['userGroups → auth_user_group', 'groupRoles → auth_group_role']
+  },
+  {
+    name: 'auth_user_group',
+    prisma: '182-195',
+    map: 'auth_user_group',
+    summary: 'Join: user → group',
+    cols: ['id (PK, uuid)', 'userId (FK → user.id)', 'groupId (FK → auth_group.id)', 'createdAt'],
+    rels: ['@@unique([userId, groupId])']
+  },
+  {
+    name: 'auth_role',
+    prisma: '197-210',
+    map: 'auth_role',
+    summary: 'Named responsibility',
+    cols: ['id (PK, uuid)', 'slug (unique)', 'name (unique)', 'description?', 'createdAt', 'updatedAt'],
+    rels: ['permissions → auth_role_permission', 'groupRoles → auth_group_role', 'userRoles → auth_user_role']
+  },
+  {
+    name: 'auth_group_role',
+    prisma: '212-225',
+    map: 'auth_group_role',
+    summary: 'Join: group → role',
+    cols: ['id (PK, uuid)', 'groupId (FK)', 'roleId (FK)', 'createdAt'],
+    rels: ['@@unique([groupId, roleId])']
+  },
+  {
+    name: 'auth_user_role',
+    prisma: '228-241',
+    map: 'auth_user_role',
+    summary: 'Join: user → role (exceptional)',
+    cols: ['id (PK, uuid)', 'userId (FK)', 'roleId (FK)', 'createdAt'],
+    rels: ['@@unique([userId, roleId])']
+  },
+  {
+    name: 'auth_permission',
+    prisma: '243-254',
+    map: 'auth_permission',
+    summary: 'One allowed action',
+    cols: ['id (PK, uuid)', 'resource', 'action', 'key (unique, e.g. "users.view")', 'createdAt'],
+    rels: ['rolePermissions → auth_role_permission']
+  },
+  {
+    name: 'auth_role_permission',
+    prisma: '256-269',
+    map: 'auth_role_permission',
+    summary: 'Join: role → permission',
+    cols: ['id (PK, uuid)', 'roleId (FK)', 'permissionId (FK)', 'createdAt'],
+    rels: ['@@unique([roleId, permissionId])']
+  }
+];
+
+const tablesEl = document.getElementById('tables');
+const detailEl = document.getElementById('detail');
+
+tables.forEach((t) => {
+  const card = document.createElement('div');
+  card.className = 'tcard';
+  card.innerHTML = `
+    <h3>${t.name}</h3>
+    <div class="meta">prisma/schema.prisma:${t.prisma} · @@map("${t.map}")</div>
+    <div class="preview">${t.summary}</div>
+  `;
+  card.addEventListener('click', () => {
+    document.querySelectorAll('.tcard').forEach((c) => c.classList.remove('active'));
+    card.classList.add('active');
+    detailEl.classList.add('open');
+    detailEl.innerHTML = `
+      <h4>${t.name}</h4>
+      <div class="where">prisma/schema.prisma:${t.prisma} · @@map("${t.map}")</div>
+      <div><strong>Columns:</strong></div>
+      <ul>${t.cols.map((c) => `<li><code>${c}</code></li>`).join('')}</ul>
+      <div style="margin-top:8px;"><strong>Relations:</strong></div>
+      <ul>${t.rels.map((r) => `<li><code>${r}</code></li>`).join('')}</ul>
+    `;
+  });
+  tablesEl.appendChild(card);
+});
+
+// ===== 3. Role → Permissions =====
+const rolePerms = {
+  admin: [
+    'users.*', 'bookings.*', 'settings.*',
+    'reports.view', 'customers.view',
+    'profile.view', 'profile.update',
+    'admin.access'
+  ],
+  super: [
+    'users.*', 'bookings.*', 'settings.*',
+    'reports.view', 'customers.view',
+    'profile.view', 'profile.update',
+    'admin.access', 'staff.access'
+  ],
+  staff: [
+    'customers.view',
+    'bookings.view', 'bookings.update',
+    'profile.view', 'profile.update',
+    'staff.access'
+  ],
+  customer: [
+    'profile.view', 'profile.update',
+    'bookings.create', 'bookings.view'
+  ]
+};
+
+const rolePermsEl = document.getElementById('rolePerms');
+
+function renderRolePerms(role) {
+  const list = rolePerms[role];
+  rolePermsEl.innerHTML = `
+    <table>
+      <thead><tr><th>permission key</th><th>grants</th></tr></thead>
+      <tbody>
+        ${list.map((p) => `
+          <tr>
+            <td><code>${p}</code></td>
+            <td>${describePerm(p)}</td>
+          </tr>
+        `).join('')}
+      </tbody>
+    </table>
+  `;
+}
+
+function describePerm(p) {
+  if (p.endsWith('.*')) return `wildcard — covers every ${p.split('.')[0]}.action`;
+  if (p.endsWith('.access')) return `route gate — used by require${capitalize(p.split('.')[0])}()`;
+  const [r, a] = p.split('.');
+  return `${r}: ${a}`;
+}
+
+function capitalize(s) { return s.charAt(0).toUpperCase() + s.slice(1); }
+
+document.querySelectorAll('[data-role]').forEach((b) => {
+  b.addEventListener('click', () => {
+    document.querySelectorAll('[data-role]').forEach((x) => x.classList.remove('on'));
+    b.classList.add('on');
+    renderRolePerms(b.dataset.role);
+  });
+});
+renderRolePerms('admin');
+
+// ===== 4. Flow demo =====
+const flows = {
+  admin: {
+    a: [
+      { ok: true,  text: 'GET /admin/courts', where: 'browser' },
+      { ok: true,  text: 'session cookie present', where: 'proxy.ts:18-26' },
+      { ok: true,  text: 'await requireAdmin()', where: 'admin/layout.tsx:10' },
+    ],
+    b: [
+      { ok: true,  text: 'requirePermission("admin.access")', where: 'lib/auth/actions.ts:22' },
+      { ok: true,  text: 'session OK', where: 'lib/auth/actions.ts:10' },
+      { ok: true,  text: 'getUserPermissions(userId)', where: 'lib/auth/permissions.ts:11-73' },
+      { ok: true,  text: 'path: userGroups → administrators → admin → admin.access', where: 'prisma deep include' },
+      { ok: true,  text: 'hasPermission(perms, "admin.access") → true', where: 'lib/auth/permissions.ts:89-100' },
+      { ok: true,  text: 'render /admin/courts', where: 'page.tsx' },
+    ]
+  },
+  customer: {
+    a: [
+      { ok: true,  text: 'GET /admin/courts', where: 'browser' },
+      { ok: true,  text: 'session cookie present', where: 'proxy.ts:18-26' },
+      { ok: true,  text: 'await requireAdmin()', where: 'admin/layout.tsx:10' },
+    ],
+    b: [
+      { ok: true,  text: 'requirePermission("admin.access")', where: 'lib/auth/actions.ts:22' },
+      { ok: true,  text: 'session OK', where: 'lib/auth/actions.ts:10' },
+      { ok: true,  text: 'getUserPermissions(userId)', where: 'lib/auth/permissions.ts:11-73' },
+      { ok: true,  text: 'path: userGroups → customers → customer → profile.view, bookings.create, bookings.view', where: 'prisma deep include' },
+      { ok: false, text: 'hasPermission(perms, "admin.access") → false (wildcard check: "admin.*" not present)', where: 'lib/auth/permissions.ts:89-100' },
+      { ok: false, text: 'redirect("/forbidden")', where: 'lib/auth/actions.ts:26' },
+    ]
+  },
+  anon: {
+    a: [
+      { ok: true,  text: 'GET /admin/courts', where: 'browser' },
+      { ok: false, text: 'session cookie MISSING', where: 'proxy.ts:20-25' },
+      { ok: false, text: '302 → /auth/admin/login?callbackUrl=/admin/courts', where: 'proxy.ts:22-24' },
+    ],
+    b: [
+      { ok: false, text: 'never reaches the layout — proxy blocks first', where: 'proxy.ts' },
+    ]
+  }
+};
+
+const flowA = document.getElementById('flowA');
+const flowB = document.getElementById('flowB');
+
+function renderFlow(role) {
+  const f = flows[role];
+  flowA.innerHTML = f.a.map((s) => step(s)).join('');
+  flowB.innerHTML = f.b.map((s) => step(s)).join('');
+}
+
+function step(s) {
+  return `<div class="flow-step ${s.ok ? 'ok' : 'deny'}">
+    <span class="badge">${s.ok ? 'OK' : 'DENY'}</span>
+    <span>${s.text}</span>
+    <span class="where">${s.where}</span>
+  </div>`;
+}
+
+document.querySelectorAll('[data-flow]').forEach((b) => {
+  b.addEventListener('click', () => {
+    document.querySelectorAll('[data-flow]').forEach((x) => x.classList.remove('on'));
+    b.classList.add('on');
+    renderFlow(b.dataset.flow);
+  });
+});
+renderFlow('admin');
+</script>
+
+</body>
+</html>
