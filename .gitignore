@@ -47,3 +47,6 @@ next-env.d.ts
 
 .vscode/mcp.json
 prisma/generated
+
+# temp assets (uploads, generated media, scratch files)
+/tmp
