@@ -117,6 +117,17 @@ Process/methodology: brainstorming, writing-plans, TDD, debugging, code review. 
 | `concise-explainer`      | Always active — fires on any question, explanation, learning, debugging, code review, or "what/why/how" prompt. One short paragraph, no headings. |
 | `github-repo-operations` | Issues, PRs on private repo   |
 
+### MMX CLI
+
+Use `.claude/skills/mmx/SKILL.md` when the user mentions `mmx`/`minimax` or requests text chat, image/video generation, speech synthesis, music generation or covers, image understanding, web search, or quota checks.
+
+- **Supported commands**: `text chat`, `image generate`, `video generate`/`task get`/`download`, `speech synthesize`, `music generate`/`cover`, `vision describe`, `search query`, and `quota show`.
+- **Agent invocation**: Always pass `--quiet --output json`.
+- **Heavy operations**: Run `mmx quota show --quiet --output json` before video or music generation. If `current_interval_remaining_percent` is `0`, report the limit and do not call generation. Prefer `video generate --async`; use `--download` only when the user explicitly wants the file immediately.
+- **Output paths**: Save assets under `./tmp/` by default; honor an explicit `--out-dir` or `--out` path.
+- **Result handling**: Surface text responses directly, report saved file paths or URLs, summarize key quota fields, and show the top three web-search results unless the user asks for more.
+- **Errors**: Exit code `2` means re-check flags and retry once; `3` means ask the user to authenticate; `4` means show remaining quota time; `5` means retry once then report failure; `10` means explain that content was filtered and suggest rephrasing. For other errors, show the last three stderr lines and suggest retrying.
+
 ### MCP Prerequisites (before ANY app change)
 
 1. **Next.js** — `mcp__next-devtools__nextjs_index` to check runtime state

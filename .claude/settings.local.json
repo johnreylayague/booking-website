@@ -1,16 +1,5 @@
 {
-  "permissions": {
-    "allow": [
-      "Read",
-      "Write(**)",
-      "Edit(**)",
-      "Bash(**)"
-    ],
-    "bypass": [
-      "Edit(**)",
-      "Write(**)"
-    ]
-  },
+  "permissions": {},
   "hooks": {
     "PostToolUse": [
       {
