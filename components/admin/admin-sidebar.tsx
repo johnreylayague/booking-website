@@ -8,6 +8,7 @@ import {
   ListOrderedIcon,
   ChevronLeftIcon,
   SettingsIcon,
+  ShieldIcon,
 } from "lucide-react";
 
 import { cn } from "@/lib/utils";
@@ -34,6 +35,11 @@ const navItems = [
     label: "Bookings",
     href: "/admin/bookings",
     icon: ListOrderedIcon,
+  },
+  {
+    label: "RBAC",
+    href: "/admin/rbac",
+    icon: ShieldIcon,
   },
 ];
 

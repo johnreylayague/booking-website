@@ -29,6 +29,12 @@ export const PERMISSION_DEFINITIONS = [
   // access (route guards — explicit)
   { resource: 'admin', action: 'access', key: 'admin.access' },
   { resource: 'staff', action: 'access', key: 'staff.access' },
+  // rbac (managing roles/permissions/groups/users)
+  { resource: 'rbac', action: 'view', key: 'rbac.view' },
+  { resource: 'rbac', action: 'create', key: 'rbac.create' },
+  { resource: 'rbac', action: 'update', key: 'rbac.update' },
+  { resource: 'rbac', action: 'delete', key: 'rbac.delete' },
+  { resource: 'rbac', action: '*', key: 'rbac.*' },
 ] as const;
 
 export type PermissionDefinition = (typeof PERMISSION_DEFINITIONS)[number];
@@ -87,6 +93,12 @@ export const PERMISSIONS = {
 
   ADMIN_ACCESS: 'admin.access' as PermissionString,
   STAFF_ACCESS: 'staff.access' as PermissionString,
+
+  RBAC_VIEW: 'rbac.view' as PermissionString,
+  RBAC_CREATE: 'rbac.create' as PermissionString,
+  RBAC_UPDATE: 'rbac.update' as PermissionString,
+  RBAC_DELETE: 'rbac.delete' as PermissionString,
+  RBAC_ALL: 'rbac.*' as PermissionString,
 } as const;
 
 export type PermissionConstant = (typeof PERMISSIONS)[keyof typeof PERMISSIONS];
@@ -100,14 +112,14 @@ export const ROLE_PERMISSION_KEYS = {
     'users.*', 'bookings.*', 'settings.*',
     'reports.view', 'customers.view',
     'profile.view', 'profile.update',
-    'admin.access',
+    'admin.access', 'rbac.*',
   ],
   'super-admin': [
     // super-admin has all admin permissions PLUS future system permissions
     'users.*', 'bookings.*', 'settings.*',
     'reports.view', 'customers.view',
     'profile.view', 'profile.update',
-    'admin.access', 'staff.access',
+    'admin.access', 'staff.access', 'rbac.*',
   ],
   staff: [
     'customers.view',

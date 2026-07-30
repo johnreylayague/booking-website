@@ -1,0 +1,144 @@
+import { requirePermission } from '@/lib/auth/actions';
+import { PERMISSIONS } from '@/lib/auth/permissions-seed';
+import { can } from '@/lib/auth/permissions';
+import {
+  getGroups,
+  getPermissions,
+  getRoles,
+  getUsersWithAssignments,
+  getGroupsLookup,
+  getRolesLookup,
+  getPermissionsLookup,
+  getUsersLookup,
+} from '@/lib/queries/rbac';
+import { withErrorHandling } from '@/lib/queries/errors';
+import { parseRbacTab, DEFAULT_RBAC_TAB } from '@/lib/schemas/rbac-schema';
+import { RbacTabs } from './_components/rbac-tabs';
+import { RolesTab } from './_components/roles-tab';
+import { PermissionsTab } from './_components/permissions-tab';
+import { GroupsTab } from './_components/groups-tab';
+import { UsersTab } from './_components/users-tab';
+
+interface PageProps {
+  searchParams: Promise<{
+    tab?: string;
+    page?: string;
+    pageSize?: string;
+    search?: string;
+  }>;
+}
+
+const DEFAULT_PAGE_SIZE = 20;
+
+export default async function AdminRbacPage({ searchParams }: PageProps) {
+  // Page-level gate (defense-in-depth — layout already requires admin.access).
+  const session = await requirePermission(PERMISSIONS.RBAC_VIEW);
+
+  const params = await searchParams;
+  const tab = parseRbacTab(params.tab);
+
+  const userId = session.user.id;
+  const [canCreate, canUpdate, canDelete] = await Promise.all([
+    can(userId, PERMISSIONS.RBAC_CREATE),
+    can(userId, PERMISSIONS.RBAC_UPDATE),
+    can(userId, PERMISSIONS.RBAC_DELETE),
+  ]);
+
+  const capabilities = { canCreate, canUpdate, canDelete };
+
+  // Always fetch lookup data — needed by every tab's assignment dialogs.
+  const [permissions, roles, groups, permissionsLookup, rolesLookup, groupsLookup, usersLookup] =
+    await Promise.all([
+      withErrorHandling(getPermissions, 'getPermissions'),
+      withErrorHandling(getRoles, 'getRoles'),
+      withErrorHandling(getGroups, 'getGroups'),
+      withErrorHandling(getPermissionsLookup, 'getPermissionsLookup'),
+      withErrorHandling(getRolesLookup, 'getRolesLookup'),
+      withErrorHandling(getGroupsLookup, 'getGroupsLookup'),
+      withErrorHandling(getUsersLookup, 'getUsersLookup'),
+    ]);
+
+  // Per-tab fetch (active tab only — other tabs load on switch).
+  let rolesProps: Awaited<ReturnType<typeof getRoles>> | null = null;
+  let permissionsProps: Awaited<ReturnType<typeof getPermissions>> | null = null;
+  let groupsProps: Awaited<ReturnType<typeof getGroups>> | null = null;
+
+  const page = Math.max(1, parseInt(params.page ?? '1', 10));
+  const pageSize = Math.max(
+    DEFAULT_PAGE_SIZE,
+    Math.min(100, parseInt(params.pageSize ?? String(DEFAULT_PAGE_SIZE), 10))
+  );
+  const search = params.search ?? '';
+
+  let usersProps: Awaited<ReturnType<typeof getUsersWithAssignments>> | null = null;
+
+  if (tab === 'roles') {
+    rolesProps = roles;
+  } else if (tab === 'permissions') {
+    permissionsProps = permissions;
+  } else if (tab === 'groups') {
+    groupsProps = groups;
+  } else if (tab === 'users') {
+    usersProps = await withErrorHandling(
+      () => getUsersWithAssignments({ page, pageSize, search }),
+      'getUsersWithAssignments'
+    );
+  }
+
+  return (
+    <div className="space-y-6">
+      <div>
+        <h1 className="text-2xl font-bold">Roles &amp; Permissions</h1>
+        <p className="text-muted-foreground">
+          Manage roles, permissions, groups, and user assignments. Use care —
+          changes here affect what every user can do.
+        </p>
+      </div>
+
+      <RbacTabs activeTab={tab} />
+
+      {tab === 'roles' && rolesProps && (
+        <RolesTab
+          roles={rolesProps}
+          permissionsLookup={permissionsLookup}
+          capabilities={capabilities}
+        />
+      )}
+
+      {tab === 'permissions' && permissionsProps && (
+        <PermissionsTab
+          permissions={permissionsProps}
+          capabilities={capabilities}
+        />
+      )}
+
+      {tab === 'groups' && groupsProps && (
+        <GroupsTab
+          groups={groupsProps}
+          rolesLookup={rolesLookup}
+          usersLookup={usersLookup}
+          capabilities={capabilities}
+        />
+      )}
+
+      {tab === 'users' && usersProps && (
+        <UsersTab
+          page={usersProps.page}
+          pageSize={usersProps.pageSize}
+          total={usersProps.total}
+          totalPages={usersProps.totalPages}
+          search={search}
+          users={usersProps.items}
+          groupsLookup={groupsLookup}
+          rolesLookup={rolesLookup}
+          capabilities={capabilities}
+        />
+      )}
+
+      {/* Hidden marker to keep the no-active-tab fallback covered during dev. */}
+      {tab === 'roles' && !rolesProps && null}
+    </div>
+  );
+}
+
+export { DEFAULT_RBAC_TAB };
