@@ -23,6 +23,12 @@ export interface PageDTO {
   parentId: number | null;
   sortOrder: number;
   isActive: boolean;
+  /**
+   * Lucide-react icon key (e.g. "dashboard", "shield"). Resolved to a
+   * React component by `lib/icons/page-icons.ts`. Null falls back to
+   * `LayoutDashboard` in the sidebar.
+   */
+  icon: string | null;
   createdAt: string;
   updatedAt: string;
 }
@@ -38,6 +44,7 @@ export interface PageNavDTO {
   requiredPermissionKey: string | null;
   routeType: PageRouteTypeDTO;
   sortOrder: number;
+  icon: string | null;
 }
 
 /**

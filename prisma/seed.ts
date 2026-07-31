@@ -143,27 +143,33 @@ async function main() {
       requiredPermissionId: number | null;
       routeType: PageRouteType;
       sortOrder: number;
+      /**
+       * Lucide-react icon key. Resolved client-side by
+       * `lib/icons/page-icons.ts`. Null falls back to LayoutDashboard.
+       * See README.md → "Page icons" for the available keys.
+       */
+      icon: string | null;
     }> = [
       // Public
-      { pathPattern: '/',                   displayName: 'Home',              requiredPermissionId: null,                                              routeType: 'UI', sortOrder: 0  },
-      { pathPattern: '/auth',               displayName: 'Sign In',           requiredPermissionId: null,                                              routeType: 'UI', sortOrder: 1  },
+      { pathPattern: '/',                   displayName: 'Home',              requiredPermissionId: null,                                              routeType: 'UI', sortOrder: 0,   icon: 'home' },
+      { pathPattern: '/auth',               displayName: 'Sign In',           requiredPermissionId: null,                                              routeType: 'UI', sortOrder: 1,   icon: 'log-in' },
       // Admin
-      { pathPattern: '/admin',              displayName: 'Dashboard',         requiredPermissionId: permissionIdByKey.get('admin.access') ?? null,    routeType: 'UI', sortOrder: 10 },
-      { pathPattern: '/admin/courts',       displayName: 'Manage Courts',     requiredPermissionId: permissionIdByKey.get('pages.courts') ?? null,    routeType: 'UI', sortOrder: 20 },
-      { pathPattern: '/admin/courts/*',     displayName: 'Court Detail',      requiredPermissionId: permissionIdByKey.get('pages.courts') ?? null,    routeType: 'UI', sortOrder: 21 },
-      { pathPattern: '/admin/availability', displayName: 'Availability',      requiredPermissionId: permissionIdByKey.get('pages.availability') ?? null, routeType: 'UI', sortOrder: 30 },
-      { pathPattern: '/admin/bookings',     displayName: 'Bookings',          requiredPermissionId: permissionIdByKey.get('pages.bookings') ?? null,  routeType: 'UI', sortOrder: 40 },
-      { pathPattern: '/admin/rbac',         displayName: 'Roles & Permissions', requiredPermissionId: permissionIdByKey.get('pages.rbac') ?? null,    routeType: 'UI', sortOrder: 50 },
-      { pathPattern: '/admin/pages',        displayName: 'Pages',             requiredPermissionId: permissionIdByKey.get('pages.rbac') ?? null,    routeType: 'UI', sortOrder: 60 },
+      { pathPattern: '/admin',              displayName: 'Dashboard',         requiredPermissionId: permissionIdByKey.get('admin.access') ?? null,    routeType: 'UI', sortOrder: 10,  icon: 'dashboard' },
+      { pathPattern: '/admin/courts',       displayName: 'Manage Courts',     requiredPermissionId: permissionIdByKey.get('pages.courts') ?? null,    routeType: 'UI', sortOrder: 20,  icon: 'settings' },
+      { pathPattern: '/admin/courts/*',     displayName: 'Court Detail',      requiredPermissionId: permissionIdByKey.get('pages.courts') ?? null,    routeType: 'UI', sortOrder: 21,  icon: 'settings' },
+      { pathPattern: '/admin/availability', displayName: 'Availability',      requiredPermissionId: permissionIdByKey.get('pages.availability') ?? null, routeType: 'UI', sortOrder: 30,  icon: 'calendar' },
+      { pathPattern: '/admin/bookings',     displayName: 'Bookings',          requiredPermissionId: permissionIdByKey.get('pages.bookings') ?? null,  routeType: 'UI', sortOrder: 40,  icon: 'list-ordered' },
+      { pathPattern: '/admin/rbac',         displayName: 'Roles & Permissions', requiredPermissionId: permissionIdByKey.get('pages.rbac') ?? null,    routeType: 'UI', sortOrder: 50,  icon: 'shield' },
+      { pathPattern: '/admin/pages',        displayName: 'Pages',             requiredPermissionId: permissionIdByKey.get('pages.rbac') ?? null,    routeType: 'UI', sortOrder: 60,  icon: 'file-text' },
       // Staff
-      { pathPattern: '/staff',              displayName: 'Staff Home',        requiredPermissionId: permissionIdByKey.get('staff.access') ?? null,   routeType: 'UI', sortOrder: 70 },
+      { pathPattern: '/staff',              displayName: 'Staff Home',        requiredPermissionId: permissionIdByKey.get('staff.access') ?? null,   routeType: 'UI', sortOrder: 70,  icon: 'briefcase' },
       // Customer
-      { pathPattern: '/customer',           displayName: 'Account',           requiredPermissionId: permissionIdByKey.get('customers.access') ?? null, routeType: 'UI', sortOrder: 80 },
-      { pathPattern: '/customer/bookings',  displayName: 'My Bookings',       requiredPermissionId: permissionIdByKey.get('customers.access') ?? null, routeType: 'UI', sortOrder: 81 },
-      { pathPattern: '/customer/checkout',  displayName: 'Checkout',          requiredPermissionId: permissionIdByKey.get('bookings.create') ?? null, routeType: 'UI', sortOrder: 82 },
-      { pathPattern: '/customer/profile',   displayName: 'Profile',           requiredPermissionId: permissionIdByKey.get('profile.update') ?? null, routeType: 'UI', sortOrder: 83 },
+      { pathPattern: '/customer',           displayName: 'Account',           requiredPermissionId: permissionIdByKey.get('customers.access') ?? null, routeType: 'UI', sortOrder: 80,  icon: 'user' },
+      { pathPattern: '/customer/bookings',  displayName: 'My Bookings',       requiredPermissionId: permissionIdByKey.get('customers.access') ?? null, routeType: 'UI', sortOrder: 81,  icon: 'calendar' },
+      { pathPattern: '/customer/checkout',  displayName: 'Checkout',          requiredPermissionId: permissionIdByKey.get('bookings.create') ?? null, routeType: 'UI', sortOrder: 82,  icon: 'credit-card' },
+      { pathPattern: '/customer/profile',   displayName: 'Profile',           requiredPermissionId: permissionIdByKey.get('profile.update') ?? null, routeType: 'UI', sortOrder: 83,  icon: 'user' },
       // API (excluded from the gate; better-auth handles its own auth)
-      { pathPattern: '/api/auth/**',        displayName: 'Better Auth Routes', requiredPermissionId: null,                                              routeType: 'API', sortOrder: 999 },
+      { pathPattern: '/api/auth/**',        displayName: 'Better Auth Routes', requiredPermissionId: null,                                              routeType: 'API', sortOrder: 999, icon: 'key-round' },
     ];
 
     for (const page of pageSeeds) {
@@ -174,6 +180,7 @@ async function main() {
           requiredPermissionId: page.requiredPermissionId,
           routeType: page.routeType,
           sortOrder: page.sortOrder,
+          icon: page.icon,
         },
         create: {
           pathPattern: page.pathPattern,
@@ -181,6 +188,7 @@ async function main() {
           requiredPermissionId: page.requiredPermissionId,
           routeType: page.routeType,
           sortOrder: page.sortOrder,
+          icon: page.icon,
         },
       });
     }

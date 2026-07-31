@@ -16,7 +16,7 @@ export default async function AdminLayout({
     ? await getVisiblePagesForUser(session.user.id)
     : [];
   const visibleHrefs = Array.from(
-    new Set(['/admin', ...visiblePages.map((p) => p.pathPattern)])
+    new Set(visiblePages.map((p) => p.pathPattern))
   );
 
   return (

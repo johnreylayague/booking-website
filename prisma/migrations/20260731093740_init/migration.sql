@@ -138,13 +138,15 @@ CREATE TABLE `user` (
 
 -- CreateTable
 CREATE TABLE `auth_group` (
-    `id` VARCHAR(191) NOT NULL,
+    `id` INTEGER NOT NULL AUTO_INCREMENT,
+    `uuid` VARCHAR(191) NOT NULL,
     `slug` VARCHAR(191) NOT NULL,
     `name` VARCHAR(191) NOT NULL,
     `description` VARCHAR(191) NULL,
     `createdAt` DATETIME(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3),
     `updatedAt` DATETIME(3) NOT NULL,
 
+    UNIQUE INDEX `auth_group_uuid_key`(`uuid`),
     UNIQUE INDEX `auth_group_slug_key`(`slug`),
     UNIQUE INDEX `auth_group_name_key`(`name`),
     PRIMARY KEY (`id`)
@@ -152,11 +154,13 @@ CREATE TABLE `auth_group` (
 
 -- CreateTable
 CREATE TABLE `auth_user_group` (
-    `id` VARCHAR(191) NOT NULL,
+    `id` INTEGER NOT NULL AUTO_INCREMENT,
+    `uuid` VARCHAR(191) NOT NULL,
     `userId` VARCHAR(191) NOT NULL,
-    `groupId` VARCHAR(191) NOT NULL,
+    `groupId` INTEGER NOT NULL,
     `createdAt` DATETIME(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3),
 
+    UNIQUE INDEX `auth_user_group_uuid_key`(`uuid`),
     INDEX `auth_user_group_userId_idx`(`userId`),
     INDEX `auth_user_group_groupId_idx`(`groupId`),
     UNIQUE INDEX `auth_user_group_userId_groupId_key`(`userId`, `groupId`),
@@ -165,13 +169,15 @@ CREATE TABLE `auth_user_group` (
 
 -- CreateTable
 CREATE TABLE `auth_role` (
-    `id` VARCHAR(191) NOT NULL,
+    `id` INTEGER NOT NULL AUTO_INCREMENT,
+    `uuid` VARCHAR(191) NOT NULL,
     `slug` VARCHAR(191) NOT NULL,
     `name` VARCHAR(191) NOT NULL,
     `description` VARCHAR(191) NULL,
     `createdAt` DATETIME(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3),
     `updatedAt` DATETIME(3) NOT NULL,
 
+    UNIQUE INDEX `auth_role_uuid_key`(`uuid`),
     UNIQUE INDEX `auth_role_slug_key`(`slug`),
     UNIQUE INDEX `auth_role_name_key`(`name`),
     PRIMARY KEY (`id`)
@@ -179,11 +185,13 @@ CREATE TABLE `auth_role` (
 
 -- CreateTable
 CREATE TABLE `auth_group_role` (
-    `id` VARCHAR(191) NOT NULL,
-    `groupId` VARCHAR(191) NOT NULL,
-    `roleId` VARCHAR(191) NOT NULL,
+    `id` INTEGER NOT NULL AUTO_INCREMENT,
+    `uuid` VARCHAR(191) NOT NULL,
+    `groupId` INTEGER NOT NULL,
+    `roleId` INTEGER NOT NULL,
     `createdAt` DATETIME(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3),
 
+    UNIQUE INDEX `auth_group_role_uuid_key`(`uuid`),
     INDEX `auth_group_role_groupId_idx`(`groupId`),
     INDEX `auth_group_role_roleId_idx`(`roleId`),
     UNIQUE INDEX `auth_group_role_groupId_roleId_key`(`groupId`, `roleId`),
@@ -192,11 +200,13 @@ CREATE TABLE `auth_group_role` (
 
 -- CreateTable
 CREATE TABLE `auth_user_role` (
-    `id` VARCHAR(191) NOT NULL,
+    `id` INTEGER NOT NULL AUTO_INCREMENT,
+    `uuid` VARCHAR(191) NOT NULL,
     `userId` VARCHAR(191) NOT NULL,
-    `roleId` VARCHAR(191) NOT NULL,
+    `roleId` INTEGER NOT NULL,
     `createdAt` DATETIME(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3),
 
+    UNIQUE INDEX `auth_user_role_uuid_key`(`uuid`),
     INDEX `auth_user_role_userId_idx`(`userId`),
     INDEX `auth_user_role_roleId_idx`(`roleId`),
     UNIQUE INDEX `auth_user_role_userId_roleId_key`(`userId`, `roleId`),
@@ -205,12 +215,14 @@ CREATE TABLE `auth_user_role` (
 
 -- CreateTable
 CREATE TABLE `auth_permission` (
-    `id` VARCHAR(191) NOT NULL,
+    `id` INTEGER NOT NULL AUTO_INCREMENT,
+    `uuid` VARCHAR(191) NOT NULL,
     `resource` VARCHAR(191) NOT NULL,
     `action` VARCHAR(191) NOT NULL,
     `key` VARCHAR(191) NOT NULL,
     `createdAt` DATETIME(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3),
 
+    UNIQUE INDEX `auth_permission_uuid_key`(`uuid`),
     UNIQUE INDEX `auth_permission_key_key`(`key`),
     INDEX `auth_permission_resource_action_idx`(`resource`, `action`),
     PRIMARY KEY (`id`)
@@ -218,11 +230,13 @@ CREATE TABLE `auth_permission` (
 
 -- CreateTable
 CREATE TABLE `auth_role_permission` (
-    `id` VARCHAR(191) NOT NULL,
-    `roleId` VARCHAR(191) NOT NULL,
-    `permissionId` VARCHAR(191) NOT NULL,
+    `id` INTEGER NOT NULL AUTO_INCREMENT,
+    `uuid` VARCHAR(191) NOT NULL,
+    `roleId` INTEGER NOT NULL,
+    `permissionId` INTEGER NOT NULL,
     `createdAt` DATETIME(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3),
 
+    UNIQUE INDEX `auth_role_permission_uuid_key`(`uuid`),
     INDEX `auth_role_permission_roleId_idx`(`roleId`),
     INDEX `auth_role_permission_permissionId_idx`(`permissionId`),
     UNIQUE INDEX `auth_role_permission_roleId_permissionId_key`(`roleId`, `permissionId`),
@@ -240,7 +254,7 @@ CREATE TABLE `session` (
     `userAgent` TEXT NULL,
     `userId` VARCHAR(191) NOT NULL,
 
-    INDEX `session_userId_idx`(`userId`(191)),
+    INDEX `session_userId_idx`(`userId`),
     UNIQUE INDEX `session_token_key`(`token`),
     PRIMARY KEY (`id`)
 ) DEFAULT CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
@@ -261,7 +275,7 @@ CREATE TABLE `account` (
     `createdAt` DATETIME(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3),
     `updatedAt` DATETIME(3) NOT NULL,
 
-    INDEX `account_userId_idx`(`userId`(191)),
+    INDEX `account_userId_idx`(`userId`),
     PRIMARY KEY (`id`)
 ) DEFAULT CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
 
@@ -297,6 +311,30 @@ CREATE TABLE `booking` (
 
     UNIQUE INDEX `booking_referenceNumber_key`(`referenceNumber`),
     INDEX `booking_courtId_date_idx`(`courtId`, `date`),
+    PRIMARY KEY (`id`)
+) DEFAULT CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
+
+-- CreateTable
+CREATE TABLE `page` (
+    `id` INTEGER NOT NULL AUTO_INCREMENT,
+    `uuid` VARCHAR(191) NOT NULL,
+    `pathPattern` VARCHAR(191) NOT NULL,
+    `displayName` VARCHAR(191) NOT NULL,
+    `description` VARCHAR(191) NULL,
+    `routeType` ENUM('UI', 'API') NOT NULL DEFAULT 'UI',
+    `parentId` INTEGER NULL,
+    `sortOrder` INTEGER NOT NULL DEFAULT 0,
+    `isActive` BOOLEAN NOT NULL DEFAULT true,
+    `icon` VARCHAR(191) NULL,
+    `createdAt` DATETIME(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3),
+    `updatedAt` DATETIME(3) NOT NULL,
+    `requiredPermissionId` INTEGER NULL,
+
+    UNIQUE INDEX `page_uuid_key`(`uuid`),
+    UNIQUE INDEX `page_pathPattern_key`(`pathPattern`),
+    INDEX `page_parentId_idx`(`parentId`),
+    INDEX `page_sortOrder_idx`(`sortOrder`),
+    INDEX `page_requiredPermissionId_idx`(`requiredPermissionId`),
     PRIMARY KEY (`id`)
 ) DEFAULT CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
 
@@ -356,3 +394,9 @@ ALTER TABLE `booking` ADD CONSTRAINT `booking_courtId_fkey` FOREIGN KEY (`courtI
 
 -- AddForeignKey
 ALTER TABLE `booking` ADD CONSTRAINT `booking_userId_fkey` FOREIGN KEY (`userId`) REFERENCES `user`(`id`) ON DELETE RESTRICT ON UPDATE CASCADE;
+
+-- AddForeignKey
+ALTER TABLE `page` ADD CONSTRAINT `page_parentId_fkey` FOREIGN KEY (`parentId`) REFERENCES `page`(`id`) ON DELETE SET NULL ON UPDATE CASCADE;
+
+-- AddForeignKey
+ALTER TABLE `page` ADD CONSTRAINT `page_requiredPermissionId_fkey` FOREIGN KEY (`requiredPermissionId`) REFERENCES `auth_permission`(`id`) ON DELETE RESTRICT ON UPDATE CASCADE;

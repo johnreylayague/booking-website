@@ -84,7 +84,14 @@ export async function can(userId: string, perm: PermissionString): Promise<boole
 
 /**
  * Synchronous permission check — use when you already have the permission list.
- * Supports wildcard: "users.*" covers "users.view", etc.
+ * Supports wildcards at any depth: "users.*" covers "users.view", and
+ * "pages.admin.*" covers "pages.admin.<x>". A grant for `pages.*`
+ * (the top-level wildcard) covers everything below it.
+ *
+ * `prefix.*` covers `prefix` itself (e.g. `pages.customer.*` covers
+ * `pages.customer`) — without this, a user with `pages.customer.*`
+ * would NOT see the `/customer` Account page (whose gate is
+ * `pages.customer`).
  */
 export function hasPermission(
   userPerms: PermissionString[],
@@ -92,9 +99,14 @@ export function hasPermission(
 ): boolean {
   if (userPerms.includes(needed)) return true;
 
-  // Wildcard check: "users.*" covers "users.view"
-  const [resource] = needed.split('.') as [string, string];
-  if (userPerms.includes(`${resource}.*` as PermissionString)) return true;
+  // Walk every possible prefix and check for a `prefix.*` wildcard.
+  // Stops at length because checking `needed.*` would only match a
+  // hypothetical `needed.*` grant — but that's harmless to check too.
+  const parts = needed.split('.');
+  for (let i = 1; i <= parts.length; i++) {
+    const wildcard = `${parts.slice(0, i).join('.')}.*` as PermissionString;
+    if (userPerms.includes(wildcard)) return true;
+  }
 
   return false;
 }

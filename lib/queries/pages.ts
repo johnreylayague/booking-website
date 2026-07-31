@@ -20,6 +20,7 @@ function toDTO(row: {
   parentId: number | null;
   sortOrder: number;
   isActive: boolean;
+  icon: string | null;
   createdAt: Date;
   updatedAt: Date;
   requiredPermissionId: number | null;
@@ -36,6 +37,7 @@ function toDTO(row: {
     parentId: row.parentId,
     sortOrder: row.sortOrder,
     isActive: row.isActive,
+    icon: row.icon,
     createdAt: row.createdAt.toISOString(),
     updatedAt: row.updatedAt.toISOString(),
   };
@@ -47,6 +49,7 @@ function toNavDTO(row: {
   displayName: string;
   routeType: string;
   sortOrder: number;
+  icon: string | null;
   requiredPermissionId: number | null;
   requiredPerm: { key: string } | null;
 }): PageNavDTO {
@@ -58,6 +61,7 @@ function toNavDTO(row: {
     requiredPermissionKey: row.requiredPerm?.key ?? null,
     routeType: row.routeType as PageRouteTypeDTO,
     sortOrder: row.sortOrder,
+    icon: row.icon,
   };
 }
 
@@ -77,6 +81,7 @@ export const getAllActivePages = cache(async (): Promise<PageNavDTO[]> => {
       displayName: true,
       routeType: true,
       sortOrder: true,
+      icon: true,
       requiredPermissionId: true,
       requiredPerm: { select: { key: true } },
     },
@@ -99,6 +104,7 @@ export const getAllPages = cache(async (): Promise<PageDTO[]> => {
       parentId: true,
       sortOrder: true,
       isActive: true,
+      icon: true,
       createdAt: true,
       updatedAt: true,
       requiredPermissionId: true,
@@ -124,6 +130,7 @@ export const getPageByPath = cache(async (pathPattern: string): Promise<PageDTO 
       parentId: true,
       sortOrder: true,
       isActive: true,
+      icon: true,
       createdAt: true,
       updatedAt: true,
       requiredPermissionId: true,
@@ -149,6 +156,7 @@ export async function getPageById(id: number): Promise<PageDTO | null> {
       parentId: true,
       sortOrder: true,
       isActive: true,
+      icon: true,
       createdAt: true,
       updatedAt: true,
       requiredPermissionId: true,

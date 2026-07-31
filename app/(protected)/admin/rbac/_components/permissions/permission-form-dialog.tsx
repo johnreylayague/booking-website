@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useTransition } from 'react';
+import { useEffect, useState, useTransition } from 'react';
 import { useForm, Controller, useWatch } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { PlusIcon, Loader2 } from 'lucide-react';
@@ -49,12 +49,19 @@ export function PermissionFormDialog({ mode, permission }: PermissionFormDialogP
         : { resource: 'example', action: 'view', key: initialKey },
   });
 
-  const { control, handleSubmit, setError, reset } = form;
+  const { control, handleSubmit, setError, reset, setValue } = form;
 
   // Live key preview — user sees the derived key as they type.
   const watchedResource = useWatch({ control, name: 'resource' });
   const watchedAction = useWatch({ control, name: 'action' });
   const derivedKey = `${watchedResource ?? ''}.${watchedAction ?? ''}`;
+
+  // Keep react-hook-form's `key` value in sync with the derived preview so
+  // submission sends the correct key (the hidden input's DOM value is not
+  // picked up by react-hook-form — it uses internal state).
+  useEffect(() => {
+    setValue('key', derivedKey, { shouldValidate: true, shouldDirty: true });
+  }, [derivedKey, setValue]);
 
   const onSubmit = handleSubmit((data: PermissionFormData) => {
     startTransition(async () => {

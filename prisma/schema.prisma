@@ -380,6 +380,10 @@ model Page {
   parentId           Int?
   sortOrder          Int           @default(0)
   isActive           Boolean       @default(true)
+  /// Lucide-react icon key (e.g. "dashboard", "shield"). Resolved to a
+  /// React component by `lib/icons/page-icons.ts`. Null falls back to
+  /// the default icon in the sidebar.
+  icon               String?
   createdAt          DateTime      @default(now())
   updatedAt          DateTime      @updatedAt
 

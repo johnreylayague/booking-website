@@ -35,7 +35,7 @@ export const actionSchema = z
   .trim()
   .min(1, 'Required')
   .max(32, 'Must be 32 characters or fewer')
-  .regex(/^[a-z*]+$/, 'Use lowercase letters only; `*` is allowed')
+  .regex(/^[a-z*.\-]+$/, 'Use lowercase letters only; `*` and `.` are allowed')
   .transform((s) => s.toLowerCase());
 
 /**

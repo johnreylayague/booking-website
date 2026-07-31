@@ -42,6 +42,22 @@ export const PERMISSION_DEFINITIONS = [
   { resource: 'pages', action: 'availability', key: 'pages.availability' },
   { resource: 'pages', action: 'rbac', key: 'pages.rbac' },
   { resource: 'pages', action: '*', key: 'pages.*' },
+  // pages — dedicated per-route permissions (one per page row).
+  // Wildcard `pages.*` covers all of these, so existing role grants
+  // for admin / super-admin continue to satisfy every page row.
+  { resource: 'pages', action: 'home', key: 'pages.home' },
+  { resource: 'pages', action: 'admin', key: 'pages.admin' },
+  { resource: 'pages', action: 'admin.*', key: 'pages.admin.*' },
+  { resource: 'pages', action: 'admin.availability', key: 'pages.admin.availability' },
+  { resource: 'pages', action: 'admin.bookings', key: 'pages.admin.bookings' },
+  { resource: 'pages', action: 'admin.courts', key: 'pages.admin.courts' },
+  { resource: 'pages', action: 'admin.pages', key: 'pages.admin.pages' },
+  { resource: 'pages', action: 'admin.rbac', key: 'pages.admin.rbac' },
+  { resource: 'pages', action: 'customer', key: 'pages.customer' },
+  { resource: 'pages', action: 'customer.*', key: 'pages.customer.*' },
+  { resource: 'pages', action: 'customer.bookings', key: 'pages.customer.bookings' },
+  { resource: 'pages', action: 'customer.checkout', key: 'pages.customer.checkout' },
+  { resource: 'pages', action: 'staff', key: 'pages.staff' },
 ] as const;
 
 export type PermissionDefinition = (typeof PERMISSION_DEFINITIONS)[number];
@@ -113,6 +129,17 @@ export const PERMISSIONS = {
   PAGES_AVAILABILITY: 'pages.availability' as PermissionString,
   PAGES_RBAC: 'pages.rbac' as PermissionString,
   PAGES_ALL: 'pages.*' as PermissionString,
+  PAGES_HOME: 'pages.home' as PermissionString,
+  PAGES_ADMIN: 'pages.admin' as PermissionString,
+  PAGES_ADMIN_AVAILABILITY: 'pages.admin.availability' as PermissionString,
+  PAGES_ADMIN_BOOKINGS: 'pages.admin.bookings' as PermissionString,
+  PAGES_ADMIN_COURTS: 'pages.admin.courts' as PermissionString,
+  PAGES_ADMIN_PAGES: 'pages.admin.pages' as PermissionString,
+  PAGES_ADMIN_RBAC: 'pages.admin.rbac' as PermissionString,
+  PAGES_CUSTOMER: 'pages.customer' as PermissionString,
+  PAGES_CUSTOMER_BOOKINGS: 'pages.customer.bookings' as PermissionString,
+  PAGES_CUSTOMER_CHECKOUT: 'pages.customer.checkout' as PermissionString,
+  PAGES_STAFF: 'pages.staff' as PermissionString,
 } as const;
 
 export type PermissionConstant = (typeof PERMISSIONS)[keyof typeof PERMISSIONS];
@@ -126,24 +153,27 @@ export const ROLE_PERMISSION_KEYS = {
     'users.*', 'bookings.*', 'settings.*',
     'reports.view', 'customers.view',
     'profile.view', 'profile.update',
-    'admin.access', 'rbac.*', 'pages.*',
+    'admin.access', 'rbac.*', 'pages.admin.*',
   ],
   'super-admin': [
     // super-admin has all admin permissions PLUS future system permissions
     'users.*', 'bookings.*', 'settings.*',
     'reports.view', 'customers.view',
     'profile.view', 'profile.update',
-    'admin.access', 'staff.access', 'rbac.*', 'pages.*',
+    'admin.access', 'staff.access', 'rbac.*',
+    'pages.admin.*', 'pages.staff',
   ],
   staff: [
     'customers.view',
     'bookings.view', 'bookings.update',
     'profile.view', 'profile.update',
     'staff.access',
+    'pages.staff',
   ],
   customer: [
     'profile.view', 'profile.update',
     'bookings.create', 'bookings.view',
     'customers.access',
+    'pages.customer.*',
   ],
 } as const;

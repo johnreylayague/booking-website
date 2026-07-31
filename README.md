@@ -75,3 +75,25 @@ npx playwright test tests/<file> # Run specific test file
 - The project uses Tailwind CSS 4 with the new CSS-based configuration
 - Database migrations use Prisma with the MariaDB adapter
 - All external IDs use UUIDs; internal DB IDs use auto-increment
+
+## Seeds (fresh database)
+
+After running migrations on a fresh database, run these seeds in order.
+Both are idempotent — safe to re-run on a populated database.
+
+```bash
+npx prisma db seed              # prisma/seed.ts — RBAC (permissions,
+                                # roles, groups, users, page table)
+npx tsx prisma/court-seed.ts    # Catalog (sport types, venues,
+                                # courts, operating hours, reviews)
+```
+
+What each seed creates:
+
+| Seed | Creates |
+| --- | --- |
+| `prisma/seed.ts` | `auth_permission` rows (incl. `pages.<route>` per-page keys), `auth_role`, `auth_group`, `auth_role_permission`, `auth_group_role`, `auth_user_group`, the admin/staff/customer user accounts (gated by `ADMIN_EMAIL`/`ADMIN_PASSWORD`/`STAFF_EMAIL`/`STAFF_PASSWORD` env vars), and every row in the `page` table — including the `icon` column for the admin sidebar |
+| `prisma/court-seed.ts` | Demo catalog: sport types (Tennis, Basketball, etc.), venues, courts, operating hours, sample reviews |
+
+If you only run one, run `prisma/seed.ts` first — the court seed depends
+on sport types existing in the DB.

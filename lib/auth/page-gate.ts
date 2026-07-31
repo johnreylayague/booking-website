@@ -117,16 +117,16 @@ export async function requirePageAccess(pathname: string): Promise<PageAccessRes
 export async function getVisiblePagesForUser(userId: string | undefined) {
   const pages = await getAllActivePages();
 
-  if (!userId) {
-    return pages.filter((p) => !p.requiredPermissionKey);
-  }
+  // Strict sidebar semantics: a page appears in the sidebar iff the user
+  // has its required permission. Pages with no `requiredPermissionKey`
+  // (null) are NOT shown to anyone — they remain reachable by direct URL
+  // through `requirePageAccess`, but the sidebar stops advertising them.
+  if (!userId) return [];
 
   const perms = await getUserPermissions(userId);
 
   return pages.filter((p) => {
-    if (p.requiredPermissionKey && !hasPermission(perms, p.requiredPermissionKey as PermissionString)) {
-      return false;
-    }
-    return true;
+    if (!p.requiredPermissionKey) return false;
+    return hasPermission(perms, p.requiredPermissionKey as PermissionString);
   });
 }

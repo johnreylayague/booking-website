@@ -4,45 +4,28 @@ import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useTransition } from "react";
 import {
-  LayoutDashboardIcon,
-  CalendarIcon,
-  ListOrderedIcon,
   ChevronLeftIcon,
   LogOutIcon,
-  SettingsIcon,
-  ShieldIcon,
+  UserIcon,
 } from "lucide-react";
 
 import { cn } from "@/lib/utils";
 import { Badge } from "@/components/ui/badge";
 import { logout } from "@/lib/actions/auth-actions";
-import { UserIcon } from "lucide-react";
-
-/**
- * Client-side map of admin nav hrefs to display info.
- * The server layout filters which hrefs the user can access and passes
- * only that subset; the client resolves label + icon locally so we
- * don't pass React components (functions) across the server boundary.
- */
-const NAV_ITEMS: Record<string, { label: string; icon: React.ComponentType<{ className?: string }> }> = {
-  "/admin": { label: "Dashboard", icon: LayoutDashboardIcon },
-  "/admin/courts": { label: "Manage Courts", icon: SettingsIcon },
-  "/admin/availability": { label: "Availability", icon: CalendarIcon },
-  "/admin/bookings": { label: "Bookings", icon: ListOrderedIcon },
-  "/admin/rbac": { label: "RBAC", icon: ShieldIcon },
-};
+import { getPageIcon } from "@/lib/icons/page-icons";
 
 interface AdminSidebarProps {
   /**
    * Server-computed list of admin hrefs the user can access.
-   * If omitted, all known admin pages are shown (fallback for non-permission-aware contexts).
+   * If omitted, no entries are shown (the server layout always passes
+   * a permission-filtered list now that getVisiblePagesForUser is strict).
    */
   visibleHrefs?: string[];
   /**
-   * Server-computed list of admin pages with display labels.
-   * Used to render labels from the database (Page table).
+   * Server-computed list of admin pages with display labels and icon keys.
+   * Used to render labels and resolve icons from the database (Page table).
    */
-  pages?: Array<{ pathPattern: string; displayName: string }>;
+  pages?: Array<{ pathPattern: string; displayName: string; icon: string | null }>;
   /**
    * Display name of the currently logged-in user. Shown in the sidebar footer.
    */
@@ -56,12 +39,12 @@ interface AdminSidebarProps {
 export function AdminSidebar({ visibleHrefs, pages, userName, userEmail }: AdminSidebarProps) {
   const pathname = usePathname();
 
-  const entries = (visibleHrefs ?? Object.keys(NAV_ITEMS))
+  const entries = (visibleHrefs ?? [])
     .map((href) => {
       const dbPage = pages?.find((p) => p.pathPattern === href);
-      const item = NAV_ITEMS[href];
-      if (!dbPage && !item) return null;
-      return { href, label: dbPage?.displayName ?? item!.label, icon: item?.icon ?? LayoutDashboardIcon };
+      if (!dbPage) return null;
+      const Icon = getPageIcon(dbPage.icon);
+      return { href, label: dbPage.displayName, Icon };
     })
     .filter((e): e is NonNullable<typeof e> => e !== null);
 
@@ -73,7 +56,7 @@ export function AdminSidebar({ visibleHrefs, pages, userName, userEmail }: Admin
       </div>
 
       <nav className="flex flex-col gap-1 flex-1">
-        {entries.map(({ href, label, icon: Icon }) => {
+        {entries.map(({ href, label, Icon }) => {
           const isActive =
             href === "/admin"
               ? pathname === "/admin"
