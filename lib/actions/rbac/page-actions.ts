@@ -41,6 +41,7 @@ export async function addPage(formData: FormData): Promise<PageFormState> {
     parentId: formData.get('parentId') ?? null,
     sortOrder: formData.get('sortOrder') ?? 0,
     isActive: formData.get('isActive') ?? true,
+    icon: formData.get('icon') ?? '',
   };
 
   const result = pageFormSchema.safeParse(raw);
@@ -67,6 +68,7 @@ export async function addPage(formData: FormData): Promise<PageFormState> {
         parentId: data.parentId ?? null,
         sortOrder: data.sortOrder,
         isActive: data.isActive,
+        icon: data.icon?.trim() ? data.icon : null,
       },
     });
     return buildSuccess('Page created successfully');
@@ -93,6 +95,7 @@ export async function updatePage(
     parentId: formData.get('parentId') ?? null,
     sortOrder: formData.get('sortOrder') ?? 0,
     isActive: formData.get('isActive') ?? true,
+    icon: formData.get('icon') ?? '',
   };
 
   const result = pageUpdateSchema.safeParse(raw);
@@ -119,6 +122,7 @@ export async function updatePage(
         parentId: data.parentId ?? null,
         sortOrder: data.sortOrder,
         isActive: data.isActive,
+        icon: data.icon?.trim() ? data.icon : null,
       },
     });
     revalidatePath('/admin/pages');

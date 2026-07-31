@@ -36,6 +36,7 @@ import {
 } from '@/lib/schemas/page-schema';
 import { addPage, updatePage } from '@/lib/actions/rbac/page-actions';
 import { showSuccessToast, showErrorToast } from '@/lib/utils/toast-utils';
+import { PAGE_ICONS, getPageIcon } from '@/lib/icons/page-icons';
 import type { PageDTO } from '@/lib/dto/page';
 import type { PermissionOption } from '@/lib/dto/rbac';
 
@@ -69,6 +70,11 @@ export function PageFormDialog({ mode, page, permissionsLookup }: PageFormDialog
     [permissionsLookup]
   );
 
+  // Single source of truth for icon choices: derives from PAGE_ICONS so
+  // adding a new key to lib/icons/page-icons.ts automatically appears
+  // in the dropdown.
+  const iconOptions = useMemo(() => Object.keys(PAGE_ICONS), []);
+
   const addForm = useForm<PageFormData>({
     resolver: zodResolver(pageFormSchema) as Resolver<PageFormData>,
     defaultValues: {
@@ -79,6 +85,7 @@ export function PageFormDialog({ mode, page, permissionsLookup }: PageFormDialog
       routeType: 'UI',
       sortOrder: 0,
       isActive: true,
+      icon: '',
     },
   });
 
@@ -93,6 +100,7 @@ export function PageFormDialog({ mode, page, permissionsLookup }: PageFormDialog
       routeType: page?.routeType ?? 'UI',
       sortOrder: page?.sortOrder ?? 0,
       isActive: page?.isActive ?? true,
+      icon: page?.icon ?? '',
     },
   });
 
@@ -134,6 +142,7 @@ export function PageFormDialog({ mode, page, permissionsLookup }: PageFormDialog
       fd.set('routeType', data.routeType);
       fd.set('sortOrder', String(data.sortOrder));
       fd.set('isActive', data.isActive ? 'true' : 'false');
+      fd.set('icon', data.icon ?? '');
       const result = await addPage(fd);
       handleResult(result, addForm.setError as never, () => addForm.reset());
     });
@@ -149,6 +158,7 @@ export function PageFormDialog({ mode, page, permissionsLookup }: PageFormDialog
       fd.set('routeType', data.routeType);
       fd.set('sortOrder', String(data.sortOrder));
       fd.set('isActive', data.isActive ? 'true' : 'false');
+      fd.set('icon', data.icon ?? '');
       const result = await updatePage(page.id, fd);
       handleResult(result, editForm.setError as never, () => {});
     });
@@ -200,7 +210,7 @@ export function PageFormDialog({ mode, page, permissionsLookup }: PageFormDialog
               )}
             />
 
-            <div className="grid grid-cols-2 gap-4">
+            <div className="grid grid-cols-3 gap-4">
               <Controller
                 name="displayName"
                 control={addForm.control}
@@ -213,6 +223,59 @@ export function PageFormDialog({ mode, page, permissionsLookup }: PageFormDialog
                       placeholder="Example"
                       aria-invalid={fieldState.invalid}
                     />
+                    {fieldState.invalid && <FieldError errors={[fieldState.error]} />}
+                  </Field>
+                )}
+              />
+
+              <Controller
+                name="icon"
+                control={addForm.control}
+                render={({ field, fieldState }) => (
+                  <Field orientation="vertical" data-invalid={fieldState.invalid}>
+                    <FieldLabel htmlFor={field.name}>Icon</FieldLabel>
+                    <Select
+                      value={field.value ?? ''}
+                      onValueChange={field.onChange}
+                    >
+                      <SelectTrigger id={field.name}>
+                        <SelectValue placeholder="(default — LayoutDashboard)">
+                          {(value: string) => {
+                            if (!value) {
+                              return (
+                                <span className="text-muted-foreground">
+                                  (default — LayoutDashboard)
+                                </span>
+                              );
+                            }
+                            const Icon = getPageIcon(value);
+                            return (
+                              <>
+                                <Icon
+                                  className="size-4 text-muted-foreground"
+                                  aria-hidden="true"
+                                />
+                                <span>{value}</span>
+                              </>
+                            );
+                          }}
+                        </SelectValue>
+                      </SelectTrigger>
+                      <SelectContent>
+                        {iconOptions.map((key) => {
+                          const Icon = getPageIcon(key);
+                          return (
+                            <SelectItem key={key} value={key}>
+                              <Icon
+                                className="size-4 text-muted-foreground"
+                                aria-hidden="true"
+                              />
+                              <span>{key}</span>
+                            </SelectItem>
+                          );
+                        })}
+                      </SelectContent>
+                    </Select>
                     {fieldState.invalid && <FieldError errors={[fieldState.error]} />}
                   </Field>
                 )}
@@ -322,7 +385,7 @@ export function PageFormDialog({ mode, page, permissionsLookup }: PageFormDialog
               Path: <code className="font-mono">{page?.pathPattern}</code> (immutable)
             </div>
 
-            <div className="grid grid-cols-2 gap-4">
+            <div className="grid grid-cols-3 gap-4">
               <Controller
                 name="displayName"
                 control={editForm.control}
@@ -334,6 +397,58 @@ export function PageFormDialog({ mode, page, permissionsLookup }: PageFormDialog
                       id={field.name}
                       aria-invalid={fieldState.invalid}
                     />
+                    {fieldState.invalid && <FieldError errors={[fieldState.error]} />}
+                  </Field>
+                )}
+              />
+              <Controller
+                name="icon"
+                control={editForm.control}
+                render={({ field, fieldState }) => (
+                  <Field orientation="vertical" data-invalid={fieldState.invalid}>
+                    <FieldLabel htmlFor={field.name}>Icon</FieldLabel>
+                    <Select
+                      value={field.value ?? ''}
+                      onValueChange={field.onChange}
+                    >
+                      <SelectTrigger id={field.name}>
+                        <SelectValue placeholder="(default — LayoutDashboard)">
+                          {(value: string) => {
+                            if (!value) {
+                              return (
+                                <span className="text-muted-foreground">
+                                  (default — LayoutDashboard)
+                                </span>
+                              );
+                            }
+                            const Icon = getPageIcon(value);
+                            return (
+                              <>
+                                <Icon
+                                  className="size-4 text-muted-foreground"
+                                  aria-hidden="true"
+                                />
+                                <span>{value}</span>
+                              </>
+                            );
+                          }}
+                        </SelectValue>
+                      </SelectTrigger>
+                      <SelectContent>
+                        {iconOptions.map((key) => {
+                          const Icon = getPageIcon(key);
+                          return (
+                            <SelectItem key={key} value={key}>
+                              <Icon
+                                className="size-4 text-muted-foreground"
+                                aria-hidden="true"
+                              />
+                              <span>{key}</span>
+                            </SelectItem>
+                          );
+                        })}
+                      </SelectContent>
+                    </Select>
                     {fieldState.invalid && <FieldError errors={[fieldState.error]} />}
                   </Field>
                 )}

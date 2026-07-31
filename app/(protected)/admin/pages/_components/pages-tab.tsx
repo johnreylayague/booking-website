@@ -9,6 +9,7 @@ import {
 import { Badge } from '@/components/ui/badge';
 import type { PageDTO, PageRbacCapabilities } from '@/lib/dto/page';
 import type { PermissionOption } from '@/lib/dto/rbac';
+import { getPageIcon } from '@/lib/icons/page-icons';
 import { PageFormDialog } from './page-form-dialog';
 import { PageActionsCell } from './page-actions-cell';
 
@@ -43,6 +44,7 @@ export function PagesTab({ pages, permissionsLookup, capabilities }: PagesTabPro
             <TableRow>
               <TableHead>Path</TableHead>
               <TableHead>Name</TableHead>
+              <TableHead>Icon</TableHead>
               <TableHead>Permission</TableHead>
               <TableHead>Type</TableHead>
               <TableHead className="text-right">Order</TableHead>
@@ -53,7 +55,7 @@ export function PagesTab({ pages, permissionsLookup, capabilities }: PagesTabPro
           <TableBody>
             {pages.length === 0 ? (
               <TableRow>
-                <TableCell colSpan={7} className="h-24 text-center">
+                <TableCell colSpan={8} className="h-24 text-center">
                   No pages yet.
                 </TableCell>
               </TableRow>
@@ -64,6 +66,19 @@ export function PagesTab({ pages, permissionsLookup, capabilities }: PagesTabPro
                     {p.pathPattern}
                   </TableCell>
                   <TableCell className="font-medium">{p.displayName}</TableCell>
+                  <TableCell>
+                    {(() => {
+                      const Icon = getPageIcon(p.icon);
+                      return (
+                        <div className="flex items-center gap-2">
+                          <Icon className="size-4 text-muted-foreground" />
+                          <span className="font-mono text-xs text-muted-foreground">
+                            {p.icon ?? 'default'}
+                          </span>
+                        </div>
+                      );
+                    })()}
+                  </TableCell>
                   <TableCell>
                     {p.requiredPermissionKey ? (
                       <Badge variant="outline" className="font-mono">

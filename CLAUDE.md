@@ -119,6 +119,7 @@ Process/methodology: brainstorming, writing-plans, TDD, debugging, code review. 
 | `mcp-mysql`              | MySQL/MariaDB operations      |
 | `concise-explainer`      | Always active — fires on any question, explanation, learning, debugging, code review, or "what/why/how" prompt. One short paragraph, no headings. |
 | `github-repo-operations` | Issues, PRs on private repo   |
+| `engineer` (agent)       | Multi-phase ANALYZE → PLAN → IMPLEMENT → VERIFY workflows with persistent memory in `.claude/memory/agent/`. Routes mmx calls via `.claude/skills/mmx/SKILL.md`. |
 
 ### MMX CLI
 
@@ -144,7 +145,7 @@ Use `.claude/skills/mmx/SKILL.md` when the user mentions `mmx`/`minimax` or requ
 - **Quote actual code** — Show file:line for claims
 - **Say "I don't know"** — Never guess
 - **Find root cause** — Trace errors back to source, don't patch symptoms
-- **Web search when uncertain** — Use `mcp__MiniMax__web_search` to verify facts/APIs
+- **Web search when uncertain** — Invoke the mmx skill (`.claude/skills/mmx/SKILL.md`) and run `mmx search query --q "..." --quiet --output json`. Surface top 3 results unless the user asks for more.
 
 ## Flow Breakdown (Data Flow Trees)
 

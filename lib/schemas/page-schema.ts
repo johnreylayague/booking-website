@@ -1,4 +1,7 @@
 import { z } from 'zod';
+import { PAGE_ICONS, type PageIconKey } from '@/lib/icons/page-icons';
+
+const PAGE_ICON_KEYS = Object.keys(PAGE_ICONS) as [PageIconKey, ...PageIconKey[]];
 
 // ─────────────────────────────────────────────────────────────────────────────
 // Primitives
@@ -56,6 +59,23 @@ export const parentIdSchema = z.preprocess(
   z.coerce.number().int().positive().nullable()
 );
 
+/**
+ * Optional page icon key. Must match a key in `PAGE_ICONS`. An empty
+ * string is allowed (means "no icon") and the action coerces it to
+ * `null` before persisting. Derived from `PageIconKey` so the form,
+ * the schema, and the sidebar resolver all stay in sync.
+ */
+export const pageIconKeySchema = z
+  .string()
+  .trim()
+  .max(64, 'Must be 64 characters or fewer')
+  .refine(
+    (v) => v === '' || (PAGE_ICON_KEYS as readonly string[]).includes(v),
+    { message: 'Unknown icon key' }
+  )
+  .optional()
+  .or(z.literal(''));
+
 export const sortOrderSchema = z.coerce.number().int().default(0);
 export const isActiveSchema = z.preprocess(
   (v) => v === true || v === 'true',
@@ -80,6 +100,7 @@ export const pageFormSchema = z.object({
   parentId: parentIdSchema,
   sortOrder: sortOrderSchema,
   isActive: isActiveSchema,
+  icon: pageIconKeySchema,
 });
 
 export type PageFormData = z.infer<typeof pageFormSchema>;
@@ -92,6 +113,7 @@ export const pageUpdateSchema = z.object({
   parentId: parentIdSchema,
   sortOrder: sortOrderSchema,
   isActive: isActiveSchema,
+  icon: pageIconKeySchema,
 });
 
 export type PageUpdateData = z.infer<typeof pageUpdateSchema>;
