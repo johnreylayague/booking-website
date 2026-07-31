@@ -15,7 +15,9 @@ export default async function AdminLayout({
   const visiblePages = session?.user
     ? await getVisiblePagesForUser(session.user.id)
     : [];
-  const visibleHrefs = ['/admin', ...visiblePages.map((p) => p.pathPattern)];
+  const visibleHrefs = Array.from(
+    new Set(['/admin', ...visiblePages.map((p) => p.pathPattern)])
+  );
 
   return (
     <div className="flex min-h-screen">

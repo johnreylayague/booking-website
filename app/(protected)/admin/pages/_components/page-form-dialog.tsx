@@ -33,13 +33,15 @@ import {
 import { addPage, updatePage } from '@/lib/actions/rbac/page-actions';
 import { showSuccessToast, showErrorToast } from '@/lib/utils/toast-utils';
 import type { PageDTO } from '@/lib/dto/page';
+import type { GroupLookupDTO } from '@/lib/queries/groups';
 
 interface PageFormDialogProps {
   mode: 'add' | 'edit';
   page?: PageDTO;
+  groups: GroupLookupDTO[];
 }
 
-export function PageFormDialog({ mode, page }: PageFormDialogProps) {
+export function PageFormDialog({ mode, page, groups }: PageFormDialogProps) {
   const [open, setOpen] = useState(false);
   const [isPending, startTransition] = useTransition();
   const isAdd = mode === 'add';
@@ -51,7 +53,7 @@ export function PageFormDialog({ mode, page }: PageFormDialogProps) {
       displayName: '',
       description: '',
       requiredPermission: '',
-      requiredUserKind: '',
+      requiredGroupId: '',
       routeType: 'UI',
       sortOrder: 0,
       isActive: true,
@@ -63,8 +65,10 @@ export function PageFormDialog({ mode, page }: PageFormDialogProps) {
     defaultValues: {
       displayName: page?.displayName ?? '',
       description: page?.description ?? '',
-      requiredPermission: page?.requiredPermission ?? '',
-      requiredUserKind: (page?.requiredUserKind ?? '') as PageUpdateData['requiredUserKind'],
+      // Form input is the permission key (natural string the admin
+      // recognizes). The server action translates it to the surrogate id.
+      requiredPermission: page?.requiredPermissionKey ?? '',
+      requiredGroupId: page?.requiredGroupId ?? '',
       routeType: page?.routeType ?? 'UI',
       sortOrder: page?.sortOrder ?? 0,
       isActive: page?.isActive ?? true,
@@ -106,7 +110,7 @@ export function PageFormDialog({ mode, page }: PageFormDialogProps) {
       fd.set('displayName', data.displayName);
       fd.set('description', data.description ?? '');
       fd.set('requiredPermission', data.requiredPermission ?? '');
-      fd.set('requiredUserKind', data.requiredUserKind ?? '');
+      fd.set('requiredGroupId', data.requiredGroupId ?? '');
       fd.set('routeType', data.routeType);
       fd.set('sortOrder', String(data.sortOrder));
       fd.set('isActive', data.isActive ? 'true' : 'false');
@@ -122,7 +126,7 @@ export function PageFormDialog({ mode, page }: PageFormDialogProps) {
       fd.set('displayName', data.displayName);
       fd.set('description', data.description ?? '');
       fd.set('requiredPermission', data.requiredPermission ?? '');
-      fd.set('requiredUserKind', data.requiredUserKind ?? '');
+      fd.set('requiredGroupId', data.requiredGroupId ?? '');
       fd.set('routeType', data.routeType);
       fd.set('sortOrder', String(data.sortOrder));
       fd.set('isActive', data.isActive ? 'true' : 'false');
@@ -253,24 +257,25 @@ export function PageFormDialog({ mode, page }: PageFormDialogProps) {
               />
 
               <Controller
-                name="requiredUserKind"
+                name="requiredGroupId"
                 control={addForm.control}
                 render={({ field, fieldState }) => (
                   <Field orientation="vertical" data-invalid={fieldState.invalid}>
-                    <FieldLabel htmlFor={field.name}>Required kind</FieldLabel>
+                    <FieldLabel htmlFor={field.name}>Required group</FieldLabel>
                     <Select
                       value={field.value ?? ''}
                       onValueChange={field.onChange}
                     >
                       <SelectTrigger id={field.name}>
-                        <SelectValue placeholder="No kind gate" />
+                        <SelectValue placeholder="No group restriction" />
                       </SelectTrigger>
                       <SelectContent>
-                        <SelectItem value="">No kind gate</SelectItem>
-                        <SelectItem value="admin">admin</SelectItem>
-                        <SelectItem value="staff">staff</SelectItem>
-                        <SelectItem value="customer">customer</SelectItem>
-                        <SelectItem value="guest">guest</SelectItem>
+                        <SelectItem value="">No group restriction</SelectItem>
+                        {groups.map((g) => (
+                          <SelectItem key={g.id} value={g.id}>
+                            {g.name}
+                          </SelectItem>
+                        ))}
                       </SelectContent>
                     </Select>
                     {fieldState.invalid && <FieldError errors={[fieldState.error]} />}
@@ -397,26 +402,28 @@ export function PageFormDialog({ mode, page }: PageFormDialogProps) {
                 )}
               />
               <Controller
-                name="requiredUserKind"
+                name="requiredGroupId"
                 control={editForm.control}
                 render={({ field, fieldState }) => (
                   <Field orientation="vertical" data-invalid={fieldState.invalid}>
-                    <FieldLabel htmlFor={field.name}>Required kind</FieldLabel>
+                    <FieldLabel htmlFor={field.name}>Required group</FieldLabel>
                     <Select
                       value={field.value ?? ''}
-                      onValueChange={(v) => field.onChange(v as '' | 'admin' | 'staff' | 'customer' | 'guest')}
+                      onValueChange={field.onChange}
                     >
                       <SelectTrigger id={field.name}>
-                        <SelectValue placeholder="No kind gate" />
+                        <SelectValue placeholder="No group restriction" />
                       </SelectTrigger>
                       <SelectContent>
-                        <SelectItem value="">No kind gate</SelectItem>
-                        <SelectItem value="admin">admin</SelectItem>
-                        <SelectItem value="staff">staff</SelectItem>
-                        <SelectItem value="customer">customer</SelectItem>
-                        <SelectItem value="guest">guest</SelectItem>
+                        <SelectItem value="">No group restriction</SelectItem>
+                        {groups.map((g) => (
+                          <SelectItem key={g.id} value={g.id}>
+                            {g.name}
+                          </SelectItem>
+                        ))}
                       </SelectContent>
                     </Select>
+                    {fieldState.invalid && <FieldError errors={[fieldState.error]} />}
                   </Field>
                 )}
               />

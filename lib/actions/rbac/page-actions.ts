@@ -12,6 +12,44 @@ import {
 } from '@/lib/schemas/page-schema';
 import { buildSuccess, buildValidationError, mapErrorToFormState } from './action-utils';
 
+/**
+ * Coerce the form's requiredGroupId string to a uuid-or-null for the DB.
+ * Empty string is "no gate" and becomes null. The FK with SetNull at the
+ * DB level would also coerce '' to null via a violation, but doing it
+ * server-side yields a clean validation error instead.
+ */
+function coerceGroupId(value: string | null | undefined): string | null {
+  if (!value) return null;
+  const trimmed = value.trim();
+  return trimmed.length > 0 ? trimmed : null;
+}
+
+async function assertGroupExists(groupId: string | null): Promise<boolean> {
+  if (!groupId) return true;
+  const row = await prisma.group.findUnique({
+    where: { id: groupId },
+    select: { id: true },
+  });
+  return row !== null;
+}
+
+/**
+ * Resolve a permission key (e.g. "pages.rbac") to the surrogate id stored
+ * in `auth_permission.id`. Returns null for empty input (no gate) or if
+ * the key does not exist — the latter case is caught by the caller's
+ * "permission does not exist" branch and surfaced as a form error.
+ */
+async function resolvePermissionId(key: string | null | undefined): Promise<string | null> {
+  if (!key) return null;
+  const trimmed = key.trim();
+  if (trimmed.length === 0) return null;
+  const row = await prisma.permission.findUnique({
+    where: { key: trimmed },
+    select: { id: true },
+  });
+  return row?.id ?? null;
+}
+
 export async function addPage(formData: FormData): Promise<PageFormState> {
   await requirePermission(PERMISSIONS.RBAC_CREATE);
 
@@ -20,7 +58,7 @@ export async function addPage(formData: FormData): Promise<PageFormState> {
     displayName: formData.get('displayName'),
     description: formData.get('description') ?? '',
     requiredPermission: formData.get('requiredPermission') ?? '',
-    requiredUserKind: formData.get('requiredUserKind') ?? '',
+    requiredGroupId: formData.get('requiredGroupId') ?? '',
     routeType: formData.get('routeType') ?? 'UI',
     parentId: formData.get('parentId') ?? null,
     sortOrder: formData.get('sortOrder') ?? 0,
@@ -33,6 +71,20 @@ export async function addPage(formData: FormData): Promise<PageFormState> {
   }
 
   const data = result.data;
+  const requiredGroupId = coerceGroupId(data.requiredGroupId);
+
+  if (!(await assertGroupExists(requiredGroupId))) {
+    return buildValidationError({
+      requiredGroupId: ['Selected group no longer exists'],
+    });
+  }
+
+  const requiredPermissionId = await resolvePermissionId(data.requiredPermission);
+  if (data.requiredPermission && data.requiredPermission.length > 0 && !requiredPermissionId) {
+    return buildValidationError({
+      requiredPermission: ['Permission does not exist'],
+    });
+  }
 
   try {
     await prisma.page.create({
@@ -40,14 +92,8 @@ export async function addPage(formData: FormData): Promise<PageFormState> {
         pathPattern: data.pathPattern,
         displayName: data.displayName,
         description: data.description?.trim() ? data.description : null,
-        requiredPermission:
-          data.requiredPermission && data.requiredPermission.length > 0
-            ? data.requiredPermission
-            : null,
-        requiredUserKind:
-          data.requiredUserKind && data.requiredUserKind.length > 0
-            ? data.requiredUserKind
-            : null,
+        requiredPermissionId,
+        requiredGroupId,
         routeType: data.routeType,
         parentId: data.parentId ?? null,
         sortOrder: data.sortOrder,
@@ -74,7 +120,7 @@ export async function updatePage(
     displayName: formData.get('displayName'),
     description: formData.get('description') ?? '',
     requiredPermission: formData.get('requiredPermission') ?? '',
-    requiredUserKind: formData.get('requiredUserKind') ?? '',
+    requiredGroupId: formData.get('requiredGroupId') ?? '',
     routeType: formData.get('routeType') ?? 'UI',
     parentId: formData.get('parentId') ?? null,
     sortOrder: formData.get('sortOrder') ?? 0,
@@ -87,6 +133,20 @@ export async function updatePage(
   }
 
   const data = result.data;
+  const requiredGroupId = coerceGroupId(data.requiredGroupId);
+
+  if (!(await assertGroupExists(requiredGroupId))) {
+    return buildValidationError({
+      requiredGroupId: ['Selected group no longer exists'],
+    });
+  }
+
+  const requiredPermissionId = await resolvePermissionId(data.requiredPermission);
+  if (data.requiredPermission && data.requiredPermission.length > 0 && !requiredPermissionId) {
+    return buildValidationError({
+      requiredPermission: ['Permission does not exist'],
+    });
+  }
 
   try {
     await prisma.page.update({
@@ -94,14 +154,8 @@ export async function updatePage(
       data: {
         displayName: data.displayName,
         description: data.description?.trim() ? data.description : null,
-        requiredPermission:
-          data.requiredPermission && data.requiredPermission.length > 0
-            ? data.requiredPermission
-            : null,
-        requiredUserKind:
-          data.requiredUserKind && data.requiredUserKind.length > 0
-            ? data.requiredUserKind
-            : null,
+        requiredPermissionId,
+        requiredGroupId,
         routeType: data.routeType,
         parentId: data.parentId ?? null,
         sortOrder: data.sortOrder,

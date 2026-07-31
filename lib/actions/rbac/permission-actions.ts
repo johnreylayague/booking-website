@@ -121,7 +121,7 @@ export async function deletePermission(permissionId: string): Promise<RbacFormSt
     await prisma.$transaction(async (tx) => {
       const existing = await tx.permission.findUnique({
         where: { id: permissionId },
-        select: { key: true },
+        select: { id: true, key: true },
       });
       if (!existing) {
         throw new RbacPolicyError('Permission not found.', 'RBAC_NOT_FOUND');
@@ -135,6 +135,19 @@ export async function deletePermission(permissionId: string): Promise<RbacFormSt
         throw new RbacPolicyError(
           `Cannot delete: this permission is currently assigned to ${referencedBy} role${referencedBy === 1 ? '' : 's'}.`,
           'RBAC_PERMISSION_IN_USE'
+        );
+      }
+
+      // Page-reference guard. The FK on page.requiredPermissionId is
+      // RESTRICT, so this would fail at the DB anyway, but a pre-check
+      // yields a friendly form-state error instead of a raw FK violation.
+      const referencedByPages = await tx.page.count({
+        where: { requiredPermissionId: existing.id },
+      });
+      if (referencedByPages > 0) {
+        throw new RbacPolicyError(
+          `Cannot delete: this permission is required by ${referencedByPages} page${referencedByPages === 1 ? '' : 's'}. Update the page${referencedByPages === 1 ? '' : 's'} first.`,
+          'RBAC_PERMISSION_IN_USE_BY_PAGES'
         );
       }
 

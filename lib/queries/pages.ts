@@ -16,22 +16,26 @@ function toDTO(row: {
   pathPattern: string;
   displayName: string;
   description: string | null;
-  requiredPermission: string | null;
-  requiredUserKind: string | null;
   routeType: string;
   parentId: string | null;
   sortOrder: number;
   isActive: boolean;
   createdAt: Date;
   updatedAt: Date;
+  requiredPermissionId: string | null;
+  requiredPerm: { key: string } | null;
+  requiredGroupId: string | null;
+  requiredGroup: { name: string } | null;
 }): PageDTO {
   return {
     id: row.id,
     pathPattern: row.pathPattern,
     displayName: row.displayName,
     description: row.description,
-    requiredPermission: row.requiredPermission,
-    requiredUserKind: row.requiredUserKind,
+    requiredPermissionId: row.requiredPermissionId,
+    requiredPermissionKey: row.requiredPerm?.key ?? null,
+    requiredGroupId: row.requiredGroupId,
+    requiredGroupName: row.requiredGroup?.name ?? null,
     routeType: row.routeType as PageRouteTypeDTO,
     parentId: row.parentId,
     sortOrder: row.sortOrder,
@@ -45,17 +49,21 @@ function toNavDTO(row: {
   id: string;
   pathPattern: string;
   displayName: string;
-  requiredPermission: string | null;
-  requiredUserKind: string | null;
   routeType: string;
   sortOrder: number;
+  requiredPermissionId: string | null;
+  requiredPerm: { key: string } | null;
+  requiredGroupId: string | null;
+  requiredGroup: { name: string } | null;
 }): PageNavDTO {
   return {
     id: row.id,
     pathPattern: row.pathPattern,
     displayName: row.displayName,
-    requiredPermission: row.requiredPermission,
-    requiredUserKind: row.requiredUserKind,
+    requiredPermissionId: row.requiredPermissionId,
+    requiredPermissionKey: row.requiredPerm?.key ?? null,
+    requiredGroupId: row.requiredGroupId,
+    requiredGroupName: row.requiredGroup?.name ?? null,
     routeType: row.routeType as PageRouteTypeDTO,
     sortOrder: row.sortOrder,
   };
@@ -75,10 +83,12 @@ export const getAllActivePages = cache(async (): Promise<PageNavDTO[]> => {
       id: true,
       pathPattern: true,
       displayName: true,
-      requiredPermission: true,
-      requiredUserKind: true,
       routeType: true,
       sortOrder: true,
+      requiredPermissionId: true,
+      requiredPerm: { select: { key: true } },
+      requiredGroupId: true,
+      requiredGroup: { select: { name: true } },
     },
     orderBy: [{ sortOrder: 'asc' }, { displayName: 'asc' }],
   });
@@ -90,6 +100,22 @@ export const getAllActivePages = cache(async (): Promise<PageNavDTO[]> => {
  */
 export const getAllPages = cache(async (): Promise<PageDTO[]> => {
   const rows = await prisma.page.findMany({
+    select: {
+      id: true,
+      pathPattern: true,
+      displayName: true,
+      description: true,
+      routeType: true,
+      parentId: true,
+      sortOrder: true,
+      isActive: true,
+      createdAt: true,
+      updatedAt: true,
+      requiredPermissionId: true,
+      requiredPerm: { select: { key: true } },
+      requiredGroupId: true,
+      requiredGroup: { select: { name: true } },
+    },
     orderBy: [{ sortOrder: 'asc' }, { displayName: 'asc' }],
   });
   return rows.map(toDTO);
@@ -101,6 +127,22 @@ export const getAllPages = cache(async (): Promise<PageDTO[]> => {
 export const getPageByPath = cache(async (pathPattern: string): Promise<PageDTO | null> => {
   const row = await prisma.page.findUnique({
     where: { pathPattern },
+    select: {
+      id: true,
+      pathPattern: true,
+      displayName: true,
+      description: true,
+      routeType: true,
+      parentId: true,
+      sortOrder: true,
+      isActive: true,
+      createdAt: true,
+      updatedAt: true,
+      requiredPermissionId: true,
+      requiredPerm: { select: { key: true } },
+      requiredGroupId: true,
+      requiredGroup: { select: { name: true } },
+    },
   });
   return row ? toDTO(row) : null;
 });
@@ -109,6 +151,24 @@ export const getPageByPath = cache(async (pathPattern: string): Promise<PageDTO 
  * Look up a page by UUID.
  */
 export async function getPageById(id: string): Promise<PageDTO | null> {
-  const row = await prisma.page.findUnique({ where: { id } });
+  const row = await prisma.page.findUnique({
+    where: { id },
+    select: {
+      id: true,
+      pathPattern: true,
+      displayName: true,
+      description: true,
+      routeType: true,
+      parentId: true,
+      sortOrder: true,
+      isActive: true,
+      createdAt: true,
+      updatedAt: true,
+      requiredPermissionId: true,
+      requiredPerm: { select: { key: true } },
+      requiredGroupId: true,
+      requiredGroup: { select: { name: true } },
+    },
+  });
   return row ? toDTO(row) : null;
 }

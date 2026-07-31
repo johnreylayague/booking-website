@@ -8,7 +8,11 @@ import { PERMISSIONS } from './permissions-seed';
  *
  * Distinct from `auth_role` slugs (which are DB-managed) and from the
  * fine-grained permission system. The kind is derived from the user's
- * effective permissions (admin > staff > customer > guest).
+ * effective permissions.
+ *
+ * The page-access gate no longer consults this — it uses exact group
+ * membership via `userInGroup()` (lib/queries/groups.ts). This module
+ * remains for navbar / customer-layout display logic only.
  */
 export const USER_KINDS = {
   ADMIN: 'admin',
@@ -37,25 +41,6 @@ export function isGuest(kind: UserKind): boolean {
 
 export function isAdminOrStaff(kind: UserKind): boolean {
   return kind === USER_KINDS.ADMIN || kind === USER_KINDS.STAFF;
-}
-
-/**
- * Numeric rank for hierarchical kind checks. Higher = more privileged.
- * Admin satisfies any kind gate; staff satisfies staff/customer/guest;
- * customer satisfies customer/guest; guest satisfies only guest.
- *
- * The Page table's `requiredUserKind` can be a kind slug; the gate
- * uses `isAtLeast(userKind, requiredKind)` to evaluate.
- */
-export const USER_KIND_RANK: Record<UserKind, number> = {
-  [USER_KINDS.ADMIN]: 100,
-  [USER_KINDS.STAFF]: 50,
-  [USER_KINDS.CUSTOMER]: 10,
-  [USER_KINDS.GUEST]: 0,
-};
-
-export function isAtLeast(userKind: UserKind, requiredKind: UserKind): boolean {
-  return USER_KIND_RANK[userKind] >= USER_KIND_RANK[requiredKind];
 }
 
 /**

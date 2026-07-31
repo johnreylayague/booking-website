@@ -2,6 +2,7 @@ import { can } from '@/lib/auth/permissions';
 import { PERMISSIONS } from '@/lib/auth/permissions-seed';
 import { getCurrentSession } from '@/lib/auth/session';
 import { getAllPages } from '@/lib/queries/pages';
+import { getGroupsLookup } from '@/lib/queries/groups';
 import { withErrorHandling } from '@/lib/queries/errors';
 import { PagesTab } from './_components/pages-tab';
 
@@ -23,19 +24,22 @@ export default async function AdminPagesPage() {
 
   const capabilities = { canCreate, canUpdate, canDelete };
 
-  const pages = await withErrorHandling(getAllPages, 'getAllPages');
+  const [pages, groups] = await Promise.all([
+    withErrorHandling(getAllPages, 'getAllPages'),
+    getGroupsLookup(),
+  ]);
 
   return (
     <div className="space-y-6">
       <div>
         <h1 className="text-2xl font-bold">Pages</h1>
         <p className="text-muted-foreground">
-          Manage which URL requires which permission and user kind. The
+          Manage which URL requires which permission and group. The
           universal page-access gate reads from this table.
         </p>
       </div>
 
-      <PagesTab pages={pages} capabilities={capabilities} />
+      <PagesTab pages={pages} capabilities={capabilities} groups={groups} />
     </div>
   );
 }

@@ -49,15 +49,20 @@ export const requiredPermissionSchema = z
   .or(z.literal(''));
 
 /**
- * Required user kind. Optional. Server-validated against the UserKind enum values.
+ * Required group ID. Optional. UUID v4 or empty string (which coerces to null
+ * server-side, meaning "no group gate"). FK to auth_group.id with onDelete:
+ * SetNull at the DB layer; the server action verifies the group exists before
+ * writing so the FK can never reject a valid form value.
  */
-export const requiredUserKindSchema = z
+export const requiredGroupIdSchema = z
   .string()
+  .trim()
   .refine(
-    (v) => v === '' || v === 'admin' || v === 'staff' || v === 'customer' || v === 'guest',
-    { message: 'Invalid user kind' }
+    (v) => v === '' || /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(v),
+    { message: 'Must be a valid group id (uuid) or empty' }
   )
-  .optional();
+  .optional()
+  .or(z.literal(''));
 
 export const sortOrderSchema = z.number().int().default(0);
 export const isActiveSchema = z.boolean().default(true);
@@ -76,7 +81,7 @@ export const pageFormSchema = z.object({
   displayName: displayNameSchema,
   description: descriptionSchema,
   requiredPermission: requiredPermissionSchema,
-  requiredUserKind: requiredUserKindSchema,
+  requiredGroupId: requiredGroupIdSchema,
   routeType: routeTypeSchema,
   parentId: z.string().trim().nullish(),
   sortOrder: sortOrderSchema,
@@ -89,7 +94,7 @@ export const pageUpdateSchema = z.object({
   displayName: displayNameSchema,
   description: descriptionSchema,
   requiredPermission: requiredPermissionSchema,
-  requiredUserKind: requiredUserKindSchema,
+  requiredGroupId: requiredGroupIdSchema,
   routeType: routeTypeSchema,
   parentId: z.string().trim().nullish(),
   sortOrder: sortOrderSchema,

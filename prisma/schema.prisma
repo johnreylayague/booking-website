@@ -175,6 +175,7 @@ model Group {
 
   userGroups  UserGroup[]
   groupRoles  GroupRole[]
+  pages       Page[]
 
   @@map("auth_group")
 }
@@ -248,6 +249,7 @@ model Permission {
   createdAt DateTime @default(now())
 
   rolePermissions RolePermission[]
+  pages           Page[]
 
   @@index([resource, action])
   @@map("auth_permission")
@@ -366,12 +368,6 @@ model Page {
   pathPattern        String        @unique
   displayName        String
   description        String?
-  /// Permission key that gates this page. Wildcards allowed (e.g. "pages.*").
-  /// Null → page is gated only by the layout's baseline (admin.access for /admin).
-  requiredPermission String?
-  /// Optional coarse kind gate. If set, the user's userKind must match
-  /// (admin satisfies all kinds via isAtLeast).
-  requiredUserKind   String?
   routeType          PageRouteType @default(UI)
   /// Optional parent for grouping: /admin (parent) → /admin/rbac (child).
   parentId           String?
@@ -383,7 +379,25 @@ model Page {
   parent   Page?  @relation("PageHierarchy", fields: [parentId], references: [id], onDelete: SetNull)
   children Page[] @relation("PageHierarchy")
 
+  /// Optional group gate. NULL = no group restriction. Gate is exact membership
+  /// (user must be in this group). No rank hierarchy — admins do NOT auto-open
+  /// customer pages under the new design.
+  requiredGroupId String?
+  requiredGroup   Group? @relation(fields: [requiredGroupId], references: [id], onDelete: SetNull)
+
+  /// Optional permission gate. NULL = no permission check. FK to
+  /// auth_permission.id. onDelete: Restrict prevents deleting a permission
+  /// a page depends on (closes the integrity hole at
+  /// lib/actions/rbac/permission-actions.ts:131-139).
+  ///
+  /// The `requiredPermission` string column is kept during the migration
+  /// window so the app can dual-write. It is dropped in Phase 2.
+  requiredPermissionId String?
+  requiredPerm        Permission? @relation(fields: [requiredPermissionId], references: [id], onDelete: Restrict)
+
   @@index([parentId])
   @@index([sortOrder])
+  @@index([requiredGroupId])
+  @@index([requiredPermissionId])
   @@map("page")
 }

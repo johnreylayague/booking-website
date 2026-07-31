@@ -127,34 +127,53 @@ async function main() {
     // 0e.5 Seed RBAC — Pages (the universal page-access table).
     // Keys are explicit so an admin can feel the obligation to think
     // about who can access each URL.
+    //
+    // requiredGroupSlug is the source of truth; it resolves to a real
+    // requiredGroupId FK via the slug map. `null` / unknown slug → no group
+    // gate (matches the prior `requiredUserKind: null` semantics).
+    const groupIdBySlug = new Map<string, string>([
+      ['administrators', adminGroup.id],
+      ['super-admins', superAdminGroup.id],
+      ['staff-team', staffGroup.id],
+      ['customers', customerGroup.id],
+    ]);
+
+    // Build a key → id map from the seeded permissions so the page seeds
+    // can write the surrogate id directly. The createMany above doesn't
+    // return ids, so we re-query.
+    const allPerms = await tx.permission.findMany({ select: { id: true, key: true } });
+    const permissionIdByKey = new Map<string, string>(
+      allPerms.map((p) => [p.key, p.id])
+    );
+
     const pageSeeds: Array<{
       pathPattern: string;
       displayName: string;
-      requiredPermission: string | null;
-      requiredUserKind: string | null;
+      requiredPermissionId: string | null;
+      requiredGroupId: string | null;
       routeType: PageRouteType;
       sortOrder: number;
     }> = [
       // Public
-      { pathPattern: '/',                   displayName: 'Home',              requiredPermission: null,                 requiredUserKind: null,       routeType: 'UI', sortOrder: 0  },
-      { pathPattern: '/auth',               displayName: 'Sign In',           requiredPermission: null,                 requiredUserKind: 'guest',   routeType: 'UI', sortOrder: 1  },
+      { pathPattern: '/',                   displayName: 'Home',              requiredPermissionId: null,                                                       requiredGroupId: null,                  routeType: 'UI', sortOrder: 0  },
+      { pathPattern: '/auth',               displayName: 'Sign In',           requiredPermissionId: null,                                                       requiredGroupId: null,                  routeType: 'UI', sortOrder: 1  },
       // Admin
-      { pathPattern: '/admin',              displayName: 'Dashboard',         requiredPermission: null,                 requiredUserKind: 'admin',   routeType: 'UI', sortOrder: 10 },
-      { pathPattern: '/admin/courts',       displayName: 'Manage Courts',     requiredPermission: 'pages.courts',       requiredUserKind: 'admin',   routeType: 'UI', sortOrder: 20 },
-      { pathPattern: '/admin/courts/*',     displayName: 'Court Detail',      requiredPermission: 'pages.courts',       requiredUserKind: 'admin',   routeType: 'UI', sortOrder: 21 },
-      { pathPattern: '/admin/availability', displayName: 'Availability',      requiredPermission: 'pages.availability', requiredUserKind: 'admin',   routeType: 'UI', sortOrder: 30 },
-      { pathPattern: '/admin/bookings',     displayName: 'Bookings',          requiredPermission: 'pages.bookings',     requiredUserKind: 'admin',   routeType: 'UI', sortOrder: 40 },
-      { pathPattern: '/admin/rbac',         displayName: 'Roles & Permissions', requiredPermission: 'pages.rbac',       requiredUserKind: 'admin',   routeType: 'UI', sortOrder: 50 },
-      { pathPattern: '/admin/pages',        displayName: 'Pages',             requiredPermission: 'pages.rbac',         requiredUserKind: 'admin',   routeType: 'UI', sortOrder: 60 },
+      { pathPattern: '/admin',              displayName: 'Dashboard',         requiredPermissionId: null,                                                       requiredGroupId: groupIdBySlug.get('administrators') ?? null, routeType: 'UI', sortOrder: 10 },
+      { pathPattern: '/admin/courts',       displayName: 'Manage Courts',     requiredPermissionId: permissionIdByKey.get('pages.courts') ?? null,            requiredGroupId: groupIdBySlug.get('administrators') ?? null, routeType: 'UI', sortOrder: 20 },
+      { pathPattern: '/admin/courts/*',     displayName: 'Court Detail',      requiredPermissionId: permissionIdByKey.get('pages.courts') ?? null,            requiredGroupId: groupIdBySlug.get('administrators') ?? null, routeType: 'UI', sortOrder: 21 },
+      { pathPattern: '/admin/availability', displayName: 'Availability',      requiredPermissionId: permissionIdByKey.get('pages.availability') ?? null,      requiredGroupId: groupIdBySlug.get('administrators') ?? null, routeType: 'UI', sortOrder: 30 },
+      { pathPattern: '/admin/bookings',     displayName: 'Bookings',          requiredPermissionId: permissionIdByKey.get('pages.bookings') ?? null,        requiredGroupId: groupIdBySlug.get('administrators') ?? null, routeType: 'UI', sortOrder: 40 },
+      { pathPattern: '/admin/rbac',         displayName: 'Roles & Permissions', requiredPermissionId: permissionIdByKey.get('pages.rbac') ?? null,            requiredGroupId: groupIdBySlug.get('administrators') ?? null, routeType: 'UI', sortOrder: 50 },
+      { pathPattern: '/admin/pages',        displayName: 'Pages',             requiredPermissionId: permissionIdByKey.get('pages.rbac') ?? null,            requiredGroupId: groupIdBySlug.get('administrators') ?? null, routeType: 'UI', sortOrder: 60 },
       // Staff
-      { pathPattern: '/staff',              displayName: 'Staff Home',        requiredPermission: null,                 requiredUserKind: 'staff',   routeType: 'UI', sortOrder: 70 },
+      { pathPattern: '/staff',              displayName: 'Staff Home',        requiredPermissionId: null,                                                       requiredGroupId: groupIdBySlug.get('staff-team') ?? null,     routeType: 'UI', sortOrder: 70 },
       // Customer
-      { pathPattern: '/customer',           displayName: 'Account',           requiredPermission: null,                 requiredUserKind: 'customer', routeType: 'UI', sortOrder: 80 },
-      { pathPattern: '/customer/bookings',  displayName: 'My Bookings',       requiredPermission: null,                 requiredUserKind: 'customer', routeType: 'UI', sortOrder: 81 },
-      { pathPattern: '/customer/checkout',  displayName: 'Checkout',          requiredPermission: 'bookings.create',    requiredUserKind: 'customer', routeType: 'UI', sortOrder: 82 },
-      { pathPattern: '/customer/profile',   displayName: 'Profile',           requiredPermission: 'profile.update',     requiredUserKind: 'customer', routeType: 'UI', sortOrder: 83 },
+      { pathPattern: '/customer',           displayName: 'Account',           requiredPermissionId: null,                                                       requiredGroupId: groupIdBySlug.get('customers') ?? null,     routeType: 'UI', sortOrder: 80 },
+      { pathPattern: '/customer/bookings',  displayName: 'My Bookings',       requiredPermissionId: null,                                                       requiredGroupId: groupIdBySlug.get('customers') ?? null,     routeType: 'UI', sortOrder: 81 },
+      { pathPattern: '/customer/checkout',  displayName: 'Checkout',          requiredPermissionId: permissionIdByKey.get('bookings.create') ?? null,       requiredGroupId: groupIdBySlug.get('customers') ?? null,     routeType: 'UI', sortOrder: 82 },
+      { pathPattern: '/customer/profile',   displayName: 'Profile',           requiredPermissionId: permissionIdByKey.get('profile.update') ?? null,        requiredGroupId: groupIdBySlug.get('customers') ?? null,     routeType: 'UI', sortOrder: 83 },
       // API (excluded from the gate; better-auth handles its own auth)
-      { pathPattern: '/api/auth/**',        displayName: 'Better Auth Routes', requiredPermission: null,                requiredUserKind: null,       routeType: 'API', sortOrder: 999 },
+      { pathPattern: '/api/auth/**',        displayName: 'Better Auth Routes', requiredPermissionId: null,                                                       requiredGroupId: null,                  routeType: 'API', sortOrder: 999 },
     ];
 
     for (const page of pageSeeds) {
@@ -162,12 +181,19 @@ async function main() {
         where: { pathPattern: page.pathPattern },
         update: {
           displayName: page.displayName,
-          requiredPermission: page.requiredPermission,
-          requiredUserKind: page.requiredUserKind,
+          requiredPermissionId: page.requiredPermissionId,
+          requiredGroupId: page.requiredGroupId,
           routeType: page.routeType,
           sortOrder: page.sortOrder,
         },
-        create: page,
+        create: {
+          pathPattern: page.pathPattern,
+          displayName: page.displayName,
+          requiredPermissionId: page.requiredPermissionId,
+          requiredGroupId: page.requiredGroupId,
+          routeType: page.routeType,
+          sortOrder: page.sortOrder,
+        },
       });
     }
 
