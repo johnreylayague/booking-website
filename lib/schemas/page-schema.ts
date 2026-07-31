@@ -49,20 +49,12 @@ export const requiredPermissionSchema = z
   .or(z.literal(''));
 
 /**
- * Required group ID. Optional. UUID v4 or empty string (which coerces to null
- * server-side, meaning "no group gate"). FK to auth_group.id with onDelete:
- * SetNull at the DB layer; the server action verifies the group exists before
- * writing so the FK can never reject a valid form value.
+ * Optional page parent ID. Integer ID (the FK to `page.id`).
  */
-export const requiredGroupIdSchema = z
-  .string()
-  .trim()
-  .refine(
-    (v) => v === '' || /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(v),
-    { message: 'Must be a valid group id (uuid) or empty' }
-  )
-  .optional()
-  .or(z.literal(''));
+export const parentIdSchema = z.preprocess(
+  (v) => (v === '' || v === undefined ? null : v),
+  z.coerce.number().int().positive().nullable()
+);
 
 export const sortOrderSchema = z.number().int().default(0);
 export const isActiveSchema = z.boolean().default(true);
@@ -81,9 +73,8 @@ export const pageFormSchema = z.object({
   displayName: displayNameSchema,
   description: descriptionSchema,
   requiredPermission: requiredPermissionSchema,
-  requiredGroupId: requiredGroupIdSchema,
   routeType: routeTypeSchema,
-  parentId: z.string().trim().nullish(),
+  parentId: parentIdSchema,
   sortOrder: sortOrderSchema,
   isActive: isActiveSchema,
 });
@@ -94,9 +85,8 @@ export const pageUpdateSchema = z.object({
   displayName: displayNameSchema,
   description: descriptionSchema,
   requiredPermission: requiredPermissionSchema,
-  requiredGroupId: requiredGroupIdSchema,
   routeType: routeTypeSchema,
-  parentId: z.string().trim().nullish(),
+  parentId: parentIdSchema,
   sortOrder: sortOrderSchema,
   isActive: isActiveSchema,
 });

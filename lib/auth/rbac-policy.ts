@@ -119,8 +119,8 @@ export async function computeEffectiveAccess(
   tx: Prisma.TransactionClient,
   userId: string,
   options?: {
-    proposedGroupIds?: readonly string[];
-    proposedRoleIds?: readonly string[];
+    proposedGroupIds?: readonly number[];
+    proposedRoleIds?: readonly number[];
   }
 ): Promise<EffectiveAccess> {
   const current = await tx.user.findUnique({
@@ -224,8 +224,8 @@ export async function assertCurrentUserRetainsManagement(
   currentUserId: string,
   targetUserId: string,
   options: {
-    proposedGroupIds?: readonly string[];
-    proposedRoleIds?: readonly string[];
+    proposedGroupIds?: readonly number[];
+    proposedRoleIds?: readonly number[];
   }
 ): Promise<void> {
   if (currentUserId !== targetUserId) return;

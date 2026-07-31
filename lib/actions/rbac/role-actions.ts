@@ -51,7 +51,7 @@ export async function addRole(formData: FormData): Promise<RbacFormState> {
 }
 
 export async function updateRole(
-  roleId: string,
+  roleId: number,
   formData: FormData
 ): Promise<RbacFormState> {
   await requirePermission(PERMISSIONS.RBAC_UPDATE);
@@ -98,7 +98,7 @@ export async function updateRole(
   }
 }
 
-export async function deleteRole(roleId: string): Promise<RbacFormState> {
+export async function deleteRole(roleId: number): Promise<RbacFormState> {
   await requirePermission(PERMISSIONS.RBAC_DELETE);
 
   if (!roleId) {

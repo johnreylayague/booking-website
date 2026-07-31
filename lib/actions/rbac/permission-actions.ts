@@ -60,7 +60,7 @@ export async function addPermission(
 }
 
 export async function updatePermission(
-  permissionId: string,
+  permissionId: number,
   formData: FormData
 ): Promise<RbacFormState> {
   await requirePermission(PERMISSIONS.RBAC_UPDATE);
@@ -110,7 +110,7 @@ export async function updatePermission(
   }
 }
 
-export async function deletePermission(permissionId: string): Promise<RbacFormState> {
+export async function deletePermission(permissionId: number): Promise<RbacFormState> {
   await requirePermission(PERMISSIONS.RBAC_DELETE);
 
   if (!permissionId) {

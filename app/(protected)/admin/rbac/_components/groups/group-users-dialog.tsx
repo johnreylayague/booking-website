@@ -42,8 +42,8 @@ export function GroupUsersDialog({
       }
       onSave={async (selectedIds) => {
         const fd = new FormData();
-        fd.set('groupId', group.id);
-        for (const id of selectedIds) fd.append('userIds', id);
+        fd.set('groupId', String(group.id));
+        for (const id of selectedIds) fd.append('userIds', String(id));
         return await setGroupMembers(fd);
       }}
     />

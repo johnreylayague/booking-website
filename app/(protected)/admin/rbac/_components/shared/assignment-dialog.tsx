@@ -24,7 +24,7 @@ interface AssignmentDialogProps {
   /**
    * The currently-selected IDs (will be re-loaded on every open).
    */
-  selectedIds: string[];
+  selectedIds: (number | string)[];
   items: AssignmentItem[];
   searchPlaceholder?: string;
   description?: string;
@@ -32,7 +32,7 @@ interface AssignmentDialogProps {
    * Save handler — receives the deduped array of selected IDs.
    * Returns a RbacFormState for success/error handling.
    */
-  onSave: (selectedIds: string[]) => Promise<RbacFormState>;
+  onSave: (selectedIds: (number | string)[]) => Promise<RbacFormState>;
 }
 
 /**
@@ -49,7 +49,7 @@ export function AssignmentDialog({
   onSave,
 }: AssignmentDialogProps) {
   const [open, setOpen] = useState(false);
-  const [selected, setSelected] = useState<string[]>(selectedIds);
+  const [selected, setSelected] = useState<(number | string)[]>(selectedIds);
   const [isPending, startTransition] = useTransition();
 
   const handleOpenChange = (next: boolean) => {

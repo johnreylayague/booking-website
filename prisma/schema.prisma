@@ -166,24 +166,25 @@ model User {
 }
 
 model Group {
-  id          String       @id @default(uuid())
-  slug        String       @unique
-  name        String       @unique
+  id          Int       @id @default(autoincrement())
+  uuid        String    @unique @default(uuid())
+  slug        String    @unique
+  name        String    @unique
   description String?
-  createdAt   DateTime    @default(now())
-  updatedAt   DateTime    @updatedAt
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
 
   userGroups  UserGroup[]
   groupRoles  GroupRole[]
-  pages       Page[]
 
   @@map("auth_group")
 }
 
 model UserGroup {
-  id        String   @id @default(uuid())
+  id        Int      @id @default(autoincrement())
+  uuid      String   @unique @default(uuid())
   userId    String
-  groupId   String
+  groupId   Int
   createdAt DateTime @default(now())
 
   user    User   @relation(fields: [userId], references: [id], onDelete: Cascade)
@@ -196,12 +197,13 @@ model UserGroup {
 }
 
 model Role {
-  id          String            @id @default(uuid())
-  slug        String            @unique
-  name        String            @unique
+  id          Int                @id @default(autoincrement())
+  uuid        String             @unique @default(uuid())
+  slug        String             @unique
+  name        String             @unique
   description String?
-  createdAt   DateTime          @default(now())
-  updatedAt   DateTime          @updatedAt
+  createdAt   DateTime           @default(now())
+  updatedAt   DateTime           @updatedAt
 
   permissions RolePermission[]
   groupRoles  GroupRole[]
@@ -211,9 +213,10 @@ model Role {
 }
 
 model GroupRole {
-  id        String   @id @default(uuid())
-  groupId   String
-  roleId    String
+  id        Int      @id @default(autoincrement())
+  uuid      String   @unique @default(uuid())
+  groupId   Int
+  roleId    Int
   createdAt DateTime @default(now())
 
   group   Group  @relation(fields: [groupId], references: [id], onDelete: Cascade)
@@ -227,9 +230,10 @@ model GroupRole {
 
 // Direct user→role assignment (bypasses groups for exceptional cases)
 model UserRole {
-  id        String   @id @default(uuid())
+  id        Int      @id @default(autoincrement())
+  uuid      String   @unique @default(uuid())
   userId    String
-  roleId    String
+  roleId    Int
   createdAt DateTime @default(now())
 
   user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
@@ -242,7 +246,8 @@ model UserRole {
 }
 
 model Permission {
-  id        String   @id @default(uuid())
+  id        Int      @id @default(autoincrement())
+  uuid      String   @unique @default(uuid())
   resource  String
   action    String
   key       String   @unique  // e.g. "users.view", "users.*", "admin.access"
@@ -256,10 +261,11 @@ model Permission {
 }
 
 model RolePermission {
-  id        String   @id @default(uuid())
-  roleId    String
-  permissionId String
-  createdAt DateTime @default(now())
+  id           Int      @id @default(autoincrement())
+  uuid         String   @unique @default(uuid())
+  roleId       Int
+  permissionId Int
+  createdAt    DateTime @default(now())
 
   role       Role       @relation(fields: [roleId], references: [id], onDelete: Cascade)
   permission Permission @relation(fields: [permissionId], references: [id], onDelete: Cascade)
@@ -362,7 +368,8 @@ enum PageRouteType {
 /// Source of truth for which URL requires which permission/kind.
 /// Replaces hardcoded ADMIN_PAGE_PERMS and the three separate protected layouts.
 model Page {
-  id                 String        @id @default(uuid())
+  id                 Int           @id @default(autoincrement())
+  uuid               String        @unique @default(uuid())
   /// Path or pattern, e.g. "/admin/rbac", "/customer/bookings", "/admin/courts/*".
   /// "*" matches one path segment (resource id), "**" matches many.
   pathPattern        String        @unique
@@ -370,7 +377,7 @@ model Page {
   description        String?
   routeType          PageRouteType @default(UI)
   /// Optional parent for grouping: /admin (parent) → /admin/rbac (child).
-  parentId           String?
+  parentId           Int?
   sortOrder          Int           @default(0)
   isActive           Boolean       @default(true)
   createdAt          DateTime      @default(now())
@@ -379,25 +386,15 @@ model Page {
   parent   Page?  @relation("PageHierarchy", fields: [parentId], references: [id], onDelete: SetNull)
   children Page[] @relation("PageHierarchy")
 
-  /// Optional group gate. NULL = no group restriction. Gate is exact membership
-  /// (user must be in this group). No rank hierarchy — admins do NOT auto-open
-  /// customer pages under the new design.
-  requiredGroupId String?
-  requiredGroup   Group? @relation(fields: [requiredGroupId], references: [id], onDelete: SetNull)
-
   /// Optional permission gate. NULL = no permission check. FK to
   /// auth_permission.id. onDelete: Restrict prevents deleting a permission
   /// a page depends on (closes the integrity hole at
   /// lib/actions/rbac/permission-actions.ts:131-139).
-  ///
-  /// The `requiredPermission` string column is kept during the migration
-  /// window so the app can dual-write. It is dropped in Phase 2.
-  requiredPermissionId String?
+  requiredPermissionId Int?
   requiredPerm        Permission? @relation(fields: [requiredPermissionId], references: [id], onDelete: Restrict)
 
   @@index([parentId])
   @@index([sortOrder])
-  @@index([requiredGroupId])
   @@index([requiredPermissionId])
   @@map("page")
 }

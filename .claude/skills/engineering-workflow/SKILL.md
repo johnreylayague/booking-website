@@ -608,6 +608,74 @@ Confirm:
 
 ---
 
+# Prisma Migration Rules
+
+## Goal
+
+Ensure every database schema change is reproducible, reviewable, and traceable through Prisma Migrate — never through hand-edited SQL or manual database edits.
+
+## Use Prisma Migrate, Not Manual Edits
+
+When a task requires a database schema change:
+
+- Always create the migration through Prisma:
+
+  ```bash
+  npx prisma migrate dev --name <migration_name>
+  ```
+
+- Use a descriptive, kebab-case migration name that summarizes the change (e.g. `add_page_required_group_id`, `add_user_role`, `create_rbac_tables`).
+- The migration name is required — Prisma rejects unnamed migrations.
+
+## Never Manually Edit the Database
+
+Do NOT:
+
+- Run ad-hoc SQL against the dev database to "fix" a schema mismatch.
+- Edit a generated migration file to alter its outcome without going through Prisma.
+- Drop, alter, or create tables by hand to make `prisma migrate dev` succeed.
+- Use `prisma db push` to bypass migrations. Schema changes must always go through `prisma migrate dev` so the change is tracked in `prisma/migrations/`.
+
+The migration file in `prisma/migrations/<timestamp>_<name>/migration.sql` is the source of truth. Schema state must match it.
+
+## Failure Protocol (Hard Stop)
+
+**No substitute. No bypass.** If `npx prisma migrate dev --name <name>` fails or produces errors, the only acceptable next action is to stop and tell the user. Do not try a different command, flag, or workaround.
+
+If `npx prisma migrate dev --name <name>` fails or produces errors:
+
+1. **STOP.** Do not retry with workarounds.
+2. **Do NOT** manually edit the database, the migration file, or `schema.prisma` to force it to succeed.
+3. **Do NOT** swap to another command (e.g. `prisma db push`, `prisma migrate reset`, manual SQL) to "get past it". There is no substitute for `migrate dev` — that path is closed.
+4. Report to the user:
+   - The exact command run
+   - The full error output
+   - The migration name attempted
+   - What was already changed in `schema.prisma` (if anything) and why Prisma rejected it
+5. Wait for the user to decide:
+   - Fix `schema.prisma` and retry, or
+   - Resolve the drift manually, or
+   - Abort the task
+
+Never loop on "try a different flag" / "edit the SQL by hand" / "drop the migration folder". Those are silent fixes that break reproducibility.
+
+## When a Migration Is Required
+
+A migration is required when:
+
+- A field is added, removed, or renamed in `prisma/schema.prisma`.
+- A model is created, removed, or renamed.
+- A relation, index, unique constraint, or enum value changes.
+- A field type, nullability, or default changes.
+
+Any of the above → run `npx prisma migrate dev --name <descriptive_kebab_case_name>` before moving on, and capture the resulting migration in the plan file under `## Steps`.
+
+## Scope
+
+These rules apply whenever the task touches `prisma/schema.prisma`, `prisma/migrations/`, or any database schema state. They do not apply to data-only changes (rows in existing tables), which go through the project's normal DAL/server-action flow.
+
+---
+
 # Debugging Workflow
 
 When debugging:

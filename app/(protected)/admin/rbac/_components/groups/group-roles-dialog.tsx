@@ -8,7 +8,7 @@ import { AssignmentDialog } from '../shared/assignment-dialog';
 
 interface GroupRolesDialogProps {
   group: GroupListDTO;
-  selectedRoleIds: string[];
+  selectedRoleIds: number[];
   rolesLookup: RoleOption[];
 }
 
@@ -42,8 +42,8 @@ export function GroupRolesDialog({
       }
       onSave={async (selectedIds) => {
         const fd = new FormData();
-        fd.set('groupId', group.id);
-        for (const id of selectedIds) fd.append('roleIds', id);
+        fd.set('groupId', String(group.id));
+        for (const id of selectedIds) fd.append('roleIds', String(id));
         return await setGroupRoles(fd);
       }}
     />

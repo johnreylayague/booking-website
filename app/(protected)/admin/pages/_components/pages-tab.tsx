@@ -8,17 +8,15 @@ import {
 } from '@/components/ui/table';
 import { Badge } from '@/components/ui/badge';
 import type { PageDTO, PageRbacCapabilities } from '@/lib/dto/page';
-import type { GroupLookupDTO } from '@/lib/queries/groups';
 import { PageFormDialog } from './page-form-dialog';
 import { PageActionsCell } from './page-actions-cell';
 
 interface PagesTabProps {
   pages: PageDTO[];
   capabilities: PageRbacCapabilities;
-  groups: GroupLookupDTO[];
 }
 
-export function PagesTab({ pages, capabilities, groups }: PagesTabProps) {
+export function PagesTab({ pages, capabilities }: PagesTabProps) {
   return (
     <div className="space-y-4">
       <div className="flex items-center justify-between">
@@ -26,11 +24,11 @@ export function PagesTab({ pages, capabilities, groups }: PagesTabProps) {
           <h2 className="text-lg font-semibold">All pages</h2>
           <p className="text-sm text-muted-foreground">
             One row per route. The gate looks up the current URL here and
-            applies the listed permission and group checks.
+            applies the listed permission check.
           </p>
         </div>
         {capabilities.canCreate && (
-          <PageFormDialog mode="add" groups={groups} />
+          <PageFormDialog mode="add" />
         )}
       </div>
 
@@ -41,7 +39,6 @@ export function PagesTab({ pages, capabilities, groups }: PagesTabProps) {
               <TableHead>Path</TableHead>
               <TableHead>Name</TableHead>
               <TableHead>Permission</TableHead>
-              <TableHead>Group</TableHead>
               <TableHead>Type</TableHead>
               <TableHead className="text-right">Order</TableHead>
               <TableHead className="text-right">Active</TableHead>
@@ -51,7 +48,7 @@ export function PagesTab({ pages, capabilities, groups }: PagesTabProps) {
           <TableBody>
             {pages.length === 0 ? (
               <TableRow>
-                <TableCell colSpan={8} className="h-24 text-center">
+                <TableCell colSpan={7} className="h-24 text-center">
                   No pages yet.
                 </TableCell>
               </TableRow>
@@ -72,13 +69,6 @@ export function PagesTab({ pages, capabilities, groups }: PagesTabProps) {
                     )}
                   </TableCell>
                   <TableCell>
-                    {p.requiredGroupName ? (
-                      <Badge variant="secondary">{p.requiredGroupName}</Badge>
-                    ) : (
-                      <span className="text-xs text-muted-foreground">—</span>
-                    )}
-                  </TableCell>
-                  <TableCell>
                     <Badge variant={p.routeType === 'API' ? 'default' : 'outline'}>
                       {p.routeType}
                     </Badge>
@@ -88,7 +78,7 @@ export function PagesTab({ pages, capabilities, groups }: PagesTabProps) {
                     {p.isActive ? '✓' : '—'}
                   </TableCell>
                   <TableCell className="text-right">
-                    <PageActionsCell page={p} capabilities={capabilities} groups={groups} />
+                    <PageActionsCell page={p} capabilities={capabilities} />
                   </TableCell>
                 </TableRow>
               ))

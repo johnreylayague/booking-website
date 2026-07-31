@@ -26,7 +26,7 @@ interface RoleActionsCellProps {
  * the assign-permissions button only renders once we have a snapshot.
  */
 export function RoleActionsCell({ role, permissionsLookup, capabilities }: RoleActionsCellProps) {
-  const [selectedPermissionIds, setSelectedPermissionIds] = useState<string[] | null>(null);
+  const [selectedPermissionIds, setSelectedPermissionIds] = useState<number[] | null>(null);
 
   useEffect(() => {
     let cancelled = false;

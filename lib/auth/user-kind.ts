@@ -10,9 +10,10 @@ import { PERMISSIONS } from './permissions-seed';
  * fine-grained permission system. The kind is derived from the user's
  * effective permissions.
  *
- * The page-access gate no longer consults this — it uses exact group
- * membership via `userInGroup()` (lib/queries/groups.ts). This module
- * remains for navbar / customer-layout display logic only.
+ * The page-access gate consults effective permissions directly via
+ * `getUserPermissions()`/`hasPermission()` (lib/auth/permissions.ts) —
+ * not this module. This file remains for navbar / customer-layout
+ * display logic only.
  */
 export const USER_KINDS = {
   ADMIN: 'admin',

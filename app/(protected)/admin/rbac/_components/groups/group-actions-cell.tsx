@@ -17,7 +17,7 @@ interface GroupActionsCellProps {
 }
 
 interface GroupAccess {
-  roleIds: string[];
+  roleIds: number[];
   userIds: string[];
 }
 

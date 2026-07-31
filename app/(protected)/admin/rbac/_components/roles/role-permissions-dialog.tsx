@@ -9,7 +9,7 @@ import { AssignmentDialog } from '../shared/assignment-dialog';
 
 interface RolePermissionsDialogProps {
   role: RoleListDTO;
-  selectedPermissionIds: string[];
+  selectedPermissionIds: number[];
   permissionsLookup: PermissionOption[];
 }
 
@@ -43,8 +43,8 @@ export function RolePermissionsDialog({
       }
       onSave={async (selectedIds) => {
         const fd = new FormData();
-        fd.set('roleId', role.id);
-        for (const id of selectedIds) fd.append('permissionIds', id);
+        fd.set('roleId', String(role.id));
+        for (const id of selectedIds) fd.append('permissionIds', String(id));
         return await setRolePermissions(fd);
       }}
     />

@@ -29,6 +29,7 @@ export const PERMISSION_DEFINITIONS = [
   // access (route guards — explicit)
   { resource: 'admin', action: 'access', key: 'admin.access' },
   { resource: 'staff', action: 'access', key: 'staff.access' },
+  { resource: 'customers', action: 'access', key: 'customers.access' },
   // rbac (managing roles/permissions/groups/users)
   { resource: 'rbac', action: 'view', key: 'rbac.view' },
   { resource: 'rbac', action: 'create', key: 'rbac.create' },
@@ -99,6 +100,7 @@ export const PERMISSIONS = {
 
   ADMIN_ACCESS: 'admin.access' as PermissionString,
   STAFF_ACCESS: 'staff.access' as PermissionString,
+  CUSTOMER_ACCESS: 'customers.access' as PermissionString,
 
   RBAC_VIEW: 'rbac.view' as PermissionString,
   RBAC_CREATE: 'rbac.create' as PermissionString,
@@ -142,5 +144,6 @@ export const ROLE_PERMISSION_KEYS = {
   customer: [
     'profile.view', 'profile.update',
     'bookings.create', 'bookings.view',
+    'customers.access',
   ],
 } as const;

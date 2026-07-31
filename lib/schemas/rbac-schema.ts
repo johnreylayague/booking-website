@@ -133,26 +133,36 @@ export type GroupEditData = z.infer<typeof groupEditSchema>;
 
 /**
  * Generic id-array with deduplication. Used by every `setX` action.
+ * Coerces incoming FormData strings to integers (the server-side FK columns
+ * are now `Int` after the RBAC id/uuid split).
  */
 export const idListSchema = z
+  .array(z.coerce.number().int().positive('Invalid ID'))
+  .transform((arr) => [...new Set(arr)]);
+
+/**
+ * `Better Auth` user IDs are still strings (the `user` table is unchanged
+ * by the RBAC id/uuid split). Use this for user-id form fields.
+ */
+export const userIdListSchema = z
   .array(z.string().trim().min(1, 'Invalid ID'))
   .transform((arr) => [...new Set(arr)]);
 
 export const setRolePermissionsSchema = z.object({
-  roleId: z.string().trim().min(1, 'Required'),
+  roleId: z.coerce.number().int().positive('Required'),
   permissionIds: idListSchema,
 });
 export type SetRolePermissionsData = z.infer<typeof setRolePermissionsSchema>;
 
 export const setGroupRolesSchema = z.object({
-  groupId: z.string().trim().min(1, 'Required'),
+  groupId: z.coerce.number().int().positive('Required'),
   roleIds: idListSchema,
 });
 export type SetGroupRolesData = z.infer<typeof setGroupRolesSchema>;
 
 export const setGroupMembersSchema = z.object({
-  groupId: z.string().trim().min(1, 'Required'),
-  userIds: idListSchema,
+  groupId: z.coerce.number().int().positive('Required'),
+  userIds: userIdListSchema,
 });
 export type SetGroupMembersData = z.infer<typeof setGroupMembersSchema>;
 

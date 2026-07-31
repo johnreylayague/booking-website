@@ -2,7 +2,7 @@
 // to client components. Server-only; do not import from client code.
 
 export interface PermissionDTO {
-  id: string;
+  id: number;
   resource: string;
   action: string;
   key: string;
@@ -11,14 +11,14 @@ export interface PermissionDTO {
 }
 
 export interface PermissionOption {
-  id: string;
+  id: number;
   resource: string;
   action: string;
   key: string;
 }
 
 export interface RoleListDTO {
-  id: string;
+  id: number;
   slug: string;
   name: string;
   description: string | null;
@@ -29,17 +29,17 @@ export interface RoleListDTO {
 }
 
 export interface RoleDetailDTO extends RoleListDTO {
-  permissionIds: string[];
+  permissionIds: number[];
 }
 
 export interface RoleOption {
-  id: string;
+  id: number;
   slug: string;
   name: string;
 }
 
 export interface GroupListDTO {
-  id: string;
+  id: number;
   slug: string;
   name: string;
   description: string | null;
@@ -49,12 +49,12 @@ export interface GroupListDTO {
 }
 
 export interface GroupDetailDTO extends GroupListDTO {
-  roleIds: string[];
+  roleIds: number[];
   userIds: string[];
 }
 
 export interface GroupOption {
-  id: string;
+  id: number;
   slug: string;
   name: string;
 }
@@ -72,16 +72,16 @@ export interface UserAssignmentsDTO {
   /**
    * Direct role IDs — userRoles (bypasses groups).
    */
-  directRoleIds: string[];
+  directRoleIds: number[];
   /**
    * Direct group IDs — userGroups.
    */
-  directGroupIds: string[];
+  directGroupIds: number[];
   /**
    * Roles reachable through group membership (deduplicated).
    * Read-only projection — not editable.
    */
-  inheritedRoleIds: string[];
+  inheritedRoleIds: number[];
   /**
    * Total effective permission count (display only).
    */

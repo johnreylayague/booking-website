@@ -10,8 +10,8 @@ import { getRoleById, getGroupById, getUserDirectAccess } from '@/lib/queries/rb
  */
 
 export async function fetchRoleDetailAction(
-  roleId: string
-): Promise<{ permissionIds: string[] } | null> {
+  roleId: number
+): Promise<{ permissionIds: number[] } | null> {
   await requirePermission(PERMISSIONS.RBAC_VIEW);
   const detail = await getRoleById(roleId);
   if (!detail) return null;
@@ -19,8 +19,8 @@ export async function fetchRoleDetailAction(
 }
 
 export async function fetchGroupDetailAction(
-  groupId: string
-): Promise<{ roleIds: string[]; userIds: string[] } | null> {
+  groupId: number
+): Promise<{ roleIds: number[]; userIds: string[] } | null> {
   await requirePermission(PERMISSIONS.RBAC_VIEW);
   const detail = await getGroupById(groupId);
   if (!detail) return null;
@@ -29,7 +29,7 @@ export async function fetchGroupDetailAction(
 
 export async function fetchUserDirectAccessAction(
   userId: string
-): Promise<{ groupIds: string[]; roleIds: string[] } | null> {
+): Promise<{ groupIds: number[]; roleIds: number[] } | null> {
   await requirePermission(PERMISSIONS.RBAC_VIEW);
   return await getUserDirectAccess(userId);
 }

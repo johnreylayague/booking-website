@@ -24,7 +24,7 @@ import { ProfileStatus } from '@/prisma/generated/prisma/enums';
 
 async function verifyGroupIdsExist(
   tx: Prisma.TransactionClient,
-  ids: string[]
+  ids: number[]
 ): Promise<void> {
   if (ids.length === 0) return;
   const found = await tx.group.findMany({
@@ -41,7 +41,7 @@ async function verifyGroupIdsExist(
 
 async function verifyRoleIdsExist(
   tx: Prisma.TransactionClient,
-  ids: string[]
+  ids: number[]
 ): Promise<void> {
   if (ids.length === 0) return;
   const found = await tx.role.findMany({

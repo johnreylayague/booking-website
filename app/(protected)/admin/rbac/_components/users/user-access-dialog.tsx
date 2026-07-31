@@ -28,8 +28,8 @@ interface UserAccessDialogProps {
 }
 
 interface UserDirectAccess {
-  groupIds: string[];
-  roleIds: string[];
+  groupIds: number[];
+  roleIds: number[];
 }
 
 /**
@@ -80,7 +80,7 @@ export function UserAccessDialog({
     startTransition(async () => {
       const fdG = new FormData();
       fdG.set('userId', user.id);
-      for (const id of groups) fdG.append('groupIds', id);
+      for (const id of groups) fdG.append('groupIds', String(id));
       const groupResult = await setUserGroups(fdG);
       if (groupResult && !groupResult.success) {
         showErrorToast(groupResult.errors?.form?.join(' ') ?? 'Failed to update groups.');
@@ -89,7 +89,7 @@ export function UserAccessDialog({
 
       const fdR = new FormData();
       fdR.set('userId', user.id);
-      for (const id of roles) fdR.append('roleIds', id);
+      for (const id of roles) fdR.append('roleIds', String(id));
       const roleResult = await setUserRoles(fdR);
       if (roleResult && !roleResult.success) {
         showErrorToast(roleResult.errors?.form?.join(' ') ?? 'Failed to update roles.');
@@ -141,7 +141,12 @@ export function UserAccessDialog({
               <CheckboxAssignmentList
                 items={groupItems}
                 selectedIds={access.groupIds}
-                onChange={(next) => setAccess({ ...access, groupIds: next })}
+                onChange={(next) =>
+                  setAccess({
+                    ...access,
+                    groupIds: next.filter((id): id is number => typeof id === 'number'),
+                  })
+                }
                 searchPlaceholder="Search groups…"
                 description="Add or remove the user from groups. Other group memberships are preserved."
               />
@@ -150,7 +155,12 @@ export function UserAccessDialog({
               <CheckboxAssignmentList
                 items={roleItems}
                 selectedIds={access.roleIds}
-                onChange={(next) => setAccess({ ...access, roleIds: next })}
+                onChange={(next) =>
+                  setAccess({
+                    ...access,
+                    roleIds: next.filter((id): id is number => typeof id === 'number'),
+                  })
+                }
                 searchPlaceholder="Search roles…"
                 description="Direct role assignments bypass groups. Use sparingly."
               />

@@ -1,7 +1,7 @@
 'use client';
 
 import { useState, useTransition } from 'react';
-import { useForm, Controller } from 'react-hook-form';
+import { useForm, Controller, type Resolver } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { PlusIcon, Loader2 } from 'lucide-react';
 
@@ -37,11 +37,11 @@ interface AddUserDialogProps {
 export function AddUserDialog({ groupsLookup, rolesLookup }: AddUserDialogProps) {
   const [open, setOpen] = useState(false);
   const [isPending, startTransition] = useTransition();
-  const [groupIds, setGroupIds] = useState<string[]>([]);
-  const [roleIds, setRoleIds] = useState<string[]>([]);
+  const [groupIds, setGroupIds] = useState<number[]>([]);
+  const [roleIds, setRoleIds] = useState<number[]>([]);
 
   const form = useForm<AdminCreateUserData>({
-    resolver: zodResolver(adminCreateUserSchema),
+    resolver: zodResolver(adminCreateUserSchema) as Resolver<AdminCreateUserData>,
     defaultValues: {
       email: '',
       name: '',
@@ -59,8 +59,8 @@ export function AddUserDialog({ groupsLookup, rolesLookup }: AddUserDialogProps)
       fd.set('email', data.email);
       fd.set('name', data.name);
       fd.set('password', data.password);
-      for (const id of groupIds) fd.append('groupIds', id);
-      for (const id of roleIds) fd.append('roleIds', id);
+      for (const id of groupIds) fd.append('groupIds', String(id));
+      for (const id of roleIds) fd.append('roleIds', String(id));
 
       const result: RbacFormState = await createUserAsAdmin(fd);
 
@@ -200,7 +200,11 @@ export function AddUserDialog({ groupsLookup, rolesLookup }: AddUserDialogProps)
               <CheckboxAssignmentList
                 items={groupItems}
                 selectedIds={groupIds}
-                onChange={setGroupIds}
+                onChange={(next) =>
+                  setGroupIds(
+                    next.filter((id): id is number => typeof id === 'number')
+                  )
+                }
                 searchPlaceholder="Search groups…"
                 description="Optional. Add the user to one or more groups — they inherit the roles attached to those groups."
               />
@@ -209,7 +213,11 @@ export function AddUserDialog({ groupsLookup, rolesLookup }: AddUserDialogProps)
               <CheckboxAssignmentList
                 items={roleItems}
                 selectedIds={roleIds}
-                onChange={setRoleIds}
+                onChange={(next) =>
+                  setRoleIds(
+                    next.filter((id): id is number => typeof id === 'number')
+                  )
+                }
                 searchPlaceholder="Search roles…"
                 description="Optional. Direct role assignments bypass groups."
               />

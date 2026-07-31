@@ -8,7 +8,11 @@ import { Label } from '@/components/ui/label';
 import { Badge } from '@/components/ui/badge';
 
 export interface AssignmentItem {
-  id: string;
+  /**
+   * Stable identifier. Surrogate Int IDs for RBAC tables (Group, Role,
+   * Permission) and String IDs for User (Better Auth).
+   */
+  id: number | string;
   /**
    * Primary display label.
    */
@@ -25,8 +29,8 @@ export interface AssignmentItem {
 
 interface CheckboxAssignmentListProps {
   items: AssignmentItem[];
-  selectedIds: string[];
-  onChange: (next: string[]) => void;
+  selectedIds: (number | string)[];
+  onChange: (next: (number | string)[]) => void;
   /**
    * Placeholder for the search input.
    */
@@ -58,7 +62,7 @@ export function CheckboxAssignmentList({
 }: CheckboxAssignmentListProps) {
   const [query, setQuery] = useState('');
 
-  const selectedSet = useMemo(() => new Set(selectedIds), [selectedIds]);
+  const selectedSet = useMemo(() => new Set<number | string>(selectedIds), [selectedIds]);
 
   const filtered = useMemo(() => {
     const q = query.trim().toLowerCase();
@@ -82,7 +86,7 @@ export function CheckboxAssignmentList({
     return [...map.entries()];
   }, [filtered]);
 
-  const toggle = (id: string) => {
+  const toggle = (id: number | string) => {
     if (disabled) return;
     const next = new Set(selectedSet);
     if (next.has(id)) next.delete(id);

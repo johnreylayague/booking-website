@@ -4,7 +4,7 @@
 export type PageRouteTypeDTO = 'UI' | 'API';
 
 export interface PageDTO {
-  id: string;
+  id: number;
   pathPattern: string;
   displayName: string;
   description: string | null;
@@ -12,18 +12,15 @@ export interface PageDTO {
    * FK to auth_permission.id. Use this for joins, predicates, and server-side
    * authorization decisions. Null when no permission gate is configured.
    */
-  requiredPermissionId: string | null;
+  requiredPermissionId: number | null;
   /**
    * Hydrated permission key (e.g. "pages.rbac"). The human-readable value
    * displayed in the admin UI and accepted by the form. Null when the FK
    * is null or the related permission no longer exists.
    */
   requiredPermissionKey: string | null;
-  requiredGroupId: string | null;
-  /** Hydrated group name for display. Null when requiredGroupId is null. */
-  requiredGroupName: string | null;
   routeType: PageRouteTypeDTO;
-  parentId: string | null;
+  parentId: number | null;
   sortOrder: number;
   isActive: boolean;
   createdAt: string;
@@ -34,13 +31,11 @@ export interface PageDTO {
  * Slim DTO for sidebar/menu rendering. No description, no timestamps.
  */
 export interface PageNavDTO {
-  id: string;
+  id: number;
   pathPattern: string;
   displayName: string;
-  requiredPermissionId: string | null;
+  requiredPermissionId: number | null;
   requiredPermissionKey: string | null;
-  requiredGroupId: string | null;
-  requiredGroupName: string | null;
   routeType: PageRouteTypeDTO;
   sortOrder: number;
 }

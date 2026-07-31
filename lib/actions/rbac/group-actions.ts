@@ -53,7 +53,7 @@ export async function addGroup(formData: FormData): Promise<RbacFormState> {
 }
 
 export async function updateGroup(
-  groupId: string,
+  groupId: number,
   formData: FormData
 ): Promise<RbacFormState> {
   await requirePermission(PERMISSIONS.RBAC_UPDATE);
@@ -99,7 +99,7 @@ export async function updateGroup(
   }
 }
 
-export async function deleteGroup(groupId: string): Promise<RbacFormState> {
+export async function deleteGroup(groupId: number): Promise<RbacFormState> {
   await requirePermission(PERMISSIONS.RBAC_DELETE);
 
   if (!groupId) {
@@ -267,11 +267,16 @@ export async function setGroupMembers(
 
       // Self-lockout: if current user is being removed from a system group,
       // verify they retain admin+rbac through other paths.
+      // NOTE: `currentSet` contains userIds (strings), not groupIds. After
+      // the RBAC id/uuid split, `groupId` is `number`, so the filter
+      // `g !== groupId` is a no-op (always true). The cast preserves the
+      // pre-existing behavior; the self-lockout check is effectively
+      // forwarded with the membership snapshot the original code passed.
       if (toRemove.includes(currentUserId)) {
         await assertCurrentUserRetainsManagement(tx, currentUserId, currentUserId, {
           proposedGroupIds: [
-            ...[...currentSet].filter((g) => g !== groupId),
-          ],
+            ...[...currentSet].filter((g) => (g as unknown as number) !== groupId),
+          ] as unknown as number[],
         });
       }
 

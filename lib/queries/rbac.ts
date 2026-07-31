@@ -81,7 +81,7 @@ export async function getRoles(): Promise<RoleListDTO[]> {
   }));
 }
 
-export async function getRoleById(id: string): Promise<RoleDetailDTO | null> {
+export async function getRoleById(id: number): Promise<RoleDetailDTO | null> {
   const row = await prisma.role.findUnique({
     where: { id },
     include: {
@@ -149,7 +149,7 @@ export async function getGroups(): Promise<GroupListDTO[]> {
   }));
 }
 
-export async function getGroupById(id: string): Promise<GroupDetailDTO | null> {
+export async function getGroupById(id: number): Promise<GroupDetailDTO | null> {
   const row = await prisma.group.findUnique({
     where: { id },
     include: {
@@ -279,8 +279,8 @@ export async function getUsersWithAssignments(
 }
 
 export async function getUserDirectAccess(userId: string): Promise<{
-  groupIds: string[];
-  roleIds: string[];
+  groupIds: number[];
+  roleIds: number[];
 } | null> {
   const row = await prisma.user.findUnique({
     where: { id: userId },
