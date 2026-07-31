@@ -56,8 +56,11 @@ export const parentIdSchema = z.preprocess(
   z.coerce.number().int().positive().nullable()
 );
 
-export const sortOrderSchema = z.number().int().default(0);
-export const isActiveSchema = z.boolean().default(true);
+export const sortOrderSchema = z.coerce.number().int().default(0);
+export const isActiveSchema = z.preprocess(
+  (v) => v === true || v === 'true',
+  z.boolean()
+);
 
 /**
  * Route type enum.

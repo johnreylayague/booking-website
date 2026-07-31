@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useTransition } from 'react';
+import { useMemo, useState, useTransition } from 'react';
 import { useForm, Controller, type Resolver } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { PlusIcon, Loader2 } from 'lucide-react';
@@ -24,6 +24,10 @@ import {
 } from '@/components/ui/dialog';
 import { Field, FieldLabel, FieldError } from '@/components/ui/field';
 import {
+  CheckboxAssignmentList,
+  type AssignmentItem,
+} from '@/app/(protected)/admin/rbac/_components/shared/checkbox-assignment-list';
+import {
   pageFormSchema,
   pageUpdateSchema,
   type PageFormData,
@@ -33,16 +37,37 @@ import {
 import { addPage, updatePage } from '@/lib/actions/rbac/page-actions';
 import { showSuccessToast, showErrorToast } from '@/lib/utils/toast-utils';
 import type { PageDTO } from '@/lib/dto/page';
+import type { PermissionOption } from '@/lib/dto/rbac';
 
 interface PageFormDialogProps {
   mode: 'add' | 'edit';
   page?: PageDTO;
+  /**
+   * All permissions, rendered as the selectable Required-permission list.
+   */
+  permissionsLookup: PermissionOption[];
 }
 
-export function PageFormDialog({ mode, page }: PageFormDialogProps) {
+export function PageFormDialog({ mode, page, permissionsLookup }: PageFormDialogProps) {
   const [open, setOpen] = useState(false);
   const [isPending, startTransition] = useTransition();
   const isAdd = mode === 'add';
+
+  // Mirrors the item shape used by the /admin/rbac permissions modal
+  // (role-permissions-dialog.tsx) so the two lists look identical.
+  //
+  // `id` is the permission KEY, not the surrogate id: the form field and the
+  // server action already exchange keys, so this avoids any id↔key mapping.
+  const permissionItems: AssignmentItem[] = useMemo(
+    () =>
+      permissionsLookup.map((p) => ({
+        id: p.key,
+        label: `${p.resource}.${p.action}`,
+        secondary: p.key,
+        group: p.resource,
+      })),
+    [permissionsLookup]
+  );
 
   const addForm = useForm<PageFormData>({
     resolver: zodResolver(pageFormSchema) as Resolver<PageFormData>,
@@ -231,25 +256,24 @@ export function PageFormDialog({ mode, page }: PageFormDialogProps) {
               )}
             />
 
-            <div className="grid grid-cols-2 gap-4">
-              <Controller
-                name="requiredPermission"
-                control={addForm.control}
-                render={({ field, fieldState }) => (
-                  <Field orientation="vertical" data-invalid={fieldState.invalid}>
-                    <FieldLabel htmlFor={field.name}>Required permission</FieldLabel>
-                    <Input
-                      {...field}
-                      value={field.value ?? ''}
-                      id={field.name}
-                      placeholder="e.g. pages.courts"
-                      aria-invalid={fieldState.invalid}
-                    />
-                    {fieldState.invalid && <FieldError errors={[fieldState.error]} />}
-                  </Field>
-                )}
-              />
-            </div>
+            <Controller
+              name="requiredPermission"
+              control={addForm.control}
+              render={({ field, fieldState }) => (
+                <Field orientation="vertical" data-invalid={fieldState.invalid}>
+                  <FieldLabel htmlFor={field.name}>Required permission</FieldLabel>
+                  <CheckboxAssignmentList
+                    items={permissionItems}
+                    selectionMode="single"
+                    selectedIds={field.value ? [field.value] : []}
+                    onChange={(next) => field.onChange(next[0] ?? '')}
+                    searchPlaceholder="Search permissions…"
+                    description="Pick one permission, or leave empty for no gate."
+                  />
+                  {fieldState.invalid && <FieldError errors={[fieldState.error]} />}
+                </Field>
+              )}
+            />
 
             <Controller
               name="routeType"
@@ -351,24 +375,24 @@ export function PageFormDialog({ mode, page }: PageFormDialogProps) {
               )}
             />
 
-            <div className="grid grid-cols-2 gap-4">
-              <Controller
-                name="requiredPermission"
-                control={editForm.control}
-                render={({ field, fieldState }) => (
-                  <Field orientation="vertical" data-invalid={fieldState.invalid}>
-                    <FieldLabel htmlFor={field.name}>Required permission</FieldLabel>
-                    <Input
-                      {...field}
-                      value={field.value ?? ''}
-                      id={field.name}
-                      aria-invalid={fieldState.invalid}
-                    />
-                    {fieldState.invalid && <FieldError errors={[fieldState.error]} />}
-                  </Field>
-                )}
-              />
-            </div>
+            <Controller
+              name="requiredPermission"
+              control={editForm.control}
+              render={({ field, fieldState }) => (
+                <Field orientation="vertical" data-invalid={fieldState.invalid}>
+                  <FieldLabel htmlFor={field.name}>Required permission</FieldLabel>
+                  <CheckboxAssignmentList
+                    items={permissionItems}
+                    selectionMode="single"
+                    selectedIds={field.value ? [field.value] : []}
+                    onChange={(next) => field.onChange(next[0] ?? '')}
+                    searchPlaceholder="Search permissions…"
+                    description="Pick one permission, or leave empty for no gate."
+                  />
+                  {fieldState.invalid && <FieldError errors={[fieldState.error]} />}
+                </Field>
+              )}
+            />
 
             <div className="flex justify-end gap-2 pt-4">
               <Button

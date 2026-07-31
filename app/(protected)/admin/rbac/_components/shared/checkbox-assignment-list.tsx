@@ -43,6 +43,15 @@ interface CheckboxAssignmentListProps {
    * When true, items are disabled and the list is read-only.
    */
   disabled?: boolean;
+  /**
+   * `'multiple'` (default) — any number of items may be checked, and each
+   * group offers "Select all" / "Clear".
+   *
+   * `'single'` — at most one item may be checked. Picking an item replaces
+   * the current selection; picking the checked item clears it. "Select all"
+   * is hidden because it cannot be satisfied by a single value.
+   */
+  selectionMode?: 'multiple' | 'single';
 }
 
 /**
@@ -59,6 +68,7 @@ export function CheckboxAssignmentList({
   searchPlaceholder = 'Search…',
   description,
   disabled = false,
+  selectionMode = 'multiple',
 }: CheckboxAssignmentListProps) {
   const [query, setQuery] = useState('');
 
@@ -88,6 +98,12 @@ export function CheckboxAssignmentList({
 
   const toggle = (id: number | string) => {
     if (disabled) return;
+    // Single mode: the picked item becomes the whole selection, and picking
+    // the already-checked item clears it (= "no value").
+    if (selectionMode === 'single') {
+      onChange(selectedSet.has(id) ? [] : [id]);
+      return;
+    }
     const next = new Set(selectedSet);
     if (next.has(id)) next.delete(id);
     else next.add(id);
@@ -138,15 +154,17 @@ export function CheckboxAssignmentList({
                     {groupName}
                   </Badge>
                   <div className="flex gap-1">
-                    <Button
-                      type="button"
-                      variant="ghost"
-                      size="sm"
-                      onClick={() => selectAllInGroup(groupItems)}
-                      disabled={disabled}
-                    >
-                      Select all
-                    </Button>
+                    {selectionMode === 'multiple' && (
+                      <Button
+                        type="button"
+                        variant="ghost"
+                        size="sm"
+                        onClick={() => selectAllInGroup(groupItems)}
+                        disabled={disabled}
+                      >
+                        Select all
+                      </Button>
+                    )}
                     <Button
                       type="button"
                       variant="ghost"

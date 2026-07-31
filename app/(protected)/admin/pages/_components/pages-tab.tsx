@@ -8,15 +8,20 @@ import {
 } from '@/components/ui/table';
 import { Badge } from '@/components/ui/badge';
 import type { PageDTO, PageRbacCapabilities } from '@/lib/dto/page';
+import type { PermissionOption } from '@/lib/dto/rbac';
 import { PageFormDialog } from './page-form-dialog';
 import { PageActionsCell } from './page-actions-cell';
 
 interface PagesTabProps {
   pages: PageDTO[];
+  /**
+   * All permissions, for the selectable list in the Add/Edit dialog.
+   */
+  permissionsLookup: PermissionOption[];
   capabilities: PageRbacCapabilities;
 }
 
-export function PagesTab({ pages, capabilities }: PagesTabProps) {
+export function PagesTab({ pages, permissionsLookup, capabilities }: PagesTabProps) {
   return (
     <div className="space-y-4">
       <div className="flex items-center justify-between">
@@ -28,7 +33,7 @@ export function PagesTab({ pages, capabilities }: PagesTabProps) {
           </p>
         </div>
         {capabilities.canCreate && (
-          <PageFormDialog mode="add" />
+          <PageFormDialog mode="add" permissionsLookup={permissionsLookup} />
         )}
       </div>
 
@@ -78,7 +83,11 @@ export function PagesTab({ pages, capabilities }: PagesTabProps) {
                     {p.isActive ? '✓' : '—'}
                   </TableCell>
                   <TableCell className="text-right">
-                    <PageActionsCell page={p} capabilities={capabilities} />
+                    <PageActionsCell
+                      page={p}
+                      permissionsLookup={permissionsLookup}
+                      capabilities={capabilities}
+                    />
                   </TableCell>
                 </TableRow>
               ))

@@ -2,6 +2,7 @@ import { can } from '@/lib/auth/permissions';
 import { PERMISSIONS } from '@/lib/auth/permissions-seed';
 import { getCurrentSession } from '@/lib/auth/session';
 import { getAllPages } from '@/lib/queries/pages';
+import { getPermissionsLookup } from '@/lib/queries/rbac';
 import { withErrorHandling } from '@/lib/queries/errors';
 import { PagesTab } from './_components/pages-tab';
 
@@ -25,6 +26,13 @@ export default async function AdminPagesPage() {
 
   const pages = await withErrorHandling(getAllPages, 'getAllPages');
 
+  // Permission options power the selectable list in the Add/Edit Page dialog
+  // (mirrors the /admin/rbac permissions modal).
+  const permissionsLookup = await withErrorHandling(
+    getPermissionsLookup,
+    'getPermissionsLookup'
+  );
+
   return (
     <div className="space-y-6">
       <div>
@@ -35,7 +43,11 @@ export default async function AdminPagesPage() {
         </p>
       </div>
 
-      <PagesTab pages={pages} capabilities={capabilities} />
+      <PagesTab
+        pages={pages}
+        permissionsLookup={permissionsLookup}
+        capabilities={capabilities}
+      />
     </div>
   );
 }
