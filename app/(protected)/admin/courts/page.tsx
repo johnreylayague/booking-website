@@ -13,8 +13,6 @@ import { getCourts } from '@/lib/queries/court';
 import { getVenues } from '@/lib/queries/venue';
 import { getSportTypes } from '@/lib/queries/sport-type';
 import { withErrorHandling } from '@/lib/queries/errors';
-import { requirePermission } from '@/lib/auth/actions';
-import { PERMISSIONS } from '@/lib/auth/permissions-seed';
 import { CourtsPaginationClient } from './_components/courts-pagination-client';
 import { CourtsSearch } from './_components/courts-search';
 
@@ -29,7 +27,8 @@ interface PageProps {
 const DEFAULT_PAGE_SIZE = 10;
 
 export default async function AdminCourtsPage({ searchParams }: PageProps) {
-  await requirePermission(PERMISSIONS.PAGES_COURTS);
+  // Page access is gated by the parent layout (app/(protected)/layout.tsx)
+  // via requirePageAccess('/admin/courts') which checks the Page table row.
 
   const params = await searchParams;
 

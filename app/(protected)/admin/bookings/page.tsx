@@ -2,8 +2,6 @@ import { getAdminBookingsAction } from "@/lib/actions/admin-bookings-actions";
 import { BookingsTable } from "./bookings-table";
 import { BookingsSearch } from "./_components/bookings-search";
 import { BookingsPaginationClient } from "./_components/bookings-pagination-client";
-import { requirePermission } from "@/lib/auth/actions";
-import { PERMISSIONS } from "@/lib/auth/permissions-seed";
 
 interface PageProps {
   searchParams: Promise<{
@@ -16,7 +14,8 @@ interface PageProps {
 const DEFAULT_PAGE_SIZE = 10;
 
 export default async function AdminBookingsPage({ searchParams }: PageProps) {
-  await requirePermission(PERMISSIONS.PAGES_BOOKINGS);
+  // Page access is gated by the parent layout (app/(protected)/layout.tsx)
+  // via requirePageAccess('/admin/bookings') which checks the Page table row.
 
   const params = await searchParams;
 

@@ -1,5 +1,5 @@
 import 'dotenv/config';
-import { PrismaClient } from '../prisma/generated/prisma/client';
+import { PrismaClient, type PageRouteType } from '../prisma/generated/prisma/client';
 import { PrismaMariaDb } from '@prisma/adapter-mariadb';
 import { PERMISSION_DEFINITIONS, ROLE_PERMISSION_KEYS } from '../lib/auth/permissions-seed';
 
@@ -123,6 +123,53 @@ async function main() {
       data: rolePermissions,
       skipDuplicates: true,
     });
+
+    // 0e.5 Seed RBAC — Pages (the universal page-access table).
+    // Keys are explicit so an admin can feel the obligation to think
+    // about who can access each URL.
+    const pageSeeds: Array<{
+      pathPattern: string;
+      displayName: string;
+      requiredPermission: string | null;
+      requiredUserKind: string | null;
+      routeType: PageRouteType;
+      sortOrder: number;
+    }> = [
+      // Public
+      { pathPattern: '/',                   displayName: 'Home',              requiredPermission: null,                 requiredUserKind: null,       routeType: 'UI', sortOrder: 0  },
+      { pathPattern: '/auth',               displayName: 'Sign In',           requiredPermission: null,                 requiredUserKind: 'guest',   routeType: 'UI', sortOrder: 1  },
+      // Admin
+      { pathPattern: '/admin',              displayName: 'Dashboard',         requiredPermission: null,                 requiredUserKind: 'admin',   routeType: 'UI', sortOrder: 10 },
+      { pathPattern: '/admin/courts',       displayName: 'Manage Courts',     requiredPermission: 'pages.courts',       requiredUserKind: 'admin',   routeType: 'UI', sortOrder: 20 },
+      { pathPattern: '/admin/courts/*',     displayName: 'Court Detail',      requiredPermission: 'pages.courts',       requiredUserKind: 'admin',   routeType: 'UI', sortOrder: 21 },
+      { pathPattern: '/admin/availability', displayName: 'Availability',      requiredPermission: 'pages.availability', requiredUserKind: 'admin',   routeType: 'UI', sortOrder: 30 },
+      { pathPattern: '/admin/bookings',     displayName: 'Bookings',          requiredPermission: 'pages.bookings',     requiredUserKind: 'admin',   routeType: 'UI', sortOrder: 40 },
+      { pathPattern: '/admin/rbac',         displayName: 'Roles & Permissions', requiredPermission: 'pages.rbac',       requiredUserKind: 'admin',   routeType: 'UI', sortOrder: 50 },
+      { pathPattern: '/admin/pages',        displayName: 'Pages',             requiredPermission: 'pages.rbac',         requiredUserKind: 'admin',   routeType: 'UI', sortOrder: 60 },
+      // Staff
+      { pathPattern: '/staff',              displayName: 'Staff Home',        requiredPermission: null,                 requiredUserKind: 'staff',   routeType: 'UI', sortOrder: 70 },
+      // Customer
+      { pathPattern: '/customer',           displayName: 'Account',           requiredPermission: null,                 requiredUserKind: 'customer', routeType: 'UI', sortOrder: 80 },
+      { pathPattern: '/customer/bookings',  displayName: 'My Bookings',       requiredPermission: null,                 requiredUserKind: 'customer', routeType: 'UI', sortOrder: 81 },
+      { pathPattern: '/customer/checkout',  displayName: 'Checkout',          requiredPermission: 'bookings.create',    requiredUserKind: 'customer', routeType: 'UI', sortOrder: 82 },
+      { pathPattern: '/customer/profile',   displayName: 'Profile',           requiredPermission: 'profile.update',     requiredUserKind: 'customer', routeType: 'UI', sortOrder: 83 },
+      // API (excluded from the gate; better-auth handles its own auth)
+      { pathPattern: '/api/auth/**',        displayName: 'Better Auth Routes', requiredPermission: null,                requiredUserKind: null,       routeType: 'API', sortOrder: 999 },
+    ];
+
+    for (const page of pageSeeds) {
+      await tx.page.upsert({
+        where: { pathPattern: page.pathPattern },
+        update: {
+          displayName: page.displayName,
+          requiredPermission: page.requiredPermission,
+          requiredUserKind: page.requiredUserKind,
+          routeType: page.routeType,
+          sortOrder: page.sortOrder,
+        },
+        create: page,
+      });
+    }
 
     // 0f. Seed admin user
     const adminEmail = process.env.ADMIN_EMAIL;

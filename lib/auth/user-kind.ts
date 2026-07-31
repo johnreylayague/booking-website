@@ -40,6 +40,25 @@ export function isAdminOrStaff(kind: UserKind): boolean {
 }
 
 /**
+ * Numeric rank for hierarchical kind checks. Higher = more privileged.
+ * Admin satisfies any kind gate; staff satisfies staff/customer/guest;
+ * customer satisfies customer/guest; guest satisfies only guest.
+ *
+ * The Page table's `requiredUserKind` can be a kind slug; the gate
+ * uses `isAtLeast(userKind, requiredKind)` to evaluate.
+ */
+export const USER_KIND_RANK: Record<UserKind, number> = {
+  [USER_KINDS.ADMIN]: 100,
+  [USER_KINDS.STAFF]: 50,
+  [USER_KINDS.CUSTOMER]: 10,
+  [USER_KINDS.GUEST]: 0,
+};
+
+export function isAtLeast(userKind: UserKind, requiredKind: UserKind): boolean {
+  return USER_KIND_RANK[userKind] >= USER_KIND_RANK[requiredKind];
+}
+
+/**
  * Resolve the user-kind from a session user id.
  * Returns GUEST when the user is not authenticated.
  *

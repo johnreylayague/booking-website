@@ -280,7 +280,7 @@ model Session {
   user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
 
   @@unique([token])
-  @@index([userId(length: 191)])
+  @@index([userId])
   @@map("session")
 }
 
@@ -300,7 +300,7 @@ model Account {
   createdAt             DateTime  @default(now())
   updatedAt             DateTime  @updatedAt
 
-  @@index([userId(length: 191)])
+  @@index([userId])
   @@map("account")
 }
 
@@ -350,4 +350,40 @@ enum PaymentMethod {
   GCASH
   MAYA
   CARD
+}
+
+enum PageRouteType {
+  UI
+  API
+}
+
+/// Source of truth for which URL requires which permission/kind.
+/// Replaces hardcoded ADMIN_PAGE_PERMS and the three separate protected layouts.
+model Page {
+  id                 String        @id @default(uuid())
+  /// Path or pattern, e.g. "/admin/rbac", "/customer/bookings", "/admin/courts/*".
+  /// "*" matches one path segment (resource id), "**" matches many.
+  pathPattern        String        @unique
+  displayName        String
+  description        String?
+  /// Permission key that gates this page. Wildcards allowed (e.g. "pages.*").
+  /// Null → page is gated only by the layout's baseline (admin.access for /admin).
+  requiredPermission String?
+  /// Optional coarse kind gate. If set, the user's userKind must match
+  /// (admin satisfies all kinds via isAtLeast).
+  requiredUserKind   String?
+  routeType          PageRouteType @default(UI)
+  /// Optional parent for grouping: /admin (parent) → /admin/rbac (child).
+  parentId           String?
+  sortOrder          Int           @default(0)
+  isActive           Boolean       @default(true)
+  createdAt          DateTime      @default(now())
+  updatedAt          DateTime      @updatedAt
+
+  parent   Page?  @relation("PageHierarchy", fields: [parentId], references: [id], onDelete: SetNull)
+  children Page[] @relation("PageHierarchy")
+
+  @@index([parentId])
+  @@index([sortOrder])
+  @@map("page")
 }

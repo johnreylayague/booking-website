@@ -39,6 +39,11 @@ interface AdminSidebarProps {
    */
   visibleHrefs?: string[];
   /**
+   * Server-computed list of admin pages with display labels.
+   * Used to render labels from the database (Page table).
+   */
+  pages?: Array<{ pathPattern: string; displayName: string }>;
+  /**
    * Display name of the currently logged-in user. Shown in the sidebar footer.
    */
   userName?: string;
@@ -48,14 +53,15 @@ interface AdminSidebarProps {
   userEmail?: string;
 }
 
-export function AdminSidebar({ visibleHrefs, userName, userEmail }: AdminSidebarProps) {
+export function AdminSidebar({ visibleHrefs, pages, userName, userEmail }: AdminSidebarProps) {
   const pathname = usePathname();
 
   const entries = (visibleHrefs ?? Object.keys(NAV_ITEMS))
     .map((href) => {
+      const dbPage = pages?.find((p) => p.pathPattern === href);
       const item = NAV_ITEMS[href];
-      if (!item) return null;
-      return { href, label: item.label, icon: item.icon };
+      if (!dbPage && !item) return null;
+      return { href, label: dbPage?.displayName ?? item!.label, icon: item?.icon ?? LayoutDashboardIcon };
     })
     .filter((e): e is NonNullable<typeof e> => e !== null);
 

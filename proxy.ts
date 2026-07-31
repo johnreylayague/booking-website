@@ -6,17 +6,22 @@ export async function proxy(request: NextRequest) {
   const { pathname } = request.nextUrl;
   const sessionCookie = getSessionCookie(request);
 
+  // Inject the pathname as a request header so server layouts can read it
+  // via `headers().get('x-pathname')` and run the page-access gate.
+  const requestHeaders = new Headers(request.headers);
+  requestHeaders.set("x-pathname", pathname);
+
   // Skip redirect for the login pages themselves
   if (
     pathname === "/auth/admin/login" ||
     pathname === "/auth/staff/login" ||
     pathname === "/auth/login"
   ) {
-    return NextResponse.next();
+    return NextResponse.next({ request: { headers: requestHeaders } });
   }
 
-  // Protect /admin/** routes — require admin role
-  // Actual role verification happens in admin/layout.tsx (Node runtime)
+  // Protect /admin/** routes — require session cookie
+  // Permission verification happens in app/(protected)/layout.tsx (Node runtime)
   if (pathname.startsWith("/admin")) {
     if (!sessionCookie) {
       const loginUrl = new URL("/auth/admin/login", request.url);
@@ -25,8 +30,7 @@ export async function proxy(request: NextRequest) {
     }
   }
 
-  // Protect /staff/** routes — require staff role
-  // Actual role verification happens in staff/layout.tsx (Node runtime)
+  // Protect /staff/** routes — require session cookie
   if (pathname.startsWith("/staff")) {
     if (!sessionCookie) {
       const loginUrl = new URL("/auth/staff/login", request.url);
@@ -35,8 +39,7 @@ export async function proxy(request: NextRequest) {
     }
   }
 
-  // Protect /customer/** routes — require session only (any authenticated user)
-  // Actual session verification happens in customer/layout.tsx (Node runtime)
+  // Protect /customer/** routes — require session only
   if (pathname.startsWith("/customer")) {
     if (!sessionCookie) {
       const loginUrl = new URL("/auth/login", request.url);
@@ -45,9 +48,10 @@ export async function proxy(request: NextRequest) {
     }
   }
 
-  return NextResponse.next();
+  return NextResponse.next({ request: { headers: requestHeaders } });
 }
 
 export const config = {
   matcher: ["/admin/:path*", "/staff/:path*", "/customer/:path*"],
 };
+
