@@ -210,96 +210,94 @@ export function PageFormDialog({ mode, page, permissionsLookup }: PageFormDialog
               )}
             />
 
-            <div className="grid grid-cols-3 gap-4">
-              <Controller
-                name="displayName"
-                control={addForm.control}
-                render={({ field, fieldState }) => (
-                  <Field orientation="vertical" data-invalid={fieldState.invalid}>
-                    <FieldLabel htmlFor={field.name}>Display name</FieldLabel>
-                    <Input
-                      {...field}
-                      id={field.name}
-                      placeholder="Example"
-                      aria-invalid={fieldState.invalid}
-                    />
-                    {fieldState.invalid && <FieldError errors={[fieldState.error]} />}
-                  </Field>
-                )}
-              />
+            <Controller
+              name="displayName"
+              control={addForm.control}
+              render={({ field, fieldState }) => (
+                <Field orientation="vertical" data-invalid={fieldState.invalid}>
+                  <FieldLabel htmlFor={field.name}>Display name</FieldLabel>
+                  <Input
+                    {...field}
+                    id={field.name}
+                    placeholder="Example"
+                    aria-invalid={fieldState.invalid}
+                  />
+                  {fieldState.invalid && <FieldError errors={[fieldState.error]} />}
+                </Field>
+              )}
+            />
 
-              <Controller
-                name="icon"
-                control={addForm.control}
-                render={({ field, fieldState }) => (
-                  <Field orientation="vertical" data-invalid={fieldState.invalid}>
-                    <FieldLabel htmlFor={field.name}>Icon</FieldLabel>
-                    <Select
-                      value={field.value ?? ''}
-                      onValueChange={field.onChange}
-                    >
-                      <SelectTrigger id={field.name}>
-                        <SelectValue placeholder="(default — LayoutDashboard)">
-                          {(value: string) => {
-                            if (!value) {
-                              return (
-                                <span className="text-muted-foreground">
-                                  (default — LayoutDashboard)
-                                </span>
-                              );
-                            }
-                            const Icon = getPageIcon(value);
+            <Controller
+              name="icon"
+              control={addForm.control}
+              render={({ field, fieldState }) => (
+                <Field orientation="vertical" data-invalid={fieldState.invalid}>
+                  <FieldLabel htmlFor={field.name}>Icon</FieldLabel>
+                  <Select
+                    value={field.value ?? ''}
+                    onValueChange={field.onChange}
+                  >
+                    <SelectTrigger id={field.name}>
+                      <SelectValue placeholder="(default — LayoutDashboard)">
+                        {(value: string) => {
+                          if (!value) {
                             return (
-                              <>
-                                <Icon
-                                  className="size-4 text-muted-foreground"
-                                  aria-hidden="true"
-                                />
-                                <span>{value}</span>
-                              </>
+                              <span className="text-muted-foreground">
+                                (default — LayoutDashboard)
+                              </span>
                             );
-                          }}
-                        </SelectValue>
-                      </SelectTrigger>
-                      <SelectContent>
-                        {iconOptions.map((key) => {
-                          const Icon = getPageIcon(key);
+                          }
+                          const Icon = getPageIcon(value);
                           return (
-                            <SelectItem key={key} value={key}>
+                            <>
                               <Icon
                                 className="size-4 text-muted-foreground"
                                 aria-hidden="true"
                               />
-                              <span>{key}</span>
-                            </SelectItem>
+                              <span>{value}</span>
+                            </>
                           );
-                        })}
-                      </SelectContent>
-                    </Select>
-                    {fieldState.invalid && <FieldError errors={[fieldState.error]} />}
-                  </Field>
-                )}
-              />
+                        }}
+                      </SelectValue>
+                    </SelectTrigger>
+                    <SelectContent>
+                      {iconOptions.map((key) => {
+                        const Icon = getPageIcon(key);
+                        return (
+                          <SelectItem key={key} value={key}>
+                            <Icon
+                              className="size-4 text-muted-foreground"
+                              aria-hidden="true"
+                            />
+                            <span>{key}</span>
+                          </SelectItem>
+                        );
+                      })}
+                    </SelectContent>
+                  </Select>
+                  {fieldState.invalid && <FieldError errors={[fieldState.error]} />}
+                </Field>
+              )}
+            />
 
-              <Controller
-                name="sortOrder"
-                control={addForm.control}
-                render={({ field, fieldState }) => (
-                  <Field orientation="vertical" data-invalid={fieldState.invalid}>
-                    <FieldLabel htmlFor={field.name}>Sort order</FieldLabel>
-                    <Input
-                      {...field}
-                      id={field.name}
-                      type="number"
-                      value={field.value ?? 0}
-                      onChange={(e) => field.onChange(Number(e.target.value))}
-                      aria-invalid={fieldState.invalid}
-                    />
-                    {fieldState.invalid && <FieldError errors={[fieldState.error]} />}
-                  </Field>
-                )}
-              />
-            </div>
+            <Controller
+              name="sortOrder"
+              control={addForm.control}
+              render={({ field, fieldState }) => (
+                <Field orientation="vertical" data-invalid={fieldState.invalid}>
+                  <FieldLabel htmlFor={field.name}>Sort order</FieldLabel>
+                  <Input
+                    {...field}
+                    id={field.name}
+                    type="number"
+                    value={field.value ?? 0}
+                    onChange={(e) => field.onChange(Number(e.target.value))}
+                    aria-invalid={fieldState.invalid}
+                  />
+                  {fieldState.invalid && <FieldError errors={[fieldState.error]} />}
+                </Field>
+              )}
+            />
 
             <Controller
               name="description"
@@ -381,97 +379,103 @@ export function PageFormDialog({ mode, page, permissionsLookup }: PageFormDialog
           </form>
         ) : (
           <form onSubmit={onEditSubmit} className="space-y-4">
-            <div className="text-xs text-muted-foreground">
-              Path: <code className="font-mono">{page?.pathPattern}</code> (immutable)
-            </div>
-
-            <div className="grid grid-cols-3 gap-4">
-              <Controller
-                name="displayName"
-                control={editForm.control}
-                render={({ field, fieldState }) => (
-                  <Field orientation="vertical" data-invalid={fieldState.invalid}>
-                    <FieldLabel htmlFor={field.name}>Display name</FieldLabel>
-                    <Input
-                      {...field}
-                      id={field.name}
-                      aria-invalid={fieldState.invalid}
-                    />
-                    {fieldState.invalid && <FieldError errors={[fieldState.error]} />}
-                  </Field>
-                )}
+            <Field orientation="vertical">
+              <FieldLabel htmlFor="edit-pathPattern">Path pattern</FieldLabel>
+              <Input
+                id="edit-pathPattern"
+                value={page?.pathPattern ?? ''}
+                disabled
               />
-              <Controller
-                name="icon"
-                control={editForm.control}
-                render={({ field, fieldState }) => (
-                  <Field orientation="vertical" data-invalid={fieldState.invalid}>
-                    <FieldLabel htmlFor={field.name}>Icon</FieldLabel>
-                    <Select
-                      value={field.value ?? ''}
-                      onValueChange={field.onChange}
-                    >
-                      <SelectTrigger id={field.name}>
-                        <SelectValue placeholder="(default — LayoutDashboard)">
-                          {(value: string) => {
-                            if (!value) {
-                              return (
-                                <span className="text-muted-foreground">
-                                  (default — LayoutDashboard)
-                                </span>
-                              );
-                            }
-                            const Icon = getPageIcon(value);
+              <p className="text-xs text-muted-foreground">
+                Path pattern cannot be changed after creation.
+              </p>
+            </Field>
+
+            <Controller
+              name="displayName"
+              control={editForm.control}
+              render={({ field, fieldState }) => (
+                <Field orientation="vertical" data-invalid={fieldState.invalid}>
+                  <FieldLabel htmlFor={field.name}>Display name</FieldLabel>
+                  <Input
+                    {...field}
+                    id={field.name}
+                    aria-invalid={fieldState.invalid}
+                  />
+                  {fieldState.invalid && <FieldError errors={[fieldState.error]} />}
+                </Field>
+              )}
+            />
+            <Controller
+              name="icon"
+              control={editForm.control}
+              render={({ field, fieldState }) => (
+                <Field orientation="vertical" data-invalid={fieldState.invalid}>
+                  <FieldLabel htmlFor={field.name}>Icon</FieldLabel>
+                  <Select
+                    value={field.value ?? ''}
+                    onValueChange={field.onChange}
+                  >
+                    <SelectTrigger id={field.name}>
+                      <SelectValue placeholder="(default — LayoutDashboard)">
+                        {(value: string) => {
+                          if (!value) {
                             return (
-                              <>
-                                <Icon
-                                  className="size-4 text-muted-foreground"
-                                  aria-hidden="true"
-                                />
-                                <span>{value}</span>
-                              </>
+                              <span className="text-muted-foreground">
+                                (default — LayoutDashboard)
+                              </span>
                             );
-                          }}
-                        </SelectValue>
-                      </SelectTrigger>
-                      <SelectContent>
-                        {iconOptions.map((key) => {
-                          const Icon = getPageIcon(key);
+                          }
+                          const Icon = getPageIcon(value);
                           return (
-                            <SelectItem key={key} value={key}>
+                            <>
                               <Icon
                                 className="size-4 text-muted-foreground"
                                 aria-hidden="true"
                               />
-                              <span>{key}</span>
-                            </SelectItem>
+                              <span>{value}</span>
+                            </>
                           );
-                        })}
-                      </SelectContent>
-                    </Select>
-                    {fieldState.invalid && <FieldError errors={[fieldState.error]} />}
-                  </Field>
-                )}
-              />
-              <Controller
-                name="sortOrder"
-                control={editForm.control}
-                render={({ field, fieldState }) => (
-                  <Field orientation="vertical" data-invalid={fieldState.invalid}>
-                    <FieldLabel htmlFor={field.name}>Sort order</FieldLabel>
-                    <Input
-                      {...field}
-                      id={field.name}
-                      type="number"
-                      value={field.value ?? 0}
-                      onChange={(e) => field.onChange(Number(e.target.value))}
-                      aria-invalid={fieldState.invalid}
-                    />
-                    {fieldState.invalid && <FieldError errors={[fieldState.error]} />}
-                  </Field>
-                )}
-              />
-            </div>
+                        }}
+                      </SelectValue>
+                    </SelectTrigger>
+                    <SelectContent>
+                      {iconOptions.map((key) => {
+                        const Icon = getPageIcon(key);
+                        return (
+                          <SelectItem key={key} value={key}>
+                            <Icon
+                              className="size-4 text-muted-foreground"
+                              aria-hidden="true"
+                            />
+                            <span>{key}</span>
+                          </SelectItem>
+                        );
+                      })}
+                    </SelectContent>
+                  </Select>
+                  {fieldState.invalid && <FieldError errors={[fieldState.error]} />}
+                </Field>
+              )}
+            />
+            <Controller
+              name="sortOrder"
+              control={editForm.control}
+              render={({ field, fieldState }) => (
+                <Field orientation="vertical" data-invalid={fieldState.invalid}>
+                  <FieldLabel htmlFor={field.name}>Sort order</FieldLabel>
+                  <Input
+                    {...field}
+                    id={field.name}
+                    type="number"
+                    value={field.value ?? 0}
+                    onChange={(e) => field.onChange(Number(e.target.value))}
+                    aria-invalid={fieldState.invalid}
+                  />
+                  {fieldState.invalid && <FieldError errors={[fieldState.error]} />}
+                </Field>
+              )}
+            />
 
             <Controller
               name="description"
@@ -504,6 +508,26 @@ export function PageFormDialog({ mode, page, permissionsLookup }: PageFormDialog
                     searchPlaceholder="Search permissions…"
                     description="Pick one permission, or leave empty for no gate."
                   />
+                  {fieldState.invalid && <FieldError errors={[fieldState.error]} />}
+                </Field>
+              )}
+            />
+
+            <Controller
+              name="routeType"
+              control={editForm.control}
+              render={({ field, fieldState }) => (
+                <Field orientation="vertical" data-invalid={fieldState.invalid}>
+                  <FieldLabel htmlFor={field.name}>Route type</FieldLabel>
+                  <Select value={field.value} onValueChange={field.onChange}>
+                    <SelectTrigger id={field.name}>
+                      <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="UI">UI</SelectItem>
+                      <SelectItem value="API">API</SelectItem>
+                    </SelectContent>
+                  </Select>
                   {fieldState.invalid && <FieldError errors={[fieldState.error]} />}
                 </Field>
               )}

@@ -1,17 +1,17 @@
-"use client";
+'use client';
 
-import { useForm, Controller } from "react-hook-form";
-import { zodResolver } from "@hookform/resolvers/zod";
-import { useTransition } from "react";
-import { useRouter } from "next/navigation";
-import { loginSchema, type LoginFormData } from "@/lib/schemas/auth-schema";
-import { login } from "@/lib/actions/auth-actions";
-import { Field, FieldLabel, FieldError } from "@/components/ui/field";
-import { Input } from "@/components/ui/input";
-import { Button } from "@/components/ui/button";
-import { EyeIcon, EyeOffIcon } from "lucide-react";
-import { useState } from "react";
-import { showFormError } from "@/lib/utils/toast-utils";
+import { useForm, Controller } from 'react-hook-form';
+import { zodResolver } from '@hookform/resolvers/zod';
+import { useTransition } from 'react';
+import { useRouter } from 'next/navigation';
+import { loginSchema, type LoginFormData } from '@/lib/schemas/auth-schema';
+import { login } from '@/lib/actions/auth-actions';
+import { Field, FieldLabel, FieldError } from '@/components/ui/field';
+import { Input } from '@/components/ui/input';
+import { Button } from '@/components/ui/button';
+import { EyeIcon, EyeOffIcon } from 'lucide-react';
+import { useState } from 'react';
+import { showFormError } from '@/lib/utils/toast-utils';
 
 export function AdminLoginForm() {
   const {
@@ -21,6 +21,10 @@ export function AdminLoginForm() {
     formState: { errors },
   } = useForm<LoginFormData>({
     resolver: zodResolver(loginSchema),
+    defaultValues: {
+      email: process.env.NEXT_PUBLIC_ADMIN_EMAIL ?? '',
+      password: process.env.NEXT_PUBLIC_ADMIN_PASSWORD ?? '',
+    },
   });
 
   const [isPending, startTransition] = useTransition();
@@ -38,7 +42,7 @@ export function AdminLoginForm() {
 
       if (result?.errors?.form) {
         const msgs = result.errors?.form;
-        if (msgs?.length) showFormError(msgs.join(" "));
+        if (msgs?.length) showFormError(msgs.join(' '));
         return;
       }
 
@@ -48,7 +52,7 @@ export function AdminLoginForm() {
             messages.forEach((message) => {
               setError(field as keyof LoginFormData, {
                 message,
-                type: "server",
+                type: 'server',
               });
             });
           }
@@ -56,7 +60,7 @@ export function AdminLoginForm() {
         return;
       }
 
-      router.push("/admin");
+      router.push('/admin');
       router.refresh();
     });
   });
@@ -71,7 +75,7 @@ export function AdminLoginForm() {
             <FieldLabel htmlFor={field.name}>Email</FieldLabel>
             <Input
               {...field}
-              value={field.value ?? ""}
+              value={field.value ?? ''}
               id={field.name}
               type="email"
               placeholder="admin@example.com"
@@ -91,9 +95,9 @@ export function AdminLoginForm() {
             <div className="relative">
               <Input
                 {...field}
-                value={field.value ?? ""}
+                value={field.value ?? ''}
                 id={field.name}
-                type={showPassword ? "text" : "password"}
+                type={showPassword ? 'text' : 'password'}
                 placeholder="Password"
                 autoComplete="current-password"
               />
@@ -115,7 +119,7 @@ export function AdminLoginForm() {
       />
 
       <Button type="submit" disabled={isPending} className="w-full">
-        {isPending ? "Logging in..." : "Login as Admin"}
+        {isPending ? 'Logging in...' : 'Login as Admin'}
       </Button>
     </form>
   );
