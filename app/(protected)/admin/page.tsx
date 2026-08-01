@@ -1,20 +1,22 @@
-import { format } from "date-fns";
+import { format } from 'date-fns';
 import {
   CalendarIcon,
   DollarSignIcon,
   LayoutGridIcon,
   ListOrderedIcon,
-} from "lucide-react";
+} from 'lucide-react';
 
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { Badge } from '@/components/ui/badge';
 import {
-  Card,
-  CardContent,
-  CardHeader,
-  CardTitle,
-} from "@/components/ui/card";
-import { Badge } from "@/components/ui/badge";
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
-import { getAdminDashboardDataAction } from "@/lib/actions/admin-actions";
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from '@/components/ui/table';
+import { getAdminDashboardDataAction } from '@/lib/actions/admin-actions';
 
 function StatCard({
   title,
@@ -46,18 +48,18 @@ function StatCard({
 }
 
 function getStatusBadgeVariant(
-  status: "upcoming" | "completed" | "cancelled" | "refunded"
+  status: 'upcoming' | 'completed' | 'cancelled' | 'refunded'
 ) {
   switch (status) {
-    case "upcoming":
-      return "default";
-    case "completed":
-      return "outline";
-    case "cancelled":
-    case "refunded":
-      return "destructive";
+    case 'upcoming':
+      return 'default';
+    case 'completed':
+      return 'outline';
+    case 'cancelled':
+    case 'refunded':
+      return 'destructive';
     default:
-      return "secondary";
+      return 'secondary';
   }
 }
 
@@ -77,7 +79,7 @@ export default async function AdminDashboardPage() {
         <StatCard
           title="Today's Bookings"
           value={data.todaysBookings}
-          subtitle={`${format(new Date(), "MMMM d, yyyy")}`}
+          subtitle={`${format(new Date(), 'MMMM d, yyyy')}`}
           icon={CalendarIcon}
         />
         <StatCard
@@ -116,25 +118,25 @@ export default async function AdminDashboardPage() {
               </TableRow>
             </TableHeader>
             <TableBody>
-              {data.recentBookings.map((booking) => (
-                <TableRow key={booking.id}>
-                  <TableCell className="font-medium">
-                    {booking.referenceNumber}
-                  </TableCell>
-                  <TableCell>{booking.courtName}</TableCell>
-                  <TableCell>
-                    {format(new Date(booking.date), "MMM d, yyyy")}
-                  </TableCell>
-                  <TableCell>${booking.total.toFixed(2)}</TableCell>
-                  <TableCell>
-                    <Badge
-                      variant={getStatusBadgeVariant(booking.status)}
-                    >
-                      {booking.status}
-                    </Badge>
-                  </TableCell>
-                </TableRow>
-              ))}
+              {data.recentBookings.map((booking) => {
+                return (
+                  <TableRow key={booking.id}>
+                    <TableCell className="font-medium">
+                      {booking.referenceNumber}
+                    </TableCell>
+                    <TableCell>{booking.courtName}</TableCell>
+                    <TableCell>
+                      {format(new Date(booking.date), 'MMM d, yyyy')}
+                    </TableCell>
+                    <TableCell>${booking.total.toFixed(2)}</TableCell>
+                    <TableCell>
+                      <Badge variant={getStatusBadgeVariant(booking.status)}>
+                        {booking.status}
+                      </Badge>
+                    </TableCell>
+                  </TableRow>
+                );
+              })}
             </TableBody>
           </Table>
         </CardContent>

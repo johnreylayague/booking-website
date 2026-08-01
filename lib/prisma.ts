@@ -3,7 +3,9 @@ import { PrismaMariaDb } from '@prisma/adapter-mariadb';
 import { PrismaClient } from '../prisma/generated/prisma/client';
 
 const host = process.env.DB_HOST;
-const port = process.env.DB_PORT ? parseInt(process.env.DB_PORT, 10) : undefined;
+const port = process.env.DB_PORT
+  ? parseInt(process.env.DB_PORT, 10)
+  : undefined;
 const user = process.env.DB_USER;
 const password = process.env.DB_PASSWORD;
 const database = process.env.DB_NAME;

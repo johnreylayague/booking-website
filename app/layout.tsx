@@ -2,11 +2,11 @@ import type { Metadata } from 'next';
 import { Geist, Geist_Mono, Syne } from 'next/font/google';
 import { TooltipProvider } from '@/components/ui/tooltip';
 import { Toaster } from '@/components/ui/sonner';
-import { getCurrentSession } from '@/lib/auth/session';
 import { getUserPermissions } from '@/lib/auth/permissions';
 import { PermissionsProvider } from '@/lib/auth/context';
 import type { PermissionString } from '@/lib/auth/permissions-seed';
 import './globals.css';
+import { getCurrentSession } from '@/data/auth';
 
 const geistSans = Geist({
   variable: '--font-geist-sans',

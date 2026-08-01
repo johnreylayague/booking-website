@@ -1,5 +1,5 @@
 import { AdminSidebar } from '@/components/admin/admin-sidebar';
-import { getCurrentSession } from '@/lib/auth/session';
+import { getCurrentSession } from '@/data/auth';
 import { getVisiblePagesForUser } from '@/lib/auth/page-gate';
 
 /**
@@ -11,7 +11,7 @@ export default async function AdminLayout({
 }: {
   children: React.ReactNode;
 }) {
-  const session = await getCurrentSession();
+  const session = await getCurrentSession(); 
   const visiblePages = session?.user
     ? await getVisiblePagesForUser(session.user.id)
     : [];
@@ -27,6 +27,7 @@ export default async function AdminLayout({
         userName={session?.user?.name}
         userEmail={session?.user?.email}
       />
+      
       <div className="flex-1 p-8 overflow-auto">{children}</div>
     </div>
   );
