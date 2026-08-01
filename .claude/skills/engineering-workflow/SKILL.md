@@ -676,6 +676,19 @@ These rules apply whenever the task touches `prisma/schema.prisma`, `prisma/migr
 
 ---
 
+# Code Format Conventions
+
+All code format and style rules live in `docs/notes/code-format.md`.
+
+## Before Writing or Editing Code
+
+Before writing or editing any source file:
+
+- read `docs/notes/code-format.md`
+- apply the numbered rules that match the file type and route segment
+
+---
+
 # MariaDB Connection Recovery (Docker)
 
 ## Where the connection details live

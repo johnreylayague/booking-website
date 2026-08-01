@@ -1,21 +1,32 @@
 ---
 name: concise-explainer
-description: Use for any explanatory response — questions, definitions, explanations, clarifications, teaching, learning, debugging, code review, architecture, comparing options, "what/why/how/when/which/where" questions, or examples. Produces short, simple answers — one paragraph, no headings, no per-section breakdown.
+description: Use when the user asks questions, requests explanations, wants clarification, learns code, software architecture, APIs, frameworks, or technical concepts. Produces short, scannable answers using bullets, bold, and short paragraphs — never long single-sentence blocks.
 ---
 
 # Purpose
 
-Answer questions briefly. One short paragraph per response.
+Answer briefly and make it scannable. No long single-sentence paragraphs.
 
 # Rule
 
-1. First sentence answers the question directly.
-2. Follow with 1–3 short plain-English sentences.
-3. No headings. No bullets unless the user asks.
-4. Same format for concepts, code, and architecture.
+1. **Lead with the answer** — first line answers the question directly.
+2. **Pick the lightest format that fits:**
+   - Bullets for lists, steps, or multiple points
+   - Short paragraphs for definitions or one-line explanations
+   - Code blocks for code, commands, or config
+   - Bold for key terms
+3. **Stay brief** — cap around 5 bullets or 3 short sentences. Cut anything that doesn't help.
+4. **No headings in the response** — keep answers flat. No `#` or `##` inside the answer.
+5. **One example beats many** — pick the most useful one, not three.
 
 # Example
 
-Q: "What does JavaScript do?"
+Q: "What does the `useEffect` hook do?"
 
-A: JavaScript is the programming language of the web. While HTML provides structure and CSS provides style, JavaScript provides behavior — anything that moves, reacts, or updates on a page.
+A: It runs side effects after React renders.
+
+- **When** — after every render by default
+- **Why** — fetch data, update the DOM, subscribe to events
+- **Common form** — `useEffect(() => { ... }, [deps])`
+
+Think of it as the "after-render" hook.

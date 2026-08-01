@@ -17,51 +17,8 @@ import {
   TableRow,
 } from '@/components/ui/table';
 import { getAdminDashboardDataAction } from '@/lib/actions/admin-actions';
-
-function StatCard({
-  title,
-  value,
-  subtitle,
-  icon: Icon,
-}: {
-  title: string;
-  value: string | number;
-  subtitle?: string;
-  icon: React.ComponentType<{ className?: string }>;
-}) {
-  return (
-    <Card>
-      <CardHeader className="flex flex-row items-center justify-between pb-2">
-        <CardTitle className="text-sm font-medium text-muted-foreground">
-          {title}
-        </CardTitle>
-        <Icon className="size-4 text-muted-foreground" />
-      </CardHeader>
-      <CardContent>
-        <div className="text-2xl font-bold">{value}</div>
-        {subtitle && (
-          <p className="text-xs text-muted-foreground mt-1">{subtitle}</p>
-        )}
-      </CardContent>
-    </Card>
-  );
-}
-
-function getStatusBadgeVariant(
-  status: 'upcoming' | 'completed' | 'cancelled' | 'refunded'
-) {
-  switch (status) {
-    case 'upcoming':
-      return 'default';
-    case 'completed':
-      return 'outline';
-    case 'cancelled':
-    case 'refunded':
-      return 'destructive';
-    default:
-      return 'secondary';
-  }
-}
+import { StatCard } from './_components/stat-card';
+import { getStatusBadgeVariant } from './_lib/status-badge';
 
 export default async function AdminDashboardPage() {
   const data = await getAdminDashboardDataAction();
@@ -69,7 +26,7 @@ export default async function AdminDashboardPage() {
   return (
     <div className="space-y-8">
       <div>
-        <h1 className="text-2xl font-bold">Dashboard</h1>
+        <h1 className="text-2xl font-bold">Admin Dashboard</h1>
         <p className="text-muted-foreground">
           Overview of your court booking system
         </p>

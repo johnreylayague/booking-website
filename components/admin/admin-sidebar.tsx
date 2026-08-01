@@ -1,18 +1,14 @@
-"use client";
+'use client';
 
-import Link from "next/link";
-import { usePathname, useRouter } from "next/navigation";
-import { useTransition } from "react";
-import {
-  ChevronLeftIcon,
-  LogOutIcon,
-  UserIcon,
-} from "lucide-react";
+import Link from 'next/link';
+import { usePathname, useRouter } from 'next/navigation';
+import { useTransition } from 'react';
+import { ChevronLeftIcon, LogOutIcon, UserIcon } from 'lucide-react';
 
-import { cn } from "@/lib/utils";
-import { Badge } from "@/components/ui/badge";
-import { logout } from "@/lib/actions/auth-actions";
-import { getPageIcon } from "@/lib/icons/page-icons";
+import { cn } from '@/lib/utils';
+import { Badge } from '@/components/ui/badge';
+import { logout } from '@/lib/actions/auth-actions';
+import { getPageIcon } from '@/lib/icons/page-icons';
 
 interface AdminSidebarProps {
   /**
@@ -25,7 +21,11 @@ interface AdminSidebarProps {
    * Server-computed list of admin pages with display labels and icon keys.
    * Used to render labels and resolve icons from the database (Page table).
    */
-  pages?: Array<{ pathPattern: string; displayName: string; icon: string | null }>;
+  pages?: Array<{
+    pathPattern: string;
+    displayName: string;
+    icon: string | null;
+  }>;
   /**
    * Display name of the currently logged-in user. Shown in the sidebar footer.
    */
@@ -36,7 +36,12 @@ interface AdminSidebarProps {
   userEmail?: string;
 }
 
-export function AdminSidebar({ visibleHrefs, pages, userName, userEmail }: AdminSidebarProps) {
+export function AdminSidebar({
+  visibleHrefs,
+  pages,
+  userName,
+  userEmail,
+}: AdminSidebarProps) {
   const pathname = usePathname();
 
   const entries = (visibleHrefs ?? [])
@@ -58,8 +63,8 @@ export function AdminSidebar({ visibleHrefs, pages, userName, userEmail }: Admin
       <nav className="flex flex-col gap-1 flex-1">
         {entries.map(({ href, label, Icon }) => {
           const isActive =
-            href === "/admin"
-              ? pathname === "/admin"
+            href === '/admin'
+              ? pathname === '/admin'
               : pathname.startsWith(href);
 
           return (
@@ -67,8 +72,10 @@ export function AdminSidebar({ visibleHrefs, pages, userName, userEmail }: Admin
               key={href}
               href={href}
               className={cn(
-                "inline-flex items-center justify-start gap-2 px-3 py-2 rounded-lg text-sm font-medium transition-colors hover:bg-muted",
-                isActive ? "bg-primary/10 text-primary" : "text-muted-foreground"
+                'inline-flex items-center justify-start gap-2 px-3 py-2 rounded-lg text-sm font-medium transition-colors hover:bg-muted',
+                isActive
+                  ? 'bg-primary/10 text-primary'
+                  : 'text-muted-foreground'
               )}
             >
               <Icon className="size-4" />
