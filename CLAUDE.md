@@ -6,6 +6,12 @@
 
 `D:\Github\booking-website\.claude\worktrees\20-auth-add-user-type-admincustomer-role` is the project root.
 
+## Environment
+
+- **Claude Code** runs on **Windows PowerShell 5.1** (primary).
+- Git Bash 5.2 (MINGW64) is also available for POSIX-style scripts.
+- OS: Windows 11 Pro.
+
 ## Communication Rules (Always Apply)
 
 For every response:
