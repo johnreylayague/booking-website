@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import type { NextRequest } from "next/server";
 import { getSessionCookie } from "better-auth/cookies";
+import { LOGIN_ROUTES } from "@/constants/routes";
 
 export async function proxy(request: NextRequest) {
   const { pathname } = request.nextUrl;
@@ -11,40 +12,16 @@ export async function proxy(request: NextRequest) {
   const requestHeaders = new Headers(request.headers);
   requestHeaders.set("x-pathname", pathname);
 
-  // Skip redirect for the login pages themselves
-  if (
-    pathname === "/auth/admin/login" ||
-    pathname === "/auth/staff/login" ||
-    pathname === "/auth/login"
-  ) {
-    return NextResponse.next({ request: { headers: requestHeaders } });
-  }
-
-  // Protect /admin/** routes — require session cookie
+  // Protect protected prefixes — require session cookie.
   // Permission verification happens in app/(protected)/layout.tsx (Node runtime)
-  if (pathname.startsWith("/admin")) {
-    if (!sessionCookie) {
-      const loginUrl = new URL("/auth/admin/login", request.url);
-      loginUrl.searchParams.set("callbackUrl", pathname);
-      return NextResponse.redirect(loginUrl);
-    }
-  }
-
-  // Protect /staff/** routes — require session cookie
-  if (pathname.startsWith("/staff")) {
-    if (!sessionCookie) {
-      const loginUrl = new URL("/auth/staff/login", request.url);
-      loginUrl.searchParams.set("callbackUrl", pathname);
-      return NextResponse.redirect(loginUrl);
-    }
-  }
-
-  // Protect /customer/** routes — require session only
-  if (pathname.startsWith("/customer")) {
-    if (!sessionCookie) {
-      const loginUrl = new URL("/auth/login", request.url);
-      loginUrl.searchParams.set("callbackUrl", pathname);
-      return NextResponse.redirect(loginUrl);
+  for (const prefix of Object.keys(LOGIN_ROUTES) as Array<keyof typeof LOGIN_ROUTES>) {
+    if (pathname.startsWith(prefix)) {
+      if (!sessionCookie) {
+        const loginUrl = new URL(LOGIN_ROUTES[prefix], request.url);
+        loginUrl.searchParams.set("callbackUrl", pathname);
+        return NextResponse.redirect(loginUrl);
+      }
+      break;
     }
   }
 
@@ -52,6 +29,8 @@ export async function proxy(request: NextRequest) {
 }
 
 export const config = {
+  // NOTE: Next.js requires matcher strings to be statically parseable — do not
+  // interpolate `LOGIN_ROUTES` here. Keep the values in sync manually with
+  // `constants/routes.ts`.
   matcher: ["/admin/:path*", "/staff/:path*", "/customer/:path*"],
 };
-

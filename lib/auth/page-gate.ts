@@ -1,11 +1,16 @@
 import 'server-only';
 import { redirect } from 'next/navigation';
-import { getCurrentSession } from './session';
+import { getCurrentSession } from '@/data/auth';
 import { getUserPermissions, hasPermission } from './permissions';
 import { matchPage } from './page-access';
 import { getAllActivePages } from '@/lib/queries/pages';
 import type { PageRouteTypeDTO } from '@/lib/dto/page';
 import type { PermissionString } from './permissions-seed';
+import {
+  FORBIDDEN_PATH,
+  PROTECTED_PREFIXES,
+  loginRouteFor,
+} from '@/constants/routes';
 
 interface PageAccessResult {
   session: NonNullable<Awaited<ReturnType<typeof getCurrentSession>>>;
@@ -24,25 +29,27 @@ interface PageAccessResult {
  *
  * Lookup order:
  *  1. matchPage(pathname) — exact, then glob.
- *  2. If no row and the path is under `/admin/`, `/staff/`, or `/customer/`,
- *     fail closed (redirect to /forbidden).
+ *  2. If no row and the path is under a protected prefix, fail closed
+ *     (redirect to /forbidden).
  *  3. If routeType is `API`, skip the permission check (the API handler is
  *     responsible for its own auth).
  *  4. Otherwise, run the auth → permission gates.
  *
  * Returns `{ session, page, isPatternMatch }` on success.
  */
-export async function requirePageAccess(pathname: string): Promise<PageAccessResult> {
+export async function requirePageAccess(
+  pathname: string
+): Promise<PageAccessResult> {
   const match = await matchPage(pathname);
 
   // No row for a known protected prefix → fail closed.
   if (!match) {
     if (
-      pathname.startsWith('/admin') ||
-      pathname.startsWith('/staff') ||
-      pathname.startsWith('/customer')
+      pathname.startsWith(PROTECTED_PREFIXES.ADMIN) ||
+      pathname.startsWith(PROTECTED_PREFIXES.STAFF) ||
+      pathname.startsWith(PROTECTED_PREFIXES.CUSTOMER)
     ) {
-      redirect('/forbidden');
+      redirect(FORBIDDEN_PATH);
     }
     // Outside protected areas: pass through (public route).
     return {
@@ -66,7 +73,7 @@ export async function requirePageAccess(pathname: string): Promise<PageAccessRes
       // here because the matcher itself is the gate; throw a 401-shaped
       // fallback by redirecting. Most API routes will run their own
       // auth before this returns, but this keeps the contract safe.
-      redirect('/forbidden');
+      redirect(FORBIDDEN_PATH);
     }
     return {
       session,
@@ -82,7 +89,8 @@ export async function requirePageAccess(pathname: string): Promise<PageAccessRes
 
   // UI route: must have a session.
   if (!session?.user) {
-    redirect(`/auth/login?callbackUrl=${encodeURIComponent(pathname)}`);
+    const loginRoute = loginRouteFor(pathname) ?? '/auth/login';
+    redirect(`${loginRoute}?callbackUrl=${encodeURIComponent(pathname)}`);
   }
 
   // Permission gate. The matched page exposes the hydrated permission key
@@ -90,8 +98,13 @@ export async function requirePageAccess(pathname: string): Promise<PageAccessRes
   // supports wildcards, so passing the key directly is the contract.
   if (match.page.requiredPermissionKey) {
     const perms = await getUserPermissions(session.user.id);
-    if (!hasPermission(perms, match.page.requiredPermissionKey as PermissionString)) {
-      redirect('/forbidden');
+    if (
+      !hasPermission(
+        perms,
+        match.page.requiredPermissionKey as PermissionString
+      )
+    ) {
+      redirect(FORBIDDEN_PATH);
     }
   }
 

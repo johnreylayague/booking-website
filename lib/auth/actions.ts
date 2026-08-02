@@ -1,11 +1,17 @@
-import { getCurrentSession } from './session';
+import { getCurrentSession } from '@/data/auth';
 import { can } from './permissions';
 import { redirect } from 'next/navigation';
 import { PERMISSIONS } from './permissions-seed';
 import type { PermissionString } from './permissions-seed';
+import { FORBIDDEN_PATH } from '@/constants/routes';
 
 /**
  * Get current session user. Redirects to /auth/login if not authenticated.
+ *
+ * NOTE: The generic `/auth/login` redirect remains because `requireAuth` is
+ * called from server actions that have no path-prefix context. Per-prefix
+ * route gates (e.g. `app/(protected)/layout.tsx`) use `loginRouteFor()`
+ * from `@/constants/routes` instead.
  */
 export async function requireAuth() {
   const session = await getCurrentSession();
@@ -23,7 +29,7 @@ export async function requirePermission(perm: PermissionString) {
   const session = await requireAuth();
   const allowed = await can(session.user.id, perm);
   if (!allowed) {
-    redirect('/forbidden');
+    redirect(FORBIDDEN_PATH);
   }
   return session;
 }

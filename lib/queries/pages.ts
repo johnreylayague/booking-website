@@ -1,11 +1,7 @@
 import 'server-only';
 import { cache } from 'react';
 import { prisma } from '@/lib/prisma';
-import type {
-  PageDTO,
-  PageNavDTO,
-  PageRouteTypeDTO,
-} from '@/lib/dto/page';
+import type { PageDTO, PageNavDTO, PageRouteTypeDTO } from '@/lib/dto/page';
 
 // ─────────────────────────────────────────────────────────────────────────────
 // Internal: row → DTO mapper
@@ -118,27 +114,29 @@ export const getAllPages = cache(async (): Promise<PageDTO[]> => {
 /**
  * Look up a single page by exact path pattern.
  */
-export const getPageByPath = cache(async (pathPattern: string): Promise<PageDTO | null> => {
-  const row = await prisma.page.findUnique({
-    where: { pathPattern },
-    select: {
-      id: true,
-      pathPattern: true,
-      displayName: true,
-      description: true,
-      routeType: true,
-      parentId: true,
-      sortOrder: true,
-      isActive: true,
-      icon: true,
-      createdAt: true,
-      updatedAt: true,
-      requiredPermissionId: true,
-      requiredPerm: { select: { key: true } },
-    },
-  });
-  return row ? toDTO(row) : null;
-});
+export const getPageByPath = cache(
+  async (pathPattern: string): Promise<PageDTO | null> => {
+    const row = await prisma.page.findUnique({
+      where: { pathPattern },
+      select: {
+        id: true,
+        pathPattern: true,
+        displayName: true,
+        description: true,
+        routeType: true,
+        parentId: true,
+        sortOrder: true,
+        isActive: true,
+        icon: true,
+        createdAt: true,
+        updatedAt: true,
+        requiredPermissionId: true,
+        requiredPerm: { select: { key: true } },
+      },
+    });
+    return row ? toDTO(row) : null;
+  }
+);
 
 /*
  * Look up a page by primary key (`id`).

@@ -574,6 +574,52 @@ Do not consider work complete until type errors are resolved.
 
 ---
 
+## MCP Error Gate (Run at the End of Every Task)
+
+**Default behavior:** after `tsc` and `eslint` pass, before declaring verification done, query the running MCP servers for runtime / build-time errors that the static tools miss. This is the **last verification step** for any task that touched code in this project.
+
+**This is a default — not conditional on file type.** Even a one-line UI tweak can break a Next.js route segment config or surface a runtime error. Run the MCP checks unless the task was 100% pure docs/markdown with no code touched.
+
+### Standard end-of-task MCP sequence
+
+```bash
+# 1. Discover the running dev server (Phase 0.5 already did this; re-run if needed)
+mcp__next-devtools__nextjs_index
+
+# 2. Get current errors on that port
+mcp__next-devtools__nextjs_call --port=<port> --toolName=get_errors
+
+# 3. (Only if route structure changed) confirm new routes are registered
+mcp__next-devtools__nextjs_call --port=<port> --toolName=get_routes
+
+# 4. (Only if Prisma schema changed) sanity-read the new column/table
+mcp__mysql__run_select_query --query="SELECT ..."
+```
+
+### Pass criteria
+
+- `get_errors` → `configErrors: []` AND `sessionErrors: []` — both arrays must be empty
+- `get_routes` → every new route is listed; nothing expected is missing
+- `mysql` query → returns expected rows without error
+
+If any array is non-empty, **fix the root cause before continuing**. Do not dismiss it as "stale dev cache" without first restarting the dev server and re-checking.
+
+### Failure handling
+
+- **MCP reports an error** → fix the root cause. The most common Next.js error: `Next.js can't recognize the exported config field in route. Entry matcher[0] need to be static strings or static objects.` — see Phase 0.5 for the file list and fix pattern (inline the literal; do not interpolate constants).
+- **MCP unreachable** (`nextjs_index` returns no servers, or the call fails) → document the failure in the work log, then either start the dev server (`npm run dev`) or fall back to `npm run build` for static validation. **Do not silently skip the gate.** Skipping it is the failure mode this rule exists to prevent.
+- **No dev server running and not allowed to start one** → run `npm run build` as the fallback static check. A successful build catches most of the same errors the dev server surfaces.
+
+### Why this exists
+
+`tsc` and `eslint` stop at the project boundary. The framework boundary — Next.js route segment config, Prisma's schema-to-DB mapping, shadcn registry contracts — is validated at build/run time. Static checks pass; the dev server fails. The user hits the broken route and reports the bug. The fix-loop costs a turn and a context window.
+
+Running the MCP error gate at the end of every task collapses that loop to zero turns when it matters and adds ~5 seconds when it doesn't.
+
+### High-risk file types (extra-care list)
+
+The gate is mandatory for **all** tasks, but the file types where the gate catches what tsc/eslint will not are listed in Phase 0.5 → "Next.js — files that require MCP error checks." For those file types, the gate is *especially* non-negotiable. For other file types, the gate still runs by default — it just usually returns empty arrays.
+
 ## Verification Failure
 
 If verification fails:

@@ -12,7 +12,9 @@ import type { PageMatchDTO, PageNavDTO } from '@/lib/dto/page';
  *
  * Returns `{ page, isPatternMatch: true }` on a hit, `null` otherwise.
  */
-export async function matchPage(pathname: string): Promise<PageMatchDTO | null> {
+export async function matchPage(
+  pathname: string
+): Promise<PageMatchDTO | null> {
   const pages = await getAllActivePages();
 
   // 1. Exact match
@@ -22,7 +24,10 @@ export async function matchPage(pathname: string): Promise<PageMatchDTO | null> 
   // 2. Pattern scan, ordered by specificity
   const patterns = pages
     .filter((p) => p.pathPattern.includes('*'))
-    .sort((a, b) => scoreSpecificity(b.pathPattern) - scoreSpecificity(a.pathPattern));
+    .sort(
+      (a, b) =>
+        scoreSpecificity(b.pathPattern) - scoreSpecificity(a.pathPattern)
+    );
 
   for (const p of patterns) {
     if (matchGlob(p.pathPattern, pathname)) {

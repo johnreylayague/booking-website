@@ -1,6 +1,6 @@
 import { can } from '@/lib/auth/permissions';
 import { PERMISSIONS } from '@/lib/auth/permissions-seed';
-import { getCurrentSession } from '@/lib/auth/session';
+import { getCurrentSession } from '@/data/auth';
 import { getAllPages } from '@/lib/queries/pages';
 import { getPermissionsLookup } from '@/lib/queries/rbac';
 import { withErrorHandling } from '@/lib/queries/errors';
