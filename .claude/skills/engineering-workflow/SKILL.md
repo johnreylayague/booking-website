@@ -661,6 +661,72 @@ Confirm:
 
 ---
 
+# Phase 9 — Commit
+
+Treat committing as an ordinary, automatic action — not a gated confirmation. Completed work that is not committed is work that can be lost, conflicted, or rewritten by mistake.
+
+## When to commit
+
+Commit immediately after Phase 7 (Verification) and Phase 8 (Review) both pass.
+
+Do commit when:
+
+- Every step in the plan file's `## Steps` checklist is ticked, or the remainder is explained under `## Deviations`.
+- Verification passed: type check, lint, build, MCP error gate.
+- Review found no correctness, readability, consistency, or side-effect concerns.
+
+Do NOT commit when:
+
+- The MCP error gate failed or was skipped.
+- Type errors, lint errors, or build errors remain.
+- The plan was never approved.
+- Tests are failing or unverified.
+
+## How to commit
+
+Use the `commit` skill. It stages all changes (including untracked) and commits in one step.
+
+If you need finer control than the skill exposes, fall back to plain `git add` + `git commit`. Do not skip the commit just because the skill is unavailable.
+
+## Commit message style
+
+Follow the existing repo convention (check `git log --oneline -15` first). The current style:
+
+```
+<type>: <short imperative summary>
+```
+
+Where `<type>` is one of: `feat`, `refactor`, `fix`, `chore`, `docs`, `test`, `style`.
+
+Rules:
+
+- One line. No body unless the change genuinely needs explanation.
+- Imperative mood ("add", "move", "fix" — not "added", "moves").
+- Reference the area in plain English, not a file path.
+- Do not append `Co-Authored-By` trailers unless the user has asked for them.
+
+## Atomicity
+
+One purpose per commit. If a single implementation phase produced two distinct, separable changes (e.g. a refactor plus a new feature), commit them separately. Most phases produce exactly one commit.
+
+## Sensitive files
+
+Before staging, scan for:
+
+- `.env`, `.env.*`, `*.pem`, `*.key`, `credentials.*`, `secrets.*`, `service-account*.json`
+
+If any such file is staged or modified:
+
+1. STOP. Do not commit.
+2. Tell the user which file and why it is sensitive.
+3. Wait for instruction. Do not add it to `.gitignore` and proceed without confirmation.
+
+## Push
+
+Push is a separate, explicit action. Do not push unless the user asks for it.
+
+---
+
 # Prisma Migration Rules
 
 ## Goal
@@ -1013,6 +1079,7 @@ Never:
 - implement before the user approves the plan file
 - treat silence as approval
 - deviate from the approved plan without recording it
+- skip committing after verification and review pass
 
 ---
 
@@ -1031,3 +1098,4 @@ A task is complete only when:
 - tests/build verification succeeds where applicable
 - side effects were considered
 - remaining risks are communicated
+- the work is committed (Phase 9)

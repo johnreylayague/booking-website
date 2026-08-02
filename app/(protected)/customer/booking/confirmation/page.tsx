@@ -1,6 +1,6 @@
 import { notFound } from 'next/navigation';
 import Link from 'next/link';
-import { getBookingDTO } from '@/data/booking-dto';
+import { getBookingForView } from '@/services/booking-service';
 import { Button } from '@/components/ui/button';
 import { format } from 'date-fns';
 import { CircleCheckIcon, CalendarIcon } from 'lucide-react';
@@ -16,7 +16,7 @@ export default async function ConfirmationPage({ searchParams }: ConfirmationPag
     notFound();
   }
 
-  const booking = await getBookingDTO(ref);
+  const booking = await getBookingForView(ref);
 
   if (!booking) {
     notFound();

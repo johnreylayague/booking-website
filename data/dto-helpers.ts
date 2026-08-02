@@ -1,18 +1,14 @@
 /**
- * Reusable DTO helpers: formatters, mappers, and pattern matchers.
+ * Reusable DTO helpers: formatters, mappers, pattern matchers, and the
+ * permission-check primitives used by DTO gates.
  *
  * Domain-agnostic. Imported by `data/*-dto.ts` files. Companion to
  * `data/dto-types.ts` (the internal Prisma row types these functions take).
  */
 
 import { BookingStatus } from '@/prisma/generated/prisma/enums';
-import type { AdminBookingDTO, AdminBookingDetailDTO } from '@/lib/dto/booking';
-import type { PageDTO, PageNavDTO, PageRouteTypeDTO } from '@/lib/dto/page';
-import type {
-  PrismaBookingWithCourtAndUser,
-  PrismaPageNavRow,
-  PrismaPageRow,
-} from './dto-types';
+import type { PermissionString } from '@/lib/auth/permissions-seed';
+import type { AdminBookingDTO } from '@/lib/dto/booking';
 
 // ─────────────────────────────────────────────────────────────────────────────
 // Date / time formatters
@@ -28,6 +24,24 @@ export function formatDate(date: Date): string {
 
 export function formatTime(time: Date): string {
   return time.toString().slice(0, 5); // e.g. "09:00"
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// String parsers
+// ─────────────────────────────────────────────────────────────────────────────
+
+/** Parse a "yyyy-MM-dd" string into a local Date. */
+export function parseLocalDate(dateStr: string): Date {
+  const [year, month, day] = dateStr.split('-').map(Number);
+  return new Date(
+    `${String(year)}-${String(month).padStart(2, '0')}-${String(day).padStart(2, '0')}`
+  );
+}
+
+/** Parse an "HH:mm" string into a UTC Date. */
+export function parseTimeOfDay(timeStr: string): Date {
+  const [hours, minutes] = timeStr.split(':').map(Number);
+  return new Date(Date.UTC(1970, 0, 1, hours, minutes));
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -47,66 +61,6 @@ export function mapStatusToUI(status: BookingStatus): AdminBookingDTO['status'] 
     default:
       return 'upcoming';
   }
-}
-
-// ─────────────────────────────────────────────────────────────────────────────
-// Booking row → DTO mappers
-// ─────────────────────────────────────────────────────────────────────────────
-
-export function mapBookingToDetailDTO(
-  booking: PrismaBookingWithCourtAndUser
-): AdminBookingDetailDTO {
-  return {
-    id: booking.id,
-    referenceNumber: booking.referenceNumber,
-    userName: booking.user.profile?.fullName ?? 'Unknown',
-    userPhone: booking.user.profile?.phoneNumber ?? null,
-    courtName: booking.court.name,
-    courtVenue: booking.court.location,
-    date: formatDate(booking.date),
-    startTime: formatTime(booking.startTime),
-    endTime: formatTime(booking.endTime),
-    subtotal: Number(booking.subtotal),
-    convenienceFee: Number(booking.convenienceFee),
-    total: Number(booking.total),
-    status: mapStatusToUI(booking.status),
-    createdAt: booking.createdAt.toISOString(),
-  };
-}
-
-// ─────────────────────────────────────────────────────────────────────────────
-// Page row → DTO mappers
-// ─────────────────────────────────────────────────────────────────────────────
-
-export function toDTO(row: PrismaPageRow): PageDTO {
-  return {
-    id: row.id,
-    pathPattern: row.pathPattern,
-    displayName: row.displayName,
-    description: row.description,
-    requiredPermissionId: row.requiredPermissionId,
-    requiredPermissionKey: row.requiredPerm?.key ?? null,
-    routeType: row.routeType as PageRouteTypeDTO,
-    parentId: row.parentId,
-    sortOrder: row.sortOrder,
-    isActive: row.isActive,
-    icon: row.icon,
-    createdAt: row.createdAt.toISOString(),
-    updatedAt: row.updatedAt.toISOString(),
-  };
-}
-
-export function toNavDTO(row: PrismaPageNavRow): PageNavDTO {
-  return {
-    id: row.id,
-    pathPattern: row.pathPattern,
-    displayName: row.displayName,
-    requiredPermissionId: row.requiredPermissionId,
-    requiredPermissionKey: row.requiredPerm?.key ?? null,
-    routeType: row.routeType as PageRouteTypeDTO,
-    sortOrder: row.sortOrder,
-    icon: row.icon,
-  };
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -161,4 +115,73 @@ export function matchGlob(pattern: string, pathname: string): boolean {
     pi++;
   }
   return xi === xs.length;
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// Permission check primitives
+//
+// `hasPermission` (sync) stays here — it's a pure helper used by both
+// `lib/services/permission-service.ts:can` and
+// `lib/services/page-service.ts:getVisiblePagesForUser`, plus
+// `lib/auth/rbac-policy.ts` and `lib/auth/user-kind.ts`.
+// The async `requirePermission` and `can` live in
+// `lib/services/permission-service.ts` (they're service-layer auth logic,
+// not DTO utilities).
+// ─────────────────────────────────────────────────────────────────────────────
+
+/**
+ * Synchronous permission check — use when you already have the permission list.
+ * Supports wildcards at any depth: "users.*" covers "users.view", and
+ * "pages.admin.*" covers "pages.admin.<x>". A grant for `pages.*`
+ * (the top-level wildcard) covers everything below it.
+ *
+ * `prefix.*` covers `prefix` itself (e.g. `pages.customer.*` covers
+ * `pages.customer`) — without this, a user with `pages.customer.*`
+ * would NOT see the `/customer` Account page (whose gate is
+ * `pages.customer`).
+ */
+export function hasPermission(
+  userPerms: PermissionString[],
+  needed: PermissionString
+): boolean {
+  if (userPerms.includes(needed)) return true;
+
+  // Walk every possible prefix and check for a `prefix.*` wildcard.
+  // Stops at length because checking `needed.*` would only match a
+  // hypothetical `needed.*` grant — but that's harmless to check too.
+  const parts = needed.split('.');
+  for (let i = 1; i <= parts.length; i++) {
+    const wildcard = `${parts.slice(0, i).join('.')}.*` as PermissionString;
+    if (userPerms.includes(wildcard)) return true;
+  }
+
+  return false;
+}
+
+/**
+ * Check if a user has ANY of the given permissions.
+ * Returns true if at least one permission is satisfied.
+ *
+ * @example
+ * hasAnyPermission(perms, [PERMISSIONS.USERS_VIEW, PERMISSIONS.USERS_UPDATE])
+ */
+export function hasAnyPermission(
+  userPerms: PermissionString[],
+  needed: PermissionString[]
+): boolean {
+  return needed.some((perm) => hasPermission(userPerms, perm));
+}
+
+/**
+ * Check if a user has ALL of the given permissions.
+ * Returns true if every permission is satisfied.
+ *
+ * @example
+ * hasAllPermissions(perms, [PERMISSIONS.BOOKINGS_VIEW, PERMISSIONS.BOOKINGS_UPDATE])
+ */
+export function hasAllPermissions(
+  userPerms: PermissionString[],
+  needed: PermissionString[]
+): boolean {
+  return needed.every((perm) => hasPermission(userPerms, perm));
 }

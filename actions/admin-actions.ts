@@ -1,7 +1,7 @@
 // lib/actions/admin-actions.ts
 'use server';
 
-import { getAdminDashboardData } from '@/data/booking-dto';
+import { getAdminDashboardData } from '@/services/booking-service';
 import { DashboardDataDTO } from '@/lib/dto/booking';
 import { requireAuth } from '@/actions/auth-actions';
 

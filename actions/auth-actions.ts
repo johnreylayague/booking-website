@@ -18,7 +18,7 @@ import { createProfile } from '@/lib/queries/profile';
 import { ProfileStatus } from '@/prisma/generated/prisma/enums';
 import { isAPIError } from 'better-auth/api';
 import { getSessionUserDTO, type SessionUserDTO } from '@/data/auth';
-import { can } from '@/data/permissions-dto';
+import { can } from '@/services/permission-service';
 import { FORBIDDEN_PATH } from '@/constants/routes';
 import { PERMISSIONS } from '@/lib/auth/permissions-seed';
 import type { PermissionString } from '@/lib/auth/permissions-seed';

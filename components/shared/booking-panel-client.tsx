@@ -1,7 +1,7 @@
 'use client';
 
 import { useState } from 'react';
-import { CourtDTO } from '@/data/court-dto';
+import { CourtDTO } from '@/data/dto-types';
 import { getAvailableSlots, bookCourt } from '@/actions/booking-actions';
 import { TimeSlot } from '@/lib/types';
 import { Card, CardContent, CardHeader } from '@/components/ui/card';

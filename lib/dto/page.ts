@@ -61,3 +61,10 @@ export interface PageRbacCapabilities {
   canUpdate: boolean;
   canDelete: boolean;
 }
+
+/**
+ * Map of `pathPattern` → nav entry, for O(1) sidebar lookups by path.
+ * Plain object (not `Map`) so it's JSON-serializable for client
+ * components / `useState` payloads.
+ */
+export type PageNavByPath = Record<string, PageNavDTO>;

@@ -1,192 +1,80 @@
 import 'server-only';
 import { prisma } from '@/lib/prisma';
 import { BookingStatus, PaymentMethod } from '@/prisma/generated/prisma/enums';
-import { TimeSlot } from '@/lib/types';
-import { getSessionUserDTO } from '@/data/auth';
-import { requirePermission } from '@/data/permissions-dto';
+import type { Prisma } from '@/prisma/generated/prisma/client';
 import {
   formatDate,
   formatTime,
-  mapBookingToDetailDTO,
   mapStatusToUI,
 } from './dto-helpers';
-import type { AdminBookingDTO, AdminBookingDetailDTO, DashboardDataDTO } from '@/lib/dto/booking';
-import type { PermissionString } from '@/lib/auth/permissions-seed';
+import type {
+  BookingConfirmationDTO,
+  BookingDTO,
+  BookingRevenueAggregate,
+} from './dto-types';
+import type {
+  AdminBookingDTO,
+  AdminBookingDetailDTO,
+  BlockedTimeDTO,
+  ConfirmedBookingSlotDTO,
+  OperatingHoursDTO,
+} from '@/lib/dto/booking';
 
 /**
- * Permission keys for booking DTOs. Keep these in sync with `auth_permission.key`.
- * Wildcards (`bookings.*`) cover all booking sub-actions.
+ * Booking DTO — pure data access.
+ *
+ * Every public function returns a typed DTO shape (or array of one) so the
+ * caller receives the same shape regardless of where the data came from.
+ * Internal helpers (used by the service's orchestration) return narrow
+ * internal DTOs (`OperatingHoursDTO`, `ConfirmedBookingSlotDTO`,
+ * `BlockedTimeDTO`) — not the full Prisma row — but their date/time
+ * fields stay as `Date` so the service can read `.getHours()` /
+ * `.toISOString()` directly without re-parsing.
+ *
+ * Function naming: `find*` for single-row lookups, `count*` for `count()`,
+ * `aggregate*` for `aggregate()`, `create*` for mutations.
  */
-const BOOKING_KEYS = {
-  view:  'bookings.view'  as PermissionString,
-  admin: 'bookings.*'     as PermissionString,
-} as const;
 
-export interface BookingConfirmationDTO {
-  referenceNumber: string;
-  courtName: string;
-  venue: string;
-  date: string;
-  startTime: string;
-  endTime: string;
-  total: number;
-}
+// ─────────────────────────────────────────────────────────────────────────────
+// Public DTO-returning queries
+// ─────────────────────────────────────────────────────────────────────────────
 
-export interface BookingDTO {
-  referenceNumber: string;
-}
-
-export async function getBookingDTO(ref: string): Promise<BookingConfirmationDTO | null> {
-  await requirePermission(BOOKING_KEYS.view);
-  const booking = await prisma.booking.findUnique({
+/**
+ * Find a single booking by reference and return it as a
+ * `BookingConfirmationDTO`. Returns `null` if no booking matches.
+ */
+export async function findBookingByRef(
+  ref: string
+): Promise<BookingConfirmationDTO | null> {
+  const row = await prisma.booking.findUnique({
     where: { referenceNumber: ref },
     include: { court: true },
   });
-
-  if (!booking) return null;
-
+  if (!row) return null;
   return {
-    referenceNumber: booking.referenceNumber,
-    courtName: booking.court.name,
-    venue: booking.court.location,
-    date: booking.date.toISOString().split('T')[0],
-    startTime: booking.startTime.toString().slice(0, 5),
-    endTime: booking.endTime.toString().slice(0, 5),
-    total: Number(booking.total),
+    referenceNumber: row.referenceNumber,
+    courtName: row.court.name,
+    venue: row.court.location,
+    date: row.date.toISOString().split('T')[0],
+    startTime: row.startTime.toString().slice(0, 5),
+    endTime: row.endTime.toString().slice(0, 5),
+    total: Number(row.total),
   };
 }
 
-export async function createBooking(data: {
-  courtDbId: number;
-  date: string;
-  startTime: string;
-  endTime: string;
-  subtotal: number;
-  convenienceFee: number;
-  total: number;
-  paymentMethod: PaymentMethod;
-}): Promise<BookingDTO> {
-  const user = await getSessionUserDTO();
-  if (!user) {
-    throw new Error('Unauthorized');
-  }
-
-  const year = new Date().getFullYear();
-  const random = Math.floor(Math.random() * 999999)
-    .toString()
-    .padStart(6, '0');
-  const referenceNumber = `CA-${year}-${random}`;
-
-  const booking = await prisma.booking.create({
-    data: {
-      referenceNumber,
-      userId: user.id,
-      courtId: data.courtDbId,
-      date: new Date(data.date),
-      startTime: new Date(`1970-01-01T${data.startTime}:00`),
-      endTime: new Date(`1970-01-01T${data.endTime}:00`),
-      duration: 1,
-      subtotal: data.subtotal,
-      convenienceFee: data.convenienceFee,
-      total: data.total,
-      status: BookingStatus.CONFIRMED,
-      paymentMethod: data.paymentMethod,
-    },
+/**
+ * Find the most recent N bookings and return them as `AdminBookingDTO[]`.
+ * The status is mapped to the UI string via `mapStatusToUI`.
+ */
+export async function findRecentBookings(
+  limit: number
+): Promise<AdminBookingDTO[]> {
+  const rows = await prisma.booking.findMany({
+    take: limit,
+    orderBy: { createdAt: 'desc' },
+    include: { court: { select: { name: true } } },
   });
-
-  return { referenceNumber: booking.referenceNumber };
-}
-
-export async function getAvailableSlots(
-  courtDbId: number,
-  dateStr: string
-): Promise<TimeSlot[]> {
-  const date = new Date(dateStr);
-  const dayOfWeek = date.getDay();
-
-  const operatingHours = await prisma.operatingHours.findFirst({
-    where: { courtId: courtDbId, dayOfWeek },
-  });
-
-  if (!operatingHours || operatingHours.closed) {
-    return [];
-  }
-
-  const bookings = await prisma.booking.findMany({
-    where: {
-      courtId: courtDbId,
-      date: date,
-      status: BookingStatus.CONFIRMED,
-    },
-    select: { startTime: true, endTime: true },
-  });
-
-  // Query blocked slots for this court
-  const blockedSlots = await prisma.blockedSlot.findMany({
-    where: { courtId: courtDbId },
-  });
-
-  const dateOnly = date.toISOString().split('T')[0];
-  const blockedTimes = blockedSlots
-    .filter(slot => slot.date.toISOString().split('T')[0] === dateOnly)
-    .map(slot => slot.time.toISOString().slice(11, 16));
-
-  const slots: TimeSlot[] = [];
-  const openHour = operatingHours.openTime.getHours();
-  const closeHour = operatingHours.closeTime.getHours();
-
-  for (let h = openHour; h < closeHour; h++) {
-    const timeStr = `${h.toString().padStart(2, '0')}:00`;
-
-    const isBlocked = blockedTimes.includes(timeStr);
-    const isBooked = bookings.some((booking) => {
-      const bookingStart = booking.startTime.getHours();
-      const bookingEnd = booking.endTime.getHours();
-      return h >= bookingStart && h < bookingEnd;
-    });
-
-    slots.push({ time: timeStr, available: !isBooked && !isBlocked });
-  }
-
-  return slots;
-}
-
-export async function getAdminDashboardData(): Promise<DashboardDataDTO> {
-  await requirePermission(BOOKING_KEYS.admin);
-
-  const today = new Date();
-  today.setHours(0, 0, 0, 0);
-  const tomorrow = new Date(today.getTime() + 24 * 60 * 60 * 1000);
-
-  const [
-    todaysBookingsCount,
-    todaysRevenueSum,
-    totalCourts,
-    upcomingCount,
-    recentBookingsRaw,
-  ] = await Promise.all([
-    prisma.booking.count({
-      where: { date: { gte: today, lt: tomorrow } },
-    }),
-    prisma.booking.aggregate({
-      where: { date: { gte: today, lt: tomorrow } },
-      _sum: { total: true },
-    }),
-    prisma.court.count(),
-    prisma.booking.count({
-      where: {
-        status: BookingStatus.CONFIRMED,
-        date: { gte: today },
-      },
-    }),
-    prisma.booking.findMany({
-      take: 5,
-      orderBy: { createdAt: 'desc' },
-      include: { court: { select: { name: true } } },
-    }),
-  ]);
-
-  const recentBookings: AdminBookingDTO[] = recentBookingsRaw.map((b) => ({
+  return rows.map((b) => ({
     id: b.id,
     referenceNumber: b.referenceNumber,
     courtName: b.court.name,
@@ -196,54 +84,153 @@ export async function getAdminDashboardData(): Promise<DashboardDataDTO> {
     total: Number(b.total),
     status: mapStatusToUI(b.status),
   }));
+}
 
+/**
+ * Paginated admin bookings list, returned as `AdminBookingDetailDTO[]`.
+ * Each row is mapped inline (court + user + profile + Decimal → number).
+ */
+export async function findAdminBookings(params: {
+  where: Prisma.BookingWhereInput;
+  skip: number;
+  take: number;
+}): Promise<AdminBookingDetailDTO[]> {
+  const rows = await prisma.booking.findMany({
+    where: params.where,
+    skip: params.skip,
+    take: params.take,
+    orderBy: { createdAt: 'desc' },
+    include: {
+      court: { select: { name: true, location: true } },
+      user: { include: { profile: { select: { fullName: true, phoneNumber: true } } } },
+    },
+  });
+  return rows.map((b) => ({
+    id: b.id,
+    referenceNumber: b.referenceNumber,
+    userName: b.user.profile?.fullName ?? 'Unknown',
+    userPhone: b.user.profile?.phoneNumber ?? null,
+    courtName: b.court.name,
+    courtVenue: b.court.location,
+    date: formatDate(b.date),
+    startTime: formatTime(b.startTime),
+    endTime: formatTime(b.endTime),
+    subtotal: Number(b.subtotal),
+    convenienceFee: Number(b.convenienceFee),
+    total: Number(b.total),
+    status: mapStatusToUI(b.status),
+    createdAt: b.createdAt.toISOString(),
+  }));
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// Primitives (returned to the service for further orchestration)
+// ─────────────────────────────────────────────────────────────────────────────
+
+/** Count bookings matching a where clause. */
+export async function countBookingsInRange(where: Prisma.BookingWhereInput): Promise<number> {
+  return prisma.booking.count({ where });
+}
+
+/** Aggregate the revenue sum for bookings matching a where clause. */
+export async function aggregateRevenueInRange(
+  where: Prisma.BookingWhereInput
+): Promise<BookingRevenueAggregate> {
+  return prisma.booking.aggregate({
+    where,
+    _sum: { total: true },
+  });
+}
+
+/** Count all courts. */
+export async function countTotalCourts(): Promise<number> {
+  return prisma.court.count();
+}
+
+/** Count admin bookings matching a where clause. */
+export async function countAdminBookings(where: Prisma.BookingWhereInput): Promise<number> {
+  return prisma.booking.count({ where });
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// Internal building blocks (narrow DTOs, used by the service for orchestration)
+// ─────────────────────────────────────────────────────────────────────────────
+
+/** Find operating hours for a court on a given day-of-week. */
+export async function findOperatingHoursForDay(
+  courtId: number,
+  dayOfWeek: number
+): Promise<OperatingHoursDTO | null> {
+  const row = await prisma.operatingHours.findFirst({
+    where: { courtId, dayOfWeek },
+  });
+  if (!row) return null;
   return {
-    todaysBookings: todaysBookingsCount,
-    todaysRevenue: todaysRevenueSum._sum.total ? Number(todaysRevenueSum._sum.total) : 0,
-    totalCourts,
-    upcomingBookings: upcomingCount,
-    recentBookings,
+    closed: row.closed,
+    openTime: row.openTime,
+    closeTime: row.closeTime,
   };
 }
 
-export async function getAdminBookingsDTO(params: {
-  page: number;
-  pageSize: number;
-  search?: string;
-}): Promise<{ items: AdminBookingDetailDTO[]; total: number; totalPages: number }> {
-  await requirePermission(BOOKING_KEYS.admin);
-  const { page, pageSize, search } = params;
-  const skip = (page - 1) * pageSize;
+/** Find confirmed bookings for a court on a date (start/end times only). */
+export async function findConfirmedBookingsForCourtDate(
+  courtId: number,
+  date: Date
+): Promise<ConfirmedBookingSlotDTO[]> {
+  const rows = await prisma.booking.findMany({
+    where: {
+      courtId,
+      date,
+      status: BookingStatus.CONFIRMED,
+    },
+    select: { startTime: true, endTime: true },
+  });
+  return rows.map((row) => ({
+    startTime: row.startTime,
+    endTime: row.endTime,
+  }));
+}
 
-  const where = search
-    ? {
-        OR: [
-          { referenceNumber: { contains: search } },
-          { user: { profile: { fullName: { contains: search } } } },
-          { user: { profile: { phoneNumber: { contains: search } } } },
-        ],
-      }
-    : {};
+/** Find blocked slots for a court. */
+export async function findBlockedSlotsForCourt(
+  courtId: number
+): Promise<BlockedTimeDTO[]> {
+  const rows = await prisma.blockedSlot.findMany({
+    where: { courtId },
+  });
+  return rows.map((row) => ({
+    date: row.date,
+    time: row.time,
+  }));
+}
 
-  const [bookings, total] = await Promise.all([
-    prisma.booking.findMany({
-      where,
-      skip,
-      take: pageSize,
-      orderBy: { createdAt: 'desc' },
-      include: {
-        court: { select: { name: true, location: true } },
-        user: { include: { profile: { select: { fullName: true, phoneNumber: true } } } },
-      },
-    }),
-    prisma.booking.count({ where }),
-  ]);
+// ─────────────────────────────────────────────────────────────────────────────
+// Mutation
+// ─────────────────────────────────────────────────────────────────────────────
 
-  const totalPages = Math.ceil(total / pageSize);
-
-  return {
-    items: bookings.map(mapBookingToDetailDTO),
-    total,
-    totalPages,
-  };
+/**
+ * Create a booking record. Caller is responsible for auth and reference-number
+ * generation. The booking is created with `duration: 1` and
+ * `status: BookingStatus.CONFIRMED`.
+ */
+export async function createBookingRecord(data: {
+  courtId: number;
+  userId: string;
+  date: Date;
+  startTime: Date;
+  endTime: Date;
+  subtotal: number;
+  convenienceFee: number;
+  total: number;
+  paymentMethod: PaymentMethod;
+  referenceNumber: string;
+}): Promise<BookingDTO> {
+  const booking = await prisma.booking.create({
+    data: {
+      ...data,
+      duration: 1,
+      status: BookingStatus.CONFIRMED,
+    },
+  });
+  return { referenceNumber: booking.referenceNumber };
 }

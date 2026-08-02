@@ -1,5 +1,6 @@
 import 'server-only';
-import { getUserPermissions, hasPermission } from '@/data/permissions-dto';
+import { getUserPermissions } from '@/data/permissions-dto';
+import { hasPermission } from '@/data/dto-helpers';
 import { PERMISSIONS } from './permissions-seed';
 
 /**

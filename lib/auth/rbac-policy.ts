@@ -1,5 +1,5 @@
 import type { Prisma } from '@/prisma/generated/prisma/client';
-import { hasPermission } from '@/data/permissions-dto';
+import { hasPermission } from '@/data/dto-helpers';
 import { PERMISSIONS, type PermissionString } from './permissions-seed';
 
 /**

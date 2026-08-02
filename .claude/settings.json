@@ -10,11 +10,20 @@
             "command": "/c/WINDOWS/System32/WindowsPowerShell/v1.0/powershell.exe -c \"[System.Media.SystemSounds]::Asterisk.Play()\""
           }
         ]
+      },
+      {
+        "matcher": "",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "powershell.exe -NoProfile -ExecutionPolicy Bypass -File .claude/hooks/stop-force-hello.ps1"
+          }
+        ]
       }
     ],
     "PreToolUse": [
       {
-        "matcher": "Bash",
+        "matcher": "Bash|PowerShell|Git",
         "hooks": [
           {
             "type": "command",

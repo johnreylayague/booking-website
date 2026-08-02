@@ -1,6 +1,9 @@
 'use server';
 
-import { createBooking, getAvailableSlots as fetchSlots } from '@/data/booking-dto';
+import {
+  getAvailableSlotsForDate,
+  createBookingForUser,
+} from '@/services/booking-service';
 import { PaymentMethod } from '@/prisma/generated/prisma/enums';
 import { TimeSlot } from '@/lib/types';
 import { revalidatePath } from 'next/cache';
@@ -9,7 +12,7 @@ export async function getAvailableSlots(
   courtDbId: number,
   dateStr: string
 ): Promise<TimeSlot[]> {
-  return fetchSlots(courtDbId, dateStr);
+  return getAvailableSlotsForDate(courtDbId, dateStr);
 }
 
 export async function bookCourt(data: {
@@ -22,7 +25,7 @@ export async function bookCourt(data: {
   total: number;
   paymentMethod: PaymentMethod;
 }) {
-  const booking = await createBooking(data);
+  const booking = await createBookingForUser(data);
   revalidatePath('/bookings');
   return booking;
 }

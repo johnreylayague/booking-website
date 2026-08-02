@@ -2,18 +2,18 @@
 'use server';
 
 import {
-  getCourtsDTO,
-  getBlockedSlotsDTO,
-  createBlockedSlotDTO,
-  deleteBlockedSlotDTO,
-} from '@/data/availability-dto';
+  getCourtsForAdmin,
+  getBlockedSlotsForAdmin,
+  createBlockedSlot,
+  deleteBlockedSlot,
+} from '@/services/availability-service';
 import type { CourtDTO, BlockedSlotDTO } from '@/lib/dto/availability';
 import { requireAuth } from '@/actions/auth-actions';
 
 export async function getCourtsAction(): Promise<CourtDTO[]> {
   await requireAuth();
   try {
-    return await getCourtsDTO();
+    return await getCourtsForAdmin();
   } catch (error) {
     console.error('Failed to fetch courts:', error);
     return [];
@@ -26,7 +26,7 @@ export async function getBlockedSlotsAction(
 ): Promise<BlockedSlotDTO[]> {
   await requireAuth();
   try {
-    return await getBlockedSlotsDTO(courtId, dateStr);
+    return await getBlockedSlotsForAdmin(courtId, dateStr);
   } catch (error) {
     console.error('Failed to fetch blocked slots:', error);
     return [];
@@ -42,9 +42,9 @@ export async function toggleBlockedSlotAction(
   await requireAuth();
   try {
     if (isBlocked) {
-      await createBlockedSlotDTO(courtId, dateStr, timeStr);
+      await createBlockedSlot(courtId, dateStr, timeStr);
     } else {
-      await deleteBlockedSlotDTO(courtId, dateStr, timeStr);
+      await deleteBlockedSlot(courtId, dateStr, timeStr);
     }
   } catch (error) {
     console.error('Failed to toggle blocked slot:', error);

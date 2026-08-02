@@ -55,3 +55,6 @@ prisma/generated
 /.claude/memory/agent/*.json
 !/.claude/memory/agent/.gitkeep
 !/.claude/memory/agent/README.md
+
+# personal Claude Code overrides — gitignored per project
+/.claude/settings.local.json

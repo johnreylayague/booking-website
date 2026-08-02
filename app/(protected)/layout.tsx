@@ -1,5 +1,5 @@
 import { headers } from 'next/headers';
-import { requirePageAccess } from '@/data/page-dto';
+import { requirePageAccess } from '@/services/page-service';
 
 /**
  * Single shared layout for all protected sections (/admin/**, /staff/**, /customer/**).

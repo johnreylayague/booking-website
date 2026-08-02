@@ -31,34 +31,38 @@ if ([string]::IsNullOrWhiteSpace($command)) {
 # Each entry: regex matched against the full command string.
 # Order matters: more specific patterns first where overlap exists.
 $blockedPatterns = @(
-    @{
-        # Catches any rm with a target — single files, multiple files, force-only,
-        # directories, etc. Anchored at start; requires whitespace after rm so the
-        # pattern `rm` alone (which would error anyway) is not over-blocked.
-        Pattern = '^\s*rm\s+'
-        Reason  = 'Any file removal via rm is blocked. Use git revert, move files to a backup folder, or empty the file with > instead of deleting.'
-    },
-    @{
-        # Catches any PowerShell Remove-Item invocation (with or without flags).
-        Pattern = '^\s*Remove-Item\b'
-        Reason  = 'Any file removal via Remove-Item is blocked. Use git revert or move files to a backup folder.'
-    },
-    @{
-        # Legacy: rm -rf specifically. Now unreachable because the broad pattern above
-        # matches first, but kept for documentation. Will be removed in a future pass.
-        Pattern = 'rm\s+-(?=[rRfF]*[rR])(?=[rRfF]*[fF])[rRfF]+'
-        Reason  = 'Recursive forced removal (rm -rf / rm -fr / rm -fR) is blocked. Move files to a backup folder or use git revert instead.'
-    },
-    @{
-        # Legacy: Remove-Item -Recurse. Unreachable; broad pattern catches first.
-        Pattern = 'Remove-Item\s+(?:-[A-Za-z]+\s+)*.*-(?:Recurse|r)\b'
-        Reason  = 'Remove-Item -Recurse is destructive. Prefer moving files to a backup folder inside the project root.'
-    },
-    @{
-        # Legacy: Remove-Item -Force. Unreachable; broad pattern catches first.
-        Pattern = 'Remove-Item\s+(?:-[A-Za-z]+\s+)*.*-(?:Force|fo)\b'
-        Reason  = 'Remove-Item -Force is destructive. Use -Confirm or move files to a backup folder instead.'
-    },
+    # File-removal patterns commented out per user request — the hook no
+    # longer blocks `rm`, `Remove-Item`, or their recursive/force variants.
+    # Other safety mechanisms (CLAUDE.md undo rules, MCP error gate) still
+    # apply. Kept as comments for documentation.
+    # @{
+    #     # Catches any rm with a target — single files, multiple files, force-only,
+    #     # directories, etc. Anchored at start; requires whitespace after rm so the
+    #     # pattern `rm` alone (which would error anyway) is not over-blocked.
+    #     Pattern = '^\s*rm\s+'
+    #     Reason  = 'Any file removal via rm is blocked. Use git revert, move files to a backup folder, or empty the file with > instead of deleting.'
+    # },
+    # @{
+    #     # Catches any PowerShell Remove-Item invocation (with or without flags).
+    #     Pattern = '^\s*Remove-Item\b'
+    #     Reason  = 'Any file removal via Remove-Item is blocked. Use git revert or move files to a backup folder.'
+    # },
+    # @{
+    #     # Legacy: rm -rf specifically. Now unreachable because the broad pattern above
+    #     # matches first, but kept for documentation. Will be removed in a future pass.
+    #     Pattern = 'rm\s+-(?=[rRfF]*[rR])(?=[rRfF]*[fF])[rRfF]+'
+    #     Reason  = 'Recursive forced removal (rm -rf / rm -fr / rm -fR) is blocked. Move files to a backup folder or use git revert instead.'
+    # },
+    # @{
+    #     # Legacy: Remove-Item -Recurse. Unreachable; broad pattern catches first.
+    #     Pattern = 'Remove-Item\s+(?:-[A-Za-z]+\s+)*.*-(?:Recurse|r)\b'
+    #     Reason  = 'Remove-Item -Recurse is destructive. Prefer moving files to a backup folder inside the project root.'
+    # },
+    # @{
+    #     # Legacy: Remove-Item -Force. Unreachable; broad pattern catches first.
+    #     Pattern = 'Remove-Item\s+(?:-[A-Za-z]+\s+)*.*-(?:Force|fo)\b'
+    #     Reason  = 'Remove-Item -Force is destructive. Use -Confirm or move files to a backup folder instead.'
+    # },
     @{
         Pattern = 'git\s+reset\s+--hard'
         Reason  = 'git reset --hard discards uncommitted changes. Use git revert for reversible history, or git restore --staged to unstage only.'

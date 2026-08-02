@@ -1,5 +1,5 @@
 import { getSessionUserDTO } from '@/data/auth';
-import { getAllPages, getPageRbacCapabilities } from '@/data/page-dto';
+import { getAllPagesForAdmin, getPageRbacCapabilities } from '@/services/page-service';
 import { getPermissionsLookup } from '@/lib/queries/rbac';
 import { withErrorHandling } from '@/lib/queries/errors';
 import { PagesTab } from './_components/pages-tab';
@@ -16,7 +16,7 @@ export default async function AdminPagesPage() {
   const userId = user.id;
   const capabilities = await getPageRbacCapabilities(userId);
 
-  const pages = await withErrorHandling(getAllPages, 'getAllPages');
+  const pages = await withErrorHandling(getAllPagesForAdmin, 'getAllPagesForAdmin');
 
   // Permission options power the selectable list in the Add/Edit Page dialog
   // (mirrors the /admin/rbac permissions modal).

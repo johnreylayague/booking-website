@@ -1,6 +1,6 @@
 import { AdminSidebar } from '@/components/admin/admin-sidebar';
 import { getSessionUserDTO } from '@/data/auth';
-import { getVisiblePagesForUser } from '@/data/page-dto';
+import { getVisiblePagesForUser } from '@/services/page-service';
 
 /**
  * Admin chrome. The shared parent layout (app/(protected)/layout.tsx) has

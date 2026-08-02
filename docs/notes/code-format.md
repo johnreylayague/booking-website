@@ -209,3 +209,255 @@ All `.ts` and `.tsx` files. Especially `data/dto-types.ts` and any type-only fil
 First applied at `data/dto-types.ts` — the `PrismaBookingWithCourtAndUser` type used four inline `import('…').*` references before being refactored to top-level imports.
 
 First applied at `app/(protected)/admin/page.tsx`. Components extracted to `app/(protected)/admin/_components/stat-card.tsx`; helpers extracted to `app/(protected)/admin/_lib/status-badge.ts`.
+
+## 5. Backend Folder Layout — Only data, services, actions
+
+### Rule
+
+The project uses a 3-layer backend structure. `data/` holds pure Prisma queries that return typed DTO shapes; `services/` adds auth (`requirePermission`, session check) and orchestrates DTO calls; `actions/` exposes `'use server'` wrappers around services. No additional backend layers (`repositories/`, `use-cases/`, `controllers/`, `gateways/`, `managers/`, etc.) should be introduced — extend one of the existing 3 instead.
+
+### ❌ Don't — add a repositories/ layer
+
+```
+data/booking-dto.ts
+data/booking-repository.ts   ← extra layer, splits the data access
+services/booking-service.ts  ← auth + business rules
+actions/booking-actions.ts   ← 'use server' wrapper
+```
+
+### ✅ Do — data + services + actions only
+
+```
+data/booking-dto.ts          ← pure prisma queries, returns typed DTOs
+services/booking-service.ts  ← auth (requirePermission) + orchestration
+actions/booking-actions.ts   ← 'use server' wrapper
+```
+
+### Why
+
+- **Boundary clarity** — `data → services → actions` is the import direction. New layers break the rule and make it hard to tell where auth lives vs. where data lives.
+- **Prevents over-engineering** — repositories/use-cases/controllers are abstractions over what `data/` already is. Adding them doubles the file count for no behavior gain.
+- **Service layer is the auth gate** — putting auth in a `repositories/` or `gateways/` layer splits auth across two places. Keeping it in `services/` means one place to look.
+
+### Applies to
+
+All backend `*.ts` files. Folder additions under the project root for backend code must be one of `data/`, `services/`, or `actions/`.
+
+### Reference
+
+First applied at `data/booking-dto.ts` (query-focused DTO functions), `services/booking-service.ts` (auth + orchestration), `actions/booking-actions.ts` (`'use server'` wrapper).
+
+## 6. DTO Interfaces — Central Type Registry in `data/dto-types.ts`
+
+### Rule
+
+All DTO interfaces returned by `data/*-dto.ts` functions live in `data/dto-types.ts`. Components, services, and actions import the types from this file (or from `lib/dto/<domain>.ts` for shapes shared with non-server code). No DTO interface is declared inside a `*-dto.ts` file — the DTO file is function implementations only.
+
+### ❌ Don't — declare the interface inside the DTO file
+
+```ts
+// data/booking-dto.ts
+export interface BookingConfirmationDTO {
+  referenceNumber: string;
+  courtName: string;
+  venue: string;
+  date: string;
+  startTime: string;
+  endTime: string;
+  total: number;
+}
+
+export async function findBookingByRef(ref: string): Promise<BookingConfirmationDTO | null> {
+  // ...
+}
+```
+
+### ✅ Do — declare the interface in the central registry, import it
+
+```ts
+// data/dto-types.ts
+export interface BookingConfirmationDTO {
+  referenceNumber: string;
+  courtName: string;
+  venue: string;
+  date: string;
+  startTime: string;
+  endTime: string;
+  total: number;
+}
+```
+
+```ts
+// data/booking-dto.ts
+import type { BookingConfirmationDTO } from './dto-types';
+
+export async function findBookingByRef(ref: string): Promise<BookingConfirmationDTO | null> {
+  // ...
+}
+```
+
+### Why
+
+- **One place to find every shape** — `grep "^export interface" data/dto-types.ts` lists the entire public contract. Inlining interfaces in DTO files spreads the contract across many files.
+- **Prevents drift** — when two DTO files accidentally declare similar-but-different `BookingDTO` types, TypeScript treats them as distinct. Central registration forces a single canonical name.
+- **Sharable with non-DTO code** — components and pages can import the type from `data/dto-types.ts` without pulling in the DTO file's `server-only` / Prisma surface (pairs with rule 5's layer separation).
+
+### Applies to
+
+All DTO interfaces returned by functions in `data/*-dto.ts`. Internal-only types (e.g. `Prisma.*GetPayload<{}>` row aliases) also live in `data/dto-types.ts` if they need to be shared between helpers.
+
+### Reference
+
+First applied at `data/dto-types.ts` — `BookingDTO`, `BookingConfirmationDTO`, `CourtDTO` were extracted out of `data/booking-dto.ts` and `data/dto-helpers.ts`.
+
+## 7. Reusable DTO Helpers — `data/dto-helpers.ts`
+
+### Rule
+
+Formatters, parsers, mappers, and sync permission primitives used by `data/*-dto.ts` functions live in `data/dto-helpers.ts`. The file is domain-agnostic. DTO files import from it; nothing imports into it.
+
+### ❌ Don't — inline a reusable helper inside a DTO file
+
+```ts
+// data/booking-dto.ts
+export function formatTime(time: Date): string {
+  return time.toString().slice(0, 5);
+}
+
+export async function findRecentBookings(limit: number): Promise<AdminBookingDTO[]> {
+  const rows = await prisma.booking.findMany({...});
+  return rows.map((b) => ({
+    // ...
+    startTime: formatTime(b.startTime),
+    endTime: formatTime(b.endTime),
+  }));
+}
+```
+
+### ✅ Do — declare in `data/dto-helpers.ts`, import in the DTO file
+
+```ts
+// data/dto-helpers.ts
+export function formatTime(time: Date): string {
+  return time.toString().slice(0, 5);
+}
+```
+
+```ts
+// data/booking-dto.ts
+import { formatTime } from './dto-helpers';
+
+export async function findRecentBookings(limit: number): Promise<AdminBookingDTO[]> {
+  const rows = await prisma.booking.findMany({...});
+  return rows.map((b) => ({
+    // ...
+    startTime: formatTime(b.startTime),
+    endTime: formatTime(b.endTime),
+  }));
+}
+```
+
+### Why
+
+- **Single home for shared logic** — if `formatDate` is needed by `booking-dto.ts` and `availability-dto.ts`, defining it once in `dto-helpers.ts` means one fix touches both consumers.
+- **Keeps DTO files focused** — `data/booking-dto.ts` reads as "what queries exist" + "how they map to DTOs" without the noise of utility functions.
+- **Easy to audit** — opening `data/dto-helpers.ts` shows the project's entire reusable surface at a glance.
+
+### Applies to
+
+All `.ts` files in `data/`. Specifically: date/time formatters, string parsers (`parseLocalDate`, `parseTimeOfDay`), status enums → UI strings, path-matching primitives (`matchGlob`, `scoreSpecificity`), sync permission helpers (`hasPermission`, `hasAnyPermission`, `hasAllPermissions`).
+
+### Reference
+
+First applied at `data/dto-helpers.ts` — `formatDate`, `formatTime`, `parseLocalDate`, `parseTimeOfDay`, `mapStatusToUI`, `hasPermission`, `matchGlob`, `scoreSpecificity` all live here.
+
+## 8. DTO Functions — Explicit Return Type + Inline Prisma → DTO Mapping
+
+### Rule
+
+Every public function in `data/*-dto.ts` declares an explicit return type (the typed DTO shape) and does explicit Prisma → DTO mapping **inline in the function body**. Never rely on structural subtyping (returning a wider Prisma row and letting the return-type annotation narrow it). Never delegate to a separate mapper helper called via `.map(...)`.
+
+### ❌ Don't — return a raw Prisma row and rely on structural subtyping
+
+```ts
+// data/booking-dto.ts
+export async function findOperatingHoursForDay(
+  courtId: number,
+  dayOfWeek: number
+): Promise<OperatingHoursDTO | null> {
+  return prisma.operatingHours.findFirst({     // ← raw row, wider than the DTO
+    where: { courtId, dayOfWeek },
+  });
+}
+```
+
+### ❌ Don't — delegate to a separate mapper helper
+
+```ts
+// data/booking-dto.ts
+import { mapBookingToDetailDTO } from './dto-helpers';
+
+export async function findAdminBookings(...): Promise<AdminBookingDetailDTO[]> {
+  const rows = await prisma.booking.findMany({...});
+  return rows.map(mapBookingToDetailDTO);   // ← indirection; shape contract is hidden
+}
+```
+
+### ✅ Do — explicit return type + inline mapping
+
+```ts
+// data/booking-dto.ts
+export async function findOperatingHoursForDay(
+  courtId: number,
+  dayOfWeek: number
+): Promise<OperatingHoursDTO | null> {
+  const row = await prisma.operatingHours.findFirst({
+    where: { courtId, dayOfWeek },
+  });
+  if (!row) return null;
+  return {
+    closed: row.closed,
+    openTime: row.openTime,
+    closeTime: row.closeTime,
+  };
+}
+
+export async function findAdminBookings(params: {
+  where: Prisma.BookingWhereInput;
+  skip: number;
+  take: number;
+}): Promise<AdminBookingDetailDTO[]> {
+  const rows = await prisma.booking.findMany({...});
+  return rows.map((b) => ({
+    id: b.id,
+    referenceNumber: b.referenceNumber,
+    userName: b.user.profile?.fullName ?? 'Unknown',
+    userPhone: b.user.profile?.phoneNumber ?? null,
+    courtName: b.court.name,
+    courtVenue: b.court.location,
+    date: formatDate(b.date),
+    startTime: formatTime(b.startTime),
+    endTime: formatTime(b.endTime),
+    subtotal: Number(b.subtotal),
+    convenienceFee: Number(b.convenienceFee),
+    total: Number(b.total),
+    status: mapStatusToUI(b.status),
+    createdAt: b.createdAt.toISOString(),
+  }));
+}
+```
+
+### Why
+
+- **Shape contract visible at the implementation site** — readers don't compare two types to know what fields are exposed; the return literal lists them.
+- **Fails loudly on Prisma renames** — if a Prisma field is renamed, the explicit mapper breaks at the exact line of the field. Structural subtyping silently accepts the change.
+- **No helper indirection** — every DTO function is self-contained; you don't need to jump to a mapper helper to see what a query produces.
+- **Pairs with rule 7** — `dto-helpers.ts` holds reusable formatters/mappers; the DTO functions compose them inline instead of hiding the shape behind a single mega-mapper.
+
+### Applies to
+
+All public functions in `data/*-dto.ts`. Internal helpers (e.g. `findOperatingHoursForDay`, `findConfirmedBookingsForCourtDate`, `findBlockedSlotsForCourt`) also follow this rule — they return narrow DTOs (`OperatingHoursDTO`, `ConfirmedBookingSlotDTO`, `BlockedTimeDTO`) with inline mapping.
+
+### Reference
+
+First applied at `data/booking-dto.ts` — `findBookingByRef`, `findRecentBookings`, `findAdminBookings` (inline mapping) and the 3 internal helpers (`findOperatingHoursForDay`, `findConfirmedBookingsForCourtDate`, `findBlockedSlotsForCourt`). Previously these returned raw Prisma rows; `mapBookingToDetailDTO` was inlined into `findAdminBookings` to remove the helper indirection.
