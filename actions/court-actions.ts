@@ -8,7 +8,7 @@ import {
   courtFormSchema,
   type CourtFormState,
 } from '@/lib/schemas/court-schema';
-import { requireAuth } from '@/lib/actions/auth-actions';
+import { requireAuth } from '@/actions/auth-actions';
 
 interface AddCourtData {
   name: string;

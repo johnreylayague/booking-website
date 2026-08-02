@@ -22,10 +22,11 @@ app/
     (customer)/       # Customer-facing routes (booking, profile, checkout)
     admin/            # Admin dashboard routes
 lib/
-  actions/            # Server actions (*-actions.ts)
   schemas/            # Zod validation (*-schema.ts)
   queries/            # Database queries (*.ts in lib/queries/)
   utils/              # Utilities (cn(), toast-utils, etc.)
+actions/                # Server actions (*-actions.ts) at root
+services/               # Service layer (auth + business rules) at root
 components/
   ui/                 # shadcn/ui components
   shared/             # App-wide shared components

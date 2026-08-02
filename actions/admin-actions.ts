@@ -3,7 +3,7 @@
 
 import { getAdminDashboardData } from '@/data/booking-dto';
 import { DashboardDataDTO } from '@/lib/dto/booking';
-import { requireAuth } from '@/lib/actions/auth-actions';
+import { requireAuth } from '@/actions/auth-actions';
 
 export async function getAdminDashboardDataAction(): Promise<DashboardDataDTO> {
   await requireAuth();

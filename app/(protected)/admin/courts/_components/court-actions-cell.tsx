@@ -4,7 +4,7 @@ import { useState, useTransition } from 'react';
 import { PencilIcon, Trash2Icon, Loader2 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { EditCourtDialog } from './edit-court-dialog';
-import { deleteCourt } from '@/lib/actions/court-actions';
+import { deleteCourt } from '@/actions/court-actions';
 import { showDeleteSuccess } from '@/lib/utils/toast-utils';
 import type { Court } from '@/lib/types';
 import type { VenueOption } from '@/lib/queries/venue';

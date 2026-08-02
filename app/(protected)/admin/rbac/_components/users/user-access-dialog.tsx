@@ -12,8 +12,8 @@ import {
   DialogTrigger,
 } from '@/components/ui/dialog';
 import { Tabs, TabsList, TabsTrigger, TabsContent } from '@/components/ui/tabs';
-import { setUserGroups, setUserRoles } from '@/lib/actions/rbac/user-rbac-actions';
-import { fetchUserDirectAccessAction } from '@/lib/actions/rbac/rbac-read';
+import { setUserGroups, setUserRoles } from '@/actions/rbac/user-rbac-actions';
+import { fetchUserDirectAccessAction } from '@/actions/rbac/rbac-read';
 import { showSuccessToast, showErrorToast } from '@/lib/utils/toast-utils';
 import type { GroupOption, RoleOption, UserAssignmentsDTO } from '@/lib/dto/rbac';
 import {

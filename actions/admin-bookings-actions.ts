@@ -3,7 +3,7 @@
 
 import { getAdminBookingsDTO } from '@/data/booking-dto';
 import type { AdminBookingDetailDTO } from '@/lib/dto/booking';
-import { requireAuth } from '@/lib/actions/auth-actions';
+import { requireAuth } from '@/actions/auth-actions';
 
 export async function getAdminBookingsAction(params: {
   page: number;

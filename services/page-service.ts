@@ -1,0 +1,162 @@
+import 'server-only';
+
+import { getSessionUserDTO } from '@/data/auth';
+import { getUserPermissions } from '@/data/permissions-dto';
+import { hasPermission, matchGlob, scoreSpecificity } from '@/data/dto-helpers';
+import { can, requirePermission } from '@/services/permission-service';
+import { findAllActivePages, findAllPages } from '@/data/page-dto';
+import type {
+  PageDTO,
+  PageMatchDTO,
+  PageNavByPath,
+  PageRbacCapabilities,
+} from '@/lib/dto/page';
+import type { PermissionString } from '@/lib/auth/permissions-seed';
+import { PERMISSIONS } from '@/lib/auth/permissions-seed';
+
+/**
+ * Page service — auth + business rules.
+ *
+ * The access gate (`requirePageAccess`), sidebar helper
+ * (`getVisiblePagesForUser`), and RBAC capabilities
+ * (`getPageRbacCapabilities`) live here. The DTO (`data/page-dto.ts`) is
+ * pure data access — no auth, no throws.
+ *
+ * Permission keys. Keep these in sync with `auth_permission.key`.
+ */
+const PAGE_KEYS = {
+  adminAll: 'pages.*' as PermissionString,
+  rbacAll:  'rbac.*'  as PermissionString,
+} as const;
+
+// ─────────────────────────────────────────────────────────────────────────────
+// Access gate
+// ─────────────────────────────────────────────────────────────────────────────
+
+/**
+ * Pure data-access gate. Returns the matched page DTO on success.
+ * Throws plain `Error` on deny — the caller (the protected layout) is
+ * responsible for the actual HTTP redirect.
+ *
+ * Throw contract (matched by `app/(protected)/layout.tsx`):
+ *   - `'Unauthorized'` → caller redirects to per-prefix login.
+ *   - `'No matching page'` → caller redirects to /forbidden.
+ *   - `'Forbidden: missing permission "X"'` (from `requirePermission`) →
+ *     caller redirects to /forbidden.
+ *
+ * Check order (matches the project's "session before permission" pattern):
+ *   1. Session check (top of the function).
+ *   2. Page check.
+ *   3. Permission check (via the standard `requirePermission` helper).
+ *
+ * Invariant: callers must pass a pathname under a protected prefix
+ * (`/admin/*`, `/staff/*`, `/customer/*`). The gate is only invoked from
+ * `app/(protected)/layout.tsx`, which shares its matcher scope with
+ * `proxy.ts`. Public paths are not gated.
+ */
+export async function requirePageAccess(
+  pathname: string
+): Promise<PageMatchDTO> {
+  // 1. Session check (the project's "session before permission" pattern).
+  const user = await getSessionUserDTO();
+  if (!user) {
+    throw new Error('Unauthorized');
+  }
+
+  // 2. Page check. Try exact match first, then glob patterns ordered by
+  //    specificity.
+  const pages = await findAllActivePages();
+  const exact = pages.find((p) => p.pathPattern === pathname);
+  let match: PageMatchDTO | null = exact
+    ? { page: exact, isPatternMatch: false }
+    : null;
+  if (!match) {
+    const patterns = pages
+      .filter((p) => p.pathPattern.includes('*'))
+      .sort(
+        (a, b) =>
+          scoreSpecificity(b.pathPattern) - scoreSpecificity(a.pathPattern)
+      );
+    for (const p of patterns) {
+      if (matchGlob(p.pathPattern, pathname)) {
+        match = { page: p, isPatternMatch: true };
+        break;
+      }
+    }
+  }
+  if (!match) {
+    throw new Error('No matching page');
+  }
+
+  // 3. Permission check (uses the standard `requirePermission` helper,
+  //    same throw convention as every other service).
+  if (match.page.requiredPermissionKey) {
+    await requirePermission(match.page.requiredPermissionKey as PermissionString);
+  }
+
+  return match;
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// Sidebar + RBAC helpers
+// ─────────────────────────────────────────────────────────────────────────────
+
+/**
+ * Sidebar helper: returns the active pages visible to the given user.
+ * Used by the admin sidebar to render the nav.
+ *
+ * Shares the same predicate as the gate (permission) so the sidebar
+ * cannot drift from what the gate actually allows.
+ */
+export async function getVisiblePagesForUser(userId: string | undefined) {
+  const pages = await findAllActivePages();
+
+  // Strict sidebar semantics: a page appears in the sidebar iff the user
+  // has its required permission. Pages with no `requiredPermissionKey`
+  // (null) are NOT shown to anyone — they remain reachable by direct URL
+  // through `requirePageAccess`, but the sidebar stops advertising them.
+  if (!userId) return [];
+
+  const perms = await getUserPermissions(userId);
+
+  return pages.filter((p) => {
+    if (!p.requiredPermissionKey) return false;
+    return hasPermission(perms, p.requiredPermissionKey as PermissionString);
+  });
+}
+
+/**
+ * Admin: full list of pages (for the Pages tab). Gated by `pages.*`.
+ */
+export async function getAllPagesForAdmin(): Promise<PageDTO[]> {
+  await requirePermission(PAGE_KEYS.adminAll);
+  return findAllPages();
+}
+
+/**
+ * Capabilities for managing the Pages tab (admin/RBAC).
+ * Returns the user's ability to create / update / delete Page rows.
+ */
+export async function getPageRbacCapabilities(
+  userId: string
+): Promise<PageRbacCapabilities> {
+  await requirePermission(PAGE_KEYS.rbacAll);
+  const [canCreate, canUpdate, canDelete] = await Promise.all([
+    can(userId, PERMISSIONS.RBAC_CREATE),
+    can(userId, PERMISSIONS.RBAC_UPDATE),
+    can(userId, PERMISSIONS.RBAC_DELETE),
+  ]);
+  return { canCreate, canUpdate, canDelete };
+}
+
+/**
+ * O(1) `pathPattern` → nav-entry lookup. Used by the sidebar / nav
+ * to resolve a current path's display info without a second DB query.
+ *
+ * The source `findAllActivePages()` is itself `cache()`-wrapped, so
+ * repeated calls within the same request cost 1 DB query.
+ */
+export async function getPageNavByPath(): Promise<PageNavByPath> {
+  const pages = await findAllActivePages();
+  return Object.fromEntries(pages.map((p) => [p.pathPattern, p]));
+}

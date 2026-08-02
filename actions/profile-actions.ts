@@ -6,7 +6,7 @@ import { getProfile, createProfile, updateProfile } from '@/lib/queries/profile'
 import { revalidatePath } from 'next/cache';
 import { z } from 'zod';
 import { ProfileStatus } from '@/prisma/generated/prisma/enums';
-import { requireAuth } from '@/lib/actions/auth-actions';
+import { requireAuth } from '@/actions/auth-actions';
 
 export async function saveProfile(
   _prevState: ProfileFormState,

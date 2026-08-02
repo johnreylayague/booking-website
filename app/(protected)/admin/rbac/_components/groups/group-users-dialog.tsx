@@ -1,7 +1,7 @@
 'use client';
 
 import { UsersIcon } from 'lucide-react';
-import { setGroupMembers } from '@/lib/actions/rbac/group-actions';
+import { setGroupMembers } from '@/actions/rbac/group-actions';
 import type { GroupListDTO, UserLookupDTO } from '@/lib/dto/rbac';
 import type { AssignmentItem } from '../shared/checkbox-assignment-list';
 import { AssignmentDialog } from '../shared/assignment-dialog';

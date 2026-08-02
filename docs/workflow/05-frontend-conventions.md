@@ -31,7 +31,7 @@ Standard pattern for `'use client'` forms using react-hook-form + Zod + server a
 
 ```
 lib/schemas/<feature>-schema.ts   ← Zod schema + types + FormState
-lib/actions/<feature>-actions.ts ← 'use server' actions
+actions/<feature>-actions.ts ← 'use server' actions (root-level)
 app/(protected)/admin/<feature>/_components/<feature>-form.tsx
 ```
 
@@ -54,7 +54,7 @@ export type <Feature>FormState = {
 } | null;
 ```
 
-### Server Action (`lib/actions/<feature>-actions.ts`)
+### Server Action (`actions/<feature>-actions.ts`)
 
 ```ts
 'use server';
@@ -90,7 +90,7 @@ export async function add<Feature>(
 import { useForm, Controller } from 'react-hook-form';
 import { useTransition } from 'react';
 import { zodResolver } from '@hookform/resolvers/zod';
-import { add<Feature> } from '@/lib/actions/<feature>-actions';
+import { add<Feature> } from '@/actions/<feature>-actions';
 import { showFormError } from '@/lib/utils/toast-utils';
 import { <feature>FormSchema, type <Feature>FormData } from '@/lib/schemas/<feature>-schema';
 import { Button } from '@/components/ui/button';

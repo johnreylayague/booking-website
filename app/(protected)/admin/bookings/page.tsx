@@ -1,4 +1,4 @@
-import { getAdminBookingsAction } from "@/lib/actions/admin-bookings-actions";
+import { getAdminBookingsAction } from "@/actions/admin-bookings-actions";
 import { BookingsTable } from "./bookings-table";
 import { BookingsSearch } from "./_components/bookings-search";
 import { BookingsPaginationClient } from "./_components/bookings-pagination-client";

@@ -1,7 +1,7 @@
 'use client';
 
 import { ShieldIcon } from 'lucide-react';
-import { setGroupRoles } from '@/lib/actions/rbac/group-actions';
+import { setGroupRoles } from '@/actions/rbac/group-actions';
 import type { GroupListDTO, RoleOption } from '@/lib/dto/rbac';
 import type { AssignmentItem } from '../shared/checkbox-assignment-list';
 import { AssignmentDialog } from '../shared/assignment-dialog';

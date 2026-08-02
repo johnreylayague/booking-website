@@ -1,6 +1,6 @@
 'use client';
 
-import { deletePage } from '@/lib/actions/rbac/page-actions';
+import { deletePage } from '@/actions/rbac/page-actions';
 import { ConfirmDeleteDialog } from '@/app/(protected)/admin/rbac/_components/shared/confirm-delete-dialog';
 import { PageFormDialog } from './page-form-dialog';
 import type { PageDTO, PageRbacCapabilities } from '@/lib/dto/page';

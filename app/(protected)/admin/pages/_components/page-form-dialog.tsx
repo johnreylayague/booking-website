@@ -34,7 +34,7 @@ import {
   type PageUpdateData,
   type PageFormState,
 } from '@/lib/schemas/page-schema';
-import { addPage, updatePage } from '@/lib/actions/rbac/page-actions';
+import { addPage, updatePage } from '@/actions/rbac/page-actions';
 import { showSuccessToast, showErrorToast } from '@/lib/utils/toast-utils';
 import { PAGE_ICONS, getPageIcon } from '@/lib/icons/page-icons';
 import type { PageDTO } from '@/lib/dto/page';

@@ -1,6 +1,6 @@
 'use server';
 
-import { requireActionPermission } from '@/lib/actions/auth-actions';
+import { requireActionPermission } from '@/actions/auth-actions';
 import { PERMISSIONS } from '@/lib/auth/permissions-seed';
 import { getRoleById, getGroupById, getUserDirectAccess } from '@/lib/queries/rbac';
 

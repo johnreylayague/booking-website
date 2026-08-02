@@ -8,7 +8,7 @@ import {
   deleteBlockedSlotDTO,
 } from '@/data/availability-dto';
 import type { CourtDTO, BlockedSlotDTO } from '@/lib/dto/availability';
-import { requireAuth } from '@/lib/actions/auth-actions';
+import { requireAuth } from '@/actions/auth-actions';
 
 export async function getCourtsAction(): Promise<CourtDTO[]> {
   await requireAuth();

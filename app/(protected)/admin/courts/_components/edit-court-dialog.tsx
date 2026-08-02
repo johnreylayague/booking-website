@@ -22,7 +22,7 @@ import {
 } from '@/components/ui/dialog';
 import { Field, FieldLabel, FieldError } from '@/components/ui/field';
 import { Loader2 } from 'lucide-react';
-import { updateCourt } from '@/lib/actions/court-actions';
+import { updateCourt } from '@/actions/court-actions';
 import {
   courtFormSchema,
   type CourtFormData,

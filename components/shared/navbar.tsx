@@ -1,5 +1,5 @@
 import Link from 'next/link';
-import { logout } from '@/lib/actions/auth-actions';
+import { logout } from '@/actions/auth-actions';
 import { Button } from '@/components/ui/button';
 import { CalendarIcon, UserIcon } from 'lucide-react';
 import { MobileMenuToggle } from './mobile-menu';

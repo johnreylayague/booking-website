@@ -16,7 +16,7 @@ import {
   TableHeader,
   TableRow,
 } from '@/components/ui/table';
-import { getAdminDashboardDataAction } from '@/lib/actions/admin-actions';
+import { getAdminDashboardDataAction } from '@/actions/admin-actions';
 import { StatCard } from './_components/stat-card';
 import { getStatusBadgeVariant } from './_lib/status-badge';
 

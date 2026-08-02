@@ -5,7 +5,7 @@ import { zodResolver } from '@hookform/resolvers/zod';
 import { useTransition } from 'react';
 import { useRouter } from 'next/navigation';
 import { signupSchema, type SignupFormData } from '@/lib/schemas/auth-schema';
-import { signup } from '@/lib/actions/auth-actions';
+import { signup } from '@/actions/auth-actions';
 import { Field, FieldLabel, FieldError } from '@/components/ui/field';
 import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';

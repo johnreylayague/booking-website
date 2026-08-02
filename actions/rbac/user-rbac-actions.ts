@@ -2,7 +2,7 @@
 
 import { z } from 'zod';
 import { prisma } from '@/lib/prisma';
-import { requireActionPermission } from '@/lib/actions/auth-actions';
+import { requireActionPermission } from '@/actions/auth-actions';
 import { PERMISSIONS } from '@/lib/auth/permissions-seed';
 import {
   assertCurrentUserRetainsManagement,

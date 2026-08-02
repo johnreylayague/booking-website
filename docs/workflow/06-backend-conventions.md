@@ -4,7 +4,7 @@
 
 ### File Structure
 
-- Location: `lib/actions/[feature]-actions.ts`
+- Location: `actions/[feature]-actions.ts` (root-level)
 - Each action is a named export: `export async function actionName(...)`
 - Mark with `'use server'` at the top
 
@@ -49,7 +49,7 @@ type <Feature>FormState = {
 
 ## CRUD Actions
 
-Reference: `lib/actions/court-actions.ts`
+Reference: `actions/court-actions.ts`
 
 > For client form implementation, see `05-frontend-conventions.md`
 

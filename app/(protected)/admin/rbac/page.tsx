@@ -1,4 +1,4 @@
-import { requireActionPermission } from '@/lib/actions/auth-actions';
+import { requireActionPermission } from '@/actions/auth-actions';
 import { PERMISSIONS } from '@/lib/auth/permissions-seed';
 import { can } from '@/data/permissions-dto';
 import {
