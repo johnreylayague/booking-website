@@ -3,7 +3,7 @@
 import { z } from 'zod';
 import { prisma } from '@/lib/prisma';
 import { revalidatePath } from 'next/cache';
-import { requirePermission } from '@/lib/auth/actions';
+import { requireActionPermission } from '@/lib/actions/auth-actions';
 import { PERMISSIONS } from '@/lib/auth/permissions-seed';
 import {
   pageFormSchema,
@@ -30,7 +30,7 @@ async function resolvePermissionId(key: string | null | undefined): Promise<numb
 }
 
 export async function addPage(formData: FormData): Promise<PageFormState> {
-  await requirePermission(PERMISSIONS.RBAC_CREATE);
+  await requireActionPermission(PERMISSIONS.RBAC_CREATE);
 
   const raw = {
     pathPattern: formData.get('pathPattern'),
@@ -81,7 +81,7 @@ export async function updatePage(
   pageId: number,
   formData: FormData
 ): Promise<PageFormState> {
-  await requirePermission(PERMISSIONS.RBAC_UPDATE);
+  await requireActionPermission(PERMISSIONS.RBAC_UPDATE);
 
   if (!pageId) {
     return { success: false, errors: { form: ['Missing page id'] } };
@@ -133,7 +133,7 @@ export async function updatePage(
 }
 
 export async function deletePage(pageId: number): Promise<PageFormState> {
-  await requirePermission(PERMISSIONS.RBAC_DELETE);
+  await requireActionPermission(PERMISSIONS.RBAC_DELETE);
 
   if (!pageId) {
     return { success: false, errors: { form: ['Missing page id'] } };

@@ -3,7 +3,7 @@
 import { z } from 'zod';
 import { prisma } from '@/lib/prisma';
 import { revalidatePath } from 'next/cache';
-import { requirePermission } from '@/lib/auth/actions';
+import { requireActionPermission } from '@/lib/actions/auth-actions';
 import { PERMISSIONS } from '@/lib/auth/permissions-seed';
 import {
   assertNotSystemPermission,
@@ -16,7 +16,7 @@ import { buildSuccess, buildValidationError, mapErrorToFormState } from './actio
 export async function addPermission(
   formData: FormData
 ): Promise<RbacFormState> {
-  await requirePermission(PERMISSIONS.RBAC_CREATE);
+  await requireActionPermission(PERMISSIONS.RBAC_CREATE);
 
   const raw = {
     resource: formData.get('resource'),
@@ -63,7 +63,7 @@ export async function updatePermission(
   permissionId: number,
   formData: FormData
 ): Promise<RbacFormState> {
-  await requirePermission(PERMISSIONS.RBAC_UPDATE);
+  await requireActionPermission(PERMISSIONS.RBAC_UPDATE);
 
   if (!permissionId) {
     return { success: false, errors: { form: ['Missing permission id'] } };
@@ -111,7 +111,7 @@ export async function updatePermission(
 }
 
 export async function deletePermission(permissionId: number): Promise<RbacFormState> {
-  await requirePermission(PERMISSIONS.RBAC_DELETE);
+  await requireActionPermission(PERMISSIONS.RBAC_DELETE);
 
   if (!permissionId) {
     return { success: false, errors: { form: ['Missing permission id'] } };

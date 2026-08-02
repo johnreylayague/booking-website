@@ -8,6 +8,7 @@ import {
   courtFormSchema,
   type CourtFormState,
 } from '@/lib/schemas/court-schema';
+import { requireAuth } from '@/lib/actions/auth-actions';
 
 interface AddCourtData {
   name: string;
@@ -40,6 +41,7 @@ interface UpdateCourtData {
 }
 
 export async function addCourt(formData: FormData): Promise<CourtFormState> {
+  await requireAuth();
   const rawData = {
     name: formData.get('name'),
     sportTypeUuid: formData.get('sportTypeUuid'),
@@ -127,6 +129,7 @@ export async function updateCourt(
   courtUuid: string,
   formData: FormData
 ): Promise<CourtFormState> {
+  await requireAuth();
   const rawData = {
     name: formData.get('name'),
     sportTypeUuid: formData.get('sportTypeUuid'),
@@ -189,6 +192,7 @@ export async function updateCourt(
 export async function deleteCourt(
   courtUuid: string
 ): Promise<{ success: true }> {
+  await requireAuth();
   await prisma.court.delete({
     where: { uuid: courtUuid },
   });

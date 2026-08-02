@@ -2,11 +2,7 @@ import type { Metadata } from 'next';
 import { Geist, Geist_Mono, Syne } from 'next/font/google';
 import { TooltipProvider } from '@/components/ui/tooltip';
 import { Toaster } from '@/components/ui/sonner';
-import { getUserPermissions } from '@/lib/auth/permissions';
-import { PermissionsProvider } from '@/lib/auth/context';
-import type { PermissionString } from '@/lib/auth/permissions-seed';
 import './globals.css';
-import { getCurrentSession } from '@/data/auth';
 
 const geistSans = Geist({
   variable: '--font-geist-sans',
@@ -29,18 +25,11 @@ export const metadata: Metadata = {
   description: 'Book sports courts online',
 };
 
-export default async function RootLayout({
+export default function RootLayout({
   children,
 }: Readonly<{
   children: React.ReactNode;
 }>) {
-  const session = await getCurrentSession();
-
-  let permissions: PermissionString[] = [];
-  if (session?.user?.id) {
-    permissions = await getUserPermissions(session.user.id);
-  }
-
   return (
     <html
       lang="en"
@@ -48,9 +37,7 @@ export default async function RootLayout({
     >
       <body className="min-h-full flex flex-col">
         <TooltipProvider>
-          <PermissionsProvider permissions={permissions}>
-            {children}
-          </PermissionsProvider>
+          {children}
           <Toaster />
         </TooltipProvider>
       </body>

@@ -3,7 +3,7 @@
 import { z } from 'zod';
 import { prisma } from '@/lib/prisma';
 import { revalidatePath } from 'next/cache';
-import { requirePermission } from '@/lib/auth/actions';
+import { requireActionPermission } from '@/lib/actions/auth-actions';
 import { PERMISSIONS } from '@/lib/auth/permissions-seed';
 import {
   assertCurrentUserRetainsManagement,
@@ -22,7 +22,7 @@ import {
 import { buildSuccess, buildValidationError, mapErrorToFormState } from './action-utils';
 
 export async function addGroup(formData: FormData): Promise<RbacFormState> {
-  await requirePermission(PERMISSIONS.RBAC_CREATE);
+  await requireActionPermission(PERMISSIONS.RBAC_CREATE);
 
   const raw = {
     slug: formData.get('slug'),
@@ -56,7 +56,7 @@ export async function updateGroup(
   groupId: number,
   formData: FormData
 ): Promise<RbacFormState> {
-  await requirePermission(PERMISSIONS.RBAC_UPDATE);
+  await requireActionPermission(PERMISSIONS.RBAC_UPDATE);
 
   if (!groupId) {
     return { success: false, errors: { form: ['Missing group id'] } };
@@ -100,7 +100,7 @@ export async function updateGroup(
 }
 
 export async function deleteGroup(groupId: number): Promise<RbacFormState> {
-  await requirePermission(PERMISSIONS.RBAC_DELETE);
+  await requireActionPermission(PERMISSIONS.RBAC_DELETE);
 
   if (!groupId) {
     return { success: false, errors: { form: ['Missing group id'] } };
@@ -146,7 +146,7 @@ export async function deleteGroup(groupId: number): Promise<RbacFormState> {
 export async function setGroupRoles(
   formData: FormData
 ): Promise<RbacFormState> {
-  await requirePermission(PERMISSIONS.RBAC_UPDATE);
+  await requireActionPermission(PERMISSIONS.RBAC_UPDATE);
 
   const raw = {
     groupId: formData.get('groupId'),
@@ -216,7 +216,7 @@ export async function setGroupRoles(
 export async function setGroupMembers(
   formData: FormData
 ): Promise<RbacFormState> {
-  const session = await requirePermission(PERMISSIONS.RBAC_UPDATE);
+  const user = await requireActionPermission(PERMISSIONS.RBAC_UPDATE);
 
   const raw = {
     groupId: formData.get('groupId'),
@@ -229,7 +229,7 @@ export async function setGroupMembers(
   }
 
   const { groupId, userIds } = result.data;
-  const currentUserId = session.user.id;
+  const currentUserId = user.id;
 
   try {
     await prisma.$transaction(async (tx) => {

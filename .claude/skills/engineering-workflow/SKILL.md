@@ -592,7 +592,11 @@ mcp__next-devtools__nextjs_call --port=<port> --toolName=get_errors
 # 3. (Only if route structure changed) confirm new routes are registered
 mcp__next-devtools__nextjs_call --port=<port> --toolName=get_routes
 
-# 4. (Only if Prisma schema changed) sanity-read the new column/table
+# 4. Always: verify the DB connection pool is healthy
+mcp__mysql__test_connection
+mcp__mysql__run_select_query --query="SELECT 1 AS ok"
+
+# 5. (Only if Prisma schema changed) sanity-read the new column/table
 mcp__mysql__run_select_query --query="SELECT ..."
 ```
 
@@ -600,13 +604,16 @@ mcp__mysql__run_select_query --query="SELECT ..."
 
 - `get_errors` → `configErrors: []` AND `sessionErrors: []` — both arrays must be empty
 - `get_routes` → every new route is listed; nothing expected is missing
-- `mysql` query → returns expected rows without error
+- `test_connection` → `connected: true` (no latency timeout)
+- `SELECT 1` → returns a single row with `ok = 1`
+- Per-table `mysql` query (if applicable) → returns expected rows without error
 
-If any array is non-empty, **fix the root cause before continuing**. Do not dismiss it as "stale dev cache" without first restarting the dev server and re-checking.
+If any check fails, **fix the root cause before continuing**. Do not dismiss it as "stale dev cache" without first restarting the dev server and re-checking.
 
 ### Failure handling
 
 - **MCP reports an error** → fix the root cause. The most common Next.js error: `Next.js can't recognize the exported config field in route. Entry matcher[0] need to be static strings or static objects.` — see Phase 0.5 for the file list and fix pattern (inline the literal; do not interpolate constants).
+- **DB pool exhausted** (`DriverAdapterError: pool timeout: failed to retrieve a connection from pool after 10001ms (pool connections: active=0 idle=0 limit=5)`) → this is the symptom of the `lib/prisma.ts:33` missing `globalThis` singleton. Every hot reload creates a fresh client with a fresh pool of 5; previous clients are never closed. See the **MariaDB Connection Recovery** section below for the fix sequence (`docker compose restart mariadb`, restart the Next.js dev server to clear leaked pools). Do not start debugging the feature code — the pool leak is the cause.
 - **MCP unreachable** (`nextjs_index` returns no servers, or the call fails) → document the failure in the work log, then either start the dev server (`npm run dev`) or fall back to `npm run build` for static validation. **Do not silently skip the gate.** Skipping it is the failure mode this rule exists to prevent.
 - **No dev server running and not allowed to start one** → run `npm run build` as the fallback static check. A successful build catches most of the same errors the dev server surfaces.
 

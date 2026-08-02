@@ -1,6 +1,6 @@
 import { Navbar } from '@/components/shared/navbar';
 import { Footer } from '@/components/shared/footer';
-import { getSession } from '@/lib/actions/auth-actions';
+import { getSessionUserDTO } from '@/data/auth';
 import { computeUserKind } from '@/lib/auth/user-kind';
 
 export default async function PublicLayout({
@@ -8,12 +8,12 @@ export default async function PublicLayout({
 }: {
   children: React.ReactNode;
 }) {
-  const session = await getSession();
-  const userKind = await computeUserKind(session?.user?.id);
+  const user = await getSessionUserDTO();
+  const userKind = await computeUserKind(user?.id);
 
   return (
     <>
-      <Navbar user={session} userKind={userKind} />
+      <Navbar user={user} userKind={userKind} />
       <main className="flex-1">{children}</main>
       <Footer />
     </>

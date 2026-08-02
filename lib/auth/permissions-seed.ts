@@ -87,7 +87,7 @@ export function permission(
  * Eliminates typos and provides autocomplete.
  *
  * @example
- * requirePermission(PERMISSIONS.USERS_DELETE)
+ * requireActionPermission(PERMISSIONS.USERS_DELETE)
  * hasPermission(perms, PERMISSIONS.BOOKINGS_VIEW)
  */
 export const PERMISSIONS = {

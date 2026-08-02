@@ -1,6 +1,6 @@
-import { requirePermission } from '@/lib/auth/actions';
+import { requireActionPermission } from '@/lib/actions/auth-actions';
 import { PERMISSIONS } from '@/lib/auth/permissions-seed';
-import { can } from '@/lib/auth/permissions';
+import { can } from '@/data/permissions-dto';
 import {
   getGroups,
   getPermissions,
@@ -35,12 +35,12 @@ export default async function AdminRbacPage({ searchParams }: PageProps) {
   // via requirePageAccess('/admin/rbac') which checks the Page table row.
 
   // Feature-level gate (RBAC view permission).
-  const session = await requirePermission(PERMISSIONS.RBAC_VIEW);
+  const user = await requireActionPermission(PERMISSIONS.RBAC_VIEW);
 
   const params = await searchParams;
   const tab = parseRbacTab(params.tab);
 
-  const userId = session.user.id;
+  const userId = user.id;
   const [canCreate, canUpdate, canDelete] = await Promise.all([
     can(userId, PERMISSIONS.RBAC_CREATE),
     can(userId, PERMISSIONS.RBAC_UPDATE),

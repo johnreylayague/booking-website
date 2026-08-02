@@ -1,10 +1,26 @@
 import 'server-only';
 import { prisma } from '@/lib/prisma';
 import { BookingStatus, PaymentMethod } from '@/prisma/generated/prisma/enums';
-import type { Decimal } from '@prisma/client/runtime/client';
 import { TimeSlot } from '@/lib/types';
-import { getCurrentSession } from '@/data/auth';
+import { getSessionUserDTO } from '@/data/auth';
+import { requirePermission } from '@/data/permissions-dto';
+import {
+  formatDate,
+  formatTime,
+  mapBookingToDetailDTO,
+  mapStatusToUI,
+} from './dto-helpers';
 import type { AdminBookingDTO, AdminBookingDetailDTO, DashboardDataDTO } from '@/lib/dto/booking';
+import type { PermissionString } from '@/lib/auth/permissions-seed';
+
+/**
+ * Permission keys for booking DTOs. Keep these in sync with `auth_permission.key`.
+ * Wildcards (`bookings.*`) cover all booking sub-actions.
+ */
+const BOOKING_KEYS = {
+  view:  'bookings.view'  as PermissionString,
+  admin: 'bookings.*'     as PermissionString,
+} as const;
 
 export interface BookingConfirmationDTO {
   referenceNumber: string;
@@ -21,6 +37,7 @@ export interface BookingDTO {
 }
 
 export async function getBookingDTO(ref: string): Promise<BookingConfirmationDTO | null> {
+  await requirePermission(BOOKING_KEYS.view);
   const booking = await prisma.booking.findUnique({
     where: { referenceNumber: ref },
     include: { court: true },
@@ -49,8 +66,8 @@ export async function createBooking(data: {
   total: number;
   paymentMethod: PaymentMethod;
 }): Promise<BookingDTO> {
-  const session = await getCurrentSession();
-  if (!session?.user?.id) {
+  const user = await getSessionUserDTO();
+  if (!user) {
     throw new Error('Unauthorized');
   }
 
@@ -63,7 +80,7 @@ export async function createBooking(data: {
   const booking = await prisma.booking.create({
     data: {
       referenceNumber,
-      userId: session.user.id,
+      userId: user.id,
       courtId: data.courtDbId,
       date: new Date(data.date),
       startTime: new Date(`1970-01-01T${data.startTime}:00`),
@@ -134,70 +151,8 @@ export async function getAvailableSlots(
   return slots;
 }
 
-function mapStatusToUI(status: BookingStatus): AdminBookingDTO['status'] {
-  switch (status) {
-    case BookingStatus.CONFIRMED:
-      return 'upcoming';
-    case BookingStatus.COMPLETED:
-      return 'completed';
-    case BookingStatus.CANCELLED:
-      return 'cancelled';
-    case BookingStatus.REFUNDED:
-      return 'refunded';
-    default:
-      return 'upcoming';
-  }
-}
-
-function mapBookingToDetailDTO(booking: {
-  id: string;
-  referenceNumber: string;
-  date: Date;
-  startTime: Date;
-  endTime: Date;
-  subtotal: Decimal;
-  convenienceFee: Decimal;
-  total: Decimal;
-  status: BookingStatus;
-  createdAt: Date;
-  court: { name: string; location: string };
-  user: { profile: { fullName: string; phoneNumber: string | null } | null };
-}): AdminBookingDetailDTO {
-  return {
-    id: booking.id,
-    referenceNumber: booking.referenceNumber,
-    userName: booking.user.profile?.fullName ?? 'Unknown',
-    userPhone: booking.user.profile?.phoneNumber ?? null,
-    courtName: booking.court.name,
-    courtVenue: booking.court.location,
-    date: formatDate(booking.date),
-    startTime: formatTime(booking.startTime),
-    endTime: formatTime(booking.endTime),
-    subtotal: Number(booking.subtotal),
-    convenienceFee: Number(booking.convenienceFee),
-    total: Number(booking.total),
-    status: mapStatusToUI(booking.status),
-    createdAt: booking.createdAt.toISOString(),
-  };
-}
-
-function formatDate(date: Date): string {
-  const d = new Date(date);
-  const year = d.getFullYear();
-  const month = String(d.getMonth() + 1).padStart(2, '0');
-  const day = String(d.getDate()).padStart(2, '0');
-  return `${year}-${month}-${day}`;
-}
-
-function formatTime(time: Date): string {
-  return time.toString().slice(0, 5); // e.g. "09:00"
-}
-
 export async function getAdminDashboardData(): Promise<DashboardDataDTO> {
-  const session = await getCurrentSession();
-  if (!session?.user) {
-    throw new Error('Unauthorized');
-  }
+  await requirePermission(BOOKING_KEYS.admin);
 
   const today = new Date();
   today.setHours(0, 0, 0, 0);
@@ -256,6 +211,7 @@ export async function getAdminBookingsDTO(params: {
   pageSize: number;
   search?: string;
 }): Promise<{ items: AdminBookingDetailDTO[]; total: number; totalPages: number }> {
+  await requirePermission(BOOKING_KEYS.admin);
   const { page, pageSize, search } = params;
   const skip = (page - 1) * pageSize;
 

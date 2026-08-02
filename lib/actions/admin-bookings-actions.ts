@@ -3,12 +3,14 @@
 
 import { getAdminBookingsDTO } from '@/data/booking-dto';
 import type { AdminBookingDetailDTO } from '@/lib/dto/booking';
+import { requireAuth } from '@/lib/actions/auth-actions';
 
 export async function getAdminBookingsAction(params: {
   page: number;
   pageSize: number;
   search?: string;
 }): Promise<{ items: AdminBookingDetailDTO[]; total: number; totalPages: number }> {
+  await requireAuth();
   try {
     return await getAdminBookingsDTO(params);
   } catch (error) {

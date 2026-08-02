@@ -1,14 +1,14 @@
 import { redirect } from 'next/navigation';
-import { getSession } from '@/lib/actions/auth-actions';
+import { getSessionUserDTO } from '@/data/auth';
 
 export default async function AuthLayout({
   children,
 }: {
   children: React.ReactNode;
 }) {
-  const session = await getSession();
+  const user = await getSessionUserDTO();
 
-  if (session) {
+  if (user) {
     redirect('/'); // Redirect logged-in users to home
   }
 

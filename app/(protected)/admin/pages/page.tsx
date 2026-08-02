@@ -1,7 +1,5 @@
-import { can } from '@/lib/auth/permissions';
-import { PERMISSIONS } from '@/lib/auth/permissions-seed';
-import { getCurrentSession } from '@/data/auth';
-import { getAllPages } from '@/lib/queries/pages';
+import { getSessionUserDTO } from '@/data/auth';
+import { getAllPages, getPageRbacCapabilities } from '@/data/page-dto';
 import { getPermissionsLookup } from '@/lib/queries/rbac';
 import { withErrorHandling } from '@/lib/queries/errors';
 import { PagesTab } from './_components/pages-tab';
@@ -9,20 +7,14 @@ import { PagesTab } from './_components/pages-tab';
 export default async function AdminPagesPage() {
   // Page access is gated by the parent layout (app/(protected)/layout.tsx)
   // via requirePageAccess('/admin/pages') which checks the Page table row.
-  const session = await getCurrentSession();
-  if (!session?.user) {
+  const user = await getSessionUserDTO();
+  if (!user) {
     // Parent layout already redirects, but guard for type narrowing.
     throw new Error('Unreachable');
   }
 
-  const userId = session.user.id;
-  const [canCreate, canUpdate, canDelete] = await Promise.all([
-    can(userId, PERMISSIONS.RBAC_CREATE),
-    can(userId, PERMISSIONS.RBAC_UPDATE),
-    can(userId, PERMISSIONS.RBAC_DELETE),
-  ]);
-
-  const capabilities = { canCreate, canUpdate, canDelete };
+  const userId = user.id;
+  const capabilities = await getPageRbacCapabilities(userId);
 
   const pages = await withErrorHandling(getAllPages, 'getAllPages');
 

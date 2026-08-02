@@ -158,4 +158,54 @@ export function StatCard({ title, value, icon: Icon }: { ... }) {
 
 ### Reference
 
+---
+
+## 4. Type Imports — Place at the Top, Not Inline
+
+### Rule
+
+Always declare type imports at the top of the file alongside the other imports. Do not use inline `import('module').Type` syntax inside type annotations — TypeScript allows it, but it fragments the import surface, makes the type hard to grep, and bypasses the normal import ordering.
+
+### ❌ Don't — inline import inside a type annotation
+
+```ts
+export type PrismaBookingWithCourtAndUser = {
+  // ...
+  subtotal: import('@prisma/client/runtime/client').Decimal;
+  convenienceFee: import('@prisma/client/runtime/client').Decimal;
+  total: import('@prisma/client/runtime/client').Decimal;
+  status: import('@/prisma/generated/prisma/enums').BookingStatus;
+};
+```
+
+### ✅ Do — declare at the top, use by name
+
+```ts
+import type { Decimal } from '@prisma/client/runtime/client';
+import { BookingStatus } from '@/prisma/generated/prisma/enums';
+
+export type PrismaBookingWithCourtAndUser = {
+  // ...
+  subtotal: Decimal;
+  convenienceFee: Decimal;
+  total: Decimal;
+  status: BookingStatus;
+};
+```
+
+### Why
+
+- **Greppable** — `grep "^import" data/dto-types.ts` shows every type the file depends on. Inline imports hide that.
+- **Consistent with the rest of the codebase** — every other import in the project is top-level.
+- **Lintable** — ESLint rules like `import/no-default-export`, `import/order`, and `no-duplicate-imports` work on top-level imports; inline imports bypass them.
+- **No behavioral cost** — both forms compile to the same type; top-level is just easier to read.
+
+### Applies to
+
+All `.ts` and `.tsx` files. Especially `data/dto-types.ts` and any type-only files that re-export shapes from external modules.
+
+### Reference
+
+First applied at `data/dto-types.ts` — the `PrismaBookingWithCourtAndUser` type used four inline `import('…').*` references before being refactored to top-level imports.
+
 First applied at `app/(protected)/admin/page.tsx`. Components extracted to `app/(protected)/admin/_components/stat-card.tsx`; helpers extracted to `app/(protected)/admin/_lib/status-badge.ts`.

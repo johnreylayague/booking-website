@@ -1,6 +1,7 @@
 import { prisma } from '@/lib/prisma';
 import { cache } from 'react';
-import type { PermissionString } from './permissions-seed';
+import { getSessionUserDTO } from '@/data/auth';
+import type { PermissionString } from '@/lib/auth/permissions-seed';
 
 /**
  * Get all permissions for a user (cached per request).
@@ -137,4 +138,24 @@ export function hasAllPermissions(
   needed: PermissionString[]
 ): boolean {
   return needed.every((perm) => hasPermission(userPerms, perm));
+}
+
+/**
+ * Throw if the current session user lacks the given permission key.
+ * Reuses `getUserPermissions` + `hasPermission` (wildcards are auto-resolved:
+ * `bookings.*` covers `bookings.view`, `bookings.create`, etc.).
+ *
+ * Call this as the first line of any DTO that should be gated.
+ * Throws `Error('Unauthorized')` if no session; `Error('Forbidden: missing
+ * permission "..."')` if the user lacks the key.
+ */
+export async function requirePermission(key: PermissionString): Promise<void> {
+  const user = await getSessionUserDTO();
+  if (!user) {
+    throw new Error('Unauthorized');
+  }
+  const perms = await getUserPermissions(user.id);
+  if (!hasPermission(perms, key)) {
+    throw new Error(`Forbidden: missing permission "${key}"`);
+  }
 }

@@ -1,6 +1,6 @@
 import { Navbar } from '@/components/shared/navbar';
 import { Footer } from '@/components/shared/footer';
-import { getCurrentSession } from '@/data/auth';
+import { getSessionUserDTO } from '@/data/auth';
 import { computeUserKind } from '@/lib/auth/user-kind';
 
 /**
@@ -12,14 +12,14 @@ export default async function CustomerLayout({
 }: {
   children: React.ReactNode;
 }) {
-  const session = await getCurrentSession();
-  const userKind = session?.user
-    ? await computeUserKind(session.user.id)
+  const user = await getSessionUserDTO();
+  const userKind = user
+    ? await computeUserKind(user.id)
     : 'guest';
 
   return (
     <>
-      <Navbar user={session} userKind={userKind} />
+      <Navbar user={user} userKind={userKind} />
       <main className="flex-1">{children}</main>
       <Footer />
     </>

@@ -1,5 +1,4 @@
 import Link from 'next/link';
-import { auth } from '@/lib/auth';
 import { logout } from '@/lib/actions/auth-actions';
 import { Button } from '@/components/ui/button';
 import { CalendarIcon, UserIcon } from 'lucide-react';
@@ -9,18 +8,14 @@ import {
   isCustomer,
   type UserKind,
 } from '@/lib/auth/user-kind';
-
-type BetterAuthSessionResponse = Awaited<
-  ReturnType<typeof auth.api.getSession>
->;
+import type { SessionUserDTO } from '@/data/auth';
 
 interface NavbarProps {
-  user: BetterAuthSessionResponse;
+  user: SessionUserDTO | null;
   userKind: UserKind;
 }
 
 export async function Navbar({ user, userKind }: NavbarProps) {
-  const sessionUser = user?.user ?? null;
   const showCustomerLinks = isCustomer(userKind);
   const showAdminLink = isAdminOrStaff(userKind);
 
@@ -60,12 +55,12 @@ export async function Navbar({ user, userKind }: NavbarProps) {
         </nav>
 
         <div className="hidden md:flex items-center gap-4">
-          {sessionUser && showCustomerLinks ? (
+          {user && showCustomerLinks ? (
             <div className="flex items-center gap-4">
               <Link href="/customer/profile">
                 <Button variant="ghost" size="sm">
                   <UserIcon className="size-4 mr-2" />
-                  {sessionUser.name}
+                  {user.name}
                 </Button>
               </Link>
               <form action={logout}>
@@ -74,11 +69,11 @@ export async function Navbar({ user, userKind }: NavbarProps) {
                 </Button>
               </form>
             </div>
-          ) : sessionUser ? (
+          ) : user ? (
             // Admin / staff — show name + logout only, no customer-only links.
             <div className="flex items-center gap-4">
               <span className="text-sm font-medium text-muted-foreground">
-                {sessionUser.name}
+                {user.name}
               </span>
               <form action={logout}>
                 <Button variant="outline" size="sm" type="submit">
@@ -93,12 +88,12 @@ export async function Navbar({ user, userKind }: NavbarProps) {
           )}
         </div>
 
-        <MobileMenuToggle user={sessionUser}>
+        <MobileMenuToggle user={user}>
           {showCustomerLinks && (
             <Link href="/customer/profile">
               <Button variant="ghost">
                 <UserIcon className="size-4 mr-2" />
-                {sessionUser?.name}
+                {user?.name}
               </Button>
             </Link>
           )}

@@ -1,18 +1,21 @@
 // data/availability-dto.ts
 import 'server-only';
 import { prisma } from '@/lib/prisma';
-import { getCurrentSession } from '@/data/auth';
+import { getSessionUserDTO } from '@/data/auth';
+import { requirePermission } from '@/data/permissions-dto';
 import type { CourtDTO, BlockedSlotDTO } from '@/lib/dto/availability';
+import type { PermissionString } from '@/lib/auth/permissions-seed';
 
-async function requireAdmin(): Promise<void> {
-  const session = await getCurrentSession();
-  if (!session?.user) {
-    throw new Error('Unauthorized');
-  }
-}
+/**
+ * Permission keys for availability DTOs.
+ * Replaces the previous inline `requireAdmin()` which only checked session.
+ */
+const AVAILABILITY_KEYS = {
+  admin: 'availability.*' as PermissionString,
+} as const;
 
 export async function getCourtsDTO(): Promise<CourtDTO[]> {
-  await requireAdmin();
+  await requirePermission(AVAILABILITY_KEYS.admin);
   const courts = await prisma.court.findMany({
     include: {
       venue: {
@@ -34,7 +37,7 @@ export async function getBlockedSlotsDTO(
   courtId: number,
   dateStr: string
 ): Promise<BlockedSlotDTO[]> {
-  await requireAdmin();
+  await requirePermission(AVAILABILITY_KEYS.admin);
 
   // Query all blocked slots for this court, then filter by date string
   // This avoids timezone issues with date comparisons
@@ -65,7 +68,7 @@ export async function createBlockedSlotDTO(
   dateStr: string,
   timeStr: string
 ): Promise<void> {
-  await requireAdmin();
+  await requirePermission(AVAILABILITY_KEYS.admin);
 
   // Parse date string "yyyy-MM-dd" as local date
   const [year, month, day] = dateStr.split('-').map(Number);
@@ -89,7 +92,7 @@ export async function deleteBlockedSlotDTO(
   dateStr: string,
   timeStr: string
 ): Promise<void> {
-  await requireAdmin();
+  await requirePermission(AVAILABILITY_KEYS.admin);
 
   // Parse date string "yyyy-MM-dd" as local date
   const [year, month, day] = dateStr.split('-').map(Number);

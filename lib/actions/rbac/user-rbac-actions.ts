@@ -2,7 +2,7 @@
 
 import { z } from 'zod';
 import { prisma } from '@/lib/prisma';
-import { requirePermission } from '@/lib/auth/actions';
+import { requireActionPermission } from '@/lib/actions/auth-actions';
 import { PERMISSIONS } from '@/lib/auth/permissions-seed';
 import {
   assertCurrentUserRetainsManagement,
@@ -59,7 +59,7 @@ async function verifyRoleIdsExist(
 export async function setUserGroups(
   formData: FormData
 ): Promise<RbacFormState> {
-  const session = await requirePermission(PERMISSIONS.RBAC_UPDATE);
+  const user = await requireActionPermission(PERMISSIONS.RBAC_UPDATE);
 
   const raw = {
     userId: formData.get('userId'),
@@ -72,7 +72,7 @@ export async function setUserGroups(
   }
 
   const { userId, groupIds } = result.data;
-  const currentUserId = session.user.id;
+  const currentUserId = user.id;
 
   try {
     await prisma.$transaction(async (tx) => {
@@ -118,7 +118,7 @@ export async function setUserGroups(
 export async function setUserRoles(
   formData: FormData
 ): Promise<RbacFormState> {
-  const session = await requirePermission(PERMISSIONS.RBAC_UPDATE);
+  const user = await requireActionPermission(PERMISSIONS.RBAC_UPDATE);
 
   const raw = {
     userId: formData.get('userId'),
@@ -131,7 +131,7 @@ export async function setUserRoles(
   }
 
   const { userId, roleIds } = result.data;
-  const currentUserId = session.user.id;
+  const currentUserId = user.id;
 
   try {
     await prisma.$transaction(async (tx) => {
@@ -191,7 +191,7 @@ export async function setUserRoles(
 export async function createUserAsAdmin(
   formData: FormData
 ): Promise<RbacFormState> {
-  await requirePermission(PERMISSIONS.RBAC_CREATE);
+  await requireActionPermission(PERMISSIONS.RBAC_CREATE);
 
   const raw = {
     email: formData.get('email'),

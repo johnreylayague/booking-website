@@ -1,6 +1,6 @@
 'use server';
 
-import { requirePermission } from '@/lib/auth/actions';
+import { requireActionPermission } from '@/lib/actions/auth-actions';
 import { PERMISSIONS } from '@/lib/auth/permissions-seed';
 import { getRoleById, getGroupById, getUserDirectAccess } from '@/lib/queries/rbac';
 
@@ -12,7 +12,7 @@ import { getRoleById, getGroupById, getUserDirectAccess } from '@/lib/queries/rb
 export async function fetchRoleDetailAction(
   roleId: number
 ): Promise<{ permissionIds: number[] } | null> {
-  await requirePermission(PERMISSIONS.RBAC_VIEW);
+  await requireActionPermission(PERMISSIONS.RBAC_VIEW);
   const detail = await getRoleById(roleId);
   if (!detail) return null;
   return { permissionIds: detail.permissionIds };
@@ -21,7 +21,7 @@ export async function fetchRoleDetailAction(
 export async function fetchGroupDetailAction(
   groupId: number
 ): Promise<{ roleIds: number[]; userIds: string[] } | null> {
-  await requirePermission(PERMISSIONS.RBAC_VIEW);
+  await requireActionPermission(PERMISSIONS.RBAC_VIEW);
   const detail = await getGroupById(groupId);
   if (!detail) return null;
   return { roleIds: detail.roleIds, userIds: detail.userIds };
@@ -30,6 +30,6 @@ export async function fetchGroupDetailAction(
 export async function fetchUserDirectAccessAction(
   userId: string
 ): Promise<{ groupIds: number[]; roleIds: number[] } | null> {
-  await requirePermission(PERMISSIONS.RBAC_VIEW);
+  await requireActionPermission(PERMISSIONS.RBAC_VIEW);
   return await getUserDirectAccess(userId);
 }

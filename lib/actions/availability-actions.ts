@@ -8,8 +8,10 @@ import {
   deleteBlockedSlotDTO,
 } from '@/data/availability-dto';
 import type { CourtDTO, BlockedSlotDTO } from '@/lib/dto/availability';
+import { requireAuth } from '@/lib/actions/auth-actions';
 
 export async function getCourtsAction(): Promise<CourtDTO[]> {
+  await requireAuth();
   try {
     return await getCourtsDTO();
   } catch (error) {
@@ -22,6 +24,7 @@ export async function getBlockedSlotsAction(
   courtId: number,
   dateStr: string
 ): Promise<BlockedSlotDTO[]> {
+  await requireAuth();
   try {
     return await getBlockedSlotsDTO(courtId, dateStr);
   } catch (error) {
@@ -36,6 +39,7 @@ export async function toggleBlockedSlotAction(
   timeStr: string,
   isBlocked: boolean
 ): Promise<void> {
+  await requireAuth();
   try {
     if (isBlocked) {
       await createBlockedSlotDTO(courtId, dateStr, timeStr);
