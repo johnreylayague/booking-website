@@ -58,3 +58,6 @@ prisma/generated
 
 # personal Claude Code overrides — gitignored per project
 /.claude/settings.local.json
+
+# Cursor local tooling scratch (e.g. mysql-mcp-request.json)
+/.cursor/

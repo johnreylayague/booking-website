@@ -17,7 +17,7 @@ export const PROTECTED_PREFIXES = {
 export const LOGIN_ROUTES = {
   [PROTECTED_PREFIXES.ADMIN]: '/auth/admin/login',
   [PROTECTED_PREFIXES.STAFF]: '/auth/staff/login',
-  [PROTECTED_PREFIXES.CUSTOMER]: '/auth/customer/login',
+  [PROTECTED_PREFIXES.CUSTOMER]: '/auth/customer',
 } as const;
 
 export const FORBIDDEN_PATH = '/forbidden';

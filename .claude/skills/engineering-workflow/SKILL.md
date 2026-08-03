@@ -371,11 +371,91 @@ Include:
 - approach
 - reasoning
 - affected files
+- **code diffs for every affected file** (see Diff Requirement below)
 - milestones
 - risks
 - verification strategy
 
 Prefer the simplest solution that satisfies requirements.
+
+---
+
+## Diff Requirement (Mandatory)
+
+A plan that lists affected files without showing the actual code change is incomplete. The `## Affected Files` table and the `## Diffs` section must be written together — every row in the table must have a matching diff entry, and every diff entry must point back to a table row. No exceptions, no "obvious" shortcuts.
+
+### Scope: every file
+
+Every file listed in `## Affected Files` gets a diff entry. No "for brevity, the changes to this file are obvious" carve-outs. No "this is a new file so no diff is needed" — new files get a full-content diff (see "New files" below). If a file is in the table, its diff is in the plan.
+
+### Location: plan file only
+
+Diffs live in the plan file under `## Diffs`. They are not duplicated in chat output. The chat only references the plan file path; the file itself is the source of truth you review before approving.
+
+### Phase: before approval (Phase 5)
+
+Diffs are written during Phase 5, before the Approval Gate. Implementation (Phase 6) does not start until the user has approved a plan that includes every diff. A "we'll figure out the diff during implementation" plan is a rejected plan — return to Phase 5.
+
+### Format: whole code first, then the change as a ```diff block
+
+For each existing file, every diff entry uses a four-part shape, in this order:
+
+1. **`### path/to/file.ts`** — heading. Matches the row in `## Affected Files`.
+2. **`**Full code today** (file `path/to/file.ts:start-end`):**` — a fenced code block (using the file's language: ` ```ts `, ` ```tsx `, ` ```prisma `, etc.) showing the entire function, class, or section the change sits inside. The plain code — no diff markers. This gives the reviewer the complete picture of *what exists today* before any change is proposed.
+3. **`**What changes:** <one sentence>`** — plain-English summary of the modification. No code, no jargon dump.
+4. **A ` ```diff ` block** — the same code, with `+` for added lines, `-` for removed lines, and a leading space for unchanged context lines. The full code is shown again — not just the changed region — so the change sits in its full context. Markdown renderers (VS Code preview, GitHub, terminals with markdown support) automatically color `+` green and `-` red.
+
+The reason the full code is shown twice (once plain, once as a diff): the plain version lets the reviewer understand *what exists today* without parsing diff syntax; the diff version shows *what changes* in a glance.
+
+Diffs are hand-written — no tool-generated diff is required. Reasons:
+
+- Works for files that do not exist yet (new files) where `git diff` cannot produce a hunk.
+- Works for renames, splits, and moves that diff tools render noisily.
+- Forces the engineer to commit to the exact code before approval — a tool-generated diff from a scratch edit could differ from what lands.
+
+### Diff block conventions
+
+- `### path/to/file.ts` heading matches the `## Affected Files` row exactly.
+- The plain code block above the diff carries a one-line reference like `**Full code today** (file `services/page-service.ts:57-89`):` so the reviewer knows the source location.
+- Inside the ` ```diff ` block: `+` for added lines, `-` for removed lines, leading space for unchanged context. Hunk headers (`@@`) are optional for short diffs.
+- One file per pair of blocks (plain + diff). Do not stack multiple files.
+- The diff block shows the full surrounding code, not just the swapped lines, so the change is read in context.
+
+### New files
+
+For files that do not yet exist, the plain "full code today" block is omitted (nothing exists today). The diff entry is just the heading + a ` ```diff ` block containing only `+` lines for the entire new file content. Example:
+
+```diff
+### app/admin/page.tsx
+
+**Full file (new — nothing exists today):**
+
+```diff
+--- /dev/null
++++ b/app/admin/page.tsx
++export default function AdminPage() {
++  return <main>Admin</main>;
++}
+```
+```
+
+### Renames
+
+For renamed files, treat the new file as a new file (see above) — show the full content as `+` lines only. Add a one-line note above the diff: `Renamed from path/to/old-name.ts`.
+
+### Updates during implementation
+
+If implementation diverges from the approved diff, append a `## Deviations` entry as usual AND update both the plain code block and the ` ```diff ` block to match reality before committing. The diff in the plan must reflect what was actually written.
+
+### Exit criteria
+
+Phase 5 is not done until:
+
+- Every row in `## Affected Files` has a matching `### path` heading under `## Diffs`.
+- For existing files: a plain code block (full code today) + a `What changes:` line + a ` ```diff ` block (full code with the change applied).
+- For new files: a ` ```diff ` block with only `+` lines.
+- Every diff entry points back to a row in `## Affected Files`.
+- The user has seen the full plan, diffs included, before approving.
 
 ---
 
@@ -418,6 +498,17 @@ The chosen solution and why it was chosen over alternatives.
 | File | Change |
 | ---- | ------ |
 | path/to/file.ts | what changes and why |
+
+## Diffs
+
+For each row in `## Affected Files`, render four parts in this order:
+
+1. `### path/to/file.ts` heading.
+2. `**Full code today** (file `path:start-end`):` — the complete function/class/section in a fenced code block, no diff markers.
+3. `**What changes:**` — one plain-English sentence summarizing the modification.
+4. A ` ```diff ` block — the same code with `+` for added, `-` for removed, leading space for unchanged context. Full code, not just the swapped lines.
+
+New files skip part 2 (nothing exists today) and show only `+` lines in part 4. See "Diff Requirement (Mandatory)" above for the full rules.
 
 ## Steps
 
@@ -476,6 +567,8 @@ A complete implementation plan exists.
 
 The plan file exists at `docs/superpowers/plans/<task-slug>-plan.md`.
 
+Every row in `## Affected Files` has a matching diff block under `## Diffs` (see "Diff Requirement (Mandatory)"). No diffs are missing, abbreviated to "obvious," or deferred to implementation.
+
 The user has explicitly approved that plan file.
 
 ---
@@ -509,6 +602,7 @@ Whenever reality differs from the plan:
 
 - append an entry under `## Deviations`
 - record what changed, why, and the evidence (file:line, MCP result, error output)
+- update the matching diff block under `## Diffs` to match what was actually written. The diff in the plan must reflect reality, not the original intent. The `## Deviations` entry explains *why* the diff changed; the diff itself shows *what* changed.
 
 Example:
 
@@ -1091,6 +1185,7 @@ A task is complete only when:
 - architecture is respected
 - the plan file was approved before implementation
 - every step in the plan file is ticked, or the remainder is explained
+- every approved diff in `## Diffs` matches the code that actually landed, or any drift is recorded in `## Deviations`
 - deviations are recorded in the plan file
 - changed files pass validation
 - type checking succeeds

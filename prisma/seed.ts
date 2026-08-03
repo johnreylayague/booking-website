@@ -152,7 +152,7 @@ async function main() {
     }> = [
       // Public
       { pathPattern: '/',                   displayName: 'Home',              requiredPermissionId: null,                                              routeType: 'UI', sortOrder: 0,   icon: 'home' },
-      { pathPattern: '/auth/customer/login', displayName: 'Customer Login',     requiredPermissionId: permissionIdByKey.get('pages.customer') ?? null, routeType: 'UI', sortOrder: 1,   icon: 'log-in' },
+      { pathPattern: '/auth/customer',      displayName: 'Customer Login',     requiredPermissionId: permissionIdByKey.get('pages.customer') ?? null, routeType: 'UI', sortOrder: 1,   icon: 'log-in' },
       // Admin
       { pathPattern: '/admin',              displayName: 'Dashboard',         requiredPermissionId: permissionIdByKey.get('admin.access') ?? null,    routeType: 'UI', sortOrder: 10,  icon: 'dashboard' },
       { pathPattern: '/admin/courts',       displayName: 'Manage Courts',     requiredPermissionId: permissionIdByKey.get('pages.courts') ?? null,    routeType: 'UI', sortOrder: 20,  icon: 'settings' },
