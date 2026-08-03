@@ -39,7 +39,7 @@ export function MobileMenuToggle({ user, children }: MobileMenuToggleProps) {
                 {children}
               </>
             ) : (
-              <Link href="/auth" onClick={() => setMobileMenuOpen(false)}>
+              <Link href="/auth/customer/login" onClick={() => setMobileMenuOpen(false)}>
                 Sign In
               </Link>
             )}

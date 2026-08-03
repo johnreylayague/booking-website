@@ -82,7 +82,7 @@ export async function Navbar({ user, userKind }: NavbarProps) {
               </form>
             </div>
           ) : (
-            <Link href="/auth">
+            <Link href="/auth/customer/login">
               <Button size="sm">Sign In</Button>
             </Link>
           )}
