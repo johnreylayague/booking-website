@@ -64,60 +64,6 @@ export function mapStatusToUI(status: BookingStatus): AdminBookingDTO['status'] 
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
-// Path matching
-// ─────────────────────────────────────────────────────────────────────────────
-
-/**
- * Higher score = more specific = tried first.
- *   /admin/courts/*  →  2 literal + 1 wildcard  =  20 - 1 = 19
- *   /admin/courts    →  2 literal + 0 wildcard  =  20 - 0 = 20
- *   /admin/*         →  1 literal + 1 wildcard  =  10 - 1 =  9
- *   /admin/**        →  1 literal + 2 wildcards =  10 - 2 =  8
- */
-export function scoreSpecificity(pattern: string): number {
-  const segments = pattern.split('/').filter(Boolean);
-  const literal = segments.filter((s) => s !== '*' && s !== '**').length;
-  const wildcards = segments.filter((s) => s === '*' || s === '**').length;
-  return literal * 10 - wildcards;
-}
-
-/**
- * Glob-style match. `*` matches one path segment, `**` matches many.
- * Returns true on a hit.
- */
-export function matchGlob(pattern: string, pathname: string): boolean {
-  const ps = pattern.split('/').filter(Boolean);
-  const xs = pathname.split('/').filter(Boolean);
-
-  let pi = 0;
-  let xi = 0;
-  while (pi < ps.length) {
-    const seg = ps[pi];
-    if (seg === '**') {
-      // Greedy: consume the rest if we're at the end of the pattern.
-      if (pi === ps.length - 1) return true;
-      // Otherwise try to match the rest of the pattern at every position.
-      for (let j = xi; j <= xs.length; j++) {
-        if (matchGlob(ps.slice(pi + 1).join('/'), xs.slice(j).join('/'))) {
-          return true;
-        }
-      }
-      return false;
-    }
-    if (seg === '*') {
-      if (xi >= xs.length) return false;
-      xi++;
-      pi++;
-      continue;
-    }
-    if (xi >= xs.length || seg !== xs[xi]) return false;
-    xi++;
-    pi++;
-  }
-  return xi === xs.length;
-}
-
-// ─────────────────────────────────────────────────────────────────────────────
 // Permission check primitives
 //
 // `hasPermission` (sync) stays here — it's a pure helper used by both
@@ -156,6 +102,23 @@ export function hasPermission(
   }
 
   return false;
+}
+
+/**
+ * Exact permission check — no wildcard expansion.
+ *
+ * Use when the needed key is a single concrete grant. The page gate is the
+ * case this exists for: `page.requiredPermissionKey` is always one explicit
+ * key from `auth_permission.key`, so prefix-walking is dead work there.
+ *
+ * For wildcard-aware checks — where a `users.*` grant must satisfy a
+ * `users.view` requirement — use `hasPermission` instead.
+ */
+export function hasExactPermission(
+  userPerms: PermissionString[],
+  needed: PermissionString
+): boolean {
+  return userPerms.includes(needed);
 }
 
 /**

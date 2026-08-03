@@ -2,13 +2,13 @@ import 'server-only';
 
 import { getSessionUserDTO } from '@/data/auth';
 import { getUserPermissions } from '@/data/permissions-dto';
-import { hasPermission, matchGlob, scoreSpecificity } from '@/data/dto-helpers';
+import { hasExactPermission, hasPermission } from '@/data/dto-helpers';
 import { can, requirePermission } from '@/services/permission-service';
 import { findAllActivePages, findAllPages } from '@/data/page-dto';
 import type {
   PageDTO,
-  PageMatchDTO,
   PageNavByPath,
+  PageNavDTO,
   PageRbacCapabilities,
 } from '@/lib/dto/page';
 import type { PermissionString } from '@/lib/auth/permissions-seed';
@@ -26,7 +26,7 @@ import { PERMISSIONS } from '@/lib/auth/permissions-seed';
  */
 const PAGE_KEYS = {
   adminAll: 'pages.*' as PermissionString,
-  rbacAll:  'rbac.*'  as PermissionString,
+  rbacAll: 'rbac.*' as PermissionString,
 } as const;
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -34,20 +34,20 @@ const PAGE_KEYS = {
 // ─────────────────────────────────────────────────────────────────────────────
 
 /**
- * Pure data-access gate. Returns the matched page DTO on success.
+ * Pure data-access gate. Returns the matched page on success.
  * Throws plain `Error` on deny — the caller (the protected layout) is
  * responsible for the actual HTTP redirect.
  *
  * Throw contract (matched by `app/(protected)/layout.tsx`):
  *   - `'Unauthorized'` → caller redirects to per-prefix login.
  *   - `'No matching page'` → caller redirects to /forbidden.
- *   - `'Forbidden: missing permission "X"'` (from `requirePermission`) →
- *     caller redirects to /forbidden.
+ *   - `'Forbidden: missing permission "X"'` → caller redirects to /forbidden.
  *
  * Check order (matches the project's "session before permission" pattern):
- *   1. Session check (top of the function).
- *   2. Page check.
- *   3. Permission check (via the standard `requirePermission` helper).
+ *   1. Session check.
+ *   2. Page check — exact `pathPattern` match, which is unique
+ *      (`prisma/schema.prisma:375`).
+ *   3. Permission check via exact key match (`hasExactPermission`).
  *
  * Invariant: callers must pass a pathname under a protected prefix
  * (`/admin/*`, `/staff/*`, `/customer/*`). The gate is only invoked from
@@ -56,45 +56,36 @@ const PAGE_KEYS = {
  */
 export async function requirePageAccess(
   pathname: string
-): Promise<PageMatchDTO> {
+): Promise<PageNavDTO> {
   // 1. Session check (the project's "session before permission" pattern).
   const user = await getSessionUserDTO();
   if (!user) {
     throw new Error('Unauthorized');
   }
 
-  // 2. Page check. Try exact match first, then glob patterns ordered by
-  //    specificity.
+  // 2. Page check. `pathPattern` is unique (prisma/schema.prisma:375), so an
+  //    exact match returns at most one row.
   const pages = await findAllActivePages();
-  const exact = pages.find((p) => p.pathPattern === pathname);
-  let match: PageMatchDTO | null = exact
-    ? { page: exact, isPatternMatch: false }
-    : null;
-  if (!match) {
-    const patterns = pages
-      .filter((p) => p.pathPattern.includes('*'))
-      .sort(
-        (a, b) =>
-          scoreSpecificity(b.pathPattern) - scoreSpecificity(a.pathPattern)
-      );
-    for (const p of patterns) {
-      if (matchGlob(p.pathPattern, pathname)) {
-        match = { page: p, isPatternMatch: true };
-        break;
-      }
-    }
-  }
-  if (!match) {
+  const page = pages.find((p) => p.pathPattern === pathname);
+  if (!page) {
     throw new Error('No matching page');
   }
 
-  // 3. Permission check (uses the standard `requirePermission` helper,
-  //    same throw convention as every other service).
-  if (match.page.requiredPermissionKey) {
-    await requirePermission(match.page.requiredPermissionKey as PermissionString);
+  // 3. Permission check. Exact key match — `page.requiredPermissionKey` is a
+  //    single concrete key, so no wildcard expansion is needed. Calls
+  //    `hasExactPermission` directly rather than `can()`, because `can()`
+  //    delegates to the wildcard-aware `hasPermission`
+  //    (permission-service.ts:33). `getUserPermissions` is cache()-wrapped
+  //    and already loaded for the sidebar, so this costs no extra query.
+  if (page.requiredPermissionKey) {
+    const key = page.requiredPermissionKey as PermissionString;
+    const perms = await getUserPermissions(user.id);
+    if (!hasExactPermission(perms, key)) {
+      throw new Error(`Forbidden: missing permission "${key}"`);
+    }
   }
 
-  return match;
+  return page;
 }
 
 // ─────────────────────────────────────────────────────────────────────────────

@@ -1,4 +1,6 @@
 import { headers } from 'next/headers';
+import { redirect } from 'next/navigation';
+import { FORBIDDEN_PATH, loginRouteFor } from '@/constants/routes';
 import { requirePageAccess } from '@/services/page-service';
 
 /**
@@ -6,9 +8,16 @@ import { requirePageAccess } from '@/services/page-service';
  *
  * Reads the URL pathname (injected by proxy.ts as the `x-pathname` header) and
  * runs `requirePageAccess(pathname)`, which:
- *   1. matches the path against the Page table,
- *   2. runs the auth → kind → permission gates,
- *   3. redirects to /forbidden or the per-prefix login route on deny.
+ *   1. checks the session,
+ *   2. finds the Page row for that exact pathname,
+ *   3. checks the user has that page's required permission,
+ *   4. throws a plain `Error` on deny.
+ *
+ * This layout owns the HTTP outcome — it maps that throw contract to a real
+ * redirect:
+ *   - `'Unauthorized'`     → per-prefix login route, with `callbackUrl`.
+ *   - `'No matching page'` → /forbidden (fail closed on unknown paths).
+ *   - `'Forbidden: …'`     → /forbidden.
  *
  * The sublayouts (admin, staff, customer) handle chrome (sidebar, navbar).
  *
@@ -18,14 +27,31 @@ import { requirePageAccess } from '@/services/page-service';
  */
 export default async function ProtectedLayout({
   children,
-  test,
 }: {
   children: React.ReactNode;
-  test: any;
 }) {
   const h = await headers();
   const pathname = h.get('x-pathname')!;
-  await requirePageAccess(pathname);
+
+  // `redirect()` signals by throwing NEXT_REDIRECT, so it must be called
+  // OUTSIDE the try block — inside, this catch would swallow the navigation.
+  // Record the destination here, redirect after.
+  let denyRedirect: string | null = null;
+  try {
+    await requirePageAccess(pathname);
+  } catch (error) {
+    const message = error instanceof Error ? error.message : '';
+    if (message === 'Unauthorized') {
+      const login = loginRouteFor(pathname) ?? FORBIDDEN_PATH;
+      denyRedirect = `${login}?callbackUrl=${encodeURIComponent(pathname)}`;
+    } else {
+      denyRedirect = FORBIDDEN_PATH;
+    }
+  }
+
+  if (denyRedirect) {
+    redirect(denyRedirect);
+  }
 
   return <>{children}</>;
 }

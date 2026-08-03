@@ -47,15 +47,6 @@ export interface PageNavDTO {
   icon: string | null;
 }
 
-/**
- * Result of matching a request path against the page table.
- */
-export interface PageMatchDTO {
-  page: PageNavDTO;
-  /** True when the path matched a glob pattern (matched via `*`). */
-  isPatternMatch: boolean;
-}
-
 export interface PageRbacCapabilities {
   canCreate: boolean;
   canUpdate: boolean;
