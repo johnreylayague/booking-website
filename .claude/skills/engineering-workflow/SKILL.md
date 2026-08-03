@@ -430,7 +430,7 @@ Known risks and what may break.
 
 ## Verification Strategy
 
-Exact commands and checks that prove the change works.
+Exact commands and checks that prove the change works. Static checks only — type check, lint, MCP error gate, build. Behavioural checks are the user's responsibility and do not block commit.
 
 ## Deviations
 
@@ -554,11 +554,9 @@ Use when applicable:
 
 - type checking
 - linting
-- tests
 - build validation
 - import/export validation
 - configuration validation
-- manual verification
 
 ---
 
@@ -665,6 +663,8 @@ Confirm:
 
 Treat committing as an ordinary, automatic action — not a gated confirmation. Completed work that is not committed is work that can be lost, conflicted, or rewritten by mistake.
 
+**Always commit every code change after Phase 7 + 8 pass. Do not wait for the user to prompt.** The user verifies behavior manually; your job ends at the static gates and the commit.
+
 ## When to commit
 
 Commit immediately after Phase 7 (Verification) and Phase 8 (Review) both pass.
@@ -680,7 +680,6 @@ Do NOT commit when:
 - The MCP error gate failed or was skipped.
 - Type errors, lint errors, or build errors remain.
 - The plan was never approved.
-- Tests are failing or unverified.
 
 ## How to commit
 
