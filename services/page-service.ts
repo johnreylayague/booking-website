@@ -1,6 +1,6 @@
 import 'server-only';
 
-import { getSessionUserDTO } from '@/data/auth';
+import { getSessionUserDTO, type SessionUserDTO } from '@/data/auth';
 import { getUserPermissions } from '@/data/permissions-dto';
 import { hasExactPermission, hasPermission } from '@/data/dto-helpers';
 import { can, requirePermission } from '@/services/permission-service';
@@ -43,7 +43,8 @@ const PAGE_KEYS = {
 // ─────────────────────────────────────────────────────────────────────────────
 
 /**
- * Pure data-access gate. Returns the matched page on success.
+ * Pure data-access gate. Returns the matched page AND the session user on
+ * success, so callers don't re-derive the session the gate already resolved.
  * Throws plain `Error` on deny — the caller (the protected layout) is
  * responsible for the actual HTTP redirect.
  *
@@ -64,7 +65,9 @@ const PAGE_KEYS = {
  * `app/(protected)/layout.tsx`, which shares its matcher scope with
  * `proxy.ts`. Public paths are not gated.
  */
-export async function requirePageAccess(pathname: string): Promise<PageNavDTO> {
+export async function requirePageAccess(
+  pathname: string
+): Promise<{ page: PageNavDTO; user: SessionUserDTO }> {
   // 1. Session check (the project's "session before permission" pattern).
   const user = await getSessionUserDTO();
   if (!user) {
@@ -94,7 +97,7 @@ export async function requirePageAccess(pathname: string): Promise<PageNavDTO> {
     }
   }
 
-  return page;
+  return { page, user };
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
