@@ -90,12 +90,20 @@ export const findAllPages = cache(async (): Promise<PageDTO[]> => {
 });
 
 /**
- * Look up a single page by exact path pattern.
+ * Look up a single ACTIVE page by exact path pattern.
+ *
+ * Returns null when no row matches OR the matched row is deactivated —
+ * callers treat both as "no such page" and fail closed. Deactivating a
+ * page in the admin Pages tab therefore makes it unreachable by direct URL.
  */
-export const findPageByPath = cache(
+export const findActivePageByPath = cache(
   async (pathPattern: string): Promise<PageDTO | null> => {
     const row = await prisma.page.findUnique({
-      where: { pathPattern },
+      // FILTER: `pathPattern` is @unique; `isActive` narrows it so a
+      // deactivated page resolves to null. Note the `isActive: true` inside
+      // the `select` block below is column selection — same literal, and it
+      // is doing an entirely different job.
+      where: { pathPattern, isActive: true },
       select: {
         id: true,
         pathPattern: true,
@@ -134,7 +142,7 @@ export const findPageByPath = cache(
 
 /*
  * Look up a page by primary key (`id`).
- * For path-based lookup, use `findPageByPath`.
+ * For path-based lookup, use `findActivePageByPath`.
  */
 export async function findPageById(id: number): Promise<PageDTO | null> {
   const row = await prisma.page.findUnique({

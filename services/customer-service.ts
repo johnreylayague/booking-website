@@ -1,6 +1,6 @@
 import 'server-only';
 import { getSessionUserDTO, type SessionUserDTO } from '@/data/auth';
-import { findPageByPath } from '@/data/page-dto';
+import { findActivePageByPath } from '@/data/page-dto';
 import { getUserPermissions } from '@/data/permissions-dto';
 import { hasPermission } from '@/data/dto-helpers';
 import type { PermissionString } from '@/lib/auth/permissions-seed';
@@ -23,7 +23,7 @@ export async function requireSectionAccess(
     throw new UnauthorizedError();
   }
 
-  const page = await findPageByPath(path);
+  const page = await findActivePageByPath(path);
   if (!page) {
     throw new NoMatchingPageError(path);
   }
