@@ -7,7 +7,6 @@ import { AuthedNavbar } from './authed-navbar';
 
 export async function Navbar() {
   let user: SessionUserDTO | null = null;
-  let showCustomerLinks = false;
   let isGuest = false;
 
   try {
@@ -17,7 +16,6 @@ export async function Navbar() {
     // PROTECTED_PREFIXES.CUSTOMER is the same constant proxy.ts uses.
     const access = await requirePageAccess(PROTECTED_PREFIXES.CUSTOMER);
     user = access.user;
-    showCustomerLinks = true;
   } catch (e) {
     // No session, or signed in without customers.access — both render the
     // guest navbar. Non-customers (admin, staff) are treated as visitors on
@@ -34,5 +32,5 @@ export async function Navbar() {
 
   if (isGuest || !user) return <GuestNavbar />;
 
-  return <AuthedNavbar user={user} showCustomerLinks={showCustomerLinks} />;
+  return <AuthedNavbar user={user} />;
 }
