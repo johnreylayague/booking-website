@@ -3,14 +3,8 @@
 import Link from 'next/link';
 import { useState } from 'react';
 import { MenuIcon, XIcon } from 'lucide-react';
-import type { SessionUserDTO } from '@/data/auth';
 
-interface MobileMenuToggleProps {
-  user: SessionUserDTO | null;
-  children: React.ReactNode;
-}
-
-export function MobileMenuToggle({ user, children }: MobileMenuToggleProps) {
+export function MobileMenuToggle({ children }: { children: React.ReactNode }) {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
 
   return (
@@ -31,18 +25,7 @@ export function MobileMenuToggle({ user, children }: MobileMenuToggleProps) {
             <Link href="/customer/bookings" onClick={() => setMobileMenuOpen(false)}>
               My Bookings
             </Link>
-            {user ? (
-              <>
-                <Link href="/customer/profile" onClick={() => setMobileMenuOpen(false)}>
-                  Profile
-                </Link>
-                {children}
-              </>
-            ) : (
-              <Link href="/auth/customer/login" onClick={() => setMobileMenuOpen(false)}>
-                Sign In
-              </Link>
-            )}
+            {children}
           </nav>
         </div>
       )}
