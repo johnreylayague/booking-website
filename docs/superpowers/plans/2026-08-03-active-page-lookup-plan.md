@@ -138,15 +138,19 @@ Expected: no new errors.
 
 - [ ] **Step 6: Commit**
 
-```bash
-git commit -- data/page-dto.ts services/customer-service.ts -m "refactor(page-dto): rename findPageByPath to findActivePageByPath, filter isActive
+`--` must come *after* `-m`, or git reads the message as a pathspec and fails. PowerShell needs a here-string for the multi-line message, with the closing `'@` at column 0:
+
+```powershell
+git commit -m @'
+refactor(page-dto): rename findPageByPath to findActivePageByPath, filter isActive
 
 The lookup returned deactivated rows, so any gate resolving a page by
 path would admit a page an admin had switched off. Adding isActive to
 the where-clause makes both outcomes null, and the new name states the
 filter the way findAllActivePages already does.
 
-requireSectionAccess had the same hole and inherits the fix."
+requireSectionAccess had the same hole and inherits the fix.
+'@ -- data/page-dto.ts services/customer-service.ts
 ```
 
 ---
@@ -259,14 +263,18 @@ Expected: no new errors.
 
 - [ ] **Step 7: Commit**
 
-```bash
-git commit -- services/page-service.ts "app/(protected)/layout.tsx" -m "refactor(page-service): resolve the gate's page with a single-row lookup
+Same rule as Task 1 — `--` after `-m`. Quote the parenthesised path; PowerShell would otherwise parse `(protected)` as an expression:
+
+```powershell
+git commit -m @'
+refactor(page-service): resolve the gate's page with a single-row lookup
 
 requirePageAccess loaded every active Page row and filtered in memory to
 match one unique pathPattern. It now calls findActivePageByPath, which
 also enforces isActive, so a deactivated page fails closed.
 
-findAllActivePages stays for the sidebar helpers."
+findAllActivePages stays for the sidebar helpers.
+'@ -- services/page-service.ts "app/(protected)/layout.tsx"
 ```
 
 ---
