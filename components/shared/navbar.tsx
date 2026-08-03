@@ -1,4 +1,4 @@
-import { getSessionUserDTO, type SessionUserDTO } from '@/data/auth';
+import { type SessionUserDTO } from '@/data/auth';
 import { requirePageAccess } from '@/services/page-service';
 import { ForbiddenError, UnauthorizedError } from '@/lib/errors';
 import { PROTECTED_PREFIXES } from '@/constants/routes';
@@ -8,6 +8,7 @@ import { AuthedNavbar } from './authed-navbar';
 export async function Navbar() {
   let user: SessionUserDTO | null = null;
   let showCustomerLinks = false;
+  let isGuest = false;
 
   try {
     // Same gate the protected layout runs, so the navbar can never advertise
@@ -18,22 +19,20 @@ export async function Navbar() {
     user = access.user;
     showCustomerLinks = true;
   } catch (e) {
-    // No session: public visitor.
-    if (e instanceof UnauthorizedError) return <GuestNavbar />;
-
-    // Anything that is not a permission failure is a config error —
-    // NoMatchingPageError (page row missing or deactivated) propagates so
-    // misconfiguration fails loudly rather than silently hiding links.
-    if (!(e instanceof ForbiddenError)) throw e;
-
-    // Signed in, but lacks customers.access. Still renders an authed navbar,
-    // minus the customer links — so the session is needed here. The gate
-    // threw before returning it, and getCurrentSession is cache()-wrapped
-    // (data/auth.ts:10), so this is a cache hit, not a second query.
-    user = await getSessionUserDTO();
+    // No session, or signed in without customers.access — both render the
+    // guest navbar. Non-customers (admin, staff) are treated as visitors on
+    // the customer-facing chrome.
+    if (e instanceof UnauthorizedError || e instanceof ForbiddenError) {
+      isGuest = true;
+    } else {
+      // Anything else is a config error — NoMatchingPageError (page row
+      // missing or deactivated) propagates so misconfiguration fails loudly
+      // rather than silently hiding links.
+      throw e;
+    }
   }
 
-  if (!user) return <GuestNavbar />;
+  if (isGuest || !user) return <GuestNavbar />;
 
   return <AuthedNavbar user={user} showCustomerLinks={showCustomerLinks} />;
 }
