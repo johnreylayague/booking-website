@@ -1,4 +1,6 @@
+import { Suspense } from "react";
 import { CustomerAuthTabs } from "./_components/customer-auth-tabs";
+import { CustomerAuthTabsFallback } from "./_components/customer-auth-tabs-fallback";
 
 export default function CustomerAuthPage() {
   return (
@@ -10,7 +12,9 @@ export default function CustomerAuthPage() {
             Sign in or create an account to manage your bookings
           </p>
         </div>
-        <CustomerAuthTabs />
+        <Suspense fallback={<CustomerAuthTabsFallback />}>
+          <CustomerAuthTabs />
+        </Suspense>
       </div>
     </div>
   );
