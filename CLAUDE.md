@@ -21,6 +21,7 @@ For every response:
 - Keep responses concise.
 - Do not dump information.
 - Only expand if the user asks.
+- **Summarize when long** — If a response spans more than 3 short paragraphs, end with a brief one-line summary capturing the core answer.
 - When explaining code or architecture, always explain:
   - What it does
   - Why it exists
