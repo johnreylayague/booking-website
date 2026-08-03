@@ -17,12 +17,8 @@ import { PERMISSIONS, type PermissionString } from './permissions-seed';
  * to avoid TOCTOU races.
  */
 
-export class RbacPolicyError extends Error {
-  constructor(message: string, public readonly code: string) {
-    super(message);
-    this.name = 'RbacPolicyError';
-  }
-}
+export { RbacPolicyError } from '@/lib/errors';
+import { RbacPolicyError } from '@/lib/errors';
 
 // ─────────────────────────────────────────────────────────────────────────────
 // Reserved identifiers — system records that cannot be deleted or (in many
