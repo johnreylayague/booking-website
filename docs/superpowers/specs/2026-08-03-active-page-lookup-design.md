@@ -25,10 +25,10 @@ Two outcomes:
 - Update `requirePageAccess` in `services/page-service.ts` to call it instead of `findAllActivePages()` + `.find()`.
 - Update the import and call site in `services/customer-service.ts`.
 - Update the stale doc-comment reference at `data/page-dto.ts:137`.
-- Add one Playwright regression test for the deactivated-page case.
 
 ### Out of scope
 
+- Automated tests. Verified manually, consistent with the sibling auth-routing spec.
 - The `hasExactPermission` (page gate) vs `hasPermission` (customer gate) divergence. Real inconsistency, separate decision.
 - `findAllActivePages` itself — it stays, unchanged, for `getVisiblePagesForUser` and `getPageNavByPath`.
 - Any change to the `Page` schema or to the admin Pages tab.
@@ -166,17 +166,15 @@ Accepted: the admin cost is one cached, indexed single-row lookup, and correctne
 
 ---
 
-## 10. Testing
+## 10. Manual Verification
 
-No existing test in `tests/` covers `requirePageAccess` directly.
-
-Add one Playwright regression case for the behavior this change closes:
+The behavior this change closes, checked by hand:
 
 1. As an admin, deactivate a page via the Pages tab.
 2. As a user who **holds** that page's required permission, navigate to its path.
-3. Assert redirect to `/forbidden`.
+3. Expect a redirect to `/forbidden`.
 
-Step 2 matters — the user must have the permission, otherwise `ForbiddenError` would produce the same redirect and the test would pass without exercising the `isActive` filter at all.
+Step 2 matters — the user must have the permission. Otherwise `ForbiddenError` produces the same redirect and the check passes without exercising the `isActive` filter at all.
 
 ---
 
@@ -187,4 +185,3 @@ Step 2 matters — the user must have the permission, otherwise `ForbiddenError`
 | `data/page-dto.ts`              | Rename + `isActive` filter + comments (95, 137) |
 | `services/page-service.ts`      | `requirePageAccess` step 2 (73-77)              |
 | `services/customer-service.ts`  | Import + call site (3, 26)                      |
-| `tests/`                        | New deactivated-page regression spec            |
