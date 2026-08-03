@@ -13,6 +13,11 @@ import type {
 } from '@/lib/dto/page';
 import type { PermissionString } from '@/lib/auth/permissions-seed';
 import { PERMISSIONS } from '@/lib/auth/permissions-seed';
+import {
+  ForbiddenError,
+  NoMatchingPageError,
+  UnauthorizedError,
+} from '@/lib/errors';
 
 /**
  * Page service — auth + business rules.
@@ -60,7 +65,7 @@ export async function requirePageAccess(
   // 1. Session check (the project's "session before permission" pattern).
   const user = await getSessionUserDTO();
   if (!user) {
-    throw new Error('Unauthorized');
+    throw new UnauthorizedError();
   }
 
   // 2. Page check. `pathPattern` is unique (prisma/schema.prisma:375), so an
@@ -68,7 +73,7 @@ export async function requirePageAccess(
   const pages = await findAllActivePages();
   const page = pages.find((p) => p.pathPattern === pathname);
   if (!page) {
-    throw new Error('No matching page');
+    throw new NoMatchingPageError(pathname);
   }
 
   // 3. Permission check. Exact key match — `page.requiredPermissionKey` is a
@@ -81,7 +86,7 @@ export async function requirePageAccess(
     const key = page.requiredPermissionKey as PermissionString;
     const perms = await getUserPermissions(user.id);
     if (!hasExactPermission(perms, key)) {
-      throw new Error(`Forbidden: missing permission "${key}"`);
+      throw new ForbiddenError(`Forbidden: missing permission "${key}"`);
     }
   }
 

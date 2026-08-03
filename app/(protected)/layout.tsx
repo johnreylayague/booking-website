@@ -2,6 +2,11 @@ import { headers } from 'next/headers';
 import { redirect } from 'next/navigation';
 import { FORBIDDEN_PATH, loginRouteFor } from '@/constants/routes';
 import { requirePageAccess } from '@/services/page-service';
+import {
+  ForbiddenError,
+  NoMatchingPageError,
+  UnauthorizedError,
+} from '@/lib/errors';
 
 /**
  * Single shared layout for all protected sections (/admin/**, /staff/**, /customer/**).
@@ -40,12 +45,16 @@ export default async function ProtectedLayout({
   try {
     await requirePageAccess(pathname);
   } catch (error) {
-    const message = error instanceof Error ? error.message : '';
-    if (message === 'Unauthorized') {
+    if (error instanceof UnauthorizedError) {
       const login = loginRouteFor(pathname) ?? FORBIDDEN_PATH;
       denyRedirect = `${login}?callbackUrl=${encodeURIComponent(pathname)}`;
-    } else {
+    } else if (
+      error instanceof ForbiddenError ||
+      error instanceof NoMatchingPageError
+    ) {
       denyRedirect = FORBIDDEN_PATH;
+    } else {
+      throw error;
     }
   }
 
