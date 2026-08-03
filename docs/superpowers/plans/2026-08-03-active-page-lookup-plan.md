@@ -13,6 +13,7 @@
 ## Global Constraints
 
 - **No automated tests.** The user verifies manually. Do not create or modify anything in `tests/`.
+- **Do not run the app.** No `npm run dev`, no `npm run build`. The user starts and exercises it themselves. Static checks only: `npx tsc --noEmit` and `npm run lint`.
 - **DTO layer stays pure** — `data/page-dto.ts` performs no session check, no permission check, and throws nothing. Auth lives in `services/`.
 - **`findAllActivePages` is not removed.** It stays for `getVisiblePagesForUser` (`services/page-service.ts:108`) and `getPageNavByPath` (`:156`).
 - **`requirePageAccess` keeps its declared return type** `Promise<PageNavDTO>`. `PageDTO` contains every `PageNavDTO` field, so it satisfies the contract structurally.
@@ -279,45 +280,24 @@ findAllActivePages stays for the sidebar helpers.
 
 ---
 
-### Task 3: Manual verification
+### Task 3: Hand off for manual verification
 
-**Files:** none — this task changes no code.
+**Files:** none — this task changes no code and runs no commands.
 
 **Interfaces:**
 - Consumes: the completed Tasks 1 and 2.
 - Produces: nothing.
 
-Per the project's convention, verification is by hand. Report what you observe; do not add tests.
+The implementer's work ends after Task 2. **Do not run `npm run dev` or `npm run build`** — the user starts and exercises the app themselves. Static checks (`npx tsc --noEmit`, `npm run lint`) already ran inside Tasks 1 and 2, so report their results and stop.
 
-- [ ] **Step 1: Build**
+The checklist below is for the **user** to run at their convenience. Do not perform it, and do not write tests for it.
 
-Run: `npm run build`
-Expected: build succeeds with no type errors.
+- [ ] Load an active admin page (e.g. `/admin/rbac`). Expect it to render, with the sidebar still listing the pages you have permission for — this confirms `getVisiblePagesForUser` was not disturbed.
+- [ ] In the admin Pages tab, deactivate a page. As a user who **holds** that page's required permission, navigate directly to its path. Expect a redirect to `/forbidden`.
 
-- [ ] **Step 2: Start the dev server**
-
-Run: `npm run dev`
-Expected: server up at `http://localhost:3000`.
-
-- [ ] **Step 3: Confirm normal access still works**
-
-Sign in as an admin and visit an active admin page (for example `/admin/rbac`). Expected: the page renders and the sidebar still lists the pages you have permission for — this confirms `getVisiblePagesForUser` was not disturbed.
-
-- [ ] **Step 4: Confirm the deactivated-page fix**
-
-1. In the admin Pages tab, deactivate a page (toggle `isActive` off).
-2. As a user who **holds** that page's required permission, navigate directly to its path.
-3. Expected: redirect to `/forbidden`.
-
-Step 2 matters — the user must have the permission. Otherwise `ForbiddenError` produces the same redirect and the check would pass without exercising the `isActive` filter at all.
-
-- [ ] **Step 5: Confirm the customer gate**
-
-Visit a customer section guarded by `requireSectionAccess` and confirm normal access is unaffected. Then deactivate its page row and confirm it also redirects to `/forbidden`.
-
-- [ ] **Step 6: Restore state**
-
-Reactivate any page you switched off during verification.
+  The permission part matters — with a user who lacks it, `ForbiddenError` produces the same redirect and the check passes without exercising the `isActive` filter at all.
+- [ ] Visit a customer section guarded by `requireSectionAccess`; confirm normal access is unaffected. Deactivate its page row and confirm it also redirects to `/forbidden`.
+- [ ] Reactivate any page switched off during verification.
 
 ---
 
