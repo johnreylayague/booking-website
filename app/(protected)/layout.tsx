@@ -14,7 +14,7 @@ import {
  * Reads the URL pathname (injected by proxy.ts as the `x-pathname` header) and
  * runs `requirePageAccess(pathname)`, which:
  *   1. checks the session,
- *   2. finds the Page row for that exact pathname,
+ *   2. finds the ACTIVE Page row for that exact pathname,
  *   3. checks the user has that page's required permission,
  *   4. throws a plain `Error` on deny.
  *

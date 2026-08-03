@@ -4,7 +4,11 @@ import { getSessionUserDTO } from '@/data/auth';
 import { getUserPermissions } from '@/data/permissions-dto';
 import { hasExactPermission, hasPermission } from '@/data/dto-helpers';
 import { can, requirePermission } from '@/services/permission-service';
-import { findAllActivePages, findAllPages } from '@/data/page-dto';
+import {
+  findActivePageByPath,
+  findAllActivePages,
+  findAllPages,
+} from '@/data/page-dto';
 import type {
   PageDTO,
   PageNavByPath,
@@ -50,8 +54,9 @@ const PAGE_KEYS = {
  *
  * Check order (matches the project's "session before permission" pattern):
  *   1. Session check.
- *   2. Page check — exact `pathPattern` match, which is unique
- *      (`prisma/schema.prisma:375`).
+ *   2. Page check — exact `pathPattern` match against ACTIVE pages only.
+ *      `pathPattern` is unique, so this is a single-row lookup; a missing
+ *      row and a deactivated row are both treated as "no such page".
  *   3. Permission check via exact key match (`hasExactPermission`).
  *
  * Invariant: callers must pass a pathname under a protected prefix
@@ -59,19 +64,18 @@ const PAGE_KEYS = {
  * `app/(protected)/layout.tsx`, which shares its matcher scope with
  * `proxy.ts`. Public paths are not gated.
  */
-export async function requirePageAccess(
-  pathname: string
-): Promise<PageNavDTO> {
+export async function requirePageAccess(pathname: string): Promise<PageNavDTO> {
   // 1. Session check (the project's "session before permission" pattern).
   const user = await getSessionUserDTO();
   if (!user) {
     throw new UnauthorizedError();
   }
 
-  // 2. Page check. `pathPattern` is unique (prisma/schema.prisma:375), so an
-  //    exact match returns at most one row.
-  const pages = await findAllActivePages();
-  const page = pages.find((p) => p.pathPattern === pathname);
+  // 2. Page check. Single-row lookup — `pathPattern` is @unique, so loading
+  //    every active page to find one was unnecessary. The DTO also filters
+  //    `isActive`, so a deactivated page resolves to null and fails closed
+  //    through NoMatchingPageError, same as an unknown path.
+  const page = await findActivePageByPath(pathname);
   if (!page) {
     throw new NoMatchingPageError(pathname);
   }
