@@ -185,3 +185,4 @@ Step 2 matters — the user must have the permission. Otherwise `ForbiddenError`
 | `data/page-dto.ts`              | Rename + `isActive` filter + comments (95, 137) |
 | `services/page-service.ts`      | `requirePageAccess` step 2 (73-77)              |
 | `services/customer-service.ts`  | Import + call site (3, 26)                      |
+| `app/(protected)/layout.tsx`    | Doc-comment accuracy only, no logic change (17) |
