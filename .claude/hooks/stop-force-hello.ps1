@@ -49,7 +49,7 @@ try {
 } catch {}
 
 if ($lastText -and $lastText.Length -gt $EXPLANATION_THRESHOLD) {
-    @{ decision = "block"; reason = "Add a one-line recap of what you just explained or showed." } | ConvertTo-Json -Compress | Write-Output
+    @{ decision = "block"; reason = "Response exceeded the explanation threshold: briefly summarize before stopping." } | ConvertTo-Json -Compress | Write-Output
 }
 
 # No block: allow the stop.
