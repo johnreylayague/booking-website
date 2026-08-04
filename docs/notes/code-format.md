@@ -471,7 +471,7 @@ When checking a guard that returns a boolean, store the result in a named `const
 ### ❌ Don't — Inline guard call
 
 ```tsx
-if (await isSignedIn()) {
+if ((await getAuthState()).signedIn) {
   redirect('/');
 }
 ```
@@ -479,9 +479,9 @@ if (await isSignedIn()) {
 ### ✅ Do — Store result first
 
 ```tsx
-const signedIn = await isSignedIn();
-if (signedIn) {
-  redirect('/');
+const state = await getAuthState();
+if (state.signedIn) {
+  redirect(state.dashboard);
 }
 ```
 
