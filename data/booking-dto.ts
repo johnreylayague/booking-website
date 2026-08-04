@@ -5,16 +5,17 @@ import type { Prisma } from '@/prisma/generated/prisma/client';
 import {
   formatDate,
   formatTime,
-  mapStatusToUI,
 } from './dto-helpers';
 import type {
   BookingConfirmationDTO,
   BookingDTO,
   BookingRevenueAggregate,
+  CustomerBookingDTO,
 } from './dto-types';
 import type {
   AdminBookingDTO,
   AdminBookingDetailDTO,
+  BookingStatusDTO,
   BlockedTimeDTO,
   ConfirmedBookingSlotDTO,
   OperatingHoursDTO,
@@ -82,7 +83,7 @@ export async function findRecentBookings(
     startTime: formatTime(b.startTime),
     endTime: formatTime(b.endTime),
     total: Number(b.total),
-    status: mapStatusToUI(b.status),
+    status: b.status.toString().toLowerCase() as BookingStatusDTO,
   }));
 }
 
@@ -118,7 +119,7 @@ export async function findAdminBookings(params: {
     subtotal: Number(b.subtotal),
     convenienceFee: Number(b.convenienceFee),
     total: Number(b.total),
-    status: mapStatusToUI(b.status),
+    status: b.status.toString().toLowerCase() as BookingStatusDTO,
     createdAt: b.createdAt.toISOString(),
   }));
 }
@@ -233,4 +234,63 @@ export async function createBookingRecord(data: {
     },
   });
   return { referenceNumber: booking.referenceNumber };
+}
+
+/**
+ * Customer bookings list — returns all bookings for a given user, mapped to
+ * `CustomerBookingDTO`. Status is returned as the raw Prisma `BookingStatus` enum value.
+ */
+export async function findCustomerBookings(
+  userId: string
+): Promise<CustomerBookingDTO[]> {
+  const rows = await prisma.booking.findMany({
+    where: { userId },
+    orderBy: { date: 'desc' },
+    include: { court: { select: { uuid: true, name: true, location: true } } },
+  });
+  return rows.map((b) => ({
+    id: b.id,
+    referenceNumber: b.referenceNumber,
+    courtUuid: b.court.uuid,
+    courtName: b.court.name,
+    venue: b.court.location,
+    date: formatDate(b.date),
+    startTime: formatTime(b.startTime),
+    endTime: formatTime(b.endTime),
+    subtotal: Number(b.subtotal),
+    convenienceFee: Number(b.convenienceFee),
+    total: Number(b.total),
+    status: b.status,
+    createdAt: b.createdAt.toISOString(),
+  }));
+}
+
+/**
+ * Customer bookings list filtered by status — returns bookings for a given user
+ * where status matches one of the provided values.
+ */
+export async function findCustomerBookingsByStatus(
+  userId: string,
+  statuses: BookingStatus[]
+): Promise<CustomerBookingDTO[]> {
+  const rows = await prisma.booking.findMany({
+    where: { userId, status: { in: statuses } },
+    orderBy: { date: 'desc' },
+    include: { court: { select: { uuid: true, name: true, location: true } } },
+  });
+  return rows.map((b) => ({
+    id: b.id,
+    referenceNumber: b.referenceNumber,
+    courtUuid: b.court.uuid,
+    courtName: b.court.name,
+    venue: b.court.location,
+    date: formatDate(b.date),
+    startTime: formatTime(b.startTime),
+    endTime: formatTime(b.endTime),
+    subtotal: Number(b.subtotal),
+    convenienceFee: Number(b.convenienceFee),
+    total: Number(b.total),
+    status: b.status,
+    createdAt: b.createdAt.toISOString(),
+  }));
 }

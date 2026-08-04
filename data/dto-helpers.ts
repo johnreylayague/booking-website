@@ -6,9 +6,7 @@
  * `data/dto-types.ts` (the internal Prisma row types these functions take).
  */
 
-import { BookingStatus } from '@/prisma/generated/prisma/enums';
 import type { PermissionString } from '@/lib/auth/permissions-seed';
-import type { AdminBookingDTO } from '@/lib/dto/booking';
 
 // ─────────────────────────────────────────────────────────────────────────────
 // Date / time formatters
@@ -42,25 +40,6 @@ export function parseLocalDate(dateStr: string): Date {
 export function parseTimeOfDay(timeStr: string): Date {
   const [hours, minutes] = timeStr.split(':').map(Number);
   return new Date(Date.UTC(1970, 0, 1, hours, minutes));
-}
-
-// ─────────────────────────────────────────────────────────────────────────────
-// Status mapper (booking enum → UI string)
-// ─────────────────────────────────────────────────────────────────────────────
-
-export function mapStatusToUI(status: BookingStatus): AdminBookingDTO['status'] {
-  switch (status) {
-    case BookingStatus.CONFIRMED:
-      return 'upcoming';
-    case BookingStatus.COMPLETED:
-      return 'completed';
-    case BookingStatus.CANCELLED:
-      return 'cancelled';
-    case BookingStatus.REFUNDED:
-      return 'refunded';
-    default:
-      return 'upcoming';
-  }
 }
 
 // ─────────────────────────────────────────────────────────────────────────────

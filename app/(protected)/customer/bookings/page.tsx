@@ -1,114 +1,20 @@
-'use client';
-
-import { useState } from 'react';
-import Link from 'next/link';
-import { bookings as mockBookings } from '@/lib/mock-data';
-import { Booking, Court, SportType } from '@/lib/types';
-import { BookingCardServer } from './_components/booking-card-server';
-import { Button } from '@/components/ui/button';
-import { Badge } from '@/components/ui/badge';
+﻿import { getCustomerBookings } from '@/services/booking-service';
+import { BookingCard } from './_components/booking-card';
+import { BookingStatus } from '@/prisma/generated/prisma/enums';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Empty, EmptyTitle, EmptyDescription } from '@/components/ui/empty';
-import { format } from 'date-fns';
-import { CalendarIcon, ClockIcon, MapPinIcon } from 'lucide-react';
 
-export const EMPTY_COURT: Court = {
-  id: '1',
-  uuid: '',
-  name: '',
-  sport: '' as SportType,
-  venue: '',
-  venueUuid: '',
-  venueDbId: 0,
-  sportTypeDbId: 0,
-  sportTypeUuid: '',
-  description: '',
-  images: [],
-  pricePerHour: 1,
-  amenities: [],
-  rules: [],
-  rating: 0,
-  reviewCount: 0,
-  location: '',
-  operatingHours: [],
-  coordinates: {
-    lat: 0,
-    lng: 0,
-  },
-};
+export default async function BookingsPage() {
+  const allBookings = await getCustomerBookings();
 
-export function BookingCard({
-  booking,
-  court,
-}: {
-  booking: Booking;
-  court: Court;
-}) {
-  return (
-    <div className="rounded-lg border bg-card p-4">
-      <div className="flex items-start justify-between">
-        <div>
-          <Link
-            href={`/courts/${booking.courtId}`}
-            className="font-heading font-semibold hover:underline"
-          >
-            {court.name || 'Unknown Court'}
-          </Link>
-          <div className="mt-1 flex items-center gap-1 text-sm text-muted-foreground">
-            <MapPinIcon className="size-3.5" />
-            <span>{court.venue || 'Unknown Venue'}</span>
-          </div>
-        </div>
-        <Badge
-          variant={
-            booking.status === 'upcoming'
-              ? 'default'
-              : booking.status === 'completed'
-                ? 'secondary'
-                : 'destructive'
-          }
-        >
-          {booking.status}
-        </Badge>
-      </div>
-
-      <div className="mt-4 grid grid-cols-2 gap-4 text-sm">
-        <div className="flex items-center gap-2">
-          <CalendarIcon className="size-4 text-muted-foreground" />
-          <span>{format(new Date(booking.date), 'MMM d, yyyy')}</span>
-        </div>
-        <div className="flex items-center gap-2">
-          <ClockIcon className="size-4 text-muted-foreground" />
-          <span>
-            {booking.startTime} - {booking.endTime}
-          </span>
-        </div>
-      </div>
-
-      <div className="mt-4 flex items-center justify-between">
-        <div>
-          <p className="text-xs text-muted-foreground">Reference</p>
-          <p className="font-mono text-sm">{booking.referenceNumber}</p>
-        </div>
-        <div className="text-right">
-          <p className="text-xs text-muted-foreground">Total</p>
-          <p className="font-semibold">₱{booking.total.toLocaleString()}</p>
-        </div>
-      </div>
-    </div>
+  const upcoming = allBookings.filter(
+    (b) => b.status === BookingStatus.CONFIRMED
   );
-}
-
-export default function BookingsPage() {
-  const [bookings] = useState(mockBookings);
-
-  const userId = 'u1';
-  const userBookings = bookings.filter((b) => b.userId === userId);
-
-  const upcoming = userBookings.filter((b) => b.status === 'upcoming');
-  const completed = userBookings.filter((b) => b.status === 'completed');
-  const cancelled = userBookings.filter(
-    (b) => b.status === 'cancelled' || b.status === 'refunded'
+  const past = allBookings.filter((b) => b.status === BookingStatus.COMPLETED);
+  const cancelled = allBookings.filter(
+    (b) =>
+      b.status === BookingStatus.CANCELLED ||
+      b.status === BookingStatus.REFUNDED
   );
 
   return (
@@ -120,7 +26,7 @@ export default function BookingsPage() {
           <TabsTrigger value="upcoming">
             Upcoming ({upcoming.length})
           </TabsTrigger>
-          <TabsTrigger value="past">Past ({completed.length})</TabsTrigger>
+          <TabsTrigger value="past">Past ({past.length})</TabsTrigger>
           <TabsTrigger value="cancelled">
             Cancelled ({cancelled.length})
           </TabsTrigger>
@@ -136,15 +42,15 @@ export default function BookingsPage() {
             </Empty>
           ) : (
             <div className="space-y-4">
-              {upcoming.map((booking) => (
-                <BookingCardServer key={booking.id} booking={booking} />
-              ))}
+              {upcoming.map((booking) => {
+                return <BookingCard key={booking.id} booking={booking} />;
+              })}
             </div>
           )}
         </TabsContent>
 
         <TabsContent value="past" className="mt-4">
-          {completed.length === 0 ? (
+          {past.length === 0 ? (
             <Empty>
               <EmptyTitle>No past bookings</EmptyTitle>
               <EmptyDescription>
@@ -153,9 +59,9 @@ export default function BookingsPage() {
             </Empty>
           ) : (
             <div className="space-y-4">
-              {completed.map((booking) => (
-                <BookingCardServer key={booking.id} booking={booking} />
-              ))}
+              {past.map((booking) => {
+                return <BookingCard key={booking.id} booking={booking} />;
+              })}
             </div>
           )}
         </TabsContent>
@@ -170,9 +76,9 @@ export default function BookingsPage() {
             </Empty>
           ) : (
             <div className="space-y-4">
-              {cancelled.map((booking) => (
-                <BookingCardServer key={booking.id} booking={booking} />
-              ))}
+              {cancelled.map((booking) => {
+                return <BookingCard key={booking.id} booking={booking} />;
+              })}
             </div>
           )}
         </TabsContent>

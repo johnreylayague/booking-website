@@ -12,11 +12,12 @@ import {
   findBlockedSlotsForCourt,
   findBookingByRef,
   findConfirmedBookingsForCourtDate,
+  findCustomerBookings,
   findOperatingHoursForDay,
   findRecentBookings,
 } from '@/data/booking-dto';
 import type { AdminBookingDetailDTO, DashboardDataDTO } from '@/lib/dto/booking';
-import type { BookingConfirmationDTO, BookingDTO } from '@/data/dto-types';
+import type { BookingConfirmationDTO, BookingDTO, CustomerBookingDTO } from '@/data/dto-types';
 import type { PermissionString } from '@/lib/auth/permissions-seed';
 import { PaymentMethod } from '@/prisma/generated/prisma/enums';
 import type { TimeSlot } from '@/lib/types';
@@ -48,6 +49,13 @@ export async function getBookingForView(
   await requirePermission(BOOKING_KEYS.view);
   return findBookingByRef(ref);
 }
+
+/** Customer views their own bookings list. Requires bookings.view permission. */
+export async function getCustomerBookings(): Promise<CustomerBookingDTO[]> {
+  const user = await requirePermission(BOOKING_KEYS.view);
+  return findCustomerBookings(user.id);
+}
+
 
 /** Admin dashboard — orchestrates 5 DTO queries and composes the result. */
 export async function getAdminDashboardData(): Promise<DashboardDataDTO> {
