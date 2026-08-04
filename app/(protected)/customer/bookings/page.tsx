@@ -1,33 +1,35 @@
-import { getCustomerBookingsByStatus } from '@/services/booking-service';
+﻿import { getCustomerBookingsByTab } from '@/services/booking-service';
 import { BookingCard } from './_components/booking-card';
-import { BookingStatus } from '@/prisma/generated/prisma/enums';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Empty, EmptyTitle, EmptyDescription } from '@/components/ui/empty';
 
-export default async function BookingsPage() {
-  const [upcoming, completed, cancelled] = await Promise.all([
-    getCustomerBookingsByStatus([BookingStatus.CONFIRMED]),
-    getCustomerBookingsByStatus([BookingStatus.COMPLETED]),
-    getCustomerBookingsByStatus([BookingStatus.CANCELLED, BookingStatus.REFUNDED]),
-  ]);
+type TabValue = 'upcoming' | 'past' | 'cancelled';
+
+const VALID_TABS: TabValue[] = ['upcoming', 'past', 'cancelled'];
+
+interface BookingsPageProps {
+  searchParams: Promise<{ tab?: string }>;
+}
+
+export default async function BookingsPage({ searchParams }: BookingsPageProps) {
+  const { tab } = await searchParams;
+  const activeTab: TabValue = VALID_TABS.includes(tab as TabValue) ? (tab as TabValue) : 'upcoming';
+
+  const bookings = await getCustomerBookingsByTab(activeTab);
 
   return (
     <div className="container py-8">
       <h1 className="font-heading text-2xl font-bold">My Bookings</h1>
 
-      <Tabs defaultValue="upcoming" className="mt-6">
+      <Tabs defaultValue={activeTab} className="mt-6">
         <TabsList>
-          <TabsTrigger value="upcoming">
-            Upcoming ({upcoming.length})
-          </TabsTrigger>
-          <TabsTrigger value="past">Past ({completed.length})</TabsTrigger>
-          <TabsTrigger value="cancelled">
-            Cancelled ({cancelled.length})
-          </TabsTrigger>
+          <TabsTrigger value="upcoming">Upcoming</TabsTrigger>
+          <TabsTrigger value="past">Past</TabsTrigger>
+          <TabsTrigger value="cancelled">Cancelled</TabsTrigger>
         </TabsList>
 
         <TabsContent value="upcoming" className="mt-4">
-          {upcoming.length === 0 ? (
+          {activeTab !== 'upcoming' ? null : bookings.length === 0 ? (
             <Empty>
               <EmptyTitle>No upcoming bookings</EmptyTitle>
               <EmptyDescription>
@@ -36,15 +38,17 @@ export default async function BookingsPage() {
             </Empty>
           ) : (
             <div className="space-y-4">
-              {upcoming.map((booking) => {
-                return <BookingCard key={booking.id} booking={booking} />;
-              })}
+              {bookings.map((booking) => {
+  return (
+                <BookingCard key={booking.id} booking={booking} />
+              );
+})}
             </div>
           )}
         </TabsContent>
 
         <TabsContent value="past" className="mt-4">
-          {completed.length === 0 ? (
+          {activeTab !== 'past' ? null : bookings.length === 0 ? (
             <Empty>
               <EmptyTitle>No past bookings</EmptyTitle>
               <EmptyDescription>
@@ -53,15 +57,17 @@ export default async function BookingsPage() {
             </Empty>
           ) : (
             <div className="space-y-4">
-              {completed.map((booking) => {
-                return <BookingCard key={booking.id} booking={booking} />;
-              })}
+              {bookings.map((booking) => {
+  return (
+                <BookingCard key={booking.id} booking={booking} />
+              );
+})}
             </div>
           )}
         </TabsContent>
 
         <TabsContent value="cancelled" className="mt-4">
-          {cancelled.length === 0 ? (
+          {activeTab !== 'cancelled' ? null : bookings.length === 0 ? (
             <Empty>
               <EmptyTitle>No cancelled bookings</EmptyTitle>
               <EmptyDescription>
@@ -70,9 +76,11 @@ export default async function BookingsPage() {
             </Empty>
           ) : (
             <div className="space-y-4">
-              {cancelled.map((booking) => {
-                return <BookingCard key={booking.id} booking={booking} />;
-              })}
+              {bookings.map((booking) => {
+  return (
+                <BookingCard key={booking.id} booking={booking} />
+              );
+})}
             </div>
           )}
         </TabsContent>

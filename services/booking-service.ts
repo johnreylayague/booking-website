@@ -57,11 +57,17 @@ export async function getCustomerBookings(): Promise<CustomerBookingDTO[]> {
   return findCustomerBookings(user.id);
 }
 
-/** Customer bookings filtered by status. Requires bookings.view permission. */
-export async function getCustomerBookingsByStatus(
-  statuses: BookingStatus[]
+/** Customer bookings filtered by tab. Requires bookings.view permission. */
+export async function getCustomerBookingsByTab(
+  tab: 'upcoming' | 'past' | 'cancelled'
 ): Promise<CustomerBookingDTO[]> {
   const user = await requirePermission(BOOKING_KEYS.view);
+  const statuses: BookingStatus[] =
+    tab === 'upcoming'
+      ? [BookingStatus.CONFIRMED]
+      : tab === 'past'
+        ? [BookingStatus.COMPLETED]
+        : [BookingStatus.CANCELLED, BookingStatus.REFUNDED];
   return findCustomerBookingsByStatus(user.id, statuses);
 }
 
