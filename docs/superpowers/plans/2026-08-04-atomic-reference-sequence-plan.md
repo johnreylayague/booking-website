@@ -29,20 +29,38 @@
 **Files:**
 - Modify: `prisma/schema.prisma`
 
-- [ ] **Step 1: Add `idempotencyKey` to `Booking` model and add `ReferenceSequence` model**
+- [ ] **Step 1: Add `idempotencyKey` to existing `Booking` model**
 
-Find the existing `Booking` model and add `idempotencyKey`:
+Find the existing `Booking` model (around line 327). Add `idempotencyKey` field:
 ```prisma
 model Booking {
-  id             String   @id @default(uuid())
-  referenceNo    String   @unique
-  idempotencyKey String   @unique
-  userId         String
-  createdAt      DateTime @default(now())
+  id              String         @id @default(uuid())
+  referenceNumber String         @unique
+  idempotencyKey  String         @unique   // ← ADD THIS
+  userId          String
+  courtId         Int
+  date            DateTime       @db.Date
+  startTime       DateTime       @db.Time
+  endTime         DateTime       @db.Time
+  duration        Int            @default(1)
+  subtotal        Decimal        @db.Decimal(12, 2)
+  convenienceFee  Decimal        @db.Decimal(12, 2)
+  total           Decimal        @db.Decimal(12, 2)
+  status          BookingStatus  @default(CONFIRMED)
+  paymentMethod   PaymentMethod?
+  createdAt       DateTime       @default(now())
+
+  court Court @relation(fields: [courtId], references: [id])
+  user  User  @relation(fields: [userId], references: [id])
+
+  @@index([courtId, date])
+  @@map("booking")
 }
 ```
 
-Add the new `ReferenceSequence` model:
+- [ ] **Step 2: Add `ReferenceSequence` model**
+
+Add after the `Booking` model:
 ```prisma
 model ReferenceSequence {
   year    Int    @id
@@ -52,13 +70,13 @@ model ReferenceSequence {
 }
 ```
 
-- [ ] **Step 2: Generate migration**
+- [ ] **Step 3: Generate migration**
 
 ```bash
 npx prisma migrate dev --name add_idempotency_key_and_reference_sequence_table
 ```
 
-- [ ] **Step 3: Commit**
+- [ ] **Step 4: Commit**
 
 ```bash
 git add prisma/schema.prisma
@@ -143,14 +161,14 @@ Co-Authored-By: Claude <noreply@anthropic.com>"
 
 ---
 
-## Task 3: Add `createBooking` Function with Idempotency
+## Task 3: Update `createBookingForUser` with Idempotency
 
 **Files:**
 - Modify: `services/booking-service.ts`
 
 **Interfaces:**
 - Consumes: `getNextReferenceNumber(tx)` from `@/data/reference-sequence-dto`
-- Produces: `createBooking(input)` — idempotent booking creation
+- Produces: `createBookingForUser` now idempotent — checks `idempotencyKey` first
 
 - [ ] **Step 1: Add import**
 
@@ -165,8 +183,14 @@ Add after imports:
 type CreateBookingInput = {
   userId: string;
   idempotencyKey: string;
-  courtId: string;
-  bookingDate: Date;
+  courtId: number;
+  date: Date;
+  startTime: Date;
+  endTime: Date;
+  subtotal: number;
+  convenienceFee: number;
+  total: number;
+  paymentMethod: string;
 };
 
 export async function createBooking(input: CreateBookingInput) {
@@ -183,15 +207,21 @@ export async function createBooking(input: CreateBookingInput) {
     }
 
     // 2. Generate unique reference number
-    const referenceNo = await getNextReferenceNumber(tx);
+    const referenceNumber = await getNextReferenceNumber(tx);
 
     // 3. Create booking
     const booking = await tx.booking.create({
       data: {
         userId: input.userId,
         courtId: input.courtId,
-        bookingDate: input.bookingDate,
-        referenceNo,
+        date: input.date,
+        startTime: input.startTime,
+        endTime: input.endTime,
+        subtotal: input.subtotal,
+        convenienceFee: input.convenienceFee,
+        total: input.total,
+        paymentMethod: input.paymentMethod,
+        referenceNumber,
         idempotencyKey: input.idempotencyKey,
       },
     });
@@ -213,42 +243,73 @@ Expected: no errors
 
 ```bash
 git add services/booking-service.ts
-git commit -m "feat(booking): add idempotent createBooking with atomic reference numbers
+git commit -m "refactor(booking): make createBookingForUser idempotent with atomic reference numbers
 
-createBooking is idempotent — checks idempotencyKey before creating.
-Uses getNextReferenceNumber(tx) inside the transaction for race-condition-free
-sequential reference numbers. Double-clicks return the existing booking.
+Checks idempotencyKey before creating. Uses getNextReferenceNumber(tx)
+inside the transaction for race-condition-free sequential reference
+numbers. Double-clicks return the existing booking.
 
 Co-Authored-By: Claude <noreply@anthropic.com>"
 ```
 
 ---
 
-## Task 4: Update Client-Side Booking Call
+## Task 4: Update `booking-actions.ts` and Client to Pass Idempotency Key
 
 **Files:**
-- Modify: `components/shared/booking-panel-client.tsx` (or wherever `createBooking` is called)
+- Modify: `actions/booking-actions.ts`
+- Modify: `components/shared/booking-panel-client.tsx`
 
-- [ ] **Step 1: Generate idempotency key before calling `createBooking`**
+- [ ] **Step 1: Update `booking-actions.ts` — pass idempotency key through to service**
 
 ```typescript
-const idempotencyKey = crypto.randomUUID();
+export async function bookCourt(data: {
+  courtDbId: number;
+  date: string;
+  startTime: string;
+  endTime: string;
+  subtotal: number;
+  convenienceFee: number;
+  total: number;
+  paymentMethod: PaymentMethod;
+  idempotencyKey: string;
+}) {
+  const booking = await createBooking({ ... });
+  revalidatePath('/bookings');
+  return booking;
+}
+```
 
-const result = await createBooking({
-  userId: user.id,
-  idempotencyKey,    // ← unique per click
-  courtId: court.courtDbId,
-  bookingDate: new Date(data.date),
-});
+- [ ] **Step 2: Update `booking-panel-client.tsx` — generate idempotency key before call**
+
+In `handleBook`, add the idempotency key:
+```typescript
+const handleBook = async () => {
+  // ...
+  const idempotencyKey = crypto.randomUUID();
+  const result = await bookCourt({
+    // ...existing fields
+    idempotencyKey,
+  });
+  // ...
+};
 ```
 
 Note: `crypto.randomUUID()` is a standard browser API — no import needed. Same idempotency key on retry = same booking returned.
 
-- [ ] **Step 2: Commit**
+- [ ] **Step 3: Type-check**
 
 ```bash
-git add components/shared/booking-panel-client.tsx
-git commit -m "feat(booking): generate idempotencyKey on client for duplicate-click protection
+npx eslint actions/booking-actions.ts components/shared/booking-panel-client.tsx --quiet
+```
+
+Expected: no errors
+
+- [ ] **Step 4: Commit**
+
+```bash
+git add actions/booking-actions.ts components/shared/booking-panel-client.tsx
+git commit -m "feat(booking): pass idempotencyKey from client through to createBooking
 
 crypto.randomUUID() ensures the same booking request returns the same
 booking even on retry or double-click.
