@@ -14,6 +14,7 @@
 
 import type { Decimal } from '@prisma/client/runtime/client';
 import type { SportType } from '@/lib/types';
+import type { BookingStatus } from '@/prisma/generated/prisma/enums';
 
 /**
  * Result of `data/booking-dto.ts:aggregateRevenueInRange` — the only
@@ -58,6 +59,29 @@ export interface BookingConfirmationDTO {
   startTime: string;
   endTime: string;
   total: number;
+}
+
+/**
+ * Result of `data/booking-dto.ts:findCustomerBookings` — the shape the
+ * customer "My Bookings" page renders per row. `status` is typed as
+ * the Prisma `BookingStatus` enum (not a UI-mapped DTO) so the page
+ * can filter directly against `BookingStatus.CONFIRMED` etc. without
+ * any mapping.
+ */
+export interface CustomerBookingDTO {
+  id: string;
+  referenceNumber: string;
+  courtUuid: string; // UUID string — used for href link to /courts/[uuid]
+  courtName: string;
+  venue: string;
+  date: string;
+  startTime: string;
+  endTime: string;
+  subtotal: number;
+  convenienceFee: number;
+  total: number;
+  status: BookingStatus;
+  createdAt: string;
 }
 
 /**
