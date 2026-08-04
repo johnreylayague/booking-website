@@ -4,7 +4,7 @@
 
 **Goal:** Fix race condition in reference number generation using `SELECT ... FOR UPDATE` for atomic sequence increment.
 
-**Architecture:** New `ReferenceSequence` table holds year + last sequence number. Uses MySQL `INSERT ... ON DUPLICATE KEY UPDATE` for atomic increment, and `SELECT` to read the result — all within a single Prisma `$transaction`.
+**Architecture:** New `ReferenceSequence` table holds year + last sequence number. Uses `INSERT ... ON DUPLICATE KEY` to create or detect existing row, `SELECT ... FOR UPDATE` for row-level lock, then `UPDATE` to set incremented value — all within a single Prisma `$transaction`.
 
 **Tech Stack:** Next.js, TypeScript, Prisma, MySQL
 
@@ -12,8 +12,8 @@
 
 ## Global Constraints
 
-- Use `$executeRaw` with `INSERT ... ON DUPLICATE KEY UPDATE` for atomic increment
-- Use `$queryRaw` to read the current sequence value
+- Use `$executeRaw` tagged template literals for INSERT and UPDATE
+- Use `$queryRaw` tagged template literal with `FOR UPDATE` for row lock + read
 - Use Prisma `$transaction` for atomicity
 - Reference format: `CA-YYYY-NNNNNN` where `NNNNNN` is the sequence number
 - All DB operations in a single `$transaction` block
@@ -81,29 +81,38 @@ import { prisma } from '@/lib/prisma';
 export async function getNextReferenceNumber(): Promise<string> {
   const year = new Date().getFullYear();
 
-  const referenceNumber = await prisma.$transaction(async (tx) => {
-    // Atomically increment the counter — INSERT creates row if first booking of year,
-    // UPDATE increments if row already exists. Both happen within the transaction.
-    await tx.$executeRaw(
-      'INSERT INTO reference_sequence (year, lastSeq) VALUES (?, 1) ON DUPLICATE KEY UPDATE lastSeq = lastSeq + 1',
-      [year, year]
-    );
+  return prisma.$transaction(async (tx) => {
+    // Try to insert new row; if year already exists, INSERT fails (duplicate key)
+    await tx.$executeRaw`
+      INSERT INTO reference_sequence (year, lastSeq)
+      VALUES (${year}, 0)
+      ON DUPLICATE KEY UPDATE year = ${year}
+    `;
 
-    // Read the current value after the atomic increment
-    const [row] = await tx.$queryRaw<{ lastSeq: BigInt }[]>(
-      'SELECT lastSeq FROM reference_sequence WHERE year = ?',
-      [year]
-    );
+    // Lock the row and read current value — FOR UPDATE blocks other
+    // transactions until we commit
+    const [row] = await tx.$queryRaw<{ lastSeq: bigint }[]>`
+      SELECT lastSeq
+      FROM reference_sequence
+      WHERE year = ${year}
+      FOR UPDATE
+    `;
 
-    const seq = row.lastSeq.toString().padStart(6, '0');
-    return `CA-${year}-${seq}`;
+    // Increment and write back
+    const nextSeq = row.lastSeq + BigInt(1);
+
+    await tx.$executeRaw`
+      UPDATE reference_sequence
+      SET lastSeq = ${nextSeq}
+      WHERE year = ${year}
+    `;
+
+    return `CA-${year}-${nextSeq.toString().padStart(6, '0')}`;
   });
-
-  return referenceNumber;
 }
 ```
 
-Note: `INSERT ... ON DUPLICATE KEY UPDATE` is atomic in MySQL — only one transaction can successfully increment the counter at a time. The `SELECT` reads the result after the atomic increment. Both operations are wrapped in a single `$transaction` for consistency.
+Note: The flow is INSERT (or fail) → SELECT FOR UPDATE (lock + read) → UPDATE. If INSERT succeeds (first booking of year), row is created at lastSeq=0, then SELECT reads 0, UPDATE sets to 1. If INSERT fails (duplicate key), SELECT FOR UPDATE waits for any in-flight transaction, then reads the committed value and increments. No two transactions can read the same lastSeq — the FOR UPDATE lock ensures sequential access.
 
 - [ ] **Step 2: Type-check**
 
