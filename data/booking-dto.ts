@@ -2,10 +2,7 @@ import 'server-only';
 import { prisma } from '@/lib/prisma';
 import { BookingStatus, PaymentMethod } from '@/prisma/generated/prisma/enums';
 import type { Prisma } from '@/prisma/generated/prisma/client';
-import {
-  formatDate,
-  formatTime,
-} from './dto-helpers';
+import { formatDate, formatTime,  } from './dto-helpers';
 import type {
   BookingConfirmationDTO,
   BookingDTO,
@@ -103,7 +100,9 @@ export async function findAdminBookings(params: {
     orderBy: { createdAt: 'desc' },
     include: {
       court: { select: { name: true, location: true } },
-      user: { include: { profile: { select: { fullName: true, phoneNumber: true } } } },
+      user: {
+        include: { profile: { select: { fullName: true, phoneNumber: true } } },
+      },
     },
   });
   return rows.map((b) => ({
@@ -129,7 +128,9 @@ export async function findAdminBookings(params: {
 // ─────────────────────────────────────────────────────────────────────────────
 
 /** Count bookings matching a where clause. */
-export async function countBookingsInRange(where: Prisma.BookingWhereInput): Promise<number> {
+export async function countBookingsInRange(
+  where: Prisma.BookingWhereInput
+): Promise<number> {
   return prisma.booking.count({ where });
 }
 
@@ -149,7 +150,9 @@ export async function countTotalCourts(): Promise<number> {
 }
 
 /** Count admin bookings matching a where clause. */
-export async function countAdminBookings(where: Prisma.BookingWhereInput): Promise<number> {
+export async function countAdminBookings(
+  where: Prisma.BookingWhereInput
+): Promise<number> {
   return prisma.booking.count({ where });
 }
 
@@ -225,6 +228,7 @@ export async function createBookingRecord(data: {
   total: number;
   paymentMethod: PaymentMethod;
   referenceNumber: string;
+  idempotencyKey: string;
 }): Promise<BookingDTO> {
   const booking = await prisma.booking.create({
     data: {

@@ -24,6 +24,7 @@ export async function bookCourt(data: {
   convenienceFee: number;
   total: number;
   paymentMethod: PaymentMethod;
+  idempotencyKey: string;
 }) {
   const booking = await createBookingForUser(data);
   revalidatePath('/bookings');

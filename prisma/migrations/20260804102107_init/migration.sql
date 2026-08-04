@@ -296,6 +296,7 @@ CREATE TABLE `verification` (
 CREATE TABLE `booking` (
     `id` VARCHAR(191) NOT NULL,
     `referenceNumber` VARCHAR(191) NOT NULL,
+    `idempotencyKey` VARCHAR(191) NULL,
     `userId` VARCHAR(191) NOT NULL,
     `courtId` INTEGER NOT NULL,
     `date` DATE NOT NULL,
@@ -310,8 +311,17 @@ CREATE TABLE `booking` (
     `createdAt` DATETIME(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3),
 
     UNIQUE INDEX `booking_referenceNumber_key`(`referenceNumber`),
+    UNIQUE INDEX `booking_idempotencyKey_key`(`idempotencyKey`),
     INDEX `booking_courtId_date_idx`(`courtId`, `date`),
     PRIMARY KEY (`id`)
+) DEFAULT CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
+
+-- CreateTable
+CREATE TABLE `reference_sequence` (
+    `year` INTEGER NOT NULL,
+    `lastSeq` BIGINT NOT NULL DEFAULT 0,
+
+    PRIMARY KEY (`year`)
 ) DEFAULT CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
 
 -- CreateTable

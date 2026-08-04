@@ -327,6 +327,7 @@ model Verification {
 model Booking {
   id              String         @id @default(uuid())
   referenceNumber String         @unique
+  idempotencyKey  String         @unique
   userId          String
   courtId         Int
   date            DateTime       @db.Date
@@ -345,6 +346,13 @@ model Booking {
 
   @@index([courtId, date])
   @@map("booking")
+}
+
+model ReferenceSequence {
+  year    Int    @id
+  lastSeq BigInt @default(0)
+
+  @@map("reference_sequence")
 }
 
 enum BookingStatus {

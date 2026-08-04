@@ -1,4 +1,4 @@
-import { notFound } from 'next/navigation';
+﻿import { notFound } from 'next/navigation';
 import { getCourtDTO } from '@/data/court-dto';
 import { getReviewsDTO } from '@/data/review-dto';
 import { ImageGallery } from '@/components/shared/image-gallery';
@@ -20,16 +20,7 @@ import {
   BreadcrumbSeparator,
 } from '@/components/ui/breadcrumb';
 import { StarIcon, MapPinIcon, CheckIcon } from 'lucide-react';
-
-const DAYS = [
-  'Sunday',
-  'Monday',
-  'Tuesday',
-  'Wednesday',
-  'Thursday',
-  'Friday',
-  'Saturday',
-];
+import { DAYS } from '@/constants/booking';
 
 export default async function CourtDetailPage({
   params,
@@ -97,12 +88,14 @@ export default async function CourtDetailPage({
               What&apos;s Included
             </h2>
             <ul className="mt-3 space-y-2">
-              {court.amenities.map((amenity) => (
+              {court.amenities.map((amenity) => {
+  return (
                 <li key={amenity} className="flex items-center gap-2">
                   <CheckIcon className="size-4 text-primary" />
                   <span>{amenity}</span>
                 </li>
-              ))}
+              );
+})}
             </ul>
           </div>
 
@@ -111,9 +104,11 @@ export default async function CourtDetailPage({
               <AccordionTrigger>Facility Rules</AccordionTrigger>
               <AccordionContent>
                 <ul className="list-inside space-y-1 text-muted-foreground">
-                  {court.rules.map((rule) => (
+                  {court.rules.map((rule) => {
+  return (
                     <li key={rule}>{rule}</li>
-                  ))}
+                  );
+})}
                 </ul>
               </AccordionContent>
             </AccordionItem>
@@ -132,7 +127,8 @@ export default async function CourtDetailPage({
                   </tr>
                 </thead>
                 <tbody>
-                  {court.operatingHours.map((hours) => (
+                  {court.operatingHours.map((hours) => {
+  return (
                     <tr key={hours.dayOfWeek} className="border-t">
                       <td className="px-4 py-2">{DAYS[hours.dayOfWeek]}</td>
                       <td className="px-4 py-2">
@@ -141,7 +137,8 @@ export default async function CourtDetailPage({
                           : `${hours.openTime} - ${hours.closeTime}`}
                       </td>
                     </tr>
-                  ))}
+                  );
+})}
                 </tbody>
               </table>
             </div>
@@ -165,9 +162,11 @@ export default async function CourtDetailPage({
             <div>
               <h2 className="font-heading text-xl font-semibold">Reviews</h2>
               <div className="mt-4 space-y-4">
-                {reviews.map((review) => (
+                {reviews.map((review) => {
+  return (
                   <ReviewCard key={review.id} review={review} />
-                ))}
+                );
+})}
               </div>
             </div>
           )}

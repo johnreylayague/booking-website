@@ -1,5 +1,7 @@
 import 'server-only';
 
+import { Prisma } from '@/prisma/generated/prisma/client';
+import { prisma } from '@/lib/prisma';
 import { getSessionUserDTO } from '@/data/auth';
 import { requirePermission } from '@/services/permission-service';
 import {
@@ -16,8 +18,12 @@ import {
   findOperatingHoursForDay,
   findRecentBookings,
 } from '@/data/booking-dto';
-import type { AdminBookingDetailDTO, DashboardDataDTO } from '@/lib/dto/booking';
 import type { BookingConfirmationDTO, BookingDTO, CustomerBookingDTO } from '@/data/dto-types';
+import { getNextReferenceNumber } from '@/data/reference-sequence-dto';
+import type {
+  AdminBookingDetailDTO,
+  DashboardDataDTO,
+} from '@/lib/dto/booking';
 import type { PermissionString } from '@/lib/auth/permissions-seed';
 import { PaymentMethod } from '@/prisma/generated/prisma/enums';
 import type { TimeSlot } from '@/lib/types';
@@ -34,8 +40,9 @@ import type { TimeSlot } from '@/lib/types';
  * Wildcards (`bookings.*`) cover all booking sub-actions.
  */
 const BOOKING_KEYS = {
-  view:  'bookings.view'  as PermissionString,
-  admin: 'bookings.*'     as PermissionString,
+  view: 'bookings.view' as PermissionString,
+  create: 'bookings.create' as PermissionString,
+  admin: 'bookings.*' as PermissionString,
 } as const;
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -76,16 +83,21 @@ export async function getAdminDashboardData(): Promise<DashboardDataDTO> {
     countBookingsInRange(todayRange),
     aggregateRevenueInRange(todayRange),
     countTotalCourts(),
-    countBookingsInRange({ status: 'CONFIRMED' as const, date: { gte: today } }),
-    findRecentBookings(5),                  // already returns AdminBookingDTO[]
+    countBookingsInRange({
+      status: 'CONFIRMED' as const,
+      date: { gte: today },
+    }),
+    findRecentBookings(5), // already returns AdminBookingDTO[]
   ]);
 
   return {
     todaysBookings: todaysBookingsCount,
-    todaysRevenue: todaysRevenueSum._sum.total ? Number(todaysRevenueSum._sum.total) : 0,
+    todaysRevenue: todaysRevenueSum._sum.total
+      ? Number(todaysRevenueSum._sum.total)
+      : 0,
     totalCourts,
     upcomingBookings: upcomingCount,
-    recentBookings,                         // pass through; DTO already mapped
+    recentBookings, // pass through; DTO already mapped
   };
 }
 
@@ -94,7 +106,11 @@ export async function getAdminBookingsPage(params: {
   page: number;
   pageSize: number;
   search?: string;
-}): Promise<{ items: AdminBookingDetailDTO[]; total: number; totalPages: number }> {
+}): Promise<{
+  items: AdminBookingDetailDTO[];
+  total: number;
+  totalPages: number;
+}> {
   await requirePermission(BOOKING_KEYS.admin);
 
   const { page, pageSize, search } = params;
@@ -111,7 +127,7 @@ export async function getAdminBookingsPage(params: {
     : {};
 
   const [items, total] = await Promise.all([
-    findAdminBookings({ where, skip, take: pageSize }),   // already returns AdminBookingDetailDTO[]
+    findAdminBookings({ where, skip, take: pageSize }), // already returns AdminBookingDetailDTO[]
     countAdminBookings(where),
   ]);
 
@@ -181,21 +197,14 @@ export async function createBookingForUser(data: {
   convenienceFee: number;
   total: number;
   paymentMethod: PaymentMethod;
+  idempotencyKey: string;
 }): Promise<BookingDTO> {
-  const user = await getSessionUserDTO();
-  if (!user) {
-    throw new Error('Unauthorized');
-  }
+  const user = await requirePermission(BOOKING_KEYS.create);
 
-  const year = new Date().getFullYear();
-  const random = Math.floor(Math.random() * 999999)
-    .toString()
-    .padStart(6, '0');
-  const referenceNumber = `CA-${year}-${random}`;
-
-  await createBookingRecord({
-    courtId: data.courtDbId,
+  const booking = await createBooking({
     userId: user.id,
+    idempotencyKey: data.idempotencyKey,
+    courtId: data.courtDbId,
     date: new Date(data.date),
     startTime: new Date(`1970-01-01T${data.startTime}:00`),
     endTime: new Date(`1970-01-01T${data.endTime}:00`),
@@ -203,8 +212,67 @@ export async function createBookingForUser(data: {
     convenienceFee: data.convenienceFee,
     total: data.total,
     paymentMethod: data.paymentMethod,
-    referenceNumber,
   });
 
-  return { referenceNumber };
+  return { referenceNumber: booking.referenceNumber };
+}
+
+type CreateBookingInput = {
+  userId: string;
+  idempotencyKey: string;
+  courtId: number;
+  date: Date;
+  startTime: Date;
+  endTime: Date;
+  subtotal: number;
+  convenienceFee: number;
+  total: number;
+  paymentMethod: PaymentMethod;
+};
+
+export async function createBooking(input: CreateBookingInput) {
+  try {
+    return await prisma.$transaction(async (tx) => {
+      const existing = await tx.booking.findUnique({
+        where: {
+          idempotencyKey: input.idempotencyKey,
+        },
+      });
+
+      if (existing) {
+        return existing;
+      }
+
+      const referenceNumber = await getNextReferenceNumber(tx);
+
+      return tx.booking.create({
+        data: {
+          userId: input.userId,
+          idempotencyKey: input.idempotencyKey,
+          courtId: input.courtId,
+          date: input.date,
+          startTime: input.startTime,
+          endTime: input.endTime,
+          subtotal: input.subtotal,
+          convenienceFee: input.convenienceFee,
+          total: input.total,
+          paymentMethod: input.paymentMethod,
+          referenceNumber,
+        },
+      });
+    });
+  } catch (error) {
+    if (
+      error instanceof Prisma.PrismaClientKnownRequestError &&
+      error.code === 'P2002'
+    ) {
+      const existing = await prisma.booking.findUnique({
+        where: { idempotencyKey: input.idempotencyKey },
+      });
+      if (existing) {
+        return existing;
+      }
+    }
+    throw error;
+  }
 }
