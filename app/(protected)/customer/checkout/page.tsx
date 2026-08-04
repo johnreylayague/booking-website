@@ -11,25 +11,27 @@ import { Label } from "@/components/ui/label";
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 import { Separator } from "@/components/ui/separator";
 import { format } from "date-fns";
-import { Loader2Icon, CreditCardIcon } from "lucide-react";
+import { Loader2Icon, CreditCardIcon, CalendarX } from "lucide-react";
 
 type PaymentMethodOption = "gcash" | "maya" | "card";
 
 export default function CheckoutPage() {
   const router = useRouter();
   const [pendingBooking, setPendingBooking] = useState<PendingBookingDTO | null>(null);
+  const [hasCheckedStorage, setHasCheckedStorage] = useState(false);
   const [paymentMethod, setPaymentMethod] = useState<PaymentMethodOption>("gcash");
   const [isProcessing, setIsProcessing] = useState(false);
 
   useEffect(() => {
     const stored = sessionStorage.getItem("pendingBooking");
     if (!stored) {
-      router.push("/");
+      setHasCheckedStorage(true);
       return;
     }
 
     const booking = JSON.parse(stored) as PendingBookingDTO;
     setPendingBooking(booking);
+    setHasCheckedStorage(true);
   }, [router]);
 
   const handlePayment = async () => {
@@ -57,10 +59,29 @@ export default function CheckoutPage() {
     router.push("/booking/confirmation");
   };
 
-  if (!pendingBooking) {
+  if (!hasCheckedStorage) {
     return (
       <div className="flex min-h-[calc(100vh-4rem)] items-center justify-center">
         <Loader2Icon className="size-8 animate-spin text-muted-foreground" />
+      </div>
+    );
+  }
+
+  if (!pendingBooking) {
+    return (
+      <div className="flex min-h-[calc(100vh-4rem)] flex-col items-center justify-center gap-6 px-4">
+        <div className="rounded-full bg-muted p-6">
+          <CalendarX className="size-12 text-muted-foreground" />
+        </div>
+        <div className="text-center space-y-2">
+          <h2 className="text-xl font-semibold">No Booking in Progress</h2>
+          <p className="text-muted-foreground max-w-sm">
+            You haven&apos;t selected a court and time yet. Browse available courts to start your booking.
+          </p>
+        </div>
+        <Button onClick={() => router.push("/courts")} size="lg">
+          Browse Courts
+        </Button>
       </div>
     );
   }
