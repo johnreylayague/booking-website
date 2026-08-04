@@ -1,4 +1,4 @@
-'use client';
+﻿'use client';
 
 import { useState } from 'react';
 import { CourtDTO } from '@/data/dto-types';
@@ -19,11 +19,9 @@ import {
 import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group';
 import { Label } from '@/components/ui/label';
 import { PaymentMethod } from '@/prisma/generated/prisma/enums';
+import { CONVENIENCE_FEE_RATE } from '@/constants/booking';
+import { UnauthorizedError } from '@/lib/errors';
 import { toast } from 'sonner';
-
-const CONVENIENCE_FEE_RATE = 0.05;
-const MAX_REFERENCE_RANDOM = 999999;
-const REFERENCE_PREFIX = 'CA';
 
 const getEndTime = (startTime: string) => {
   const hour = parseInt(startTime.split(':')[0]) + 1;
@@ -78,7 +76,7 @@ export function BookingPanelClient({ court }: { court: CourtDTO }) {
     setIsBooking(true);
     const endTime = getEndTime(selectedSlot.time);
     try {
-      await bookCourt({
+      const result = await bookCourt({
         courtDbId: court.courtDbId,
         date: format(selectedDate, 'yyyy-MM-dd'),
         startTime: selectedSlot.time,
@@ -88,12 +86,16 @@ export function BookingPanelClient({ court }: { court: CourtDTO }) {
         total,
         paymentMethod: selectedPaymentMethod,
       });
-      const year = new Date().getFullYear();
-      const random = Math.floor(Math.random() * MAX_REFERENCE_RANDOM).toString().padStart(6, '0');
-      setReferenceNumber(`${REFERENCE_PREFIX}-${year}-${random}`);
+      setReferenceNumber(result.referenceNumber);
       setStep('confirmation');
     } catch (error) {
-      toast.error('Booking failed. Please try again.');
+      if (error instanceof UnauthorizedError) {
+        toast.error('Please log in to book a court.', {
+          description: 'You need an account to complete bookings.',
+        });
+      } else {
+        toast.error('Booking failed. Please try again.');
+      }
     } finally {
       setIsBooking(false);
     }
@@ -291,7 +293,8 @@ export function BookingPanelClient({ court }: { court: CourtDTO }) {
             <div className="space-y-2">
               <h4 className="text-sm font-medium">Available Time Slots</h4>
               <div className="grid grid-cols-3 gap-2">
-                {slots.map((slot) => (
+                {slots.map((slot) => {
+  return (
                   <Button
                     key={slot.time}
                     variant={
@@ -304,7 +307,8 @@ export function BookingPanelClient({ court }: { court: CourtDTO }) {
                   >
                     {slot.time}
                   </Button>
-                ))}
+                );
+})}
               </div>
             </div>
 
