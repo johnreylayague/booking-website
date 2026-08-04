@@ -34,8 +34,9 @@ import type { TimeSlot } from '@/lib/types';
  * Wildcards (`bookings.*`) cover all booking sub-actions.
  */
 const BOOKING_KEYS = {
-  view:  'bookings.view'  as PermissionString,
-  admin: 'bookings.*'     as PermissionString,
+  view:   'bookings.view'   as PermissionString,
+  create: 'bookings.create' as PermissionString,
+  admin:  'bookings.*'     as PermissionString,
 } as const;
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -180,7 +181,13 @@ export async function createBookingForUser(data: {
     throw new UnauthorizedError();
   }
 
-  const referenceNumber = crypto.randomUUID();
+  await requirePermission(BOOKING_KEYS.create);
+
+  const year = new Date().getFullYear();
+  const random = Math.floor(Math.random() * 999999)
+    .toString()
+    .padStart(6, '0');
+  const referenceNumber = `CA-${year}-${random}`;
 
   await createBookingRecord({
     courtId: data.courtDbId,
