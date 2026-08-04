@@ -11,6 +11,7 @@ import type {
   BookingConfirmationDTO,
   BookingDTO,
   BookingRevenueAggregate,
+  CustomerBookingDTO,
 } from './dto-types';
 import type {
   AdminBookingDTO,
@@ -233,4 +234,33 @@ export async function createBookingRecord(data: {
     },
   });
   return { referenceNumber: booking.referenceNumber };
+}
+
+/**
+ * Customer bookings list — returns all bookings for a given user, mapped to
+ * `CustomerBookingDTO`. Status is returned as the raw Prisma `BookingStatus` enum value.
+ */
+export async function findCustomerBookings(
+  userId: string
+): Promise<CustomerBookingDTO[]> {
+  const rows = await prisma.booking.findMany({
+    where: { userId },
+    orderBy: { date: 'desc' },
+    include: { court: { select: { uuid: true, name: true, location: true } } },
+  });
+  return rows.map((b) => ({
+    id: b.id,
+    referenceNumber: b.referenceNumber,
+    courtUuid: b.court.uuid,
+    courtName: b.court.name,
+    venue: b.court.location,
+    date: formatDate(b.date),
+    startTime: formatTime(b.startTime),
+    endTime: formatTime(b.endTime),
+    subtotal: Number(b.subtotal),
+    convenienceFee: Number(b.convenienceFee),
+    total: Number(b.total),
+    status: b.status,
+    createdAt: b.createdAt.toISOString(),
+  }));
 }
