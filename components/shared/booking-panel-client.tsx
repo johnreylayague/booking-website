@@ -90,6 +90,9 @@ export function BookingPanelClient({ court }: { court: CourtDTO }) {
       });
       setReferenceNumber(result.referenceNumber);
       setStep('confirmation');
+      // Generate fresh idempotency key for next booking attempt
+      // This prevents duplicate inserts if user re-books without navigating away
+      idempotencyKeyRef.current = crypto.randomUUID();
     } catch (error) {
       if (error instanceof UnauthorizedError) {
         toast.error('Please log in to book a court.', {

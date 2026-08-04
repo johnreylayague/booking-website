@@ -226,6 +226,7 @@ export async function createBookingRecord(data: {
   total: number;
   paymentMethod: PaymentMethod;
   referenceNumber: string;
+  idempotencyKey: string;
 }): Promise<BookingDTO> {
   const booking = await prisma.booking.create({
     data: {
