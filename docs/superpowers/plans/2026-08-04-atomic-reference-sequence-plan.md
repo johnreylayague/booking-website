@@ -280,22 +280,27 @@ export async function bookCourt(data: {
 }
 ```
 
-- [ ] **Step 2: Update `booking-panel-client.tsx` — generate idempotency key before call**
+- [ ] **Step 2: Update `booking-panel-client.tsx` — use `useRef` for stable idempotency key**
 
-In `handleBook`, add the idempotency key:
+In the `BookingPanelClient` component, add a ref to store the idempotency key:
 ```typescript
+const idempotencyKeyRef = useRef<string | null>(null);
+
+// Inside handleBook:
 const handleBook = async () => {
   // ...
-  const idempotencyKey = crypto.randomUUID();
+  if (!idempotencyKeyRef.current) {
+    idempotencyKeyRef.current = crypto.randomUUID();
+  }
   const result = await bookCourt({
     // ...existing fields
-    idempotencyKey,
+    idempotencyKey: idempotencyKeyRef.current,
   });
   // ...
 };
 ```
 
-Note: `crypto.randomUUID()` is a standard browser API — no import needed. Same idempotency key on retry = same booking returned.
+Note: `useRef` preserves the same UUID across re-renders. If the booking fails and retries, it uses the same key → idempotent. When the modal closes and reopens, `idempotencyKeyRef.current` is still set, so retries still work. The ref is reset only when the component unmounts (e.g., user navigates away).
 
 - [ ] **Step 3: Type-check**
 
