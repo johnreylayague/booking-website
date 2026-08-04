@@ -1,6 +1,7 @@
 import 'server-only';
 
 import { getSessionUserDTO } from '@/data/auth';
+import { UnauthorizedError } from '@/lib/errors';
 import { requirePermission } from '@/services/permission-service';
 import {
   aggregateRevenueInRange,
@@ -176,14 +177,10 @@ export async function createBookingForUser(data: {
 }): Promise<BookingDTO> {
   const user = await getSessionUserDTO();
   if (!user) {
-    throw new Error('Unauthorized');
+    throw new UnauthorizedError();
   }
 
-  const year = new Date().getFullYear();
-  const random = Math.floor(Math.random() * 999999)
-    .toString()
-    .padStart(6, '0');
-  const referenceNumber = `CA-${year}-${random}`;
+  const referenceNumber = crypto.randomUUID();
 
   await createBookingRecord({
     courtId: data.courtDbId,
