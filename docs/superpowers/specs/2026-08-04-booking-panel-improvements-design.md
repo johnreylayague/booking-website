@@ -80,23 +80,27 @@ setReferenceNumber(result.referenceNumber)
 
 ## 3. Pay Button — Login Required Error
 
-**Current behavior:** `createBookingForUser` throws `"Unauthorized"` when no session → client shows generic `toast.error('Booking failed. Please try again.')`
+**Server change — `booking-service.ts`:**
+- Import `UnauthorizedError` from `@/lib/errors`
+- Change `throw new Error('Unauthorized')` to `throw new UnauthorizedError()`
 
-**Fix in `booking-panel-client.tsx` — `handleBook`:**
-```typescript
-} catch (error) {
-  const message = error instanceof Error ? error.message : String(error);
-  if (message.includes('Unauthorized') || message.includes('unauthenticated')) {
-    toast.error('Please log in to book a court.', {
-      description: 'You need an account to complete bookings.',
-    });
-  } else {
-    toast.error('Booking failed. Please try again.');
+**Client change — `booking-panel-client.tsx` — `handleBook`:**
+- Import `UnauthorizedError` from `@/lib/errors`:
+  ```typescript
+  import { UnauthorizedError } from '@/lib/errors';
+  ```
+- Catch and re-throw non-Unauthorized errors; handle auth case explicitly:
+  ```typescript
+  } catch (error) {
+    if (error instanceof UnauthorizedError) {
+      toast.error('Please log in to book a court.', {
+        description: 'You need an account to complete bookings.',
+      });
+    } else {
+      toast.error('Booking failed. Please try again.');
+    }
   }
-}
-```
-
-No server change needed.
+  ```
 
 ---
 
@@ -112,7 +116,8 @@ No server change needed.
 |---|---|
 | `constants/booking.ts` | **Create** — DAYS, CONVENIENCE_FEE_RATE |
 | `app/(public)/courts/[id]/page.tsx` | **Update** — use `DAYS` from constants |
-| `components/shared/booking-panel-client.tsx` | **Update** — use constants from file; delete client-side ref gen and hardcoded ref constants; improve auth error toast |
-| `services/booking-service.ts` | **Update** — use `crypto.randomUUID()` instead of hardcoded format |
+| `components/shared/booking-panel-client.tsx` | **Update** — use constants from file; delete client-side ref gen; catch `UnauthorizedError` for auth toast |
+| `services/booking-service.ts` | **Update** — use `crypto.randomUUID()` for reference; throw `UnauthorizedError` instead of plain `Error` |
 | `prisma/schema.prisma` | No changes (already supports UUID-length string) |
+| `lib/errors.ts` | No changes (already has `UnauthorizedError`) |
 | `actions/booking-actions.ts` | No changes |
