@@ -56,7 +56,7 @@ export function CustomerLoginForm() {
         return;
       }
 
-      router.push("/customer");
+      router.push("/");
       router.refresh();
     });
   });
