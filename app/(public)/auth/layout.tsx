@@ -32,7 +32,8 @@ export default async function AuthLayout({
   const user = await getSessionUserDTO();
   if (!user) return <>{children}</>;
 
-  const pathname = (await headers()).get('x-invoke-path') ?? '';
+  const headersList = await headers();
+  const pathname = headersList.get('x-invoke-path') ?? '';
   const perms = await getUserPermissions(user.id);
 
   if (pathname.startsWith(`/auth${PROTECTED_PREFIXES.ADMIN}`) && hasPermission(perms, AUTH_PERMISSIONS.ADMIN_ACCESS)) {
