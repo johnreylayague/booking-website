@@ -1,26 +1,48 @@
 import { redirect } from 'next/navigation';
-import { getAuthState } from '@/services/auth-service';
+import { headers } from 'next/headers';
+import { getSessionUserDTO } from '@/data/auth';
+import { getUserPermissions } from '@/data/permissions-dto';
+import { hasPermission } from '@/data/dto-helpers';
+import { AUTH_PERMISSIONS } from '@/constants/auth-permissions';
+import { AUTH_DASHBOARDS } from '@/constants/auth-dashboards';
 
 /**
  * Shared layout for all auth pages under `app/(public)/auth/**`.
  *
- * If the user is already signed in, redirect to their role-specific
- * dashboard (admin → /admin, staff → /staff, customer → /,
- * no dashboard permission → /). The middleware (`proxy.ts`)
- * deliberately does not cover `/auth/*`, so this layout is the only
- * line of defense.
+ * Signed-in users are only redirected away from auth routes matching
+ * their own role:
+ *   - Admin with admin.access visiting /auth/admin  → /admin
+ *   - Staff with staff.access visiting /auth/staff    → /staff
+ *   - Customer with customers.access visiting /auth/customer → /
  *
- * `redirect()` throws NEXT_REDIRECT — must be called BEFORE the JSX return,
- * exactly like the protected layout's deny redirect.
+ * Admins/staff without customers.access can still reach /auth/customer
+ * to sign in as a customer if needed.
+ *
+ * The middleware (`proxy.ts`) deliberately does not cover `/auth/*`,
+ * so this layout is the gate.
+ *
+ * `redirect()` throws NEXT_REDIRECT — must be called BEFORE the JSX return.
  */
 export default async function AuthLayout({
   children,
 }: {
   children: React.ReactNode;
 }) {
-  const state = await getAuthState();
-  if (state.signedIn) {
-    redirect(state.dashboard);
+  const user = await getSessionUserDTO();
+  if (!user) return <>{children}</>;
+
+  const pathname = (await headers()).get('x-invoke-path') ?? '';
+  const perms = await getUserPermissions(user.id);
+
+  if (pathname.startsWith('/auth/admin') && hasPermission(perms, AUTH_PERMISSIONS.ADMIN_ACCESS)) {
+    redirect(AUTH_DASHBOARDS.ADMIN);
   }
+  if (pathname.startsWith('/auth/staff') && hasPermission(perms, AUTH_PERMISSIONS.STAFF_ACCESS)) {
+    redirect(AUTH_DASHBOARDS.STAFF);
+  }
+  if (pathname.startsWith('/auth/customer') && hasPermission(perms, AUTH_PERMISSIONS.CUSTOMER_ACCESS)) {
+    redirect(AUTH_DASHBOARDS.CUSTOMER);
+  }
+
   return <>{children}</>;
 }
