@@ -1,7 +1,6 @@
 import 'server-only';
 
 import { getSessionUserDTO } from '@/data/auth';
-import { UnauthorizedError } from '@/lib/errors';
 import { requirePermission } from '@/services/permission-service';
 import {
   aggregateRevenueInRange,
@@ -16,7 +15,10 @@ import {
   findOperatingHoursForDay,
   findRecentBookings,
 } from '@/data/booking-dto';
-import type { AdminBookingDetailDTO, DashboardDataDTO } from '@/lib/dto/booking';
+import type {
+  AdminBookingDetailDTO,
+  DashboardDataDTO,
+} from '@/lib/dto/booking';
 import type { BookingConfirmationDTO, BookingDTO } from '@/data/dto-types';
 import type { PermissionString } from '@/lib/auth/permissions-seed';
 import { PaymentMethod } from '@/prisma/generated/prisma/enums';
@@ -34,9 +36,9 @@ import type { TimeSlot } from '@/lib/types';
  * Wildcards (`bookings.*`) cover all booking sub-actions.
  */
 const BOOKING_KEYS = {
-  view:   'bookings.view'   as PermissionString,
+  view: 'bookings.view' as PermissionString,
   create: 'bookings.create' as PermissionString,
-  admin:  'bookings.*'     as PermissionString,
+  admin: 'bookings.*' as PermissionString,
 } as const;
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -70,16 +72,21 @@ export async function getAdminDashboardData(): Promise<DashboardDataDTO> {
     countBookingsInRange(todayRange),
     aggregateRevenueInRange(todayRange),
     countTotalCourts(),
-    countBookingsInRange({ status: 'CONFIRMED' as const, date: { gte: today } }),
-    findRecentBookings(5),                  // already returns AdminBookingDTO[]
+    countBookingsInRange({
+      status: 'CONFIRMED' as const,
+      date: { gte: today },
+    }),
+    findRecentBookings(5), // already returns AdminBookingDTO[]
   ]);
 
   return {
     todaysBookings: todaysBookingsCount,
-    todaysRevenue: todaysRevenueSum._sum.total ? Number(todaysRevenueSum._sum.total) : 0,
+    todaysRevenue: todaysRevenueSum._sum.total
+      ? Number(todaysRevenueSum._sum.total)
+      : 0,
     totalCourts,
     upcomingBookings: upcomingCount,
-    recentBookings,                         // pass through; DTO already mapped
+    recentBookings, // pass through; DTO already mapped
   };
 }
 
@@ -88,7 +95,11 @@ export async function getAdminBookingsPage(params: {
   page: number;
   pageSize: number;
   search?: string;
-}): Promise<{ items: AdminBookingDetailDTO[]; total: number; totalPages: number }> {
+}): Promise<{
+  items: AdminBookingDetailDTO[];
+  total: number;
+  totalPages: number;
+}> {
   await requirePermission(BOOKING_KEYS.admin);
 
   const { page, pageSize, search } = params;
@@ -105,7 +116,7 @@ export async function getAdminBookingsPage(params: {
     : {};
 
   const [items, total] = await Promise.all([
-    findAdminBookings({ where, skip, take: pageSize }),   // already returns AdminBookingDetailDTO[]
+    findAdminBookings({ where, skip, take: pageSize }), // already returns AdminBookingDetailDTO[]
     countAdminBookings(where),
   ]);
 
@@ -176,18 +187,12 @@ export async function createBookingForUser(data: {
   total: number;
   paymentMethod: PaymentMethod;
 }): Promise<BookingDTO> {
-  const user = await getSessionUserDTO();
-  if (!user) {
-    throw new UnauthorizedError();
-  }
-
-  await requirePermission(BOOKING_KEYS.create);
+  const user = await requirePermission(BOOKING_KEYS.create);
 
   const year = new Date().getFullYear();
-  const random = Math.floor(Math.random() * 999999)
-    .toString()
-    .padStart(6, '0');
-  const referenceNumber = `CA-${year}-${random}`;
+  const totalBookings = await countBookingsInRange({});
+  const sequence = (totalBookings + 1).toString().padStart(6, '0');
+  const referenceNumber = `CA-${year}-${sequence}`;
 
   await createBookingRecord({
     courtId: data.courtDbId,
