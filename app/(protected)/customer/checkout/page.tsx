@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
+import Link from "next/link";
 import { bookCourt } from "@/actions/booking-actions";
 import { PaymentMethod } from "@/prisma/generated/prisma/enums";
 import { PendingBookingDTO } from "@/lib/types";
@@ -23,6 +24,7 @@ export default function CheckoutPage() {
   const [isProcessing, setIsProcessing] = useState(false);
 
   useEffect(() => {
+    /* eslint-disable react-hooks/set-state-in-effect */
     const stored = sessionStorage.getItem("pendingBooking");
     if (!stored) {
       setHasCheckedStorage(true);
@@ -32,7 +34,8 @@ export default function CheckoutPage() {
     const booking = JSON.parse(stored) as PendingBookingDTO;
     setPendingBooking(booking);
     setHasCheckedStorage(true);
-  }, [router]);
+    /* eslint-enable react-hooks/set-state-in-effect */
+  }, []);
 
   const handlePayment = async () => {
     if (!pendingBooking) return;
@@ -79,9 +82,9 @@ export default function CheckoutPage() {
             You haven&apos;t selected a court and time yet. Browse available courts to start your booking.
           </p>
         </div>
-        <Button onClick={() => router.push("/courts")} size="lg">
-          Browse Courts
-        </Button>
+        <Link href="/courts">
+          <Button size="lg">Browse Courts</Button>
+        </Link>
       </div>
     );
   }
