@@ -11,7 +11,7 @@ export async function proxy(request: NextRequest) {
   // via `headers().get('x-pathname')` and run the page-access gate.
   const requestHeaders = new Headers(request.headers);
   requestHeaders.set("x-pathname", pathname);
-
+  
   // Protect protected prefixes — require session cookie.
   // Permission verification happens in app/(protected)/layout.tsx (Node runtime)
   for (const prefix of Object.keys(LOGIN_ROUTES) as Array<keyof typeof LOGIN_ROUTES>) {

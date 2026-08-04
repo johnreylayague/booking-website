@@ -46,6 +46,17 @@
           }
         ]
       }
+    ],
+    "TaskCompleted": [
+      {
+        "matcher": "",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "powershell.exe -NoProfile -ExecutionPolicy Bypass -File .claude/hooks/task-completed-commit.ps1"
+          }
+        ]
+      }
     ]
   },
   "enabledPlugins": {

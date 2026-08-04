@@ -460,4 +460,43 @@ All public functions in `data/*-dto.ts`. Internal helpers (e.g. `findOperatingHo
 
 ### Reference
 
+First applied at `app/(public)/auth/layout.tsx:15` — confirm or replace.
+
+## 9. Guard Results — Store Before Acting
+
+### Rule
+
+When checking a guard that returns a boolean, store the result in a named `const` before acting on it. Never inline the call into an `if` condition or similar control flow. `redirect()` calls belong only in Page and Layout files — never in service, data, or action files.
+
+### ❌ Don't — Inline guard call
+
+```tsx
+if (await isSignedIn()) {
+  redirect('/');
+}
+```
+
+### ✅ Do — Store result first
+
+```tsx
+const signedIn = await isSignedIn();
+if (signedIn) {
+  redirect('/');
+}
+```
+
+### Why
+
+- **Clarity** — `const` documents intent before the side effect, making the guard's purpose clear at a glance.
+- **Debuggability** — stepping through or logging `signedIn` is trivial; inlining hides the intermediate value.
+- **Future-proof** — adding statements before the redirect (logging, analytics, state update) doesn't restructure the condition.
+
+### Applies to
+
+All `.tsx` and `.ts` files under `app/`, `components/`, `services/`, `data/`, and `actions/`.
+
+### Reference
+
+First applied at `app/(public)/auth/layout.tsx:15`.
+
 First applied at `data/booking-dto.ts` — `findBookingByRef`, `findRecentBookings`, `findAdminBookings` (inline mapping) and the 3 internal helpers (`findOperatingHoursForDay`, `findConfirmedBookingsForCourtDate`, `findBlockedSlotsForCourt`). Previously these returned raw Prisma rows; `mapBookingToDetailDTO` was inlined into `findAdminBookings` to remove the helper indirection.

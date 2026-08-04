@@ -84,7 +84,11 @@ $blockedPatterns = @(
     },
     @{
         Pattern = 'git\s+commit\s+--amend\b'
-        Reason  = 'git commit --amend rewrites the last commit. Use git revert for reversible history, or a new commit instead.'
+        Reason  = 'git commit --amend rewrites the last commit. Use a new corrective commit instead.'
+    },
+    @{
+        Pattern = 'git\s+revert\b'
+        Reason  = 'git revert creates an undo commit that effectively "uncommits" prior work. Use git commit --fixup=amend:<sha> or a new corrective commit instead.'
     },
     @{
         Pattern = 'git\s+reset\s+--(?:soft|mixed)\b'

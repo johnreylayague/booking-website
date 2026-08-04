@@ -1,25 +1,20 @@
-"use client";
+'use client';
 
-import { useForm, Controller } from "react-hook-form";
-import { zodResolver } from "@hookform/resolvers/zod";
-import { useTransition } from "react";
-import { useRouter } from "next/navigation";
-import { loginSchema, type LoginFormData } from "@/lib/schemas/auth-schema";
-import { login } from "@/actions/auth-actions";
-import { Field, FieldLabel, FieldError } from "@/components/ui/field";
-import { Input } from "@/components/ui/input";
-import { Button } from "@/components/ui/button";
-import { EyeIcon, EyeOffIcon } from "lucide-react";
-import { useState } from "react";
-import { showFormError } from "@/lib/utils/toast-utils";
+import { useForm, Controller } from 'react-hook-form';
+import { zodResolver } from '@hookform/resolvers/zod';
+import { useTransition } from 'react';
+import { useRouter } from 'next/navigation';
+import { loginSchema, type LoginFormData } from '@/lib/schemas/auth-schema';
+import { login } from '@/actions/auth-actions';
+import { Field, FieldLabel, FieldError } from '@/components/ui/field';
+import { Input } from '@/components/ui/input';
+import { Button } from '@/components/ui/button';
+import { EyeIcon, EyeOffIcon } from 'lucide-react';
+import { useState } from 'react';
+import { showFormError } from '@/lib/utils/toast-utils';
 
 export function StaffLoginForm() {
-  const {
-    handleSubmit,
-    control,
-    setError,
-    formState: { errors },
-  } = useForm<LoginFormData>({
+  const { handleSubmit, control, setError } = useForm<LoginFormData>({
     resolver: zodResolver(loginSchema),
   });
 
@@ -38,7 +33,7 @@ export function StaffLoginForm() {
 
       if (result?.errors?.form) {
         const msgs = result.errors?.form;
-        if (msgs?.length) showFormError(msgs.join(" "));
+        if (msgs?.length) showFormError(msgs.join(' '));
         return;
       }
 
@@ -48,7 +43,7 @@ export function StaffLoginForm() {
             messages.forEach((message) => {
               setError(field as keyof LoginFormData, {
                 message,
-                type: "server",
+                type: 'server',
               });
             });
           }
@@ -56,7 +51,7 @@ export function StaffLoginForm() {
         return;
       }
 
-      router.push("/staff");
+      router.push('/staff');
       router.refresh();
     });
   });
@@ -71,7 +66,7 @@ export function StaffLoginForm() {
             <FieldLabel htmlFor={field.name}>Email</FieldLabel>
             <Input
               {...field}
-              value={field.value ?? ""}
+              value={field.value ?? ''}
               id={field.name}
               type="email"
               placeholder="staff@example.com"
@@ -91,9 +86,9 @@ export function StaffLoginForm() {
             <div className="relative">
               <Input
                 {...field}
-                value={field.value ?? ""}
+                value={field.value ?? ''}
                 id={field.name}
-                type={showPassword ? "text" : "password"}
+                type={showPassword ? 'text' : 'password'}
                 placeholder="Password"
                 autoComplete="current-password"
               />
@@ -115,7 +110,7 @@ export function StaffLoginForm() {
       />
 
       <Button type="submit" disabled={isPending} className="w-full">
-        {isPending ? "Logging in..." : "Login as Staff"}
+        {isPending ? 'Logging in...' : 'Login as Staff'}
       </Button>
     </form>
   );
