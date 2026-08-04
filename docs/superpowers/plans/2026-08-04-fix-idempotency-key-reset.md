@@ -2,56 +2,32 @@
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
-**Goal:** Reset `idempotencyKey` when the user starts a new booking flow (opens modal / selects new slot), so each booking attempt gets a fresh key.
+**Goal:** Reset `idempotencyKey` after a successful booking so the user can re-book on the same page without triggering a duplicate-insert guard.
 
 **Problem:** Currently `useRef` initializes once on component mount. After booking successfully, trying to book again on the same court without navigating away reuses the old key → returns existing booking instead of creating a new one.
 
-**Solution:** Reset `idempotencyKeyRef.current = crypto.randomUUID()` when the user initiates a new booking — either when the modal opens or when the user selects a new date/slot for a fresh booking.
+**Solution:** Reset `idempotencyKeyRef.current = crypto.randomUUID()` after a successful booking inside `handleBook`.
 
 ---
 
-## Task 1: Reset idempotencyKey on New Booking Flow
+## Task 1: Reset idempotencyKey After Successful Booking
 
 **Files:**
 - Modify: `components/shared/booking-panel-client.tsx`
 
-- [ ] **Step 1: Update `handleDateSelect` to reset idempotency key**
+- [ ] **Step 1: Reset idempotency key after successful booking**
 
-Find the `handleDateSelect` function. At the start of the function (before doing anything else), add:
+Find the `handleBook` async function. Right after `setStep('confirmation')` (the successful booking path), add:
 
 ```typescript
-const handleDateSelect = async (date: Date | undefined) => {
-  // Start fresh booking flow — new date means new idempotency key
-  idempotencyKeyRef.current = crypto.randomUUID();
-  // ... rest of existing code
-};
+// Generate fresh idempotency key for next booking attempt
+// This prevents duplicate inserts if user re-books without navigating away
+idempotencyKeyRef.current = crypto.randomUUID();
 ```
 
-- [ ] **Step 2: Update `setModalOpen` handler to reset idempotency key**
+This goes after `setReferenceNumber(result.referenceNumber)` and `setStep('confirmation')` inside the `try` block.
 
-Find where `setModalOpen` is called (the Dialog `onOpenChange`). Change from:
-
-```tsx
-onOpenChange={(open) => {
-  if (!open) resetBookingState();
-  setModalOpen(open);
-}}
-```
-
-To:
-
-```tsx
-onOpenChange={(open) => {
-  if (!open) {
-    resetBookingState();
-    // Reset idempotency key when modal closes — next booking is fresh
-    idempotencyKeyRef.current = crypto.randomUUID();
-  }
-  setModalOpen(open);
-}}
-```
-
-- [ ] **Step 3: Verify no ESLint errors**
+- [ ] **Step 2: Verify no ESLint errors**
 
 ```bash
 npx eslint components/shared/booking-panel-client.tsx --quiet
@@ -59,14 +35,15 @@ npx eslint components/shared/booking-panel-client.tsx --quiet
 
 Expected: no errors
 
-- [ ] **Step 4: Commit**
+- [ ] **Step 3: Commit**
 
 ```bash
 git add components/shared/booking-panel-client.tsx
-git commit -m "fix(booking): reset idempotencyKey on new booking flow
+git commit -m "fix(booking): reset idempotencyKey after successful booking
 
-idempotencyKey now resets when user picks a new date or closes
-the booking modal. Each distinct booking attempt gets a fresh key.
+idempotencyKey now refreshes after each successful booking, allowing
+the user to re-book on the same page without triggering the
+idempotency duplicate-insert guard.
 
 Co-Authored-By: Claude <noreply@anthropic.com>"
 ```
