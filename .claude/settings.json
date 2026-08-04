@@ -53,18 +53,7 @@
         ]
       }
     ],
-    "TaskCompleted": [
-      {
-        "matcher": "",
-        "hooks": [
-          {
-            "type": "agent",
-            "agent": "general-purpose",
-            "prompt": "You are the TaskCompleted commit agent. A task was just completed.\n\nYour job: stage all changes, generate a commit message, and commit.\n\nSteps:\n1. Run `git status` to see what changed.\n2. Run `git add -A` to stage everything.\n3. Run `git diff --cached --stat` to get the change summary.\n4. Generate a conventional commit message (format: `<type>: <subject>`, types: feat, fix, docs, chore, refactor, test, style, perf). Keep subject under 72 chars, lowercase first letter, no trailing period.\n5. Run `git commit -m \"<message>\"` with your generated message.\n\nReply with a brief summary of what you committed once done."
-          }
-        ]
-      }
-    ]
+    "TaskCompleted": []
   },
   "enabledPlugins": {
     "superpowers@claude-plugins-official": true
