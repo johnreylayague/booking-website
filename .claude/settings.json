@@ -1,5 +1,7 @@
 {
-  "permissions": {},
+  "permissions": {
+    "Bash": "allow"
+  },
   "hooks": {
     "Stop": [
       {
@@ -56,8 +58,10 @@
         "matcher": "",
         "hooks": [
           {
-            "type": "command",
-            "command": "powershell.exe -NoProfile -ExecutionPolicy Bypass -File .claude/hooks/task-completed-commit.ps1"
+            "type": "agent",
+            "prompt": "A task just completed. Run `git status` and `git diff --stat` in the project root to see what changed. Based on the changed files, generate a proper conventional commit message (type: subject) and run `git add -A && git commit -m \"<message>\"`. Use `feat:` for new features/files, `fix:` for bug fixes, `docs:` for documentation-only changes, `chore:` for tooling/config, `refactor:` for code changes without new functionality, `test:` for test-only changes. Keep the subject under 72 characters, lowercase first letter, no trailing period. If there is nothing to commit, exit cleanly. Do not amend previous commits.",
+            "model": "haiku",
+            "timeout": 60
           }
         ]
       }
