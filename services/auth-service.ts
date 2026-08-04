@@ -3,7 +3,8 @@ import 'server-only';
 import { getSessionUserDTO } from '@/data/auth';
 import { getUserPermissions } from '@/data/permissions-dto';
 import { hasPermission } from '@/data/dto-helpers';
-import { PERMISSIONS } from '@/lib/auth/permissions-seed';
+import { AUTH_PERMISSIONS } from '@/constants/auth-permissions';
+import { AUTH_DASHBOARDS } from '@/constants/auth-dashboards';
 
 /**
  * Resolves the signed-in user's state, including which role-specific
@@ -12,7 +13,7 @@ import { PERMISSIONS } from '@/lib/auth/permissions-seed';
  * Dashboard priority (first match wins):
  *   admin.access       → /admin
  *   staff.access       → /staff
- *   customers.access   → /customer
+ *   customers.access   → /
  *
  * If the user has none of these (e.g. a permissions-only user with no
  * dashboard access), `dashboard` falls back to `/`.
@@ -32,15 +33,15 @@ export async function getAuthState(): Promise<AuthState> {
 
   const perms = await getUserPermissions(user.id);
 
-  if (hasPermission(perms, PERMISSIONS.ADMIN_ACCESS)) {
-    return { signedIn: true, dashboard: '/admin' };
+  if (hasPermission(perms, AUTH_PERMISSIONS.ADMIN_ACCESS)) {
+    return { signedIn: true, dashboard: AUTH_DASHBOARDS.ADMIN };
   }
-  if (hasPermission(perms, PERMISSIONS.STAFF_ACCESS)) {
-    return { signedIn: true, dashboard: '/staff' };
+  if (hasPermission(perms, AUTH_PERMISSIONS.STAFF_ACCESS)) {
+    return { signedIn: true, dashboard: AUTH_DASHBOARDS.STAFF };
   }
-  if (hasPermission(perms, PERMISSIONS.CUSTOMER_ACCESS)) {
-    return { signedIn: true, dashboard: '/customer' };
+  if (hasPermission(perms, AUTH_PERMISSIONS.CUSTOMER_ACCESS)) {
+    return { signedIn: true, dashboard: AUTH_DASHBOARDS.CUSTOMER };
   }
 
-  return { signedIn: true, dashboard: '/' };
+  return { signedIn: true, dashboard: AUTH_DASHBOARDS.CUSTOMER };
 }

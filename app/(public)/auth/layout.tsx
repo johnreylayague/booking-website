@@ -5,7 +5,7 @@ import { getAuthState } from '@/services/auth-service';
  * Shared layout for all auth pages under `app/(public)/auth/**`.
  *
  * If the user is already signed in, redirect to their role-specific
- * dashboard (admin → /admin, staff → /staff, customer → /customer,
+ * dashboard (admin → /admin, staff → /staff, customer → /,
  * no dashboard permission → /). The middleware (`proxy.ts`)
  * deliberately does not cover `/auth/*`, so this layout is the only
  * line of defense.
