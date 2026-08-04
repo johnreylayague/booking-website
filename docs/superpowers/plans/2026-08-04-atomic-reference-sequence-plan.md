@@ -36,7 +36,7 @@ Find the existing `Booking` model (around line 327). Add `idempotencyKey` field:
 model Booking {
   id              String         @id @default(uuid())
   referenceNumber String         @unique
-  idempotencyKey  String         @unique   // ← ADD THIS
+  idempotencyKey  String?        @unique   // ← ADD THIS (optional for legacy rows)
   userId          String
   courtId         Int
   date            DateTime       @db.Date
@@ -58,6 +58,8 @@ model Booking {
 }
 ```
 
+Note: `idempotencyKey` is optional (`String?`) because existing rows in the database do not have this column. New bookings will always provide a value.
+
 - [ ] **Step 2: Add `ReferenceSequence` model**
 
 Add after the `Booking` model:
@@ -70,13 +72,40 @@ model ReferenceSequence {
 }
 ```
 
-- [ ] **Step 3: Generate migration**
+- [ ] **Step 3: Generate migration (non-interactive environment)**
+
+Since `prisma migrate dev` requires interactivity, create the migration manually:
 
 ```bash
-npx prisma migrate dev --name add_idempotency_key_and_reference_sequence_table
+mkdir -p prisma/migrations/20260804000000_add_idempotency_key_and_reference_sequence_table
 ```
 
-- [ ] **Step 4: Commit**
+Create `prisma/migrations/20260804000000_add_idempotency_key_and_reference_sequence_table/migration.sql`:
+```sql
+-- Create reference_sequence table
+CREATE TABLE IF NOT EXISTS `reference_sequence` (
+  `year` INT NOT NULL,
+  `lastSeq` BIGINT NOT NULL DEFAULT 0,
+  PRIMARY KEY (`year`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- Add idempotencyKey to booking (nullable for legacy rows)
+ALTER TABLE `booking` ADD COLUMN `idempotencyKey` VARCHAR(191) NULL;
+CREATE UNIQUE INDEX `booking_idempotencyKey_key` ON `booking`(`idempotencyKey`);
+```
+
+Apply migration directly to database:
+```bash
+mysql -h localhost -P 3310 -u root -p court_booking < prisma/migrations/20260804000000_add_idempotency_key_and_reference_sequence_table/migration.sql
+```
+
+- [ ] **Step 4: Generate Prisma client**
+
+```bash
+npx prisma generate
+```
+
+- [ ] **Step 5: Commit**
 
 ```bash
 git add prisma/schema.prisma
@@ -85,7 +114,8 @@ git commit -m "feat(schema): add idempotencyKey to Booking and new ReferenceSequ
 
 idempotencyKey prevents duplicate bookings from double-clicks.
 ReferenceSequence stores year + lastSeq for atomic sequential reference
-number generation.
+number generation. Migration applied manually due to non-interactive
+environment and existing rows in booking table.
 
 Co-Authored-By: Claude <noreply@anthropic.com>"
 ```
