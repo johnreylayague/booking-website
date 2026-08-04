@@ -180,6 +180,8 @@ import { getNextReferenceNumber } from '@/data/reference-sequence-dto';
 
 Add after imports:
 ```typescript
+import { PaymentMethod } from '@/prisma/generated/prisma/enums';
+
 type CreateBookingInput = {
   userId: string;
   idempotencyKey: string;
@@ -190,7 +192,7 @@ type CreateBookingInput = {
   subtotal: number;
   convenienceFee: number;
   total: number;
-  paymentMethod: string;
+  paymentMethod: PaymentMethod;
 };
 
 export async function createBooking(input: CreateBookingInput) {
@@ -209,24 +211,41 @@ export async function createBooking(input: CreateBookingInput) {
     // 2. Generate unique reference number
     const referenceNumber = await getNextReferenceNumber(tx);
 
-    // 3. Create booking
-    const booking = await tx.booking.create({
-      data: {
-        userId: input.userId,
-        courtId: input.courtId,
-        date: input.date,
-        startTime: input.startTime,
-        endTime: input.endTime,
-        subtotal: input.subtotal,
-        convenienceFee: input.convenienceFee,
-        total: input.total,
-        paymentMethod: input.paymentMethod,
-        referenceNumber,
-        idempotencyKey: input.idempotencyKey,
-      },
-    });
+    // 3. Create booking — outer try/catch handles the race where two
+    // simultaneous requests both pass the findUnique check and both try
+    // to create. If our insert hits the idempotencyKey unique constraint,
+    // Prisma throws P2002 and we return the existing booking.
+    try {
+      const booking = await tx.booking.create({
+        data: {
+          userId: input.userId,
+          courtId: input.courtId,
+          date: input.date,
+          startTime: input.startTime,
+          endTime: input.endTime,
+          subtotal: input.subtotal,
+          convenienceFee: input.convenienceFee,
+          total: input.total,
+          paymentMethod: input.paymentMethod,
+          referenceNumber,
+          idempotencyKey: input.idempotencyKey,
+        },
+      });
 
-    return booking;
+      return booking;
+    } catch (error) {
+      // P2002 = unique constraint violation on idempotencyKey
+      if (
+        error instanceof Error &&
+        error.message.includes('P2002')
+      ) {
+        const conflictBooking = await tx.booking.findUnique({
+          where: { idempotencyKey: input.idempotencyKey },
+        });
+        return conflictBooking;
+      }
+      throw error;
+    }
   });
 }
 ```
@@ -296,11 +315,13 @@ const handleBook = async () => {
     // ...existing fields
     idempotencyKey: idempotencyKeyRef.current,
   });
+  // Reset after success so the next new booking gets a fresh key
+  idempotencyKeyRef.current = null;
   // ...
 };
 ```
 
-Note: `useRef` preserves the same UUID across re-renders. If the booking fails and retries, it uses the same key → idempotent. When the modal closes and reopens, `idempotencyKeyRef.current` is still set, so retries still work. The ref is reset only when the component unmounts (e.g., user navigates away).
+Note: `useRef` preserves the same UUID across re-renders. If the booking fails and retries, it uses the same key → idempotent. After a successful booking, `idempotencyKeyRef.current = null` forces a new key for the next booking, preventing the stale key from returning a wrong booking on subsequent requests.
 
 - [ ] **Step 3: Type-check**
 
