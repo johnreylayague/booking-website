@@ -91,7 +91,7 @@ CREATE TABLE IF NOT EXISTS `reference_sequence` (
 
 -- Add idempotencyKey to booking (nullable for legacy rows)
 ALTER TABLE `booking` ADD COLUMN `idempotencyKey` VARCHAR(191) NULL;
-CREATE UNIQUE INDEX `booking_idempotencyKey_key` ON `booking`(`idempotencyKey`);
+CREATE UNIQUE INDEX IF NOT EXISTS `booking_idempotencyKey_key` ON `booking`(`idempotencyKey`);
 ```
 
 Apply migration directly to database:
@@ -146,7 +146,7 @@ export async function getNextReferenceNumber(
   await tx.$executeRaw`
     INSERT INTO reference_sequence (year, lastSeq)
     VALUES (${year}, 0)
-    ON DUPLICATE KEY UPDATE lastSeq = lastSeq
+    ON DUPLICATE KEY UPDATE year = year
   `;
 
   const [row] = await tx.$queryRaw<{ lastSeq: bigint }[]>`
@@ -226,27 +226,24 @@ type CreateBookingInput = {
 };
 
 export async function createBooking(input: CreateBookingInput) {
-  return prisma.$transaction(async (tx) => {
-    // 1. Check if this request was already processed
-    const existingBooking = await tx.booking.findUnique({
-      where: {
-        idempotencyKey: input.idempotencyKey,
-      },
-    });
+  try {
+    return await prisma.$transaction(async (tx) => {
+      // 1. Check if this request was already processed
+      const existingBooking = await tx.booking.findUnique({
+        where: {
+          idempotencyKey: input.idempotencyKey,
+        },
+      });
 
-    if (existingBooking) {
-      return existingBooking;
-    }
+      if (existingBooking) {
+        return existingBooking;
+      }
 
-    // 2. Generate unique reference number
-    const referenceNumber = await getNextReferenceNumber(tx);
+      // 2. Generate unique reference number
+      const referenceNumber = await getNextReferenceNumber(tx);
 
-    // 3. Create booking — outer try/catch handles the race where two
-    // simultaneous requests both pass the findUnique check and both try
-    // to create. If our insert hits the idempotencyKey unique constraint,
-    // Prisma throws P2002 and we return the existing booking.
-    try {
-      const booking = await tx.booking.create({
+      // 3. Create booking
+      return tx.booking.create({
         data: {
           userId: input.userId,
           courtId: input.courtId,
@@ -261,22 +258,24 @@ export async function createBooking(input: CreateBookingInput) {
           idempotencyKey: input.idempotencyKey,
         },
       });
-
-      return booking;
-    } catch (error) {
-      // P2002 = unique constraint violation on idempotencyKey
-      if (
-        error instanceof Error &&
-        error.message.includes('P2002')
-      ) {
-        const conflictBooking = await tx.booking.findUnique({
-          where: { idempotencyKey: input.idempotencyKey },
-        });
-        return conflictBooking;
-      }
-      throw error;
+    });
+  } catch (error) {
+    // P2002 = unique constraint violation on idempotencyKey.
+    // This happens when two simultaneous requests both pass the
+    // findUnique check (both see no existing booking) and both try
+    // to create. The loser hits the unique constraint and throws.
+    // We query the existing booking OUTSIDE the failed transaction.
+    if (
+      error instanceof Error &&
+      error.message.includes('P2002')
+    ) {
+      const conflictBooking = await prisma.booking.findUnique({
+        where: { idempotencyKey: input.idempotencyKey },
+      });
+      return conflictBooking;
     }
-  });
+    throw error;
+  }
 }
 ```
 
