@@ -1,12 +1,11 @@
-import { getCourtById } from '@/lib/queries/court';
 import type { Booking } from '@/lib/types';
-import { BookingCard, EMPTY_COURT } from '../page';
+import type { CustomerBookingDTO } from '@/data/dto-types';
+import { BookingCard } from './booking-card';
 
 interface BookingCardServerProps {
   booking: Booking;
 }
 
-export async function BookingCardServer({ booking }: BookingCardServerProps) {
-  const court = await getCourtById(booking.courtId);
-  return <BookingCard booking={booking} court={court ?? EMPTY_COURT} />;
+export function BookingCardServer({ booking }: BookingCardServerProps) {
+  return <BookingCard booking={booking as unknown as CustomerBookingDTO} />;
 }

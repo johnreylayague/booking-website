@@ -1,0 +1,67 @@
+import Link from 'next/link';
+import { format } from 'date-fns';
+import { CalendarIcon, ClockIcon, MapPinIcon } from 'lucide-react';
+import { Badge } from '@/components/ui/badge';
+import { mapStatusToUI } from '@/data/dto-helpers';
+import type { CustomerBookingDTO } from '@/data/dto-types';
+import { BookingStatus } from '@/prisma/generated/prisma/enums';
+
+interface BookingCardProps {
+  booking: CustomerBookingDTO;
+}
+
+export function BookingCard({ booking }: BookingCardProps) {
+  return (
+    <div className="rounded-lg border bg-card p-4">
+      <div className="flex items-start justify-between">
+        <div>
+          <Link
+            href={`/courts/${booking.courtUuid}`}
+            className="font-heading font-semibold hover:underline"
+          >
+            {booking.courtName}
+          </Link>
+          <div className="mt-1 flex items-center gap-1 text-sm text-muted-foreground">
+            <MapPinIcon className="size-3.5" />
+            <span>{booking.venue}</span>
+          </div>
+        </div>
+        <Badge
+          variant={
+            booking.status === BookingStatus.CONFIRMED
+              ? 'default'
+              : booking.status === BookingStatus.COMPLETED
+                ? 'secondary'
+                : 'destructive'
+          }
+        >
+          {mapStatusToUI(booking.status)}
+        </Badge>
+      </div>
+
+      <div className="mt-4 grid grid-cols-2 gap-4 text-sm">
+        <div className="flex items-center gap-2">
+          <CalendarIcon className="size-4 text-muted-foreground" />
+          <span>{format(new Date(booking.date), 'MMM d, yyyy')}</span>
+        </div>
+        <div className="flex items-center gap-2">
+          <ClockIcon className="size-4 text-muted-foreground" />
+          <span>
+            {booking.startTime} - {booking.endTime}
+          </span>
+        </div>
+      </div>
+
+      <div className="mt-4 flex items-center justify-between">
+        <div>
+          <p className="text-xs text-muted-foreground">Reference</p>
+          <p className="font-mono text-sm">{booking.referenceNumber}</p>
+        </div>
+        <div className="text-right">
+          <p className="text-xs text-muted-foreground">Total</p>
+          <p className="font-semibold">₱{booking.total.toLocaleString()}</p>
+        </div>
+      </div>
+    </div>
+  );
+}
