@@ -3,13 +3,8 @@ param()
 
 $ErrorActionPreference = 'Stop'
 
-# TaskCompleted hook: stages and commits all working-tree changes on task completion.
-# Generates a conventional commit message based on changed file paths:
-#   - docs:        only docs/ files changed
-#   - chore:       only .claude/, config, or tooling files
-#   - fix:         any test file or fix-shaped task title
-#   - refactor:    no new files added
-#   - feat:        anything else (new functionality)
+# TaskCompleted hook: stages all changes, generates commit message via mmx, and commits.
+# Falls back to a heuristic-generated message if mmx is unavailable.
 
 $inputJson = [Console]::In.ReadToEnd()
 if ([string]::IsNullOrWhiteSpace($inputJson)) {
@@ -19,92 +14,99 @@ if ([string]::IsNullOrWhiteSpace($inputJson)) {
 try {
     $payload = $inputJson | ConvertFrom-Json
 } catch {
-    [Console]::Error.WriteLine("[task-completed-commit] Unable to parse TaskCompleted payload: $($_.Exception.Message)")
     exit 0
 }
 
 $projectRoot = (Resolve-Path (Join-Path $PSScriptRoot '..\..')).Path
 
 # Clean up any stale index.lock left by interrupted prior runs.
-$gitDir = & git -C $projectRoot rev-parse --git-dir 2>$null
-if ($null -ne $gitDir -and $gitDir -ne '.git') {
-    $lockPath = Join-Path $gitDir 'index.lock'
-} else {
-    $lockPath = Join-Path (Join-Path $projectRoot '.git') 'index.lock'
+$gitDirRaw = & git -C $projectRoot rev-parse --git-dir 2>$null
+$gitDir = if ($gitDirRaw -is [array]) { $gitDirRaw[0] } else { [string]$gitDirRaw }
+if ([string]::IsNullOrWhiteSpace($gitDir)) { $gitDir = '.git' }
+if (-not [System.IO.Path]::IsPathRooted($gitDir)) {
+    $gitDir = Join-Path $projectRoot $gitDir
 }
+$lockPath = Join-Path $gitDir 'index.lock'
 if (Test-Path -LiteralPath $lockPath) {
     Remove-Item -LiteralPath $lockPath -Force -ErrorAction SilentlyContinue
 }
 
 Push-Location -LiteralPath $projectRoot
 try {
-    $addOutput = & git add -A 2>&1 | Out-String
-    if ($LASTEXITCODE -ne 0) {
-        [Console]::Error.WriteLine("[task-completed-commit] git add -A failed: $addOutput")
-        exit $LASTEXITCODE
+    # Stage everything and capture stderr properly using cmd.exe to avoid PowerShell pipe quirks.
+    [Console]::Error.WriteLine("[task-completed-commit] Staging files...")
+    $addResult = cmd.exe /c "git add -A" 2>&1
+    $addExit = $LASTEXITCODE
+    [Console]::Error.WriteLine("[task-completed-commit] git add exit: $addExit")
+    if ($addExit -ne 0) {
+        [Console]::Error.WriteLine("[task-completed-commit] git add failed: $addResult")
+        exit $addExit
     }
 
-    # If nothing is staged, exit cleanly.
-    $diffOutput = & git diff --cached --name-only 2>&1
-    if ($LASTEXITCODE -ne 0 -or [string]::IsNullOrWhiteSpace($diffOutput)) {
+    # Get the list of staged files.
+    $diffLines = & git diff --cached --name-only 2>&1
+    $diffExit = $LASTEXITCODE
+    [Console]::Error.WriteLine("[task-completed-commit] Staged files: $($diffLines -join ', ')")
+    if ($diffExit -ne 0) {
+        [Console]::Error.WriteLine("[task-completed-commit] git diff failed: $diffLines")
+        exit $diffExit
+    }
+    $changedFiles = @($diffLines | Where-Object { -not [string]::IsNullOrWhiteSpace($_) })
+    if ($changedFiles.Count -eq 0) {
+        [Console]::Error.WriteLine("[task-completed-commit] Nothing to commit")
         exit 0
     }
-    $changedFiles = @($diffOutput -split "`n" | Where-Object { -not [string]::IsNullOrWhiteSpace($_) })
 
-    # Decide commit type.
-    $hasNewFile = $false
-    $allDocs = $true
-    $allChore = $true
-    $hasTest = $false
-    foreach ($file in $changedFiles) {
-        $normalized = $file.Replace('\', '/').TrimStart('/')
-        # Detect newly added files via git status --porcelain.
-        $statusLine = (& git status --porcelain -- $normalized 2>&1) | Select-Object -First 1
-        if ($statusLine -match '^\?\?|^A ') { $hasNewFile = $true }
-        if ($statusLine -match '^[AM].{1} ') {
-            # Modified or staged file - still counts as "added" if there are new files overall.
+    # Get a short stat for the AI prompt.
+    $statLines = & git diff --cached --stat 2>&1
+    $statText = ($statLines -join "`n")
+
+    # Build prompt for mmx.
+    $fileList = ($changedFiles | ForEach-Object { "  - $_" }) -join "`n"
+    $prompt = "Generate a single-line conventional commit message for these staged changes.`n`nFiles changed:`n$fileList`n`nDiff stat:`n$statText`n`nReply with ONLY the commit message line (no explanation, no quotes). Use format `<type>: <subject>` where type is one of feat, fix, docs, chore, refactor, test, style, perf. Subject must be lowercase first letter, under 72 chars, no trailing period."
+
+    $commitMessage = $null
+    $mmxOutput = cmd.exe /c "mmx text chat --message `"$prompt`" --quiet --output json" 2>&1
+    $mmxExit = $LASTEXITCODE
+    if ($mmxExit -eq 0 -and -not [string]::IsNullOrWhiteSpace($mmxOutput)) {
+        try {
+            $mmxJson = $mmxOutput | ConvertFrom-Json
+            if ($null -ne $mmxJson.text) {
+                $commitMessage = ([string]$mmxJson.text).Trim()
+            } elseif ($null -ne $mmxJson.response) {
+                $commitMessage = ([string]$mmxJson.response).Trim()
+            } elseif ($null -ne $mmxJson.content) {
+                $commitMessage = ([string]$mmxJson.content).Trim()
+            }
+        } catch {
+            # Fallback: take first non-empty line of raw output.
+            $firstLine = ($mmxOutput -split "`n" | Where-Object { -not [string]::IsNullOrWhiteSpace($_) } | Select-Object -First 1)
+            if ($null -ne $firstLine) { $commitMessage = $firstLine.Trim() }
         }
+    }
 
-        if ($normalized -notmatch '^docs/') { $allDocs = $false }
-        if ($normalized -notmatch '^(\.claude/|package\.json$|package-lock\.json$|\.eslintrc|\.prettierrc|tsconfig|next\.config)') {
-            $allChore = $false
+    # Sanity-check: must look like a conventional commit `<type>: <subject>`.
+    if ($null -eq $commitMessage -or $commitMessage -notmatch '^(feat|fix|docs|chore|refactor|test|style|perf)\s*:\s*\S') {
+        # Heuristic fallback: pick type by directory majority.
+        $allDocs = $true; $allChore = $true
+        foreach ($f in $changedFiles) {
+            $n = $f.Replace('\', '/').TrimStart('/')
+            if ($n -notmatch '^docs/') { $allDocs = $false }
+            if ($n -notmatch '^(\.claude/|package\.json$|tsconfig|\.eslintrc|\.prettierrc|next\.config)') { $allChore = $false }
         }
-        if ($normalized -match '(\.test\.|\.spec\.|__tests__|/tests/)') { $hasTest = $true }
+        $type = if ($allDocs) { 'docs' } elseif ($allChore) { 'chore' } else { 'feat' }
+        $first = $changedFiles[0].Replace('\', '/')
+        $commitMessage = "$type`: update $($first)"
     }
 
-    # Determine type.
-    $commitType = 'feat'
-    if ($allDocs) { $commitType = 'docs' }
-    elseif ($allChore) { $commitType = 'chore' }
-    elseif ($hasTest -and -not $hasNewFile) { $commitType = 'test' }
+    [Console]::Error.WriteLine("[task-completed-commit] Committing: $commitMessage")
 
-    # Compose subject from task title if available, otherwise summarize file count.
-    $taskTitle = $null
-    if ($null -ne $payload -and $payload.PSObject.Properties.Match('task_title').Count -gt 0) {
-        $taskTitle = [string]$payload.task_title
-    } elseif ($null -ne $payload -and $payload.PSObject.Properties.Match('subject').Count -gt 0) {
-        $taskTitle = [string]$payload.subject
+    $commitResult = cmd.exe /c "git commit -m `"$commitMessage`"" 2>&1
+    $commitExit = $LASTEXITCODE
+    if ($commitExit -ne 0) {
+        [Console]::Error.WriteLine("[task-completed-commit] git commit failed: $commitResult")
+        exit $commitExit
     }
-
-    if ([string]::IsNullOrWhiteSpace($taskTitle)) {
-        $taskTitle = "update $($changedFiles.Count) file(s)"
-    }
-
-    # Lower-case the first letter for conventional-commit subject style, strip trailing punctuation.
-    $subject = $taskTitle.Trim().TrimEnd('.', ':', ';')
-    if ($subject.Length -gt 0) {
-        $subject = $subject.Substring(0, 1).ToLower() + $subject.Substring(1)
-    }
-
-    $commitMessage = "$commitType`: $subject"
-
-    $commitOutput = & git commit -m $commitMessage 2>&1 | Out-String
-    if ($LASTEXITCODE -ne 0) {
-        [Console]::Error.WriteLine("[task-completed-commit] git commit failed: $commitOutput")
-        exit $LASTEXITCODE
-    }
-
-    [Console]::Error.WriteLine("[task-completed-commit] Committed: $commitMessage")
 } finally {
     Pop-Location
 }
