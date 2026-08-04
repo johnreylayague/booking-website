@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { bookCourt } from "@/actions/booking-actions";
@@ -18,24 +18,18 @@ type PaymentMethodOption = "gcash" | "maya" | "card";
 
 export default function CheckoutPage() {
   const router = useRouter();
-  const [pendingBooking, setPendingBooking] = useState<PendingBookingDTO | null>(null);
-  const [hasCheckedStorage, setHasCheckedStorage] = useState(false);
+  const [pendingBooking, setPendingBooking] = useState<PendingBookingDTO | null>(() => {
+    if (typeof window === "undefined") return null;
+    const stored = sessionStorage.getItem("pendingBooking");
+    if (!stored) return null;
+    try {
+      return JSON.parse(stored) as PendingBookingDTO;
+    } catch {
+      return null;
+    }
+  });
   const [paymentMethod, setPaymentMethod] = useState<PaymentMethodOption>("gcash");
   const [isProcessing, setIsProcessing] = useState(false);
-
-  useEffect(() => {
-    /* eslint-disable react-hooks/set-state-in-effect */
-    const stored = sessionStorage.getItem("pendingBooking");
-    if (!stored) {
-      setHasCheckedStorage(true);
-      return;
-    }
-
-    const booking = JSON.parse(stored) as PendingBookingDTO;
-    setPendingBooking(booking);
-    setHasCheckedStorage(true);
-    /* eslint-enable react-hooks/set-state-in-effect */
-  }, []);
 
   const handlePayment = async () => {
     if (!pendingBooking) return;
@@ -61,14 +55,6 @@ export default function CheckoutPage() {
 
     router.push("/booking/confirmation");
   };
-
-  if (!hasCheckedStorage) {
-    return (
-      <div className="flex min-h-[calc(100vh-4rem)] items-center justify-center">
-        <Loader2Icon className="size-8 animate-spin text-muted-foreground" />
-      </div>
-    );
-  }
 
   if (!pendingBooking) {
     return (
