@@ -2,7 +2,6 @@ import Link from 'next/link';
 import { format } from 'date-fns';
 import { CalendarIcon, ClockIcon, MapPinIcon } from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
-import { mapStatusToUI } from '@/data/dto-helpers';
 import type { CustomerBookingDTO } from '@/data/dto-types';
 import { BookingStatus } from '@/prisma/generated/prisma/enums';
 
@@ -35,7 +34,7 @@ export function BookingCard({ booking }: BookingCardProps) {
                 : 'destructive'
           }
         >
-          {mapStatusToUI(booking.status)}
+          {booking.status.toString().toLowerCase()}
         </Badge>
       </div>
 
