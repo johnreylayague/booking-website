@@ -4,7 +4,7 @@
 
 **Goal:** Fix race condition in reference number generation using `SELECT ... FOR UPDATE` for atomic sequence increment.
 
-**Architecture:** New `ReferenceSequence` table holds year + last sequence number. Uses MySQL `SELECT ... FOR UPDATE` via Prisma `$queryRaw` within a transaction to atomically lock and increment the sequence.
+**Architecture:** New `ReferenceSequence` table holds year + last sequence number. Uses MySQL `INSERT ... ON DUPLICATE KEY UPDATE` for atomic increment, and `SELECT` to read the result — all within a single Prisma `$transaction`.
 
 **Tech Stack:** Next.js, TypeScript, Prisma, MySQL
 
@@ -12,7 +12,8 @@
 
 ## Global Constraints
 
-- Use `$queryRaw` with tagged template literal for `SELECT ... FOR UPDATE`
+- Use `$executeRaw` with `INSERT ... ON DUPLICATE KEY UPDATE` for atomic increment
+- Use `$queryRaw` to read the current sequence value
 - Use Prisma `$transaction` for atomicity
 - Reference format: `CA-YYYY-NNNNNN` where `NNNNNN` is the sequence number
 - All DB operations in a single `$transaction` block
@@ -49,8 +50,8 @@ git add prisma/schema.prisma
 git add prisma/migrations
 git commit -m "feat(schema): add ReferenceSequence table for atomic reference numbers
 
-Uses year + lastSeq with SELECT FOR UPDATE for race-condition-free
-reference number generation.
+Table stores year + lastSeq for race-condition-free reference number
+generation via INSERT ON DUPLICATE KEY UPDATE.
 
 Co-Authored-By: Claude <noreply@anthropic.com>"
 ```
@@ -81,19 +82,14 @@ export async function getNextReferenceNumber(): Promise<string> {
   const year = new Date().getFullYear();
 
   const referenceNumber = await prisma.$transaction(async (tx) => {
-    // Lock the row for update — blocks other transactions until commit
-    await tx.$queryRaw<{ lastSeq: BigInt }[]>(
-      'SELECT lastSeq FROM reference_sequence WHERE year = ? FOR UPDATE',
-      [year]
-    );
-
-    // Increment the counter
+    // Atomically increment the counter — INSERT creates row if first booking of year,
+    // UPDATE increments if row already exists. Both happen within the transaction.
     await tx.$executeRaw(
       'INSERT INTO reference_sequence (year, lastSeq) VALUES (?, 1) ON DUPLICATE KEY UPDATE lastSeq = lastSeq + 1',
       [year, year]
     );
 
-    // Read the updated value
+    // Read the current value after the atomic increment
     const [row] = await tx.$queryRaw<{ lastSeq: BigInt }[]>(
       'SELECT lastSeq FROM reference_sequence WHERE year = ?',
       [year]
@@ -107,7 +103,7 @@ export async function getNextReferenceNumber(): Promise<string> {
 }
 ```
 
-Note: The `INSERT ... ON DUPLICATE KEY UPDATE` handles the first booking of a year (creates the row if missing, increments if exists) atomically within the transaction.
+Note: `INSERT ... ON DUPLICATE KEY UPDATE` is atomic in MySQL — only one transaction can successfully increment the counter at a time. The `SELECT` reads the result after the atomic increment. Both operations are wrapped in a single `$transaction` for consistency.
 
 - [ ] **Step 2: Type-check**
 
@@ -119,9 +115,10 @@ npx tsc --noEmit data/reference-sequence-dto.ts 2>&1 | head -20
 
 ```bash
 git add data/reference-sequence-dto.ts
-git commit -m "feat(data): add getNextReferenceNumber with SELECT FOR UPDATE
+git commit -m "feat(data): add getNextReferenceNumber with atomic INSERT ON DUPLICATE KEY UPDATE
 
-Atomic reference number generation using MySQL row-level lock.
+Atomic reference number generation using MySQL INSERT ON DUPLICATE KEY
+UPDATE within a transaction. No row-locking race conditions.
 Format: CA-YYYY-NNNNNN.
 
 Co-Authored-By: Claude <noreply@anthropic.com>"
