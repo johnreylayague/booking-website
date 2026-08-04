@@ -1,10 +1,14 @@
-# Atomic Reference Sequence Implementation Plan
+# Atomic Reference Sequence and Idempotent Booking Plan
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
-**Goal:** Fix race condition in reference number generation using `SELECT ... FOR UPDATE` for atomic sequence increment.
+**Goal:** Fix race condition in reference number generation using `SELECT ... FOR UPDATE`, and add idempotency to prevent duplicate bookings from double-clicks.
 
-**Architecture:** New `ReferenceSequence` table holds year + last sequence number. Uses `INSERT ... ON DUPLICATE KEY` to create or detect existing row, `SELECT ... FOR UPDATE` for row-level lock, then `UPDATE` to set incremented value — all within a single Prisma `$transaction`.
+**Architecture:**
+- `ReferenceSequence` table: year + lastSeq, used for atomic sequential reference number generation
+- `Booking` model: add `idempotencyKey` (unique) to handle duplicate submissions
+- `getNextReferenceNumber(tx)`: takes transaction client, no internal transaction — caller manages the transaction
+- `createBooking(input)`: idempotent — checks for existing booking by `idempotencyKey` before creating
 
 **Tech Stack:** Next.js, TypeScript, Prisma, MySQL
 
@@ -12,22 +16,33 @@
 
 ## Global Constraints
 
-- Use `$executeRaw` tagged template literals for INSERT and UPDATE
-- Use `$queryRaw` tagged template literal with `FOR UPDATE` for row lock + read
-- Use Prisma `$transaction` for atomicity
+- `getNextReferenceNumber` takes `tx: Prisma.TransactionClient` — caller provides the transaction
+- All booking creation + reference generation inside a single `$transaction`
 - Reference format: `CA-YYYY-NNNNNN` where `NNNNNN` is the sequence number
-- All DB operations in a single `$transaction` block
+- `idempotencyKey` generated client-side via `crypto.randomUUID()`
+- No duplicate bookings possible even with double-clicks or retry storms
 
 ---
 
-## Task 1: Add `ReferenceSequence` Model to Prisma Schema
+## Task 1: Update `Booking` Model and Add `ReferenceSequence` Model
 
 **Files:**
 - Modify: `prisma/schema.prisma`
 
-- [ ] **Step 1: Add `ReferenceSequence` model**
+- [ ] **Step 1: Add `idempotencyKey` to `Booking` model and add `ReferenceSequence` model**
 
-Add before or after the `Booking` model:
+Find the existing `Booking` model and add `idempotencyKey`:
+```prisma
+model Booking {
+  id             String   @id @default(uuid())
+  referenceNo    String   @unique
+  idempotencyKey String   @unique
+  userId         String
+  createdAt      DateTime @default(now())
+}
+```
+
+Add the new `ReferenceSequence` model:
 ```prisma
 model ReferenceSequence {
   year    Int    @id
@@ -40,7 +55,7 @@ model ReferenceSequence {
 - [ ] **Step 2: Generate migration**
 
 ```bash
-npx prisma migrate dev --name add_reference_sequence_table
+npx prisma migrate dev --name add_idempotency_key_and_reference_sequence_table
 ```
 
 - [ ] **Step 3: Commit**
@@ -48,10 +63,11 @@ npx prisma migrate dev --name add_reference_sequence_table
 ```bash
 git add prisma/schema.prisma
 git add prisma/migrations
-git commit -m "feat(schema): add ReferenceSequence table for atomic reference numbers
+git commit -m "feat(schema): add idempotencyKey to Booking and new ReferenceSequence table
 
-Stores year + lastSeq for race-condition-free sequential reference number
-generation via SELECT FOR UPDATE pattern.
+idempotencyKey prevents duplicate bookings from double-clicks.
+ReferenceSequence stores year + lastSeq for atomic sequential reference
+number generation.
 
 Co-Authored-By: Claude <noreply@anthropic.com>"
 ```
@@ -65,7 +81,7 @@ Co-Authored-By: Claude <noreply@anthropic.com>"
 
 **Interfaces:**
 - Consumes: `tx: Prisma.TransactionClient` — caller provides the transaction
-- Produces: `getNextReferenceNumber(tx): Promise<string>` — returns the next reference number atomically
+- Produces: `getNextReferenceNumber(tx): Promise<string>` — returns next sequential reference
 
 - [ ] **Step 1: Create `data/reference-sequence-dto.ts`**
 
@@ -73,27 +89,18 @@ Co-Authored-By: Claude <noreply@anthropic.com>"
 import 'server-only';
 
 import { Prisma } from '@prisma/client';
-import { prisma } from '@/lib/prisma';
 
-/**
- * Atomically increments and returns the next reference number.
- * Uses SELECT ... FOR UPDATE to prevent race conditions.
- * Format: CA-YYYY-NNNNNN
- * @param tx - Caller must provide an active Prisma transaction
- */
 export async function getNextReferenceNumber(
   tx: Prisma.TransactionClient
 ): Promise<string> {
   const year = new Date().getFullYear();
 
-  // Create counter row if it does not exist
   await tx.$executeRaw`
     INSERT INTO reference_sequence (year, lastSeq)
     VALUES (${year}, 0)
     ON DUPLICATE KEY UPDATE lastSeq = lastSeq
   `;
 
-  // Lock row and read current sequence
   const [row] = await tx.$queryRaw<{ lastSeq: bigint }[]>`
     SELECT lastSeq
     FROM reference_sequence
@@ -103,7 +110,6 @@ export async function getNextReferenceNumber(
 
   const nextSeq = row.lastSeq + BigInt(1);
 
-  // Save new sequence
   await tx.$executeRaw`
     UPDATE reference_sequence
     SET lastSeq = ${nextSeq}
@@ -114,7 +120,7 @@ export async function getNextReferenceNumber(
 }
 ```
 
-Note: The `ON DUPLICATE KEY UPDATE lastSeq = lastSeq` does nothing on duplicate key — it just ensures the row exists without changing `lastSeq`. The real increment happens after the SELECT FOR UPDATE locks the row.
+Note: Function takes `tx` from caller. No internal `$transaction` — all atomicity comes from `FOR UPDATE` row lock.
 
 - [ ] **Step 2: Type-check**
 
@@ -128,8 +134,8 @@ npx tsc --noEmit data/reference-sequence-dto.ts 2>&1 | head -20
 git add data/reference-sequence-dto.ts
 git commit -m "feat(data): add getNextReferenceNumber with SELECT FOR UPDATE
 
-Caller provides the Prisma transaction. Atomic sequence generation using
-INSERT ON DUPLICATE KEY → SELECT FOR UPDATE → UPDATE pattern.
+Caller provides the transaction. Atomic sequential reference number
+generation via INSERT ON DUPLICATE KEY → SELECT FOR UPDATE → UPDATE.
 Format: CA-YYYY-NNNNNN.
 
 Co-Authored-By: Claude <noreply@anthropic.com>"
@@ -137,47 +143,65 @@ Co-Authored-By: Claude <noreply@anthropic.com>"
 
 ---
 
-## Task 3: Update `createBookingForUser` to Use `getNextReferenceNumber`
+## Task 3: Add `createBooking` Function with Idempotency
 
 **Files:**
 - Modify: `services/booking-service.ts`
 
 **Interfaces:**
 - Consumes: `getNextReferenceNumber(tx)` from `@/data/reference-sequence-dto`
-- Produces: `createBookingForUser` creates booking with atomic reference inside a transaction
+- Produces: `createBooking(input)` — idempotent booking creation
 
 - [ ] **Step 1: Add import**
 
-Add to imports:
 ```typescript
 import { getNextReferenceNumber } from '@/data/reference-sequence-dto';
 ```
 
-- [ ] **Step 2: Replace the entire `createBookingForUser` function body**
+- [ ] **Step 2: Add `CreateBookingInput` type and `createBooking` function**
 
-Find the current function. Replace its body with:
+Add after imports:
 ```typescript
-return prisma.$transaction(async (tx) => {
-  const referenceNumber = await getNextReferenceNumber(tx);
+type CreateBookingInput = {
+  userId: string;
+  idempotencyKey: string;
+  courtId: string;
+  bookingDate: Date;
+};
 
-  const booking = await tx.booking.create({
-    data: {
-      userId,
-      referenceNo: referenceNumber,
-    },
+export async function createBooking(input: CreateBookingInput) {
+  return prisma.$transaction(async (tx) => {
+    // 1. Check if this request was already processed
+    const existingBooking = await tx.booking.findUnique({
+      where: {
+        idempotencyKey: input.idempotencyKey,
+      },
+    });
+
+    if (existingBooking) {
+      return existingBooking;
+    }
+
+    // 2. Generate unique reference number
+    const referenceNo = await getNextReferenceNumber(tx);
+
+    // 3. Create booking
+    const booking = await tx.booking.create({
+      data: {
+        userId: input.userId,
+        courtId: input.courtId,
+        bookingDate: input.bookingDate,
+        referenceNo,
+        idempotencyKey: input.idempotencyKey,
+      },
+    });
+
+    return booking;
   });
-
-  return booking;
-});
+}
 ```
 
-Note: `referenceNo` matches the schema field name.
-
-- [ ] **Step 3: Verify function signature**
-
-The function should accept `userId: string` directly. Remove all other parameters (courtDbId, date, etc.) since this is a simplified refactor of just the reference generation. If other parameters are still needed, keep them but add `referenceNo` to the create call.
-
-- [ ] **Step 4: Type-check**
+- [ ] **Step 3: Type-check**
 
 ```bash
 npx eslint services/booking-service.ts --quiet
@@ -185,14 +209,49 @@ npx eslint services/booking-service.ts --quiet
 
 Expected: no errors
 
-- [ ] **Step 5: Commit**
+- [ ] **Step 4: Commit**
 
 ```bash
 git add services/booking-service.ts
-git commit -m "refactor(booking): use atomic getNextReferenceNumber for race-condition-free reference generation
+git commit -m "feat(booking): add idempotent createBooking with atomic reference numbers
 
-createBookingForUser now wraps booking creation in a transaction
-with getNextReferenceNumber(tx) for atomic reference number generation.
+createBooking is idempotent — checks idempotencyKey before creating.
+Uses getNextReferenceNumber(tx) inside the transaction for race-condition-free
+sequential reference numbers. Double-clicks return the existing booking.
+
+Co-Authored-By: Claude <noreply@anthropic.com>"
+```
+
+---
+
+## Task 4: Update Client-Side Booking Call
+
+**Files:**
+- Modify: `components/shared/booking-panel-client.tsx` (or wherever `createBooking` is called)
+
+- [ ] **Step 1: Generate idempotency key before calling `createBooking`**
+
+```typescript
+const idempotencyKey = crypto.randomUUID();
+
+const result = await createBooking({
+  userId: user.id,
+  idempotencyKey,    // ← unique per click
+  courtId: court.courtDbId,
+  bookingDate: new Date(data.date),
+});
+```
+
+Note: `crypto.randomUUID()` is a standard browser API — no import needed. Same idempotency key on retry = same booking returned.
+
+- [ ] **Step 2: Commit**
+
+```bash
+git add components/shared/booking-panel-client.tsx
+git commit -m "feat(booking): generate idempotencyKey on client for duplicate-click protection
+
+crypto.randomUUID() ensures the same booking request returns the same
+booking even on retry or double-click.
 
 Co-Authored-By: Claude <noreply@anthropic.com>"
 ```
@@ -203,9 +262,11 @@ Co-Authored-By: Claude <noreply@anthropic.com>"
 
 | Spec Requirement | Task |
 |---|---|
-| New `ReferenceSequence` schema | Task 1 |
-| Migration for schema | Task 1 |
-| `getNextReferenceNumber` with `$queryRaw` + `FOR UPDATE` | Task 2 |
-| `createBookingForUser` uses atomic ref generator | Task 3 |
+| `idempotencyKey` on `Booking` schema | Task 1 |
+| `ReferenceSequence` model | Task 1 |
+| Migration | Task 1 |
+| `getNextReferenceNumber(tx)` with `FOR UPDATE` | Task 2 |
+| `createBooking(input)` idempotent function | Task 3 |
+| Client generates `idempotencyKey` | Task 4 |
 
 **No gaps found.**
