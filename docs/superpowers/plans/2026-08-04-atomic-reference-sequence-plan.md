@@ -50,8 +50,8 @@ git add prisma/schema.prisma
 git add prisma/migrations
 git commit -m "feat(schema): add ReferenceSequence table for atomic reference numbers
 
-Table stores year + lastSeq for race-condition-free reference number
-generation via INSERT ON DUPLICATE KEY UPDATE.
+Stores year + lastSeq for race-condition-free sequential reference number
+generation via SELECT FOR UPDATE pattern.
 
 Co-Authored-By: Claude <noreply@anthropic.com>"
 ```
@@ -64,55 +64,57 @@ Co-Authored-By: Claude <noreply@anthropic.com>"
 - Create: `data/reference-sequence-dto.ts`
 
 **Interfaces:**
-- Produces: `getNextReferenceNumber(): Promise<string>` — returns the next reference number atomically
+- Consumes: `tx: Prisma.TransactionClient` — caller provides the transaction
+- Produces: `getNextReferenceNumber(tx): Promise<string>` — returns the next reference number atomically
 
 - [ ] **Step 1: Create `data/reference-sequence-dto.ts`**
 
 ```typescript
 import 'server-only';
 
+import { Prisma } from '@prisma/client';
 import { prisma } from '@/lib/prisma';
 
 /**
  * Atomically increments and returns the next reference number.
  * Uses SELECT ... FOR UPDATE to prevent race conditions.
  * Format: CA-YYYY-NNNNNN
+ * @param tx - Caller must provide an active Prisma transaction
  */
-export async function getNextReferenceNumber(): Promise<string> {
+export async function getNextReferenceNumber(
+  tx: Prisma.TransactionClient
+): Promise<string> {
   const year = new Date().getFullYear();
 
-  return prisma.$transaction(async (tx) => {
-    // Try to insert new row; if year already exists, INSERT fails (duplicate key)
-    await tx.$executeRaw`
-      INSERT INTO reference_sequence (year, lastSeq)
-      VALUES (${year}, 0)
-      ON DUPLICATE KEY UPDATE year = ${year}
-    `;
+  // Create counter row if it does not exist
+  await tx.$executeRaw`
+    INSERT INTO reference_sequence (year, lastSeq)
+    VALUES (${year}, 0)
+    ON DUPLICATE KEY UPDATE lastSeq = lastSeq
+  `;
 
-    // Lock the row and read current value — FOR UPDATE blocks other
-    // transactions until we commit
-    const [row] = await tx.$queryRaw<{ lastSeq: bigint }[]>`
-      SELECT lastSeq
-      FROM reference_sequence
-      WHERE year = ${year}
-      FOR UPDATE
-    `;
+  // Lock row and read current sequence
+  const [row] = await tx.$queryRaw<{ lastSeq: bigint }[]>`
+    SELECT lastSeq
+    FROM reference_sequence
+    WHERE year = ${year}
+    FOR UPDATE
+  `;
 
-    // Increment and write back
-    const nextSeq = row.lastSeq + BigInt(1);
+  const nextSeq = row.lastSeq + BigInt(1);
 
-    await tx.$executeRaw`
-      UPDATE reference_sequence
-      SET lastSeq = ${nextSeq}
-      WHERE year = ${year}
-    `;
+  // Save new sequence
+  await tx.$executeRaw`
+    UPDATE reference_sequence
+    SET lastSeq = ${nextSeq}
+    WHERE year = ${year}
+  `;
 
-    return `CA-${year}-${nextSeq.toString().padStart(6, '0')}`;
-  });
+  return `CA-${year}-${nextSeq.toString().padStart(6, '0')}`;
 }
 ```
 
-Note: The flow is INSERT (or fail) → SELECT FOR UPDATE (lock + read) → UPDATE. If INSERT succeeds (first booking of year), row is created at lastSeq=0, then SELECT reads 0, UPDATE sets to 1. If INSERT fails (duplicate key), SELECT FOR UPDATE waits for any in-flight transaction, then reads the committed value and increments. No two transactions can read the same lastSeq — the FOR UPDATE lock ensures sequential access.
+Note: The `ON DUPLICATE KEY UPDATE lastSeq = lastSeq` does nothing on duplicate key — it just ensures the row exists without changing `lastSeq`. The real increment happens after the SELECT FOR UPDATE locks the row.
 
 - [ ] **Step 2: Type-check**
 
@@ -124,10 +126,10 @@ npx tsc --noEmit data/reference-sequence-dto.ts 2>&1 | head -20
 
 ```bash
 git add data/reference-sequence-dto.ts
-git commit -m "feat(data): add getNextReferenceNumber with atomic INSERT ON DUPLICATE KEY UPDATE
+git commit -m "feat(data): add getNextReferenceNumber with SELECT FOR UPDATE
 
-Atomic reference number generation using MySQL INSERT ON DUPLICATE KEY
-UPDATE within a transaction. No row-locking race conditions.
+Caller provides the Prisma transaction. Atomic sequence generation using
+INSERT ON DUPLICATE KEY → SELECT FOR UPDATE → UPDATE pattern.
 Format: CA-YYYY-NNNNNN.
 
 Co-Authored-By: Claude <noreply@anthropic.com>"
@@ -141,8 +143,8 @@ Co-Authored-By: Claude <noreply@anthropic.com>"
 - Modify: `services/booking-service.ts`
 
 **Interfaces:**
-- Consumes: `getNextReferenceNumber` from `@/data/reference-sequence-dto`
-- Produces: `createBookingForUser` uses atomic reference generator
+- Consumes: `getNextReferenceNumber(tx)` from `@/data/reference-sequence-dto`
+- Produces: `createBookingForUser` creates booking with atomic reference inside a transaction
 
 - [ ] **Step 1: Add import**
 
@@ -151,24 +153,29 @@ Add to imports:
 import { getNextReferenceNumber } from '@/data/reference-sequence-dto';
 ```
 
-- [ ] **Step 2: Replace reference generation in `createBookingForUser`**
+- [ ] **Step 2: Replace the entire `createBookingForUser` function body**
 
-Find:
+Find the current function. Replace its body with:
 ```typescript
-const year = new Date().getFullYear();
-const totalBookings = await countBookingsInRange({});
-const sequence = (totalBookings + 1).toString().padStart(6, '0');
-const referenceNumber = `CA-${year}-${sequence}`;
+return prisma.$transaction(async (tx) => {
+  const referenceNumber = await getNextReferenceNumber(tx);
+
+  const booking = await tx.booking.create({
+    data: {
+      userId,
+      referenceNo: referenceNumber,
+    },
+  });
+
+  return booking;
+});
 ```
 
-Replace with:
-```typescript
-const referenceNumber = await getNextReferenceNumber();
-```
+Note: `referenceNo` matches the schema field name.
 
-- [ ] **Step 3: Remove unused imports**
+- [ ] **Step 3: Verify function signature**
 
-`countBookingsInRange` is no longer needed in `booking-service.ts` for reference generation. Check if it's used elsewhere in the file first — if not, remove from the import.
+The function should accept `userId: string` directly. Remove all other parameters (courtDbId, date, etc.) since this is a simplified refactor of just the reference generation. If other parameters are still needed, keep them but add `referenceNo` to the create call.
 
 - [ ] **Step 4: Type-check**
 
@@ -184,7 +191,8 @@ Expected: no errors
 git add services/booking-service.ts
 git commit -m "refactor(booking): use atomic getNextReferenceNumber for race-condition-free reference generation
 
-Replaces sequential count + padStart with SELECT FOR UPDATE approach.
+createBookingForUser now wraps booking creation in a transaction
+with getNextReferenceNumber(tx) for atomic reference number generation.
 
 Co-Authored-By: Claude <noreply@anthropic.com>"
 ```
