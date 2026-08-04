@@ -166,8 +166,7 @@ async function main() {
       // Customer
       { pathPattern: '/customer',           displayName: 'Account',           requiredPermissionId: permissionIdByKey.get('customers.access') ?? null, routeType: 'UI', sortOrder: 80,  icon: 'user' },
       { pathPattern: '/customer/bookings',  displayName: 'My Bookings',       requiredPermissionId: permissionIdByKey.get('customers.access') ?? null, routeType: 'UI', sortOrder: 81,  icon: 'calendar' },
-      { pathPattern: '/customer/checkout',  displayName: 'Checkout',          requiredPermissionId: permissionIdByKey.get('bookings.create') ?? null, routeType: 'UI', sortOrder: 82,  icon: 'credit-card' },
-      { pathPattern: '/customer/profile',   displayName: 'Profile',           requiredPermissionId: permissionIdByKey.get('profile.update') ?? null, routeType: 'UI', sortOrder: 83,  icon: 'user' },
+      { pathPattern: '/customer/profile',   displayName: 'Profile',           requiredPermissionId: permissionIdByKey.get('profile.update') ?? null, routeType: 'UI', sortOrder: 82,  icon: 'user' },
       // API (excluded from the gate; better-auth handles its own auth)
       { pathPattern: '/api/auth/**',        displayName: 'Better Auth Routes', requiredPermissionId: null,                                              routeType: 'API', sortOrder: 999, icon: 'key-round' },
     ];
