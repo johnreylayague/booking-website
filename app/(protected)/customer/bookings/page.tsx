@@ -1,7 +1,4 @@
-'use client';
-
-import { useState } from 'react';
-import Link from 'next/link';
+﻿import Link from 'next/link';
 import { bookings as mockBookings } from '@/lib/mock-data';
 import { Booking, Court, SportType } from '@/lib/types';
 import { BookingCardServer } from './_components/booking-card-server';
@@ -22,6 +19,7 @@ export const EMPTY_COURT: Court = {
   venueDbId: 0,
   sportTypeDbId: 0,
   sportTypeUuid: '',
+  sportTypeName: '',
   description: '',
   images: [],
   pricePerHour: 1,
@@ -100,15 +98,15 @@ export function BookingCard({
 }
 
 export default function BookingsPage() {
-  const [bookings] = useState(mockBookings);
+  const bookings = mockBookings;
 
   const userId = 'u1';
-  const userBookings = bookings.filter((b) => b.userId === userId);
+  const userBookings = bookings.filter((b: Booking) => b.userId === userId);
 
-  const upcoming = userBookings.filter((b) => b.status === 'upcoming');
-  const completed = userBookings.filter((b) => b.status === 'completed');
+  const upcoming = userBookings.filter((b: Booking) => b.status === 'upcoming');
+  const completed = userBookings.filter((b: Booking) => b.status === 'completed');
   const cancelled = userBookings.filter(
-    (b) => b.status === 'cancelled' || b.status === 'refunded'
+    (b: Booking) => b.status === 'cancelled' || b.status === 'refunded'
   );
 
   return (
@@ -136,9 +134,11 @@ export default function BookingsPage() {
             </Empty>
           ) : (
             <div className="space-y-4">
-              {upcoming.map((booking) => (
+              {upcoming.map((booking) => {
+  return (
                 <BookingCardServer key={booking.id} booking={booking} />
-              ))}
+              );
+})}
             </div>
           )}
         </TabsContent>
@@ -153,9 +153,11 @@ export default function BookingsPage() {
             </Empty>
           ) : (
             <div className="space-y-4">
-              {completed.map((booking) => (
+              {completed.map((booking) => {
+  return (
                 <BookingCardServer key={booking.id} booking={booking} />
-              ))}
+              );
+})}
             </div>
           )}
         </TabsContent>
@@ -170,9 +172,11 @@ export default function BookingsPage() {
             </Empty>
           ) : (
             <div className="space-y-4">
-              {cancelled.map((booking) => (
+              {cancelled.map((booking) => {
+  return (
                 <BookingCardServer key={booking.id} booking={booking} />
-              ))}
+              );
+})}
             </div>
           )}
         </TabsContent>
