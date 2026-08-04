@@ -43,6 +43,12 @@
           {
             "type": "command",
             "command": "powershell.exe -NoProfile -ExecutionPolicy Bypass -File .claude/hooks/post-tool-lint.ps1"
+          },
+          {
+            "type": "agent",
+            "prompt": "A file was just changed. Read docs/notes/code-format.md to get the current rules (rules 1–9), then read the changed file and check it against all applicable rules. If any rule is violated, fix it by editing the file. If no violations, do nothing. Changed file: $ARGUMENTS",
+            "model": "haiku",
+            "timeout": 30
           }
         ]
       }
