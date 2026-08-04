@@ -79,6 +79,60 @@ $blockedPatterns = @(
         Reason  = 'Force push (-f) rewrites remote history. Prefer --force-with-lease only with explicit approval.'
     },
     @{
+        Pattern = 'git\s+rebase\b'
+        Reason  = 'git rebase rewrites commit history. Use git merge for local integration, or coordinate with reviewers before rebasing shared branches.'
+    },
+    @{
+        Pattern = 'git\s+commit\s+--amend\b'
+        Reason  = 'git commit --amend rewrites the last commit. Use git revert for reversible history, or a new commit instead.'
+    },
+    @{
+        Pattern = 'git\s+reset\s+--(?:soft|mixed)\b'
+        Reason  = 'git reset --soft/--mixed moves HEAD and can lose staged changes. Use git restore --staged to unstage specific files.'
+    },
+    @{
+        Pattern = 'git\s+filter-(?:branch|repo)\b'
+        Reason  = 'git filter-branch / git filter-repo rewrites entire history. Coordinate with all collaborators before running.'
+    },
+    @{
+        Pattern = 'git\s+branch\s+-D\b'
+        Reason  = 'git branch -D force-deletes an unmerged branch — commits may be unrecoverable. Use -d for merged branches only.'
+    },
+    @{
+        Pattern = 'git\s+push\s+(?:.*\s+)?--delete\b'
+        Reason  = 'git push --delete removes a remote branch and may break collaborator references. Confirm with the team first.'
+    },
+    @{
+        Pattern = 'git\s+worktree\s+remove\b'
+        Reason  = 'git worktree remove discards a worktree (--force can discard uncommitted changes). Confirm and back up before running.'
+    },
+    @{
+        Pattern = 'git\s+checkout\s+--detach\b'
+        Reason  = 'git checkout --detach enters detached HEAD mode — any commits made here can become orphaned.'
+    },
+    @{
+        # Requires case-sensitive match because PowerShell -match is case-insensitive
+        Pattern = 'git\s+checkout\s+-B\b'
+        Reason  = 'git checkout -B force-creates or overwrites an existing branch. Use plain git checkout -b for new branches.'
+        CaseSensitive = $true
+    },
+    @{
+        Pattern = 'git\s+checkout\s+[0-9a-f]{7,40}\b'
+        Reason  = 'git checkout <SHA> enters detached HEAD mode — any uncommitted work can be lost or orphaned.'
+    },
+    @{
+        Pattern = 'git\s+branch\s+-m\b'
+        Reason  = 'git branch -m renames the current branch — remote refs and upstream tracking become stale. Update remotes afterward.'
+    },
+    @{
+        Pattern = 'git\s+reflog\s+expire\b'
+        Reason  = 'git reflog expire prunes reflog entries — unrecoverable once cleared.'
+    },
+    @{
+        Pattern = 'git\s+gc\s+--prune=now\b'
+        Reason  = 'git gc --prune=now aggressively prunes loose objects — only run with explicit intent.'
+    },
+    @{
         Pattern = 'git\s+clean\s+-[a-zA-Z]*f[a-zA-Z]*d'
         Reason  = 'git clean -fd removes untracked files and directories. Verify with --dry-run first; tracked changes are safer to revert.'
     },
@@ -109,7 +163,12 @@ $blockedPatterns = @(
 )
 
 foreach ($entry in $blockedPatterns) {
-    if ($command -match $entry.Pattern) {
+    $isMatch = if ($entry.CaseSensitive) {
+        [regex]::IsMatch($command, $entry.Pattern)
+    } else {
+        $command -match $entry.Pattern
+    }
+    if ($isMatch) {
         $reason = "BLOCKED by safety hook: $($entry.Reason) `n`nCommand: $command"
         $output = @{
             hookSpecificOutput = @{
