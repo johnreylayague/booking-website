@@ -327,7 +327,7 @@ model Verification {
 model Booking {
   id              String         @id @default(uuid())
   referenceNumber String         @unique
-  idempotencyKey  String?        @unique
+  idempotencyKey  String         @unique
   userId          String
   courtId         Int
   date            DateTime       @db.Date
