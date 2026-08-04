@@ -21,6 +21,10 @@ export function CustomerLoginForm() {
     formState: { errors },
   } = useForm<LoginFormData>({
     resolver: zodResolver(loginSchema),
+    defaultValues: {
+      email: 'layaquejohnrey@gmail.com',
+      password: 'johnrey123',
+    },
   });
 
   const [isPending, startTransition] = useTransition();
