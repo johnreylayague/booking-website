@@ -1,6 +1,6 @@
 import 'server-only';
 
-import { getSessionUserDTO } from '@/data/auth';
+import { getSessionUserDTO, type SessionUserDTO } from '@/data/auth';
 import { hasPermission } from '@/data/dto-helpers';
 import { getUserPermissions } from '@/data/permissions-dto';
 import type { PermissionString } from '@/lib/auth/permissions-seed';
@@ -10,7 +10,9 @@ import type { PermissionString } from '@/lib/auth/permissions-seed';
  * Throws `Error('Unauthorized')` if no session; throws
  * `Error('Forbidden: missing permission "X"')` if the user lacks the key.
  */
-export async function requirePermission(key: PermissionString): Promise<void> {
+export async function requirePermission(
+  key: PermissionString
+): Promise<SessionUserDTO> {
   const session = await getSessionUserDTO();
   if (!session) {
     throw new Error('Unauthorized');
@@ -19,6 +21,7 @@ export async function requirePermission(key: PermissionString): Promise<void> {
   if (!hasPermission(perms, key)) {
     throw new Error(`Forbidden: missing permission "${key}"`);
   }
+  return session;
 }
 
 /**
