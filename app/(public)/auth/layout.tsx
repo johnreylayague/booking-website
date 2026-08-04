@@ -5,6 +5,7 @@ import { getUserPermissions } from '@/data/permissions-dto';
 import { hasPermission } from '@/data/dto-helpers';
 import { AUTH_PERMISSIONS } from '@/constants/auth-permissions';
 import { AUTH_DASHBOARDS } from '@/constants/auth-dashboards';
+import { PROTECTED_PREFIXES } from '@/constants/routes';
 
 /**
  * Shared layout for all auth pages under `app/(public)/auth/**`.
@@ -34,13 +35,13 @@ export default async function AuthLayout({
   const pathname = (await headers()).get('x-invoke-path') ?? '';
   const perms = await getUserPermissions(user.id);
 
-  if (pathname.startsWith('/auth/admin') && hasPermission(perms, AUTH_PERMISSIONS.ADMIN_ACCESS)) {
+  if (pathname.startsWith(`/auth${PROTECTED_PREFIXES.ADMIN}`) && hasPermission(perms, AUTH_PERMISSIONS.ADMIN_ACCESS)) {
     redirect(AUTH_DASHBOARDS.ADMIN);
   }
-  if (pathname.startsWith('/auth/staff') && hasPermission(perms, AUTH_PERMISSIONS.STAFF_ACCESS)) {
+  if (pathname.startsWith(`/auth${PROTECTED_PREFIXES.STAFF}`) && hasPermission(perms, AUTH_PERMISSIONS.STAFF_ACCESS)) {
     redirect(AUTH_DASHBOARDS.STAFF);
   }
-  if (pathname.startsWith('/auth/customer') && hasPermission(perms, AUTH_PERMISSIONS.CUSTOMER_ACCESS)) {
+  if (pathname.startsWith(`/auth${PROTECTED_PREFIXES.CUSTOMER}`) && hasPermission(perms, AUTH_PERMISSIONS.CUSTOMER_ACCESS)) {
     redirect(AUTH_DASHBOARDS.CUSTOMER);
   }
 
