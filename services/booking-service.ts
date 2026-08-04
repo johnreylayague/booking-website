@@ -1,5 +1,7 @@
 import 'server-only';
 
+import { Prisma } from '@/prisma/generated/prisma/client';
+import { prisma } from '@/lib/prisma';
 import { getSessionUserDTO } from '@/data/auth';
 import { requirePermission } from '@/services/permission-service';
 import {
@@ -15,6 +17,7 @@ import {
   findOperatingHoursForDay,
   findRecentBookings,
 } from '@/data/booking-dto';
+import { getNextReferenceNumber } from '@/data/reference-sequence-dto';
 import type {
   AdminBookingDetailDTO,
   DashboardDataDTO,
@@ -186,17 +189,14 @@ export async function createBookingForUser(data: {
   convenienceFee: number;
   total: number;
   paymentMethod: PaymentMethod;
+  idempotencyKey: string;
 }): Promise<BookingDTO> {
   const user = await requirePermission(BOOKING_KEYS.create);
 
-  const year = new Date().getFullYear();
-  const totalBookings = await countBookingsInRange({});
-  const sequence = (totalBookings + 1).toString().padStart(6, '0');
-  const referenceNumber = `CA-${year}-${sequence}`;
-
-  await createBookingRecord({
-    courtId: data.courtDbId,
+  const booking = await createBooking({
     userId: user.id,
+    idempotencyKey: data.idempotencyKey,
+    courtId: data.courtDbId,
     date: new Date(data.date),
     startTime: new Date(`1970-01-01T${data.startTime}:00`),
     endTime: new Date(`1970-01-01T${data.endTime}:00`),
@@ -204,8 +204,67 @@ export async function createBookingForUser(data: {
     convenienceFee: data.convenienceFee,
     total: data.total,
     paymentMethod: data.paymentMethod,
-    referenceNumber,
   });
 
-  return { referenceNumber };
+  return { referenceNumber: booking.referenceNumber };
+}
+
+type CreateBookingInput = {
+  userId: string;
+  idempotencyKey: string;
+  courtId: number;
+  date: Date;
+  startTime: Date;
+  endTime: Date;
+  subtotal: number;
+  convenienceFee: number;
+  total: number;
+  paymentMethod: PaymentMethod;
+};
+
+export async function createBooking(input: CreateBookingInput) {
+  try {
+    return await prisma.$transaction(async (tx) => {
+      const existing = await tx.booking.findUnique({
+        where: {
+          idempotencyKey: input.idempotencyKey,
+        },
+      });
+
+      if (existing) {
+        return existing;
+      }
+
+      const referenceNumber = await getNextReferenceNumber(tx);
+
+      return tx.booking.create({
+        data: {
+          userId: input.userId,
+          idempotencyKey: input.idempotencyKey,
+          courtId: input.courtId,
+          date: input.date,
+          startTime: input.startTime,
+          endTime: input.endTime,
+          subtotal: input.subtotal,
+          convenienceFee: input.convenienceFee,
+          total: input.total,
+          paymentMethod: input.paymentMethod,
+          referenceNumber,
+        },
+      });
+    });
+  } catch (error) {
+    if (
+      error instanceof Prisma.PrismaClientKnownRequestError &&
+      error.code === 'P2002'
+    ) {
+      const existing = await prisma.booking.findUnique({
+        where: { idempotencyKey: input.idempotencyKey },
+      });
+      if (existing) {
+        return existing;
+      }
+    }
+    throw error;
+  }
 }

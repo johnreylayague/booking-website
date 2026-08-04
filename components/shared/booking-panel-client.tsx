@@ -1,6 +1,6 @@
 ﻿'use client';
 
-import { useState } from 'react';
+import { useState, useRef } from 'react';
 import { CourtDTO } from '@/data/dto-types';
 import { getAvailableSlots, bookCourt } from '@/actions/booking-actions';
 import { TimeSlot } from '@/lib/types';
@@ -38,6 +38,7 @@ export function BookingPanelClient({ court }: { court: CourtDTO }) {
   const [selectedPaymentMethod, setSelectedPaymentMethod] = useState<PaymentMethod | null>(null);
   const [referenceNumber, setReferenceNumber] = useState<string | null>(null);
   const [isBooking, setIsBooking] = useState(false);
+  const idempotencyKeyRef = useRef<string>(crypto.randomUUID());
 
   const handleDateSelect = async (date: Date | undefined) => {
     setSelectedDate(date);
@@ -85,6 +86,7 @@ export function BookingPanelClient({ court }: { court: CourtDTO }) {
         convenienceFee,
         total,
         paymentMethod: selectedPaymentMethod,
+        idempotencyKey: idempotencyKeyRef.current,
       });
       setReferenceNumber(result.referenceNumber);
       setStep('confirmation');
