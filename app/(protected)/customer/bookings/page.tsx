@@ -7,10 +7,14 @@ import { Empty, EmptyTitle, EmptyDescription } from '@/components/ui/empty';
 export default async function BookingsPage() {
   const allBookings = await getCustomerBookings();
 
-  const upcoming = allBookings.filter((b) => b.status === BookingStatus.CONFIRMED);
+  const upcoming = allBookings.filter(
+    (b) => b.status === BookingStatus.CONFIRMED
+  );
   const past = allBookings.filter((b) => b.status === BookingStatus.COMPLETED);
   const cancelled = allBookings.filter(
-    (b) => b.status === BookingStatus.CANCELLED || b.status === BookingStatus.REFUNDED
+    (b) =>
+      b.status === BookingStatus.CANCELLED ||
+      b.status === BookingStatus.REFUNDED
   );
 
   return (
@@ -19,24 +23,28 @@ export default async function BookingsPage() {
 
       <Tabs defaultValue="upcoming" className="mt-6">
         <TabsList>
-          <TabsTrigger value="upcoming">Upcoming ({upcoming.length})</TabsTrigger>
+          <TabsTrigger value="upcoming">
+            Upcoming ({upcoming.length})
+          </TabsTrigger>
           <TabsTrigger value="past">Past ({past.length})</TabsTrigger>
-          <TabsTrigger value="cancelled">Cancelled ({cancelled.length})</TabsTrigger>
+          <TabsTrigger value="cancelled">
+            Cancelled ({cancelled.length})
+          </TabsTrigger>
         </TabsList>
 
         <TabsContent value="upcoming" className="mt-4">
           {upcoming.length === 0 ? (
             <Empty>
               <EmptyTitle>No upcoming bookings</EmptyTitle>
-              <EmptyDescription>Browse courts to make your first booking.</EmptyDescription>
+              <EmptyDescription>
+                Browse courts to make your first booking.
+              </EmptyDescription>
             </Empty>
           ) : (
             <div className="space-y-4">
               {upcoming.map((booking) => {
-  return (
-                <BookingCard key={booking.id} booking={booking} />
-              );
-})}
+                return <BookingCard key={booking.id} booking={booking} />;
+              })}
             </div>
           )}
         </TabsContent>
@@ -45,15 +53,15 @@ export default async function BookingsPage() {
           {past.length === 0 ? (
             <Empty>
               <EmptyTitle>No past bookings</EmptyTitle>
-              <EmptyDescription>Your completed bookings will appear here.</EmptyDescription>
+              <EmptyDescription>
+                Your completed bookings will appear here.
+              </EmptyDescription>
             </Empty>
           ) : (
             <div className="space-y-4">
               {past.map((booking) => {
-  return (
-                <BookingCard key={booking.id} booking={booking} />
-              );
-})}
+                return <BookingCard key={booking.id} booking={booking} />;
+              })}
             </div>
           )}
         </TabsContent>
@@ -62,15 +70,15 @@ export default async function BookingsPage() {
           {cancelled.length === 0 ? (
             <Empty>
               <EmptyTitle>No cancelled bookings</EmptyTitle>
-              <EmptyDescription>Any cancelled or refunded bookings will appear here.</EmptyDescription>
+              <EmptyDescription>
+                Any cancelled or refunded bookings will appear here.
+              </EmptyDescription>
             </Empty>
           ) : (
             <div className="space-y-4">
               {cancelled.map((booking) => {
-  return (
-                <BookingCard key={booking.id} booking={booking} />
-              );
-})}
+                return <BookingCard key={booking.id} booking={booking} />;
+              })}
             </div>
           )}
         </TabsContent>
