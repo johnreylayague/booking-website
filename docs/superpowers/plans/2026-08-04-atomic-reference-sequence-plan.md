@@ -117,10 +117,10 @@ CREATE TABLE IF NOT EXISTS reference_sequence (
 
 
 ALTER TABLE booking
-ADD COLUMN IF NOT EXISTS idempotencyKey VARCHAR(191) NULL;
+ADD COLUMN idempotencyKey VARCHAR(191) NULL;
 
 
-CREATE UNIQUE INDEX IF NOT EXISTS booking_idempotencyKey_key
+CREATE UNIQUE INDEX booking_idempotencyKey_key
 ON booking(idempotencyKey);
 ```
 
@@ -156,7 +156,7 @@ export async function getNextReferenceNumber(
   await tx.$executeRaw`
     INSERT INTO reference_sequence(year,lastSeq)
     VALUES(${year},0)
-    ON DUPLICATE KEY UPDATE year = year
+    ON DUPLICATE KEY UPDATE lastSeq = lastSeq
   `;
 
 
@@ -164,13 +164,22 @@ export async function getNextReferenceNumber(
     await tx.$queryRaw<{lastSeq: bigint}[]>`
       SELECT lastSeq
       FROM reference_sequence
-      WHERE year=${year}
+      WHERE year = ${year}
       FOR UPDATE
     `;
 
 
+  const current = rows[0];
+
+  if (!current) {
+    throw new Error(
+      "Reference sequence not found"
+    );
+  }
+
+
   const nextSeq =
-    rows[0].lastSeq + BigInt(1);
+    current.lastSeq + BigInt(1);
 
 
   await tx.$executeRaw`
@@ -252,7 +261,16 @@ export async function createBooking(
 
         return tx.booking.create({
           data:{
-            ...input,
+            userId: input.userId,
+            idempotencyKey: input.idempotencyKey,
+            courtId: input.courtId,
+            date: input.date,
+            startTime: input.startTime,
+            endTime: input.endTime,
+            subtotal: input.subtotal,
+            convenienceFee: input.convenienceFee,
+            total: input.total,
+            paymentMethod: input.paymentMethod,
             referenceNumber
           }
         });
