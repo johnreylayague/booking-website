@@ -500,3 +500,36 @@ All `.tsx` and `.ts` files under `app/`, `components/`, `services/`, `data/`, an
 First applied at `app/(public)/auth/layout.tsx:15`.
 
 First applied at `data/booking-dto.ts` — `findBookingByRef`, `findRecentBookings`, `findAdminBookings` (inline mapping) and the 3 internal helpers (`findOperatingHoursForDay`, `findConfirmedBookingsForCourtDate`, `findBlockedSlotsForCourt`). Previously these returned raw Prisma rows; `mapBookingToDetailDTO` was inlined into `findAdminBookings` to remove the helper indirection.
+
+## 10. Async Function Results — Store Before Accessing
+
+### Rule
+
+When calling an async function, store its result in a variable before accessing properties or calling methods on it. Do not chain the call and property access in a single expression.
+
+### ❌ Don't — Chained call and access
+
+```tsx
+const pathname = (await headers()).get('x-invoke-path') ?? '';
+```
+
+### ✅ Do — Store result first
+
+```tsx
+const headersList = await headers();
+const pathname = headersList.get('x-invoke-path') ?? '';
+```
+
+### Why
+
+- **Clarity** — intermediate variable names describe what you're capturing.
+- **Debuggability** — log the variable without restructuring the expression.
+- **Future-proof** — adding statements before the return doesn't refactor the shape.
+
+### Applies to
+
+All `.ts` and `.tsx` files.
+
+### Reference
+
+First applied at `app/(public)/auth/layout.tsx:36`.
