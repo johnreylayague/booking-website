@@ -1,22 +1,25 @@
-﻿import { bookings as mockBookings } from '@/lib/mock-data';
-import { Booking } from '@/lib/types';
-import { BookingCardServer } from './_components/booking-card-server';
+import { getCustomerBookings } from '@/services/booking-service';
+import type { CustomerBookingDTO } from '@/data/dto-types';
+import { BookingCard } from './_components/booking-card';
+import { BookingStatus } from '@/prisma/generated/prisma/enums';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Empty, EmptyTitle, EmptyDescription } from '@/components/ui/empty';
 
-export default function BookingsPage() {
-  const bookings = mockBookings;
+export default async function BookingsPage() {
+  const allBookings = await getCustomerBookings();
 
-  const userId = 'u1';
-  const userBookings = bookings.filter((b: Booking) => b.userId === userId);
-
-  const upcoming = userBookings.filter((b: Booking) => b.status === 'upcoming');
-  const completed = userBookings.filter(
-    (b: Booking) => b.status === 'completed'
-  );
-  const cancelled = userBookings.filter(
-    (b: Booking) => b.status === 'cancelled' || b.status === 'refunded'
-  );
+  const upcoming = allBookings.filter((b: CustomerBookingDTO) => {
+    return b.status === BookingStatus.CONFIRMED;
+  });
+  const completed = allBookings.filter((b: CustomerBookingDTO) => {
+    return b.status === BookingStatus.COMPLETED;
+  });
+  const cancelled = allBookings.filter((b: CustomerBookingDTO) => {
+    return (
+      b.status === BookingStatus.CANCELLED ||
+      b.status === BookingStatus.REFUNDED
+    );
+  });
 
   return (
     <div className="container py-8">
@@ -43,8 +46,8 @@ export default function BookingsPage() {
             </Empty>
           ) : (
             <div className="space-y-4">
-              {upcoming.map((booking) => {
-                return <BookingCardServer key={booking.id} booking={booking} />;
+              {upcoming.map((booking: CustomerBookingDTO) => {
+                return <BookingCard key={booking.id} booking={booking} />;
               })}
             </div>
           )}
@@ -60,8 +63,8 @@ export default function BookingsPage() {
             </Empty>
           ) : (
             <div className="space-y-4">
-              {completed.map((booking) => {
-                return <BookingCardServer key={booking.id} booking={booking} />;
+              {completed.map((booking: CustomerBookingDTO) => {
+                return <BookingCard key={booking.id} booking={booking} />;
               })}
             </div>
           )}
@@ -77,8 +80,8 @@ export default function BookingsPage() {
             </Empty>
           ) : (
             <div className="space-y-4">
-              {cancelled.map((booking) => {
-                return <BookingCardServer key={booking.id} booking={booking} />;
+              {cancelled.map((booking: CustomerBookingDTO) => {
+                return <BookingCard key={booking.id} booking={booking} />;
               })}
             </div>
           )}
