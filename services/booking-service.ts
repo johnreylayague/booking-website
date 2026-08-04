@@ -13,14 +13,13 @@ import {
   findBookingByRef,
   findConfirmedBookingsForCourtDate,
   findCustomerBookings,
-  findCustomerBookingsByStatus,
   findOperatingHoursForDay,
   findRecentBookings,
 } from '@/data/booking-dto';
 import type { AdminBookingDetailDTO, DashboardDataDTO } from '@/lib/dto/booking';
 import type { BookingConfirmationDTO, BookingDTO, CustomerBookingDTO } from '@/data/dto-types';
 import type { PermissionString } from '@/lib/auth/permissions-seed';
-import { BookingStatus, PaymentMethod } from '@/prisma/generated/prisma/enums';
+import { PaymentMethod } from '@/prisma/generated/prisma/enums';
 import type { TimeSlot } from '@/lib/types';
 
 /**
@@ -57,19 +56,6 @@ export async function getCustomerBookings(): Promise<CustomerBookingDTO[]> {
   return findCustomerBookings(user.id);
 }
 
-/** Customer bookings filtered by tab. Requires bookings.view permission. */
-export async function getCustomerBookingsByTab(
-  tab: 'upcoming' | 'past' | 'cancelled'
-): Promise<CustomerBookingDTO[]> {
-  const user = await requirePermission(BOOKING_KEYS.view);
-  const statuses: BookingStatus[] =
-    tab === 'upcoming'
-      ? [BookingStatus.CONFIRMED]
-      : tab === 'past'
-        ? [BookingStatus.COMPLETED]
-        : [BookingStatus.CANCELLED, BookingStatus.REFUNDED];
-  return findCustomerBookingsByStatus(user.id, statuses);
-}
 
 /** Admin dashboard — orchestrates 5 DTO queries and composes the result. */
 export async function getAdminDashboardData(): Promise<DashboardDataDTO> {
