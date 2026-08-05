@@ -92,7 +92,7 @@ What each seed creates:
 
 | Seed | Creates |
 | --- | --- |
-| `prisma/seed.ts` | `auth_permission` rows (incl. `pages.<route>` per-page keys), `auth_role`, `auth_group`, `auth_role_permission`, `auth_group_role`, `auth_user_group`, the admin/staff/customer user accounts (gated by `ADMIN_EMAIL`/`ADMIN_PASSWORD`/`STAFF_EMAIL`/`STAFF_PASSWORD` env vars), and every row in the `page` table — including the `icon` column for the admin sidebar |
+| `prisma/seed.ts` | `auth_permission` rows (incl. `pages.<route>` per-page keys), `auth_role`, `auth_group`, `auth_role_permission`, `auth_group_role`, `auth_user_group`, the admin/staff/customer user accounts (gated by `ADMIN_EMAIL`/`ADMIN_PASSWORD`/`STAFF_EMAIL`/`STAFF_PASSWORD` env vars), and every row in the `page` table — including the `icon` column for the admin sidebar. Run with `npx prisma db seed`. Pages seeded: `/` (Home), `/auth/customer` (Customer Login), `/admin` (Dashboard), `/admin/courts` (Manage Courts), `/admin/courts/*` (Court Detail), `/admin/availability` (Availability), `/admin/bookings` (Bookings), `/admin/rbac` (Roles & Permissions), `/admin/pages` (Pages), `/staff` (Staff Home), `/customer` (Account), `/customer/bookings` (My Bookings), `/customer/profile` (Profile), `/api/auth/**` (Better Auth Routes) |
 | `prisma/court-seed.ts` | Demo catalog: sport types (Tennis, Basketball, etc.), venues, courts, operating hours, sample reviews |
 
 If you only run one, run `prisma/seed.ts` first — the court seed depends
