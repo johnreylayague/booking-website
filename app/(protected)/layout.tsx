@@ -46,7 +46,7 @@ export default async function ProtectedLayout({
     await requirePageAccess(pathname);
   } catch (error) {
     if (error instanceof UnauthorizedError) {
-      const login = loginRouteFor(pathname) ?? FORBIDDEN_PATH;
+      const login = loginRouteFor(pathname)!;
       denyRedirect = `${login}?callbackUrl=${encodeURIComponent(pathname)}`;
     } else if (
       error instanceof ForbiddenError ||

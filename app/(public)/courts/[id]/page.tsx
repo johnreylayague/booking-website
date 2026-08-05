@@ -89,13 +89,13 @@ export default async function CourtDetailPage({
             </h2>
             <ul className="mt-3 space-y-2">
               {court.amenities.map((amenity) => {
-  return (
-                <li key={amenity} className="flex items-center gap-2">
-                  <CheckIcon className="size-4 text-primary" />
-                  <span>{amenity}</span>
-                </li>
-              );
-})}
+                return (
+                  <li key={amenity} className="flex items-center gap-2">
+                    <CheckIcon className="size-4 text-primary" />
+                    <span>{amenity}</span>
+                  </li>
+                );
+              })}
             </ul>
           </div>
 
@@ -105,10 +105,8 @@ export default async function CourtDetailPage({
               <AccordionContent>
                 <ul className="list-inside space-y-1 text-muted-foreground">
                   {court.rules.map((rule) => {
-  return (
-                    <li key={rule}>{rule}</li>
-                  );
-})}
+                    return <li key={rule}>{rule}</li>;
+                  })}
                 </ul>
               </AccordionContent>
             </AccordionItem>
@@ -128,17 +126,17 @@ export default async function CourtDetailPage({
                 </thead>
                 <tbody>
                   {court.operatingHours.map((hours) => {
-  return (
-                    <tr key={hours.dayOfWeek} className="border-t">
-                      <td className="px-4 py-2">{DAYS[hours.dayOfWeek]}</td>
-                      <td className="px-4 py-2">
-                        {hours.closed
-                          ? 'Closed'
-                          : `${hours.openTime} - ${hours.closeTime}`}
-                      </td>
-                    </tr>
-                  );
-})}
+                    return (
+                      <tr key={hours.dayOfWeek} className="border-t">
+                        <td className="px-4 py-2">{DAYS[hours.dayOfWeek]}</td>
+                        <td className="px-4 py-2">
+                          {hours.closed
+                            ? 'Closed'
+                            : `${hours.openTime} - ${hours.closeTime}`}
+                        </td>
+                      </tr>
+                    );
+                  })}
                 </tbody>
               </table>
             </div>
@@ -163,10 +161,8 @@ export default async function CourtDetailPage({
               <h2 className="font-heading text-xl font-semibold">Reviews</h2>
               <div className="mt-4 space-y-4">
                 {reviews.map((review) => {
-  return (
-                  <ReviewCard key={review.id} review={review} />
-                );
-})}
+                  return <ReviewCard key={review.id} review={review} />;
+                })}
               </div>
             </div>
           )}
