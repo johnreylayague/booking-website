@@ -46,15 +46,16 @@ Task 2: Define the Goal
 Task 3: Explore the Codebase
 - Understand the existing flow
 - Identify all relevant files and affected callers
-- Cross-check code against docs/notes/code-format.md rules
+- Cross-check code against `docs/notes/code-format.md` rules — note any violations to avoid
 
 Task 4: Plan the Solution
 - Decide the approach
 - Consider alternatives if needed
+- Ensure planned solution complies with `docs/notes/code-format.md` rules
 
 Task 5: Implement the Solution
 - Apply the changes
-- Follow docs/notes/code-format.md rules during implementation
+- Follow `docs/notes/code-format.md` rules during implementation — never violate existing format conventions
 
 Task 6: Verify the Fix
 - Confirm the original problem is solved
@@ -113,13 +114,16 @@ After creating tasks, display the full task list as markdown:
 - [ ] [File/pattern to investigate]
 - [ ] [Related modules]
 - [ ] [Existing patterns to follow]
+- [ ] Check `docs/notes/code-format.md` — note all applicable rules to follow
 
 ### Task 4: Plan the Solution
 - [ ] **Approach:** [Chosen solution and why]
 - [ ] **Alternatives considered:** [Other options and why rejected]
 - [ ] **Affected files:** [List with change reason]
+- [ ] Confirm solution follows `docs/notes/code-format.md` rules
 
 ### Task 5: Implement the Solution
+- [ ] Follow `docs/notes/code-format.md` rules during implementation
 - [ ] [Atomic change 1]
 - [ ] [Atomic change 2]
 
