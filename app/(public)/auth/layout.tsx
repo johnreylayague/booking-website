@@ -33,7 +33,7 @@ export default async function AuthLayout({
   if (!user) return <>{children}</>;
 
   const headersList = await headers();
-  const pathname = headersList.get('x-invoke-path') ?? '';
+  const pathname = headersList.get('x-pathname') ?? '';
   const perms = await getUserPermissions(user.id);
 
   if (pathname.startsWith(`/auth${PROTECTED_PREFIXES.ADMIN}`) && hasPermission(perms, AUTH_PERMISSIONS.ADMIN_ACCESS)) {
