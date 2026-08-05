@@ -44,10 +44,20 @@ const getEndTime = (startTime: string) => {
 };
 
 export function BookingPanelClient({ court }: { court: CourtDTO }) {
-  const [isPending, startTransition] = useTransition();
+  // ── Local state ──────────────────────────────────────────────────────────
+  const [modalOpen, setModalOpen] = useState(false);
+  const [step, setStep] = useState<'checkout' | 'confirmation'>('checkout');
+  const [referenceNumber, setReferenceNumber] = useState<string | null>(null);
+  const [loginRequiredOpen, setLoginRequiredOpen] = useState(false);
+  const [slots, setSlots] = useState<TimeSlot[]>([]);
+
+  // ── Refs ─────────────────────────────────────────────────────────────────
   const idempotencyKeyRef = useRef<string>(crypto.randomUUID());
-  const { data: session, isPending: isSessionPending } = authClient.useSession();
+
+  // ── React Hooks ───────────────────────────────────────────────────────────
+  const [isPending, startTransition] = useTransition();
   const router = useRouter();
+  const { data: session, isPending: isSessionPending } = authClient.useSession();
 
   const methods = useForm<BookingFormData>({
     resolver: zodResolver(bookingFormSchema),
@@ -65,10 +75,15 @@ export function BookingPanelClient({ court }: { court: CourtDTO }) {
     reset,
   } = methods;
 
+  // ── Derived values ────────────────────────────────────────────────────────
   const selectedDate = watch('date');
   const selectedSlot = watch('slot');
   const paymentMethod = watch('paymentMethod');
+  const subtotal = selectedSlot ? court.pricePerHour : 0;
+  const convenienceFee = Math.round(subtotal * CONVENIENCE_FEE_RATE);
+  const total = subtotal + convenienceFee;
 
+  // ── Handlers ─────────────────────────────────────────────────────────────
   const handleDateSelect = async (date: Date | undefined) => {
     setValue('date', date, { shouldValidate: true });
     setValue('slot', undefined, { shouldValidate: true });
@@ -98,12 +113,6 @@ export function BookingPanelClient({ court }: { court: CourtDTO }) {
   function handleNavigateToLogin() {
     router.push('/auth/customer?tab=login');
   }
-
-  const [slots, setSlots] = useState<TimeSlot[]>([]);
-
-  const subtotal = selectedSlot ? court.pricePerHour : 0;
-  const convenienceFee = Math.round(subtotal * CONVENIENCE_FEE_RATE);
-  const total = subtotal + convenienceFee;
 
   const resetBookingState = () => {
     reset();
@@ -156,11 +165,6 @@ export function BookingPanelClient({ court }: { court: CourtDTO }) {
     today.setHours(0, 0, 0, 0);
     return date < today;
   };
-
-  const [modalOpen, setModalOpen] = useState(false);
-  const [step, setStep] = useState<'checkout' | 'confirmation'>('checkout');
-  const [referenceNumber, setReferenceNumber] = useState<string | null>(null);
-  const [loginRequiredOpen, setLoginRequiredOpen] = useState(false);
 
   return (
     <Card className="sticky top-20">
