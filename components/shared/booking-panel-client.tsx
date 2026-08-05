@@ -21,8 +21,7 @@ import {
   DialogContent,
 } from '@/components/ui/dialog';
 import { CONVENIENCE_FEE_RATE } from '@/constants/booking';
-import { toast } from 'sonner';
-import { showFormError } from '@/lib/utils/toast-utils';
+import { showErrorToast, showFormError } from '@/lib/utils/toast-utils';
 import { authClient } from '@/lib/auth-client';
 import {
   AlertDialog,
@@ -117,7 +116,7 @@ export function BookingPanelClient({ court }: { court: CourtDTO }) {
 
   const handleBookNowClick = () => {
     if (isSessionPending) {
-      toast.error('Please wait, still loading...');
+      showErrorToast('Please wait, still loading...');
       return;
     };
     if (session?.user) {
@@ -129,8 +128,8 @@ export function BookingPanelClient({ court }: { court: CourtDTO }) {
 
   const onSubmit = handleSubmit(async (data: BookingFormData) => {
     if (!data.date || !data.slot || !data.paymentMethod) {
-      if (!data.date) toast.error('Date is required');
-      if (!data.slot) toast.error('Time slot is required');
+      if (!data.date) showErrorToast('Date is required');
+      if (!data.slot) showErrorToast('Time slot is required');
       if (!data.paymentMethod) setError('paymentMethod', { message: 'Payment method is required', type: 'required' });
       return;
     }
@@ -163,11 +162,11 @@ export function BookingPanelClient({ court }: { court: CourtDTO }) {
             if (field === 'paymentMethod') {
               setError('paymentMethod', { message: joined, type: 'server' });
             } else if (field === 'date') {
-              toast.error(`Date: ${joined}`);
+              showErrorToast(`Date: ${joined}`);
             } else if (field === 'slot') {
-              toast.error(`Time slot: ${joined}`);
+              showErrorToast(`Time slot: ${joined}`);
             } else {
-              toast.error(joined);
+              showErrorToast(joined);
             }
           }
         );
@@ -178,18 +177,18 @@ export function BookingPanelClient({ court }: { court: CourtDTO }) {
         return;
       }
       if (result.type === 'forbidden') {
-        toast.error(result.message);
+        showErrorToast(result.message);
         router.push('/forbidden');
         return;
       }
       if (result.type === 'unexpected') {
-        toast.error(result.message);
+        showErrorToast(result.message);
         return;
       }
     } catch (error) {
       // Last-resort — bookCourt catches auth errors and the `unexpected` branch handles unknowns.
       // Reaches here only for client-side failures (network, browser issue).
-      toast.error(error instanceof Error ? error.message : 'Booking failed. Please try again.');
+      showErrorToast(error instanceof Error ? error.message : 'Booking failed. Please try again.');
     }
   });
 
