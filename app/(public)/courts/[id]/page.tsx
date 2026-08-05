@@ -3,7 +3,7 @@ import { getCourtDTO } from '@/data/court-dto';
 import { getReviewsDTO } from '@/data/review-dto';
 import { ImageGallery } from '@/components/shared/image-gallery';
 import { ReviewCard } from '@/components/shared/review-card';
-import { BookingPanel } from '@/components/shared/booking-panel';
+import { BookingPanelClient } from '@/components/shared/booking-panel-client';
 import { Badge } from '@/components/ui/badge';
 import {
   Accordion,
@@ -169,7 +169,7 @@ export default async function CourtDetailPage({
         </div>
 
         <div>
-          <BookingPanel court={court} />
+          <BookingPanelClient court={court} />
         </div>
       </div>
     </div>
