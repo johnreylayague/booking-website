@@ -75,8 +75,6 @@ Task 7: Validate the Project
 - If application behavior changed: update relevant docs in `docs/testing/pages/` and `WORKFLOWS.md`
 
 Task 8: Code Format Compliance
-- Run `npm run lint` on all changed files
-- Scan changed files for inline JSX handlers (`onClick={() =>`, `onDone={() =>`, etc.) — extract per rule 11
 - Confirm all `docs/notes/code-format.md` rules were followed throughout
 ```
 
@@ -149,8 +147,6 @@ After creating tasks, display the full task list as markdown:
 - [ ] Commit all changed files
 
 ### Task 8: Code Format Compliance
-- [ ] Run `npm run lint` on all changed files
-- [ ] Scan changed files for inline JSX handlers (`onClick={() =>`, `onDone={() =>`, etc.) — extract per rule 11
 - [ ] Confirm all `docs/notes/code-format.md` rules were followed throughout
 ```
 
