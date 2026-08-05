@@ -35,7 +35,8 @@ export function BookingPanelClient({ court }: { court: CourtDTO }) {
 
   const [modalOpen, setModalOpen] = useState(false);
   const [step, setStep] = useState<'checkout' | 'confirmation'>('checkout');
-  const [selectedPaymentMethod, setSelectedPaymentMethod] = useState<PaymentMethod | null>(null);
+  const [selectedPaymentMethod, setSelectedPaymentMethod] =
+    useState<PaymentMethod | null>(null);
   const [referenceNumber, setReferenceNumber] = useState<string | null>(null);
   const [isBooking, setIsBooking] = useState(false);
   const idempotencyKeyRef = useRef<string>(crypto.randomUUID());
@@ -131,7 +132,9 @@ export function BookingPanelClient({ court }: { court: CourtDTO }) {
           </div>
           <div className="flex justify-between">
             <span className="text-muted-foreground">Date</span>
-            <span className="font-medium">{format(selectedDate!, 'MMM d, yyyy')}</span>
+            <span className="font-medium">
+              {format(selectedDate!, 'MMM d, yyyy')}
+            </span>
           </div>
           <div className="flex justify-between">
             <span className="text-muted-foreground">Time</span>
@@ -161,20 +164,28 @@ export function BookingPanelClient({ court }: { court: CourtDTO }) {
           <Label className="text-sm font-medium">Select Payment Method</Label>
           <RadioGroup
             value={selectedPaymentMethod ?? ''}
-            onValueChange={(value) => setSelectedPaymentMethod(value as PaymentMethod)}
+            onValueChange={(value) =>
+              setSelectedPaymentMethod(value as PaymentMethod)
+            }
             className="space-y-2"
           >
             <div className="flex items-center space-x-2 border rounded-md p-3">
               <RadioGroupItem value="GCASH" id="gcash" />
-              <Label htmlFor="gcash" className="flex-1 cursor-pointer">GCash</Label>
+              <Label htmlFor="gcash" className="flex-1 cursor-pointer">
+                GCash
+              </Label>
             </div>
             <div className="flex items-center space-x-2 border rounded-md p-3">
               <RadioGroupItem value="MAYA" id="maya" />
-              <Label htmlFor="maya" className="flex-1 cursor-pointer">Maya</Label>
+              <Label htmlFor="maya" className="flex-1 cursor-pointer">
+                Maya
+              </Label>
             </div>
             <div className="flex items-center space-x-2 border rounded-md p-3">
               <RadioGroupItem value="CARD" id="card" />
-              <Label htmlFor="card" className="flex-1 cursor-pointer">Card</Label>
+              <Label htmlFor="card" className="flex-1 cursor-pointer">
+                Card
+              </Label>
             </div>
           </RadioGroup>
         </div>
@@ -203,7 +214,9 @@ export function BookingPanelClient({ court }: { court: CourtDTO }) {
     return (
       <div className="space-y-6 text-center py-4">
         <DialogHeader>
-          <DialogTitle className="text-center text-xl">Booking Confirmed!</DialogTitle>
+          <DialogTitle className="text-center text-xl">
+            Booking Confirmed!
+          </DialogTitle>
         </DialogHeader>
 
         <div className="space-y-4">
@@ -240,7 +253,9 @@ export function BookingPanelClient({ court }: { court: CourtDTO }) {
             </div>
             <div className="flex justify-between">
               <span className="text-muted-foreground">Date</span>
-              <span className="font-medium">{format(selectedDate!, 'MMM d, yyyy')}</span>
+              <span className="font-medium">
+                {format(selectedDate!, 'MMM d, yyyy')}
+              </span>
             </div>
             <div className="flex justify-between">
               <span className="text-muted-foreground">Time</span>
@@ -266,7 +281,13 @@ export function BookingPanelClient({ court }: { court: CourtDTO }) {
           <p className="text-sm text-muted-foreground">
             A confirmation receipt has been sent to your email.
           </p>
-          <Button className="w-full" onClick={() => { resetBookingState(); setModalOpen(false); }}>
+          <Button
+            className="w-full"
+            onClick={() => {
+              resetBookingState();
+              setModalOpen(false);
+            }}
+          >
             Done
           </Button>
         </div>
@@ -299,21 +320,21 @@ export function BookingPanelClient({ court }: { court: CourtDTO }) {
               <h4 className="text-sm font-medium">Available Time Slots</h4>
               <div className="grid grid-cols-3 gap-2">
                 {slots.map((slot) => {
-  return (
-                  <Button
-                    key={slot.time}
-                    variant={
-                      selectedSlot?.time === slot.time ? 'default' : 'outline'
-                    }
-                    size="sm"
-                    disabled={!slot.available}
-                    className={!slot.available ? 'opacity-50' : ''}
-                    onClick={() => handleSlotSelect(slot)}
-                  >
-                    {slot.time}
-                  </Button>
-                );
-})}
+                  return (
+                    <Button
+                      key={slot.time}
+                      variant={
+                        selectedSlot?.time === slot.time ? 'default' : 'outline'
+                      }
+                      size="sm"
+                      disabled={!slot.available}
+                      className={!slot.available ? 'opacity-50' : ''}
+                      onClick={() => handleSlotSelect(slot)}
+                    >
+                      {slot.time}
+                    </Button>
+                  );
+                })}
               </div>
             </div>
 
@@ -347,13 +368,22 @@ export function BookingPanelClient({ court }: { court: CourtDTO }) {
                     <span>₱{total.toLocaleString()}</span>
                   </div>
                 </div>
-                <Dialog open={modalOpen} onOpenChange={(open) => {
-                  if (!open) resetBookingState();
-                  setModalOpen(open);
-                }}>
-                  <DialogTrigger render={<Button className="w-full">Book Now</Button>} />
+                <Dialog
+                  open={modalOpen}
+                  onOpenChange={(open) => {
+                    if (!open) resetBookingState();
+                    setModalOpen(open);
+                  }}
+                >
+                  <DialogTrigger
+                    render={<Button className="w-full">Book Now</Button>}
+                  />
                   <DialogContent>
-                    {step === 'confirmation' ? <ConfirmationContent /> : <CheckoutFormContent />}
+                    {step === 'confirmation' ? (
+                      <ConfirmationContent />
+                    ) : (
+                      <CheckoutFormContent />
+                    )}
                   </DialogContent>
                 </Dialog>
               </>
