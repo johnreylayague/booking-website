@@ -1,9 +1,16 @@
-﻿'use client';
+'use client';
 
-import { useState, useRef } from 'react';
+import { useRef, useState } from 'react';
+import { useForm, FormProvider } from 'react-hook-form';
+import { useTransition } from 'react';
+import { zodResolver } from '@hookform/resolvers/zod';
 import { CourtDTO } from '@/data/dto-types';
 import { getAvailableSlots, bookCourt } from '@/actions/booking-actions';
 import { TimeSlot } from '@/lib/types';
+import {
+  bookingFormSchema,
+  type BookingFormData,
+} from '@/lib/schemas/booking-schema';
 import { Card, CardContent, CardHeader } from '@/components/ui/card';
 import { Calendar } from '@/components/ui/calendar';
 import { Button } from '@/components/ui/button';
@@ -13,7 +20,6 @@ import {
   Dialog,
   DialogContent,
 } from '@/components/ui/dialog';
-import { PaymentMethod } from '@/prisma/generated/prisma/enums';
 import { CONVENIENCE_FEE_RATE } from '@/constants/booking';
 import { UnauthorizedError } from '@/lib/errors';
 import { toast } from 'sonner';
@@ -38,24 +44,34 @@ const getEndTime = (startTime: string) => {
 };
 
 export function BookingPanelClient({ court }: { court: CourtDTO }) {
-  const [selectedDate, setSelectedDate] = useState<Date | undefined>(undefined);
-  const [selectedSlot, setSelectedSlot] = useState<TimeSlot | null>(null);
-  const [slots, setSlots] = useState<TimeSlot[]>([]);
-
-  const [modalOpen, setModalOpen] = useState(false);
-  const [step, setStep] = useState<'checkout' | 'confirmation'>('checkout');
-  const [selectedPaymentMethod, setSelectedPaymentMethod] =
-    useState<PaymentMethod | null>(null);
-  const [referenceNumber, setReferenceNumber] = useState<string | null>(null);
-  const [isBooking, setIsBooking] = useState(false);
+  const [isPending, startTransition] = useTransition();
   const idempotencyKeyRef = useRef<string>(crypto.randomUUID());
-  const { data: session, isPending } = authClient.useSession();
+  const { data: session, isPending: isSessionPending } = authClient.useSession();
   const router = useRouter();
-  const [loginRequiredOpen, setLoginRequiredOpen] = useState(false);
+
+  const methods = useForm<BookingFormData>({
+    resolver: zodResolver(bookingFormSchema),
+    defaultValues: {
+      date: undefined,
+      slot: undefined,
+      paymentMethod: undefined,
+    },
+  });
+
+  const {
+    watch,
+    setValue,
+    handleSubmit,
+    reset,
+  } = methods;
+
+  const selectedDate = watch('date');
+  const selectedSlot = watch('slot');
+  const paymentMethod = watch('paymentMethod');
 
   const handleDateSelect = async (date: Date | undefined) => {
-    setSelectedDate(date);
-    setSelectedSlot(null);
+    setValue('date', date, { shouldValidate: true });
+    setValue('slot', undefined, { shouldValidate: true });
     if (date) {
       const dateStr = format(date, 'yyyy-MM-dd');
       const generatedSlots = await getAvailableSlots(court.courtDbId, dateStr);
@@ -67,26 +83,36 @@ export function BookingPanelClient({ court }: { court: CourtDTO }) {
 
   const handleSlotSelect = (slot: TimeSlot) => {
     if (slot.available) {
-      setSelectedSlot(slot);
+      setValue('slot', slot, { shouldValidate: true });
     }
   };
+
+  function handleSlotButtonClick(slot: TimeSlot) {
+    handleSlotSelect(slot);
+  }
+
+  function handleCancelLoginDialog() {
+    setLoginRequiredOpen(false);
+  }
+
+  function handleNavigateToLogin() {
+    router.push('/auth/customer?tab=login');
+  }
+
+  const [slots, setSlots] = useState<TimeSlot[]>([]);
 
   const subtotal = selectedSlot ? court.pricePerHour : 0;
   const convenienceFee = Math.round(subtotal * CONVENIENCE_FEE_RATE);
   const total = subtotal + convenienceFee;
 
   const resetBookingState = () => {
-    setStep('checkout');
-    setSelectedPaymentMethod(null);
-    setReferenceNumber(null);
-    setIsBooking(false);
-    setSelectedDate(undefined);
-    setSelectedSlot(null);
+    reset();
     setSlots([]);
+    idempotencyKeyRef.current = crypto.randomUUID();
   };
 
   const handleBookNowClick = () => {
-    if (isPending) return;
+    if (isSessionPending) return;
     if (session?.user) {
       setModalOpen(true);
     } else {
@@ -94,46 +120,47 @@ export function BookingPanelClient({ court }: { court: CourtDTO }) {
     }
   };
 
-  const handleBook = async () => {
-    if (!selectedDate || !selectedSlot || !selectedPaymentMethod) return;
-    setIsBooking(true);
-    const endTime = getEndTime(selectedSlot.time);
-    try {
-      const result = await bookCourt({
-        courtDbId: court.courtDbId,
-        date: format(selectedDate, 'yyyy-MM-dd'),
-        startTime: selectedSlot.time,
-        endTime,
-        subtotal,
-        convenienceFee,
-        total,
-        paymentMethod: selectedPaymentMethod,
-        idempotencyKey: idempotencyKeyRef.current,
-      });
-      setReferenceNumber(result.referenceNumber);
-      setStep('confirmation');
-      // Generate fresh idempotency key for next booking attempt
-      // This prevents duplicate inserts if user re-books without navigating away
-      idempotencyKeyRef.current = crypto.randomUUID();
-    } catch (error) {
-      if (error instanceof UnauthorizedError) {
-        toast.error('Please log in to book a court.', {
-          description: 'You need an account to complete bookings.',
+  const onSubmit = handleSubmit((data: BookingFormData) => {
+    if (!data.date || !data.slot || !data.paymentMethod) return;
+    const endTime = getEndTime(data.slot!.time);
+    startTransition(async () => {
+      try {
+        const result = await bookCourt({
+          courtDbId: court.courtDbId,
+          date: format(data.date!, 'yyyy-MM-dd'),
+          startTime: data.slot!.time,
+          endTime,
+          subtotal,
+          convenienceFee,
+          total,
+          paymentMethod: data.paymentMethod,
+          idempotencyKey: idempotencyKeyRef.current,
         });
-      } else {
-        toast.error('Booking failed. Please try again.');
+        setReferenceNumber(result.referenceNumber);
+        setStep('confirmation');
+        idempotencyKeyRef.current = crypto.randomUUID();
+      } catch (error) {
+        if (error instanceof UnauthorizedError) {
+          toast.error('Please log in to book a court.', {
+            description: 'You need an account to complete bookings.',
+          });
+        } else {
+          toast.error('Booking failed. Please try again.');
+        }
       }
-    } finally {
-      setIsBooking(false);
-    }
-  };
+    });
+  });
 
   const pastDate = (date: Date) => {
     const today = new Date();
     today.setHours(0, 0, 0, 0);
-
     return date < today;
   };
+
+  const [modalOpen, setModalOpen] = useState(false);
+  const [step, setStep] = useState<'checkout' | 'confirmation'>('checkout');
+  const [referenceNumber, setReferenceNumber] = useState<string | null>(null);
+  const [loginRequiredOpen, setLoginRequiredOpen] = useState(false);
 
   return (
     <Card className="sticky top-20">
@@ -169,7 +196,7 @@ export function BookingPanelClient({ court }: { court: CourtDTO }) {
                       size="sm"
                       disabled={!slot.available}
                       className={!slot.available ? 'opacity-50' : ''}
-                      onClick={() => handleSlotSelect(slot)}
+                      onClick={handleSlotButtonClick.bind(null, slot)}
                     >
                       {slot.time}
                     </Button>
@@ -219,38 +246,40 @@ export function BookingPanelClient({ court }: { court: CourtDTO }) {
                     Book Now
                   </Button>
                   <DialogContent>
-                    {step === 'confirmation' ? (
-                      <BookingConfirmation
-                        courtName={court.name}
-                        courtVenue={court.venue}
-                        referenceNumber={referenceNumber ?? ''}
-                        selectedDate={selectedDate!}
-                        startTime={selectedSlot!.time}
-                        endTime={getEndTime(selectedSlot!.time)}
-                        paymentMethod={selectedPaymentMethod}
-                        total={total}
-                        onDone={() => {
-                          resetBookingState();
-                          setModalOpen(false);
-                        }}
-                      />
-                    ) : (
-                      <CheckoutFormContent
-                        courtName={court.name}
-                        courtVenue={court.venue}
-                        selectedDate={selectedDate!}
-                        startTime={selectedSlot!.time}
-                        endTime={getEndTime(selectedSlot!.time)}
-                        subtotal={subtotal}
-                        convenienceFee={convenienceFee}
-                        total={total}
-                        selectedPaymentMethod={selectedPaymentMethod}
-                        isBooking={isBooking}
-                        onCancel={() => setModalOpen(false)}
-                        onBook={handleBook}
-                        onPaymentMethodChange={(method) => setSelectedPaymentMethod(method)}
-                      />
-                    )}
+                    <FormProvider {...methods}>
+                      {step === 'confirmation' ? (
+                        <BookingConfirmation
+                          courtName={court.name}
+                          courtVenue={court.venue}
+                          referenceNumber={referenceNumber ?? ''}
+                          selectedDate={selectedDate}
+                          startTime={selectedSlot.time}
+                          endTime={getEndTime(selectedSlot.time)}
+                          paymentMethod={paymentMethod}
+                          total={total}
+                          onDone={() => {
+                            resetBookingState();
+                            setModalOpen(false);
+                            setStep('checkout');
+                            setReferenceNumber(null);
+                          }}
+                        />
+                      ) : (
+                        <CheckoutFormContent
+                          courtName={court.name}
+                          courtVenue={court.venue}
+                          selectedDate={selectedDate}
+                          startTime={selectedSlot.time}
+                          endTime={getEndTime(selectedSlot.time)}
+                          subtotal={subtotal}
+                          convenienceFee={convenienceFee}
+                          total={total}
+                          isBooking={isPending}
+                          onCancel={() => setModalOpen(false)}
+                          onBook={onSubmit}
+                        />
+                      )}
+                    </FormProvider>
                   </DialogContent>
                 </Dialog>
                 <AlertDialog
@@ -265,10 +294,10 @@ export function BookingPanelClient({ court }: { court: CourtDTO }) {
                       </AlertDialogDescription>
                     </AlertDialogHeader>
                     <AlertDialogFooter>
-                      <AlertDialogCancel onClick={() => setLoginRequiredOpen(false)}>
+                      <AlertDialogCancel onClick={handleCancelLoginDialog}>
                         Cancel
                       </AlertDialogCancel>
-                      <AlertDialogAction onClick={() => router.push('/auth/customer?tab=login')}>
+                      <AlertDialogAction onClick={handleNavigateToLogin}>
                         Log In
                       </AlertDialogAction>
                     </AlertDialogFooter>

@@ -1,12 +1,14 @@
 'use client';
 
+import { useFormContext, Controller } from 'react-hook-form';
 import { DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group';
 import { Label } from '@/components/ui/label';
 import { Separator } from '@/components/ui/separator';
 import { Button } from '@/components/ui/button';
 import { format } from 'date-fns';
-import { PaymentMethod } from '@/prisma/generated/prisma/enums';
+import { BookingFormData } from '@/lib/schemas/booking-schema';
+import { Field, FieldLabel, FieldError } from '@/components/ui/field';
 
 interface CheckoutFormContentProps {
   courtName: string;
@@ -17,11 +19,9 @@ interface CheckoutFormContentProps {
   subtotal: number;
   convenienceFee: number;
   total: number;
-  selectedPaymentMethod: PaymentMethod | null;
   isBooking: boolean;
   onCancel: () => void;
   onBook: () => void;
-  onPaymentMethodChange: (method: PaymentMethod) => void;
 }
 
 export function CheckoutFormContent({
@@ -33,13 +33,13 @@ export function CheckoutFormContent({
   subtotal,
   convenienceFee,
   total,
-  selectedPaymentMethod,
   isBooking,
   onCancel,
   onBook,
-  onPaymentMethodChange,
 }: CheckoutFormContentProps) {
+  const { handleSubmit, control } = useFormContext<BookingFormData>();
   const fmt = (date: Date) => format(date, 'MMM d, yyyy');
+
   return (
     <div className="space-y-6">
       <DialogHeader>
@@ -57,9 +57,7 @@ export function CheckoutFormContent({
         </div>
         <div className="flex justify-between">
           <span className="text-muted-foreground">Date</span>
-          <span className="font-medium">
-            {fmt(selectedDate)}
-          </span>
+          <span className="font-medium">{fmt(selectedDate)}</span>
         </div>
         <div className="flex justify-between">
           <span className="text-muted-foreground">Time</span>
@@ -85,35 +83,42 @@ export function CheckoutFormContent({
 
       <Separator />
 
-      <div className="space-y-3">
-        <Label className="text-sm font-medium">Select Payment Method</Label>
-        <RadioGroup
-          value={selectedPaymentMethod ?? ''}
-          onValueChange={(value) =>
-            onPaymentMethodChange(value as PaymentMethod)
-          }
-          className="space-y-2"
-        >
-          <div className="flex items-center space-x-2 border rounded-md p-3">
-            <RadioGroupItem value="GCASH" id="gcash" />
-            <Label htmlFor="gcash" className="flex-1 cursor-pointer">
-              GCash
-            </Label>
-          </div>
-          <div className="flex items-center space-x-2 border rounded-md p-3">
-            <RadioGroupItem value="MAYA" id="maya" />
-            <Label htmlFor="maya" className="flex-1 cursor-pointer">
-              Maya
-            </Label>
-          </div>
-          <div className="flex items-center space-x-2 border rounded-md p-3">
-            <RadioGroupItem value="CARD" id="card" />
-            <Label htmlFor="card" className="flex-1 cursor-pointer">
-              Card
-            </Label>
-          </div>
-        </RadioGroup>
-      </div>
+      <Controller
+        name="paymentMethod"
+        control={control}
+        render={({ field, fieldState }) => (
+          <Field orientation="vertical" data-invalid={fieldState.invalid}>
+            <FieldLabel htmlFor={field.name}>Select Payment Method</FieldLabel>
+            <RadioGroup
+              id={field.name}
+              name={field.name}
+              value={field.value}
+              onValueChange={field.onChange}
+              className="space-y-2"
+            >
+              <div className="flex items-center space-x-2 border rounded-md p-3">
+                <RadioGroupItem value="GCASH" id="gcash" />
+                <Label htmlFor="gcash" className="flex-1 cursor-pointer">
+                  GCash
+                </Label>
+              </div>
+              <div className="flex items-center space-x-2 border rounded-md p-3">
+                <RadioGroupItem value="MAYA" id="maya" />
+                <Label htmlFor="maya" className="flex-1 cursor-pointer">
+                  Maya
+                </Label>
+              </div>
+              <div className="flex items-center space-x-2 border rounded-md p-3">
+                <RadioGroupItem value="CARD" id="card" />
+                <Label htmlFor="card" className="flex-1 cursor-pointer">
+                  Card
+                </Label>
+              </div>
+            </RadioGroup>
+            {fieldState.invalid && <FieldError errors={[fieldState.error]} />}
+          </Field>
+        )}
+      />
 
       <div className="flex gap-2">
         <Button
@@ -125,8 +130,8 @@ export function CheckoutFormContent({
         </Button>
         <Button
           className="flex-1"
-          disabled={!selectedPaymentMethod || isBooking}
-          onClick={onBook}
+          disabled={isBooking}
+          onClick={handleSubmit(onBook)}
         >
           {isBooking ? 'Processing...' : `Pay ₱${total.toLocaleString()}`}
         </Button>
