@@ -124,11 +124,9 @@ Process/methodology: brainstorming, writing-plans, TDD, debugging, code review. 
 | ------------------------ | ----------------------------- |
 | `playwright-testing`     | Browser tests with Playwright |
 | `mcp-mysql`              | MySQL/MariaDB operations      |
-| `concise-explainer`      | Always active — fires on any question, explanation, learning, debugging, code review, or "what/why/how" prompt. One short paragraph, no headings. |
 | `github-repo-operations` | Issues, PRs on private repo   |
 | `engineering-workflow` (agent) | Multi-phase ANALYZE → PLAN → IMPLEMENT → VERIFY workflows with persistent memory in `.claude/memory/agent/`. Routes mmx calls via `.claude/skills/mmx/SKILL.md`. |
 | `add-code-format-rule`   | Append a new numbered rule section to `docs/notes/code-format.md` using the established don't/do/why template; auto-detects next section number, append-only. |
-| `route-trace`            | Brief numbered sequence for a specific URL: browser → middleware → layouts → page, with 1–3 conditional branches at the end. Use when the user asks "what happens if I load X" or "show sequence for X". |
 
 ### MMX CLI
 
