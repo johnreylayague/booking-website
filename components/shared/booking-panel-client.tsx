@@ -2,8 +2,8 @@
 
 import { useRef, useState } from 'react';
 import { useForm, FormProvider } from 'react-hook-form';
-import { useTransition } from 'react';
 import { zodResolver } from '@hookform/resolvers/zod';
+import { ZodError } from 'zod';
 import { CourtDTO } from '@/data/dto-types';
 import { getAvailableSlots, bookCourt } from '@/actions/booking-actions';
 import { TimeSlot } from '@/lib/types';
@@ -37,11 +37,7 @@ import {
 import { useRouter } from 'next/navigation';
 import { CheckoutFormContent } from './booking-checkout-form';
 import { BookingConfirmation } from './booking-confirmation';
-
-const getEndTime = (startTime: string) => {
-  const hour = parseInt(startTime.split(':')[0]) + 1;
-  return `${hour.toString().padStart(2, '0')}:00`;
-};
+import { getEndTime } from '@/lib/utils/time-utils';
 
 export function BookingPanelClient({ court }: { court: CourtDTO }) {
   // ── Local state ──────────────────────────────────────────────────────────
@@ -55,7 +51,6 @@ export function BookingPanelClient({ court }: { court: CourtDTO }) {
   const idempotencyKeyRef = useRef<string>(crypto.randomUUID());
 
   // ── React Hooks ───────────────────────────────────────────────────────────
-  const [isPending, startTransition] = useTransition();
   const router = useRouter();
   const { data: session, isPending: isSessionPending } = authClient.useSession();
 
@@ -73,6 +68,7 @@ export function BookingPanelClient({ court }: { court: CourtDTO }) {
     setValue,
     handleSubmit,
     reset,
+    formState: { isSubmitting },
   } = methods;
 
   // ── Derived values ────────────────────────────────────────────────────────
@@ -102,10 +98,6 @@ export function BookingPanelClient({ court }: { court: CourtDTO }) {
     }
   };
 
-  function handleSlotButtonClick(slot: TimeSlot) {
-    handleSlotSelect(slot);
-  }
-
   function handleCancelLoginDialog() {
     setLoginRequiredOpen(false);
   }
@@ -120,11 +112,12 @@ export function BookingPanelClient({ court }: { court: CourtDTO }) {
     setModalOpen(false);
     setStep('checkout');
     setReferenceNumber(null);
-    idempotencyKeyRef.current = crypto.randomUUID();
   };
 
   const handleBookNowClick = () => {
-    if (isSessionPending) return;
+    if (isSessionPending) {
+      return; 
+    };
     if (session?.user) {
       setModalOpen(true);
     } else {
@@ -132,35 +125,38 @@ export function BookingPanelClient({ court }: { court: CourtDTO }) {
     }
   };
 
-  const onSubmit = handleSubmit((data: BookingFormData) => {
-    if (!data.date || !data.slot || !data.paymentMethod) return;
+  const onSubmit = handleSubmit(async (data: BookingFormData) => {
+    if (!data.date || !data.slot || !data.paymentMethod) {
+      return;
+    }
     const endTime = getEndTime(data.slot!.time);
-    startTransition(async () => {
-      try {
-        const result = await bookCourt({
-          courtDbId: court.courtDbId,
-          date: format(data.date!, 'yyyy-MM-dd'),
-          startTime: data.slot!.time,
-          endTime,
-          subtotal,
-          convenienceFee,
-          total,
-          paymentMethod: data.paymentMethod,
-          idempotencyKey: idempotencyKeyRef.current,
+    try {
+      const result = await bookCourt({
+        courtDbId: court.courtDbId,
+        date: format(data.date!, 'yyyy-MM-dd'),
+        startTime: data.slot!.time,
+        endTime,
+        subtotal,
+        convenienceFee,
+        total,
+        paymentMethod: data.paymentMethod,
+        idempotencyKey: idempotencyKeyRef.current,
+      });
+      setReferenceNumber(result.referenceNumber);
+      setStep('confirmation');
+      idempotencyKeyRef.current = crypto.randomUUID();
+    } catch (error) {
+      if (error instanceof ZodError) {
+        const messages = error.issues.map((e: { message: string }) => e.message);
+        toast.error(messages[0] ?? 'Invalid booking data.');
+      } else if (error instanceof UnauthorizedError) {
+        toast.error('Please log in to book a court.', {
+          description: 'You need an account to complete bookings.',
         });
-        setReferenceNumber(result.referenceNumber);
-        setStep('confirmation');
-        idempotencyKeyRef.current = crypto.randomUUID();
-      } catch (error) {
-        if (error instanceof UnauthorizedError) {
-          toast.error('Please log in to book a court.', {
-            description: 'You need an account to complete bookings.',
-          });
-        } else {
-          toast.error('Booking failed. Please try again.');
-        }
+      } else {
+        toast.error('Booking failed. Please try again.');
       }
-    });
+    }
   });
 
   const pastDate = (date: Date) => {
@@ -189,10 +185,10 @@ export function BookingPanelClient({ court }: { court: CourtDTO }) {
         />
 
         {selectedDate && slots.length > 0 && (
-          <>
-            <div className="space-y-2">
+          <> 
+            <div className="space-y-2"> 
               <h4 className="text-sm font-medium">Available Time Slots</h4>
-              <div className="grid grid-cols-3 gap-2">
+              <div className="grid grid-cols-3 gap-2"> 
                 {slots.map((slot) => {
                   return (
                     <Button
@@ -203,15 +199,15 @@ export function BookingPanelClient({ court }: { court: CourtDTO }) {
                       size="sm"
                       disabled={!slot.available}
                       className={!slot.available ? 'opacity-50' : ''}
-                      onClick={handleSlotButtonClick.bind(null, slot)}
+                      onClick={handleSlotSelect.bind(null, slot)}
                     >
                       {slot.time}
                     </Button>
-                  );
-                })}
-              </div>
-            </div>
-
+                  ); 
+                })} 
+              </div> 
+            </div> 
+            
             {selectedSlot && (
               <>
                 <Separator />
@@ -276,7 +272,7 @@ export function BookingPanelClient({ court }: { court: CourtDTO }) {
                           subtotal={subtotal}
                           convenienceFee={convenienceFee}
                           total={total}
-                          isBooking={isPending}
+                          isBooking={isSubmitting}
                           onCancel={() => setModalOpen(false)}
                           onBook={onSubmit}
                         />

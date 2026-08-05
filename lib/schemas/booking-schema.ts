@@ -17,6 +17,23 @@ export const bookingFormSchema = z.object({
 
 export type BookingFormData = z.infer<typeof bookingFormSchema>;
 
+/** Schema for validating bookCourt action input. */
+export const bookCourtSchema = z.object({
+  courtDbId: z.number({ message: 'Invalid court' }),
+  date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, { message: 'Invalid date format' }),
+  startTime: z.string().regex(/^\d{2}:\d{2}$/, { message: 'Invalid start time' }),
+  endTime: z.string().regex(/^\d{2}:\d{2}$/, { message: 'Invalid end time' }),
+  subtotal: z.number().positive({ message: 'Invalid subtotal' }),
+  convenienceFee: z.number().nonnegative({ message: 'Invalid convenience fee' }),
+  total: z.number().positive({ message: 'Invalid total' }),
+  paymentMethod: z.enum({
+    GCASH: 'GCASH',
+    MAYA: 'MAYA',
+    CARD: 'CARD',
+  }),
+  idempotencyKey: z.uuid({ message: 'Invalid idempotency key' }),
+});
+
 export type BookingFormState = {
   errors?: {
     date?: string[];

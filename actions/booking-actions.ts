@@ -7,6 +7,7 @@ import {
 import { PaymentMethod } from '@/prisma/generated/prisma/enums';
 import { TimeSlot } from '@/lib/types';
 import { revalidatePath } from 'next/cache';
+import { bookCourtSchema } from '@/lib/schemas/booking-schema';
 
 export async function getAvailableSlots(
   courtDbId: number,
@@ -26,7 +27,12 @@ export async function bookCourt(data: {
   paymentMethod: PaymentMethod;
   idempotencyKey: string;
 }) {
-  const booking = await createBookingForUser(data);
+  const parsed = bookCourtSchema.safeParse(data);
+  if (!parsed.success) {
+    throw parsed.error;
+  }
+
+  const booking = await createBookingForUser(parsed.data);
   revalidatePath('/bookings');
   return booking;
 }
