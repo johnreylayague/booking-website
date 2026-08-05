@@ -54,33 +54,37 @@ export type BookCourtErrors = {
 } & { form?: string[] };
 
 /** Semantic type of a `bookCourt` result. */
+export const BOOK_COURT_RESULT = {
+  VALIDATION: 'validation',
+  SUCCESS: 'success',
+  UNAUTHORIZED: 'unauthorized',
+  FORBIDDEN: 'forbidden',
+  UNEXPECTED: 'unexpected',
+} as const;
+
 export type BookCourtResultType =
-  | 'validation'
-  | 'success'
-  | 'unauthorized'
-  | 'forbidden'
-  | 'unexpected';
+  (typeof BOOK_COURT_RESULT)[keyof typeof BOOK_COURT_RESULT];
 
 /** Discriminated return type for the `bookCourt` server action. */
 export type BookCourtFormState =
   | {
-      type: 'validation';
+      type: typeof BOOK_COURT_RESULT.VALIDATION;
       message: string;
       errors: BookCourtErrors;
     }
   | {
-      type: 'success';
+      type: typeof BOOK_COURT_RESULT.SUCCESS;
       booking: { referenceNumber: string };
     }
   | {
-      type: 'unauthorized';
+      type: typeof BOOK_COURT_RESULT.UNAUTHORIZED;
       message: string;
     }
   | {
-      type: 'forbidden';
+      type: typeof BOOK_COURT_RESULT.FORBIDDEN;
       message: string;
     }
   | {
-      type: 'unexpected';
+      type: typeof BOOK_COURT_RESULT.UNEXPECTED;
       message: string;
     };

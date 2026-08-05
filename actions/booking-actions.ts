@@ -9,7 +9,11 @@ import { PaymentMethod } from '@/prisma/generated/prisma/enums';
 import { TimeSlot } from '@/lib/types';
 import { revalidatePath } from 'next/cache';
 import { z } from 'zod';
-import { bookCourtSchema, BookCourtFormState } from '@/lib/schemas/booking-schema';
+import {
+  bookCourtSchema,
+  BookCourtFormState,
+  BOOK_COURT_RESULT,
+} from '@/lib/schemas/booking-schema';
 
 export async function getAvailableSlots(
   courtDbId: number,
@@ -32,7 +36,7 @@ export async function bookCourt(data: {
   const parsed = bookCourtSchema.safeParse(data);
   if (!parsed.success) {
     return {
-      type: 'validation',
+      type: BOOK_COURT_RESULT.VALIDATION,
       message: 'Please fix the highlighted fields',
       errors: z.flattenError(parsed.error).fieldErrors,
     };
@@ -42,22 +46,22 @@ export async function bookCourt(data: {
     const booking = await createBookingForUser(parsed.data);
     revalidatePath('/bookings');
     return {
-      type: 'success',
+      type: BOOK_COURT_RESULT.SUCCESS,
       booking: { referenceNumber: booking.referenceNumber },
     };
   } catch (error) {
     if (error instanceof UnauthorizedError) {
       return {
-        type: 'unauthorized',
+        type: BOOK_COURT_RESULT.UNAUTHORIZED,
         message: 'Please log in to continue',
       };
     }
     if (error instanceof ForbiddenError) {
-      return { type: 'forbidden', message: error.message };
+      return { type: BOOK_COURT_RESULT.FORBIDDEN, message: error.message };
     }
     console.error('bookCourt failed:', error);
     return {
-      type: 'unexpected',
+      type: BOOK_COURT_RESULT.UNEXPECTED,
       message: 'An error occurred. Please try again.',
     };
   }
