@@ -92,7 +92,7 @@ export function CheckoutFormContent({
             <RadioGroup
               id={field.name}
               name={field.name}
-              value={field.value}
+              value={field.value ?? ''}
               onValueChange={field.onChange}
               className="space-y-2"
             >

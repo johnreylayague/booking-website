@@ -259,6 +259,51 @@ Handlers belong above `return`.
 
 ---
 
+## 12. React Component — State, Refs, Hooks, and Handler Ordering
+
+Always declare state, refs, and hooks at the top of the component, grouped with section comments. Place derived values and handlers after.
+
+Avoid:
+
+```tsx
+export function Component() {
+  const handleClick = () => setCount((c) => c + 1);
+
+  const [count, setCount] = useState(0); // ← scattered after handlers
+
+  return <Button onClick={handleClick}>{count}</Button>;
+}
+```
+
+Prefer:
+
+```tsx
+export function Component() {
+  // ── Local state ──────────────────────────────────────────────────────────
+  const [count, setCount] = useState(0);
+  const [slots, setSlots] = useState<TimeSlot[]>([]);
+
+  // ── Refs ─────────────────────────────────────────────────────────────────
+  const idempotencyKeyRef = useRef(crypto.randomUUID());
+
+  // ── React Hooks ───────────────────────────────────────────────────────────
+  const [isPending, startTransition] = useTransition();
+  const router = useRouter();
+
+  // ── Derived values ────────────────────────────────────────────────────────
+  const total = subtotal + convenienceFee;
+
+  // ── Handlers ─────────────────────────────────────────────────────────────
+  const handleClick = () => setCount((c) => c + 1);
+
+  return <Button onClick={handleClick}>{count}</Button>;
+}
+```
+
+**Goal:** Consistency, scannability, and avoids accidental Rules of Hooks violations.
+
+---
+
 # Overall Philosophy
 
 The project follows these principles:
