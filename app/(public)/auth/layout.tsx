@@ -19,8 +19,8 @@ import { PROTECTED_PREFIXES } from '@/constants/routes';
  * Admins/staff without customers.access can still reach /auth/customer
  * to sign in as a customer if needed.
  *
- * The middleware (`proxy.ts`) deliberately does not cover `/auth/*`,
- * so this layout is the gate.
+ * The middleware (`proxy.ts`) sets `x-pathname` for all routes including `/auth/*`,
+ * so this layout can read the current pathname to gate auth pages.
  *
  * `redirect()` throws NEXT_REDIRECT — must be called BEFORE the JSX return.
  */
@@ -34,6 +34,9 @@ export default async function AuthLayout({
 
   const headersList = await headers();
   const pathname = headersList.get('x-pathname') ?? '';
+  console.log(`-----------`);
+  console.log(pathname);
+  console.log(`-----------`);
   const perms = await getUserPermissions(user.id);
 
   if (pathname.startsWith(`/auth${PROTECTED_PREFIXES.ADMIN}`) && hasPermission(perms, AUTH_PERMISSIONS.ADMIN_ACCESS)) {

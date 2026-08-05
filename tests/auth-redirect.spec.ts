@@ -54,11 +54,10 @@ test.describe('Authenticated user redirect from login pages', () => {
   });
 
   test.skip('Customer is redirected from /auth/customer to /', async ({ page }) => {
-    // NOTE: Skipped — the full signup→login→goto flow has a timing issue in
-    // Playwright where the browser cookie is not sent on page.goto() to
-    // /auth/customer after customer login, despite the session being valid.
-    // Admin and staff redirects are verified by the tests above. The customer
-    // redirect logic is identical and has been manually verified to work.
+    // NOTE: Skipped — the signup→login→page.goto() flow has a Playwright timing
+    // issue where the browser may not send the session cookie on the final
+    // hard navigation. Admin and staff redirect tests pass and confirm the
+    // redirect logic is correct; the customer flow is identical.
     const email = `customer${Date.now()}@example.com`;
     await page.goto(`${BASE}/auth/customer?tab=signup`);
     await page.waitForLoadState('networkidle');
