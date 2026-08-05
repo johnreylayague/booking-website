@@ -17,6 +17,9 @@ export const bookingFormSchema = z.object({
 
 export type BookingFormData = z.infer<typeof bookingFormSchema>;
 
+/** Field-level error pairs — each entry is `[fieldName, errorMessages]`. */
+export type BookingFieldErrorEntries = [keyof BookingFormData, string[]][];
+
 /** Schema for validating bookCourt action input. */
 export const bookCourtSchema = z.object({
   courtDbId: z.number({ message: 'Invalid court' }),
@@ -50,7 +53,34 @@ export type BookCourtErrors = {
   [K in keyof z.infer<typeof bookCourtSchema>]?: string[];
 } & { form?: string[] };
 
+/** Semantic type of a `bookCourt` result. */
+export type BookCourtResultType =
+  | 'validation'
+  | 'success'
+  | 'unauthorized'
+  | 'forbidden'
+  | 'unexpected';
+
 /** Discriminated return type for the `bookCourt` server action. */
 export type BookCourtFormState =
-  | { errors: BookCourtErrors }
-  | { booking: { referenceNumber: string }; success: true };
+  | {
+      type: 'validation';
+      message: string;
+      errors: BookCourtErrors;
+    }
+  | {
+      type: 'success';
+      booking: { referenceNumber: string };
+    }
+  | {
+      type: 'unauthorized';
+      message: string;
+    }
+  | {
+      type: 'forbidden';
+      message: string;
+    }
+  | {
+      type: 'unexpected';
+      message: string;
+    };

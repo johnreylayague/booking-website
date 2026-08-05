@@ -9,6 +9,7 @@ import { TimeSlot } from '@/lib/types';
 import {
   bookingFormSchema,
   type BookingFormData,
+  type BookingFieldErrorEntries,
 } from '@/lib/schemas/booking-schema';
 import { Card, CardContent, CardHeader } from '@/components/ui/card';
 import { Calendar } from '@/components/ui/calendar';
@@ -147,35 +148,49 @@ export function BookingPanelClient({ court }: { court: CourtDTO }) {
         idempotencyKey: idempotencyKeyRef.current,
       });
 
-      if ('errors' in result) {
-        const { errors } = result;
-        if (errors.form) {
-          showFormError(errors.form.join(' '));
-          return;
-        }
-        Object.entries(errors).forEach(([field, messages]) => {
-          if (!Array.isArray(messages)) return;
-          messages.forEach((message) => {
-            if (field === 'paymentMethod') {
-              setError('paymentMethod', { message, type: 'server' });
-            } else if (field === 'date') {
-              toast.error(`Date: ${message}`);
-            } else if (field === 'slot') {
-              toast.error(`Time slot: ${message}`);
-            } else {
-              toast.error(message);
+      switch (result.type) {
+        case 'success':
+          setReferenceNumber(result.booking.referenceNumber);
+          setStep('confirmation');
+          idempotencyKeyRef.current = crypto.randomUUID();
+          break;
+        case 'validation': {
+          showFormError(result.message);
+          (Object.entries(result.errors) as BookingFieldErrorEntries).forEach(
+            ([field, messages]) => {
+              if (messages.length === 0) return;
+              const joined = messages.join(' ');
+              switch (field) {
+                case 'paymentMethod':
+                  setError('paymentMethod', { message: joined, type: 'server' });
+                  break;
+                case 'date':
+                  toast.error(`Date: ${joined}`);
+                  break;
+                case 'slot':
+                  toast.error(`Time slot: ${joined}`);
+                  break;
+                default:
+                  toast.error(joined);
+              }
             }
-          });
-        });
-        return;
+          );
+          break;
+        }
+        case 'unauthorized':
+          setLoginRequiredOpen(true);
+          break;
+        case 'forbidden':
+          toast.error(result.message);
+          router.push('/forbidden');
+          break;
+        case 'unexpected':
+          toast.error(result.message);
+          break;
       }
-
-      setReferenceNumber(result.booking.referenceNumber);
-      setStep('confirmation');
-      idempotencyKeyRef.current = crypto.randomUUID();
     } catch (error) {
-      // Last-resort — bookCourt catches auth errors and re-throws unknowns.
-      // Reaches here only for unexpected throws (network, browser issue).
+      // Last-resort — bookCourt catches auth errors and the `unexpected` branch handles unknowns.
+      // Reaches here only for client-side failures (network, browser issue).
       toast.error(error instanceof Error ? error.message : 'Booking failed. Please try again.');
     }
   });

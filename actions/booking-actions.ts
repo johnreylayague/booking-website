@@ -31,17 +31,34 @@ export async function bookCourt(data: {
 }): Promise<BookCourtFormState> {
   const parsed = bookCourtSchema.safeParse(data);
   if (!parsed.success) {
-    return { errors: z.flattenError(parsed.error).fieldErrors };
+    return {
+      type: 'validation',
+      message: 'Please fix the highlighted fields',
+      errors: z.flattenError(parsed.error).fieldErrors,
+    };
   }
 
   try {
     const booking = await createBookingForUser(parsed.data);
     revalidatePath('/bookings');
-    return { booking, success: true };
+    return {
+      type: 'success',
+      booking: { referenceNumber: booking.referenceNumber },
+    };
   } catch (error) {
-    if (error instanceof UnauthorizedError || error instanceof ForbiddenError) {
-      return { errors: { form: [error.message] } };
+    if (error instanceof UnauthorizedError) {
+      return {
+        type: 'unauthorized',
+        message: 'Please log in to continue',
+      };
     }
-    throw error;
+    if (error instanceof ForbiddenError) {
+      return { type: 'forbidden', message: error.message };
+    }
+    console.error('bookCourt failed:', error);
+    return {
+      type: 'unexpected',
+      message: 'An error occurred. Please try again.',
+    };
   }
 }
