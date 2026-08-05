@@ -72,6 +72,7 @@ Task 7: Validate the Project
 - Run tests (including newly added Playwright tests)
 - Check MCP / Next.js errors
 - Review for regressions
+- Scan changed files for inline JSX handlers (rule 11)
 - Confirm `docs/notes/code-format.md` rules were followed throughout
 - If application behavior changed: update relevant docs in `docs/testing/pages/` and `WORKFLOWS.md`
 ```
@@ -142,6 +143,7 @@ After creating tasks, display the full task list as markdown:
 - [ ] Type check
 - [ ] MCP / Next.js error check
 - [ ] [Regression check]
+- [ ] Scan changed files for inline JSX handlers (`onClick={() =>`, `onDone={() =>`, etc.) — extract per rule 11
 - [ ] Confirm `docs/notes/code-format.md` rules were followed throughout
 - [ ] Commit all changed files
 ```
