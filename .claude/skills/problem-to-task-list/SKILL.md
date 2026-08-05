@@ -68,6 +68,7 @@ Task 7: Validate the Project
 - Run tests
 - Check MCP / Next.js errors
 - Review for regressions
+- Confirm `docs/notes/code-format.md` rules were followed throughout
 ```
 
 ## Task List Template Output
@@ -136,6 +137,8 @@ After creating tasks, display the full task list as markdown:
 - [ ] Type check
 - [ ] MCP / Next.js error check
 - [ ] [Regression check]
+- [ ] Confirm `docs/notes/code-format.md` rules were followed throughout
+- [ ] Commit all changed files
 ```
 
 ## Quick Reference
