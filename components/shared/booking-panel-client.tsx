@@ -22,6 +22,18 @@ import { PaymentMethod } from '@/prisma/generated/prisma/enums';
 import { CONVENIENCE_FEE_RATE } from '@/constants/booking';
 import { UnauthorizedError } from '@/lib/errors';
 import { toast } from 'sonner';
+import { authClient } from '@/lib/auth-client';
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from '@/components/ui/alert-dialog';
+import { useRouter } from 'next/navigation';
 
 const getEndTime = (startTime: string) => {
   const hour = parseInt(startTime.split(':')[0]) + 1;
@@ -40,6 +52,9 @@ export function BookingPanelClient({ court }: { court: CourtDTO }) {
   const [referenceNumber, setReferenceNumber] = useState<string | null>(null);
   const [isBooking, setIsBooking] = useState(false);
   const idempotencyKeyRef = useRef<string>(crypto.randomUUID());
+  const { data: session } = authClient.useSession();
+  const router = useRouter();
+  const [loginRequiredOpen, setLoginRequiredOpen] = useState(false);
 
   const handleDateSelect = async (date: Date | undefined) => {
     setSelectedDate(date);
@@ -376,7 +391,20 @@ export function BookingPanelClient({ court }: { court: CourtDTO }) {
                   }}
                 >
                   <DialogTrigger
-                    render={<Button className="w-full">Book Now</Button>}
+                    render={
+                      <Button
+                        className="w-full"
+                        onClick={() => {
+                          if (session?.user) {
+                            setModalOpen(true);
+                          } else {
+                            setLoginRequiredOpen(true);
+                          }
+                        }}
+                      >
+                        Book Now
+                      </Button>
+                    }
                   />
                   <DialogContent>
                     {step === 'confirmation' ? (
@@ -386,6 +414,27 @@ export function BookingPanelClient({ court }: { court: CourtDTO }) {
                     )}
                   </DialogContent>
                 </Dialog>
+                <AlertDialog
+                  open={loginRequiredOpen}
+                  onOpenChange={setLoginRequiredOpen}
+                >
+                  <AlertDialogContent>
+                    <AlertDialogHeader>
+                      <AlertDialogTitle>Login Required</AlertDialogTitle>
+                      <AlertDialogDescription>
+                        Please log in to book a court.
+                      </AlertDialogDescription>
+                    </AlertDialogHeader>
+                    <AlertDialogFooter>
+                      <AlertDialogCancel onClick={() => setLoginRequiredOpen(false)}>
+                        Cancel
+                      </AlertDialogCancel>
+                      <AlertDialogAction onClick={() => router.push('/auth/customer/login')}>
+                        Log In
+                      </AlertDialogAction>
+                    </AlertDialogFooter>
+                  </AlertDialogContent>
+                </AlertDialog>
               </>
             )}
           </>
