@@ -3,7 +3,6 @@
 import { useRef, useState } from 'react';
 import { useForm, FormProvider } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
-import { ZodError } from 'zod';
 import { CourtDTO } from '@/data/dto-types';
 import { getAvailableSlots, bookCourt } from '@/actions/booking-actions';
 import { TimeSlot } from '@/lib/types';
@@ -21,8 +20,8 @@ import {
   DialogContent,
 } from '@/components/ui/dialog';
 import { CONVENIENCE_FEE_RATE } from '@/constants/booking';
-import { UnauthorizedError } from '@/lib/errors';
 import { toast } from 'sonner';
+import { showFormError } from '@/lib/utils/toast-utils';
 import { authClient } from '@/lib/auth-client';
 import {
   AlertDialog,
@@ -66,6 +65,7 @@ export function BookingPanelClient({ court }: { court: CourtDTO }) {
   const {
     watch,
     setValue,
+    setError,
     handleSubmit,
     reset,
     formState: { isSubmitting },
@@ -116,7 +116,8 @@ export function BookingPanelClient({ court }: { court: CourtDTO }) {
 
   const handleBookNowClick = () => {
     if (isSessionPending) {
-      return; 
+      toast.error('Please wait, still loading...');
+      return;
     };
     if (session?.user) {
       setModalOpen(true);
@@ -127,6 +128,9 @@ export function BookingPanelClient({ court }: { court: CourtDTO }) {
 
   const onSubmit = handleSubmit(async (data: BookingFormData) => {
     if (!data.date || !data.slot || !data.paymentMethod) {
+      if (!data.date) toast.error('Date is required');
+      if (!data.slot) toast.error('Time slot is required');
+      if (!data.paymentMethod) setError('paymentMethod', { message: 'Payment method is required', type: 'required' });
       return;
     }
     const endTime = getEndTime(data.slot!.time);
@@ -142,20 +146,37 @@ export function BookingPanelClient({ court }: { court: CourtDTO }) {
         paymentMethod: data.paymentMethod,
         idempotencyKey: idempotencyKeyRef.current,
       });
-      setReferenceNumber(result.referenceNumber);
+
+      if ('errors' in result) {
+        const { errors } = result;
+        if (errors.form) {
+          showFormError(errors.form.join(' '));
+          return;
+        }
+        Object.entries(errors).forEach(([field, messages]) => {
+          if (!Array.isArray(messages)) return;
+          messages.forEach((message) => {
+            if (field === 'paymentMethod') {
+              setError('paymentMethod', { message, type: 'server' });
+            } else if (field === 'date') {
+              toast.error(`Date: ${message}`);
+            } else if (field === 'slot') {
+              toast.error(`Time slot: ${message}`);
+            } else {
+              toast.error(message);
+            }
+          });
+        });
+        return;
+      }
+
+      setReferenceNumber(result.booking.referenceNumber);
       setStep('confirmation');
       idempotencyKeyRef.current = crypto.randomUUID();
     } catch (error) {
-      if (error instanceof ZodError) {
-        const messages = error.issues.map((e: { message: string }) => e.message);
-        toast.error(messages[0] ?? 'Invalid booking data.');
-      } else if (error instanceof UnauthorizedError) {
-        toast.error('Please log in to book a court.', {
-          description: 'You need an account to complete bookings.',
-        });
-      } else {
-        toast.error('Booking failed. Please try again.');
-      }
+      // Last-resort — bookCourt catches auth errors and re-throws unknowns.
+      // Reaches here only for unexpected throws (network, browser issue).
+      toast.error(error instanceof Error ? error.message : 'Booking failed. Please try again.');
     }
   });
 

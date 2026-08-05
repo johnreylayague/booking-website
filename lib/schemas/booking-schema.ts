@@ -44,3 +44,13 @@ export type BookingFormState = {
   message?: string;
   success?: boolean;
 } | null;
+
+/** Inferred errors shape from `bookCourtSchema` — one entry per field, plus `form` for auth/catch-all errors. */
+export type BookCourtErrors = {
+  [K in keyof z.infer<typeof bookCourtSchema>]?: string[];
+} & { form?: string[] };
+
+/** Discriminated return type for the `bookCourt` server action. */
+export type BookCourtFormState =
+  | { errors: BookCourtErrors }
+  | { booking: { referenceNumber: string }; success: true };

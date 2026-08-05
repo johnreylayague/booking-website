@@ -76,6 +76,11 @@ Task 7: Validate the Project
 
 Task 8: Code Format Compliance
 - Confirm all `docs/notes/code-format.md` rules were followed throughout
+
+Task 9: Commit
+- Stage all changed files: `git add .`
+- Commit with conventional commit message: `git commit -m "[type]: [description]"`
+- If needed, push: `git push`
 ```
 
 ## Task List Template Output
@@ -148,6 +153,11 @@ After creating tasks, display the full task list as markdown:
 
 ### Task 8: Code Format Compliance
 - [ ] Confirm all `docs/notes/code-format.md` rules were followed throughout
+
+### Task 9: Commit
+- [ ] Stage all changed files: `git add .`
+- [ ] Commit with conventional commit message: `git commit -m "[type]: [description]"`
+- [ ] If needed, push: `git push`
 ```
 
 ## Quick Reference

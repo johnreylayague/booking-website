@@ -4,10 +4,12 @@ import {
   getAvailableSlotsForDate,
   createBookingForUser,
 } from '@/services/booking-service';
+import { UnauthorizedError, ForbiddenError } from '@/lib/errors';
 import { PaymentMethod } from '@/prisma/generated/prisma/enums';
 import { TimeSlot } from '@/lib/types';
 import { revalidatePath } from 'next/cache';
-import { bookCourtSchema } from '@/lib/schemas/booking-schema';
+import { z } from 'zod';
+import { bookCourtSchema, BookCourtFormState } from '@/lib/schemas/booking-schema';
 
 export async function getAvailableSlots(
   courtDbId: number,
@@ -26,13 +28,20 @@ export async function bookCourt(data: {
   total: number;
   paymentMethod: PaymentMethod;
   idempotencyKey: string;
-}) {
+}): Promise<BookCourtFormState> {
   const parsed = bookCourtSchema.safeParse(data);
   if (!parsed.success) {
-    throw parsed.error;
+    return { errors: z.flattenError(parsed.error).fieldErrors };
   }
 
-  const booking = await createBookingForUser(parsed.data);
-  revalidatePath('/bookings');
-  return booking;
+  try {
+    const booking = await createBookingForUser(parsed.data);
+    revalidatePath('/bookings');
+    return { booking, success: true };
+  } catch (error) {
+    if (error instanceof UnauthorizedError || error instanceof ForbiddenError) {
+      return { errors: { form: [error.message] } };
+    }
+    throw error;
+  }
 }
