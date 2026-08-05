@@ -153,7 +153,7 @@ export const ROLE_PERMISSION_KEYS = {
     'users.*', 'bookings.*', 'settings.*',
     'reports.view', 'customers.view',
     'profile.view', 'profile.update',
-    'admin.access', 'rbac.*', 'pages.admin.*', 'pages.rbac',
+    'admin.access', 'rbac.*', 'pages.*', 'pages.admin.*', 'pages.rbac',
   ],
   'super-admin': [
     // super-admin has all admin permissions PLUS future system permissions
