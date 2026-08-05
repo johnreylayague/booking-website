@@ -12,8 +12,8 @@ import { z } from 'zod';
 import {
   bookCourtSchema,
   BookCourtFormState,
-  BOOK_COURT_RESULT,
 } from '@/lib/schemas/booking-schema';
+import { ActionResult } from '@/lib/utils/action-result';
 
 export async function getAvailableSlots(
   courtDbId: number,
@@ -33,10 +33,21 @@ export async function bookCourt(data: {
   paymentMethod: PaymentMethod;
   idempotencyKey: string;
 }): Promise<BookCourtFormState> {
+  // ── TEMP: branch simulators — uncomment ONE return to bypass everything below ──
+  // return { type: ActionResult.SUCCESS, booking: { referenceNumber: 'TEST-12345' } };
+  // throw new UnauthorizedError('TEST: simulated unauthorized');   // hits UNAUTHORIZED branch
+  // throw new ForbiddenError('TEST: simulated missing permission'); // hits FORBIDDEN branch
+  // throw new Error('TEST: simulated DB failure');                // hits UNEXPECTED branch
+  // return {
+  //   type: ActionResult.VALIDATION,
+  //   message: 'TEST: please fix the highlighted fields',
+  //   errors: { paymentMethod: ['TEST: invalid payment method'] },
+  // };
+
   const parsed = bookCourtSchema.safeParse(data);
   if (!parsed.success) {
     return {
-      type: BOOK_COURT_RESULT.VALIDATION,
+      type: ActionResult.VALIDATION,
       message: 'Please fix the highlighted fields',
       errors: z.flattenError(parsed.error).fieldErrors,
     };
@@ -46,22 +57,22 @@ export async function bookCourt(data: {
     const booking = await createBookingForUser(parsed.data);
     revalidatePath('/bookings');
     return {
-      type: BOOK_COURT_RESULT.SUCCESS,
+      type: ActionResult.SUCCESS,
       booking: { referenceNumber: booking.referenceNumber },
     };
   } catch (error) {
     if (error instanceof UnauthorizedError) {
       return {
-        type: BOOK_COURT_RESULT.UNAUTHORIZED,
+        type: ActionResult.UNAUTHORIZED,
         message: 'Please log in to continue',
       };
     }
     if (error instanceof ForbiddenError) {
-      return { type: BOOK_COURT_RESULT.FORBIDDEN, message: error.message };
+      return { type: ActionResult.FORBIDDEN, message: error.message };
     }
     console.error('bookCourt failed:', error);
     return {
-      type: BOOK_COURT_RESULT.UNEXPECTED,
+      type: ActionResult.UNEXPECTED,
       message: 'An error occurred. Please try again.',
     };
   }

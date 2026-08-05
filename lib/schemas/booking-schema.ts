@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { ActionResult } from '@/lib/utils/action-result';
 
 export const bookingFormSchema = z.object({
   date: z.date({ message: 'Please select a date' }).optional(),
@@ -48,43 +49,31 @@ export type BookingFormState = {
   success?: boolean;
 } | null;
 
-/** Inferred errors shape from `bookCourtSchema` — one entry per field, plus `form` for auth/catch-all errors. */
+/** Inferred errors shape from `bookCourtSchema` — one entry per field. */
 export type BookCourtErrors = {
   [K in keyof z.infer<typeof bookCourtSchema>]?: string[];
-} & { form?: string[] };
-
-/** Semantic type of a `bookCourt` result. */
-export const BOOK_COURT_RESULT = {
-  VALIDATION: 'validation',
-  SUCCESS: 'success',
-  UNAUTHORIZED: 'unauthorized',
-  FORBIDDEN: 'forbidden',
-  UNEXPECTED: 'unexpected',
-} as const;
-
-export type BookCourtResultType =
-  (typeof BOOK_COURT_RESULT)[keyof typeof BOOK_COURT_RESULT];
+};
 
 /** Discriminated return type for the `bookCourt` server action. */
 export type BookCourtFormState =
   | {
-      type: typeof BOOK_COURT_RESULT.VALIDATION;
+      type: typeof ActionResult.VALIDATION;
       message: string;
       errors: BookCourtErrors;
     }
   | {
-      type: typeof BOOK_COURT_RESULT.SUCCESS;
+      type: typeof ActionResult.SUCCESS;
       booking: { referenceNumber: string };
     }
   | {
-      type: typeof BOOK_COURT_RESULT.UNAUTHORIZED;
+      type: typeof ActionResult.UNAUTHORIZED;
       message: string;
     }
   | {
-      type: typeof BOOK_COURT_RESULT.FORBIDDEN;
+      type: typeof ActionResult.FORBIDDEN;
       message: string;
     }
   | {
-      type: typeof BOOK_COURT_RESULT.UNEXPECTED;
+      type: typeof ActionResult.UNEXPECTED;
       message: string;
     };
