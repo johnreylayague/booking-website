@@ -148,45 +148,43 @@ export function BookingPanelClient({ court }: { court: CourtDTO }) {
         idempotencyKey: idempotencyKeyRef.current,
       });
 
-      switch (result.type) {
-        case 'success':
-          setReferenceNumber(result.booking.referenceNumber);
-          setStep('confirmation');
-          idempotencyKeyRef.current = crypto.randomUUID();
-          break;
-        case 'validation': {
-          showFormError(result.message);
-          (Object.entries(result.errors) as BookingFieldErrorEntries).forEach(
-            ([field, messages]) => {
-              if (messages.length === 0) return;
-              const joined = messages.join(' ');
-              switch (field) {
-                case 'paymentMethod':
-                  setError('paymentMethod', { message: joined, type: 'server' });
-                  break;
-                case 'date':
-                  toast.error(`Date: ${joined}`);
-                  break;
-                case 'slot':
-                  toast.error(`Time slot: ${joined}`);
-                  break;
-                default:
-                  toast.error(joined);
-              }
+      if (result.type === 'success') {
+        setReferenceNumber(result.booking.referenceNumber);
+        setStep('confirmation');
+        idempotencyKeyRef.current = crypto.randomUUID();
+        return;
+      }
+      if (result.type === 'validation') {
+        showFormError(result.message);
+        (Object.entries(result.errors) as BookingFieldErrorEntries).forEach(
+          ([field, messages]) => {
+            if (messages.length === 0) return;
+            const joined = messages.join(' ');
+            if (field === 'paymentMethod') {
+              setError('paymentMethod', { message: joined, type: 'server' });
+            } else if (field === 'date') {
+              toast.error(`Date: ${joined}`);
+            } else if (field === 'slot') {
+              toast.error(`Time slot: ${joined}`);
+            } else {
+              toast.error(joined);
             }
-          );
-          break;
-        }
-        case 'unauthorized':
-          setLoginRequiredOpen(true);
-          break;
-        case 'forbidden':
-          toast.error(result.message);
-          router.push('/forbidden');
-          break;
-        case 'unexpected':
-          toast.error(result.message);
-          break;
+          }
+        );
+        return;
+      }
+      if (result.type === 'unauthorized') {
+        setLoginRequiredOpen(true);
+        return;
+      }
+      if (result.type === 'forbidden') {
+        toast.error(result.message);
+        router.push('/forbidden');
+        return;
+      }
+      if (result.type === 'unexpected') {
+        toast.error(result.message);
+        return;
       }
     } catch (error) {
       // Last-resort — bookCourt catches auth errors and the `unexpected` branch handles unknowns.
