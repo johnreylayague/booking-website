@@ -60,15 +60,20 @@ Task 5: Implement the Solution
 Task 6: Verify the Fix
 - Confirm the original problem is solved
 - Show proof (logs, output, screenshots, tests)
+- If a user-facing bug or feature: write or update a Playwright test to capture the fix
+  - See playwright-e2e skill for test helpers, selectors, and run commands
+  - Run: `npx playwright test tests/<file>.spec.ts`
+  - If test fails: debug using playwright-e2e Step 6 (investigate root cause, check selectors, check docs)
 
 Task 7: Validate the Project
 - Check affected callers
 - Run lint
 - Run type check
-- Run tests
+- Run tests (including newly added Playwright tests)
 - Check MCP / Next.js errors
 - Review for regressions
 - Confirm `docs/notes/code-format.md` rules were followed throughout
+- If application behavior changed: update relevant docs in `docs/testing/pages/` and `WORKFLOWS.md`
 ```
 
 ## Task List Template Output

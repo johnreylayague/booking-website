@@ -117,6 +117,9 @@ export function BookingPanelClient({ court }: { court: CourtDTO }) {
   const resetBookingState = () => {
     reset();
     setSlots([]);
+    setModalOpen(false);
+    setStep('checkout');
+    setReferenceNumber(null);
     idempotencyKeyRef.current = crypto.randomUUID();
   };
 
@@ -261,12 +264,7 @@ export function BookingPanelClient({ court }: { court: CourtDTO }) {
                           endTime={getEndTime(selectedSlot.time)}
                           paymentMethod={paymentMethod}
                           total={total}
-                          onDone={() => {
-                            resetBookingState();
-                            setModalOpen(false);
-                            setStep('checkout');
-                            setReferenceNumber(null);
-                          }}
+                          onDone={resetBookingState}
                         />
                       ) : (
                         <CheckoutFormContent
