@@ -52,7 +52,7 @@ export function BookingPanelClient({ court }: { court: CourtDTO }) {
   const [referenceNumber, setReferenceNumber] = useState<string | null>(null);
   const [isBooking, setIsBooking] = useState(false);
   const idempotencyKeyRef = useRef<string>(crypto.randomUUID());
-  const { data: session } = authClient.useSession();
+  const { data: session, isPending } = authClient.useSession();
   const router = useRouter();
   const [loginRequiredOpen, setLoginRequiredOpen] = useState(false);
 
@@ -390,22 +390,19 @@ export function BookingPanelClient({ court }: { court: CourtDTO }) {
                     setModalOpen(open);
                   }}
                 >
-                  <DialogTrigger
-                    render={
-                      <Button
-                        className="w-full"
-                        onClick={() => {
-                          if (session?.user) {
-                            setModalOpen(true);
-                          } else {
-                            setLoginRequiredOpen(true);
-                          }
-                        }}
-                      >
-                        Book Now
-                      </Button>
-                    }
-                  />
+                  <Button
+                    className="w-full"
+                    onClick={() => {
+                      if (isPending) return;
+                      if (session?.user) {
+                        setModalOpen(true);
+                      } else {
+                        setLoginRequiredOpen(true);
+                      }
+                    }}
+                  >
+                    Book Now
+                  </Button>
                   <DialogContent>
                     {step === 'confirmation' ? (
                       <ConfirmationContent />
