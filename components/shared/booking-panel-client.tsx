@@ -429,7 +429,7 @@ export function BookingPanelClient({ court }: { court: CourtDTO }) {
                       <AlertDialogCancel onClick={() => setLoginRequiredOpen(false)}>
                         Cancel
                       </AlertDialogCancel>
-                      <AlertDialogAction onClick={() => router.push('/auth/customer/login')}>
+                      <AlertDialogAction onClick={() => router.push('/auth/customer?tab=login')}>
                         Log In
                       </AlertDialogAction>
                     </AlertDialogFooter>
