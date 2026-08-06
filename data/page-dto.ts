@@ -90,6 +90,67 @@ export const findAllPages = cache(async (): Promise<PageDTO[]> => {
 });
 
 /**
+ * Paginated DTO list for the admin Pages tab.
+ */
+export async function findPagesPaginated(params: {
+  page: number;
+  pageSize: number;
+  search?: string;
+}): Promise<{ items: PageDTO[]; total: number }> {
+  const { page, pageSize, search } = params;
+  const trimmed = search?.trim() ?? '';
+  const where = trimmed
+    ? {
+        OR: [
+          { pathPattern: { contains: trimmed } },
+          { displayName: { contains: trimmed } },
+        ],
+      }
+    : {};
+  const skip = (page - 1) * pageSize;
+  const [rows, total] = await Promise.all([
+    prisma.page.findMany({
+      where,
+      select: {
+        id: true,
+        pathPattern: true,
+        displayName: true,
+        description: true,
+        routeType: true,
+        parentId: true,
+        sortOrder: true,
+        isActive: true,
+        icon: true,
+        createdAt: true,
+        updatedAt: true,
+        requiredPermissionId: true,
+        requiredPerm: { select: { key: true } },
+      },
+      orderBy: [{ sortOrder: 'asc' }, { displayName: 'asc' }],
+      skip,
+      take: pageSize,
+    }),
+    prisma.page.count({ where }),
+  ]);
+  const items: PageDTO[] = rows.map((row) => ({
+    id: row.id,
+    pathPattern: row.pathPattern,
+    displayName: row.displayName,
+    description: row.description,
+    requiredPermissionId: row.requiredPermissionId,
+    requiredPermissionKey: row.requiredPerm?.key ?? null,
+    routeType: row.routeType as PageRouteTypeDTO,
+    parentId: row.parentId,
+    sortOrder: row.sortOrder,
+    isActive: row.isActive,
+    icon: row.icon,
+    createdAt: row.createdAt.toISOString(),
+    updatedAt: row.updatedAt.toISOString(),
+  }));
+  return { items, total };
+}
+
+/**
  * Look up a single ACTIVE page by exact path pattern.
  *
  * Returns null when no row matches OR the matched row is deactivated —

@@ -4,10 +4,12 @@ import { getSessionUserDTO, type SessionUserDTO } from '@/data/auth';
 import { getUserPermissions } from '@/data/permissions-dto';
 import { hasExactPermission, hasPermission } from '@/data/dto-helpers';
 import { can, requirePermission } from '@/services/permission-service';
+import { withErrorHandling } from '@/lib/queries/errors';
 import {
   findActivePageByPath,
   findAllActivePages,
   findAllPages,
+  findPagesPaginated,
 } from '@/data/page-dto';
 import type {
   PageDTO,
@@ -17,6 +19,7 @@ import type {
 } from '@/lib/dto/page';
 import type { PermissionString } from '@/lib/auth/permissions-seed';
 import { PERMISSIONS } from '@/lib/auth/permissions-seed';
+import type { PaginatedResult } from '@/lib/types';
 import {
   ForbiddenError,
   NoMatchingPageError,
@@ -134,6 +137,27 @@ export async function getVisiblePagesForUser(userId: string | undefined) {
 export async function getAllPagesForAdmin(): Promise<PageDTO[]> {
   await requirePermission(PAGE_KEYS.adminAll);
   return findAllPages();
+}
+
+/**
+ * Admin: paginated list of pages (for the Pages tab with pagination).
+ */
+export async function getPagesForAdminPage(params: {
+  page: number;
+  pageSize: number;
+  search?: string;
+}): Promise<PaginatedResult<PageDTO>> {
+  return withErrorHandling(async () => {
+    await requirePermission(PAGE_KEYS.adminAll);
+    const { items, total } = await findPagesPaginated(params);
+    return {
+      items,
+      total,
+      page: params.page,
+      pageSize: params.pageSize,
+      totalPages: Math.max(1, Math.ceil(total / params.pageSize)),
+    };
+  }, 'getPagesForAdminPage');
 }
 
 /**
