@@ -9,14 +9,31 @@ import {
 } from '@/services/availability-service';
 import type { CourtDTO, BlockedSlotDTO } from '@/lib/dto/availability';
 import { requireAuth } from '@/actions/auth-actions';
+import { ForbiddenError } from '@/lib/errors';
 
-export async function getCourtsAction(): Promise<CourtDTO[]> {
+/**
+ * Discriminated result for read actions. Lets callers distinguish
+ * "empty list" (real data shape) from "request failed" (silent failure).
+ */
+export type ActionResult<T> =
+  | { ok: true; data: T }
+  | { ok: false; error: string };
+
+export async function getCourtsAction(): Promise<ActionResult<CourtDTO[]>> {
   await requireAuth();
   try {
-    return await getCourtsForAdmin();
+    const courts = await getCourtsForAdmin();
+    return { ok: true, data: courts };
   } catch (error) {
-    console.error('Failed to fetch courts:', error);
-    return [];
+    if (error instanceof ForbiddenError) {
+      console.error('[getCourtsAction] ForbiddenError:', error.message);
+      return {
+        ok: false,
+        error: 'You do not have permission to view courts.',
+      };
+    }
+    console.error('[getCourtsAction] Unexpected error:', error);
+    return { ok: false, error: 'Failed to load courts. Please try again.' };
   }
 }
 

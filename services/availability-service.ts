@@ -8,7 +8,6 @@ import {
   findAllCourts,
   findBlockedSlotsForCourtOnDate,
 } from '@/data/availability-dto';
-import type { PermissionString } from '@/lib/auth/permissions-seed';
 import type { CourtDTO, BlockedSlotDTO } from '@/lib/dto/availability';
 
 /**
@@ -22,7 +21,7 @@ import type { CourtDTO, BlockedSlotDTO } from '@/lib/dto/availability';
  * Permission keys. Keep these in sync with `auth_permission.key`.
  */
 const AVAILABILITY_KEYS = {
-  admin: 'availability.*' as PermissionString,
+  admin: 'availability.*',
 } as const;
 
 // ─────────────────────────────────────────────────────────────────────────────
