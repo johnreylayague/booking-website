@@ -1,12 +1,13 @@
+verify again if all goal has meet , no errors no lint errors,type errors, next js errors, all functionsality we implemented are working for example inputs, buttons and others that handle events and check if there is no loop happeneing check server dev logs if query keeps looping, for errors like connection pool limit related to database, you can find the .yaml docker and check the network restart the database, using playwright playwright-e2e
+
+=---------------------------
+
 what should be the slash goal prompt for this?
 what are the commands you will run ? and wil you do something to the database ?
 
-
-
 Drafting the goal-driven prompt now as the plan file.
 
-verify again if all goal has meet , no errors no lint errors,type errors, next js errors, all functionsality  are working using playwright playwright-e2e
-
+verify again if all goal has meet , no errors no lint errors,type errors, next js errors, all functionsality are working using playwright playwright-e2e
 
 Don't ask questions. make your best assumptions
 
@@ -18,11 +19,11 @@ docs\notes\server-action-client-flow.md
 
 Do not guess or hardcode these — read them.
 
-| What | Source |
-| ---- | ------ |
-| Compose project name, service name, image, port mapping, volume | `docker-compose.yaml` (project root) |
-| `DB_HOST`, `DB_PORT`, `DB_USER`, `DB_PASSWORD`, `DB_NAME`, `DATABASE_URL` | `.env` (gitignored — never print the values) |
-| How the app builds the pool | `lib/prisma.ts` — `PrismaMariaDb` adapter + `connectionLimit` |
+| What                                                                      | Source                                                        |
+| ------------------------------------------------------------------------- | ------------------------------------------------------------- |
+| Compose project name, service name, image, port mapping, volume           | `docker-compose.yaml` (project root)                          |
+| `DB_HOST`, `DB_PORT`, `DB_USER`, `DB_PASSWORD`, `DB_NAME`, `DATABASE_URL` | `.env` (gitignored — never print the values)                  |
+| How the app builds the pool                                               | `lib/prisma.ts` — `PrismaMariaDb` adapter + `connectionLimit` |
 
 `docker-compose.yaml` defines a single service, `mariadb`, whose host port comes from `${DB_PORT}` in `.env`. `.env` is the only place the two sides are tied together, so if a connection fails, check that `DB_PORT` still matches the published port.
 
