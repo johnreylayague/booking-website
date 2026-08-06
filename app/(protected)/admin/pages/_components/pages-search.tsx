@@ -32,7 +32,7 @@ export function PagesSearch({ defaultValue }: { defaultValue?: string }) {
     }
     params.set('page', '1');
     router.push(`${pathname}?${params.toString()}`);
-  }, [debouncedSearch, pathname, router, searchParams]);
+  }, [debouncedSearch]);
 
   return (
     <div className="relative">
