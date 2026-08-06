@@ -128,6 +128,7 @@ Process/methodology: brainstorming, writing-plans, TDD, debugging, code review. 
 | `github-repo-operations` | Issues, PRs on private repo   |
 | `engineering-workflow` (agent) | Multi-phase ANALYZE → PLAN → IMPLEMENT → VERIFY workflows with persistent memory in `.claude/memory/agent/`. Routes mmx calls via `.claude/skills/mmx/SKILL.md`. |
 | `add-code-format-rule`   | Append a new numbered rule section to `docs/notes/code-format.md` using the established don't/do/why template; auto-detects next section number, append-only. |
+| `new-worktree`           | Create a new git worktree via `/new-worktree <branch-name>` (slash command only, not auto-loaded) |
 
 ### MMX CLI
 
