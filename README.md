@@ -75,6 +75,7 @@ npx playwright test tests/<file> # Run specific test file
 - The project uses Tailwind CSS 4 with the new CSS-based configuration
 - Database migrations use Prisma with the MariaDB adapter
 - All external IDs use UUIDs; internal DB IDs use auto-increment
+- [Next.js v16.2.10](https://github.com/vercel/next.js/blob/v16.2.10)
 
 ## Seeds (fresh database)
 

@@ -183,7 +183,7 @@ const onSubmit = handleSubmit(async (data: BookingFormData) => {
 | `success` | Set reference data, advance UI step |
 | `validation` | `showFormError(message)`, then `setError` per field with UI / `showErrorToast` per field without UI |
 | `unauthorized` | Open existing `AlertDialog` (Login/Cancel) — **do not auto-redirect** |
-| `forbidden` | `showErrorToast(message)` + `router.push('/forbidden')` |
+| `forbidden` | `showErrorToast(message)` only — server logs detailed reason; do not auto-redirect |
 | `unexpected` | `showErrorToast(message)` |
 
 **Path:** `components/shared/<feature>-form.tsx`

@@ -1,7 +1,0 @@
-﻿{
-    "include":  [
-                    "next-env.d.ts",
-                    "app/(public)/courts/[id]/page.tsx"
-                ],
-    "extends":  "./tsconfig.json"
-}

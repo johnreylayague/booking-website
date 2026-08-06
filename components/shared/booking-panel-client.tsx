@@ -178,7 +178,6 @@ export function BookingPanelClient({ court }: { court: CourtDTO }) {
       }
       if (result.type === 'forbidden') {
         showErrorToast(result.message);
-        router.push('/forbidden');
         return;
       }
       if (result.type === 'unexpected') {

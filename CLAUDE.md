@@ -71,6 +71,7 @@ Before any code change, check the relevant `docs/workflow/` doc for current conv
 
 ## Version Control
 
+- **This is a git worktree** — All `git`, `npm`, `npx`, and other commands run from this project folder only.
 - **Show diff on request** — `diff app/layout.tsx` outputs unified diff
 - **Focused commits** — Atomic, one purpose per commit
 
