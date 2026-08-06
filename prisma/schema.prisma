@@ -408,5 +408,6 @@ model Page {
   @@index([parentId])
   @@index([sortOrder])
   @@index([requiredPermissionId])
+  @@index([displayName])
   @@map("page")
 }

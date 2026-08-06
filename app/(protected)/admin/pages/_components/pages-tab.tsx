@@ -1,4 +1,4 @@
-import {
+﻿import {
   Table,
   TableBody,
   TableCell,
@@ -12,9 +12,16 @@ import type { PermissionOption } from '@/lib/dto/rbac';
 import { getPageIcon } from '@/lib/icons/page-icons';
 import { PageFormDialog } from './page-form-dialog';
 import { PageActionsCell } from './page-actions-cell';
+import { PagesSearch } from './pages-search';
+import { PagesPaginationClient } from './pages-pagination-client';
 
 interface PagesTabProps {
   pages: PageDTO[];
+  page: number;
+  pageSize: number;
+  total: number;
+  totalPages: number;
+  search: string;
   /**
    * All permissions, for the selectable list in the Add/Edit dialog.
    */
@@ -22,7 +29,16 @@ interface PagesTabProps {
   capabilities: PageRbacCapabilities;
 }
 
-export function PagesTab({ pages, permissionsLookup, capabilities }: PagesTabProps) {
+export function PagesTab({
+  pages,
+  page,
+  pageSize,
+  total,
+  totalPages,
+  search,
+  permissionsLookup,
+  capabilities,
+}: PagesTabProps) {
   return (
     <div className="space-y-4">
       <div className="flex items-center justify-between">
@@ -36,6 +52,10 @@ export function PagesTab({ pages, permissionsLookup, capabilities }: PagesTabPro
         {capabilities.canCreate && (
           <PageFormDialog mode="add" permissionsLookup={permissionsLookup} />
         )}
+      </div>
+
+      <div className="flex justify-end">
+        <PagesSearch defaultValue={search} />
       </div>
 
       <div className="rounded-md border">
@@ -56,11 +76,12 @@ export function PagesTab({ pages, permissionsLookup, capabilities }: PagesTabPro
             {pages.length === 0 ? (
               <TableRow>
                 <TableCell colSpan={8} className="h-24 text-center">
-                  No pages yet.
+                  {search ? `No pages found for "${search}"` : 'No pages found.'}
                 </TableCell>
               </TableRow>
             ) : (
-              pages.map((p) => (
+              pages.map((p) => {
+  return (
                 <TableRow key={p.id}>
                   <TableCell className="font-mono text-xs">
                     {p.pathPattern}
@@ -105,11 +126,19 @@ export function PagesTab({ pages, permissionsLookup, capabilities }: PagesTabPro
                     />
                   </TableCell>
                 </TableRow>
-              ))
+              );
+})
             )}
           </TableBody>
         </Table>
       </div>
+
+      <PagesPaginationClient
+        page={page}
+        pageSize={pageSize}
+        totalPages={totalPages}
+        total={total}
+      />
     </div>
   );
 }
