@@ -1,4 +1,4 @@
-'use client';
+﻿'use client';
 
 import { useState, useTransition, useEffect } from 'react';
 import { format } from 'date-fns';
@@ -18,6 +18,7 @@ import {
   CardHeader,
   CardTitle,
 } from '@/components/ui/card';
+import { Field, FieldError, FieldLabel } from '@/components/ui/field';
 import { cn } from '@/lib/utils';
 import {
   getCourtsAction,
@@ -39,15 +40,28 @@ export function AvailabilityClient() {
   const [blockedSlots, setBlockedSlots] = useState<string[]>([]);
   const [pendingBlockedSlots, setPendingBlockedSlots] = useState<string[]>([]);
   const [isLoadingCourts, setIsLoadingCourts] = useState(true);
+  const [courtsError, setCourtsError] = useState<string | null>(null);
   const [isLoadingSlots, setIsLoadingSlots] = useState(false);
   const [isSaving, setIsSaving] = useState(false);
   const [isPending, startTransition] = useTransition();
 
   useEffect(() => {
-    getCourtsAction().then((data) => {
-      setCourts(data);
+    let cancelled = false;
+    (async () => {
+      const result = await getCourtsAction();
+      if (cancelled) return;
+      if (result.ok) {
+        setCourts(result.data);
+        setCourtsError(null);
+      } else {
+        setCourts([]);
+        setCourtsError(result.error);
+      }
       setIsLoadingCourts(false);
-    });
+    })();
+    return () => {
+      cancelled = true;
+    };
   }, []);
 
   useEffect(() => {
@@ -144,25 +158,39 @@ export function AvailabilityClient() {
 
       <div className="flex flex-col gap-4 md:flex-row md:items-center">
         <div className="w-full md:w-64">
-          <Select
-            value={selectedCourtId}
-            onValueChange={(value) => {
-              setSelectedCourtId(value || '');
-              setBlockedSlots([]);
-              setPendingBlockedSlots([]);
-            }}
-          >
-            <SelectTrigger>
-              <SelectValue placeholder="Select court" />
-            </SelectTrigger>
-            <SelectContent>
-              {courts.map((court) => (
-                <SelectItem key={court.id} value={court.id.toString()}>
-                  {court.name}
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
+          <Field aria-busy={isLoadingCourts}>
+            <FieldLabel htmlFor="court-select">Court</FieldLabel>
+            <Select
+              value={selectedCourtId}
+              onValueChange={(value) => {
+                setSelectedCourtId(value || '');
+                setBlockedSlots([]);
+                setPendingBlockedSlots([]);
+              }}
+              disabled={isLoadingCourts || !!courtsError}
+            >
+              <SelectTrigger
+                id="court-select"
+                aria-busy={isLoadingCourts}
+                aria-invalid={!!courtsError}
+              >
+                <SelectValue>
+                  {selectedCourt?.name ||
+                    (isLoadingCourts ? 'Loading courts…' : 'Select court')}
+                </SelectValue>
+              </SelectTrigger>
+              <SelectContent>
+                {courts.map((court) => {
+  return (
+                  <SelectItem key={court.id} value={court.id.toString()}>
+                    {court.name}
+                  </SelectItem>
+                );
+})}
+              </SelectContent>
+            </Select>
+            {courtsError && <FieldError errors={[{ message: courtsError }]} />}
+          </Field>
         </div>
 
         {selectedCourt && (

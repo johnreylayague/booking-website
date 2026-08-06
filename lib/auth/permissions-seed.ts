@@ -15,6 +15,10 @@ export const PERMISSION_DEFINITIONS = [
   { resource: 'bookings', action: 'update', key: 'bookings.update' },
   { resource: 'bookings', action: 'delete', key: 'bookings.delete' },
   { resource: 'bookings', action: '*', key: 'bookings.*' },
+  // availability (court availability, blocked slots, operating hours)
+  { resource: 'availability', action: 'view', key: 'availability.view' },
+  { resource: 'availability', action: 'update', key: 'availability.update' },
+  { resource: 'availability', action: '*', key: 'availability.*' },
   // reports
   { resource: 'reports', action: 'view', key: 'reports.view' },
   // settings
@@ -103,6 +107,10 @@ export const PERMISSIONS = {
   BOOKINGS_DELETE: 'bookings.delete' as PermissionString,
   BOOKINGS_ALL: 'bookings.*' as PermissionString,
 
+  AVAILABILITY_VIEW: 'availability.view' as PermissionString,
+  AVAILABILITY_UPDATE: 'availability.update' as PermissionString,
+  AVAILABILITY_ALL: 'availability.*' as PermissionString,
+
   REPORTS_VIEW: 'reports.view' as PermissionString,
 
   SETTINGS_VIEW: 'settings.view' as PermissionString,
@@ -154,6 +162,7 @@ export const ROLE_PERMISSION_KEYS = {
     'reports.view', 'customers.view',
     'profile.view', 'profile.update',
     'admin.access', 'rbac.*', 'pages.*', 'pages.admin.*', 'pages.rbac',
+    'availability.*',
   ],
   'super-admin': [
     // super-admin has all admin permissions PLUS future system permissions
@@ -162,6 +171,7 @@ export const ROLE_PERMISSION_KEYS = {
     'profile.view', 'profile.update',
     'admin.access', 'staff.access', 'rbac.*',
     'pages.admin.*', 'pages.staff',
+    'availability.*',
   ],
   staff: [
     'customers.view',
