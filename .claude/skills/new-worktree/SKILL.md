@@ -23,36 +23,45 @@ Either a branch name or a one-line description is required. If both are missing,
 
 ## Branch Name Convention
 
-Format: `<number>-<keyword>-<description>`
+Format: `<number>-<keyword>-<description>` — **max 18 characters total**.
 
-- **Number** — sequence or issue prefix (e.g. `20`, `30`)
+- **Number prefix** — the first 3 characters of the checkout worktree branch name (e.g. `20-` when the current branch is `20-auth-…`). The new branch must start with this prefix.
 - **Keyword** — short category (auth, booking, ui, payments, …)
-- **Description** — slugified action-target (e.g. `add-admin-role`, `fix-date-validation`)
+- **Description** — slugified action-target, kept short (e.g. `add-role`, `fix-bug`)
 
-Example: `20-auth-add-user-type-admincustomer-role`
+Example: `20-auth-add-role` (16 chars) — starts with `20-` from the checkout branch `20-auth-add-user-type-admincustomer-role`.
+
+> If the derived name exceeds 18 characters, ask the user to shorten the description slug before confirming.
 
 ## Workflow
 
 1. **Detect mode** from the argument:
    - Branch name (kebab-case, no spaces) → **Explicit mode**
    - Plain English (sentence) → **Context mode**
-2. **Explicit mode** — parse the slug, restate understanding in plain English, then ask for confirmation.
-3. **Context mode** — derive a branch name following the convention, then ask for confirmation.
-4. After confirmation, run: `powershell -File .claude/scripts/setup-worktree.ps1 -BranchName "<branch-name>"`
-5. Report the created worktree path.
+2. **Capture prefix** — take the first 3 characters of the checkout worktree branch name (e.g. `20-` from `20-auth-add-user-type-admincustomer-role`). The new branch must start with this prefix.
+3. **Explicit mode** — parse the slug, restate understanding in plain English, then ask for confirmation. If the name exceeds 18 chars or does not start with the checkout prefix, flag it and ask for a corrected version.
+4. **Context mode** — derive a branch name following the convention (≤ 18 chars, prefixed with the checkout prefix), then ask for confirmation.
+5. After confirmation, run: `powershell -File .claude/scripts/setup-worktree.ps1 -BranchName "<branch-name>"`
+6. Report the created worktree path.
+7. **Verify setup** — in the new worktree path, confirm all of the following exist:
+   - `.env` file
+   - `.mcp.json` file
+   - `prisma/generated/` directory (Prisma client generated)
+   - `node_modules/` directory (`npm install` ran)
+   If any are missing, surface the failure and stop before reporting success.
 
 ## Modes
 
 ### Explicit Mode
 
 ```
-/new-worktree 20-auth-add-admin-role
+/new-worktree 20-auth-add-role
 ```
 
-Parse: `20` (number) · `auth` (keyword) · `add-admin-role` (description).
+Parse: `20` (number) · `auth` (keyword) · `add-role` (description).
 
 Reply with:
-> I read this as: branch `20`, auth category, adding admin role. Confirm?
+> I read this as: branch `20`, auth category, adding role. Confirm?
 
 Wait for `yes` (or a corrected name) before running.
 
@@ -62,10 +71,10 @@ Wait for `yes` (or a corrected name) before running.
 /new-worktree add admin role to auth
 ```
 
-Derive: `20-auth-add-admin-role`.
+Derive: `20-auth-add-role` (16 chars).
 
 Reply with:
-> Derived: `20-auth-add-admin-role` (number=20, keyword=auth, description=add-admin-role). Confirm?
+> Derived: `20-auth-add-role` (number=20, keyword=auth, description=add-role). Confirm?
 
 Wait for `yes` (or a corrected name) before running.
 
@@ -78,4 +87,5 @@ Wait for `yes` (or a corrected name) before running.
 
 - The new worktree path
 - The new branch name
-- Next step: `cd '<path>' && npm run dev`
+- Verification result: `.env`, `.mcp.json`, `prisma/generated/`, and `node_modules/` all present
+- Status: `Success` when verification passes; otherwise list the missing files.
