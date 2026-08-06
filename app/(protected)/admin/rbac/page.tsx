@@ -28,7 +28,7 @@ interface PageProps {
   }>;
 }
 
-const DEFAULT_PAGE_SIZE = 20;
+const DEFAULT_PAGE_SIZE = 10;
 
 export default async function AdminRbacPage({ searchParams }: PageProps) {
   // Page access is gated by the parent layout (app/(protected)/layout.tsx)
@@ -50,37 +50,42 @@ export default async function AdminRbacPage({ searchParams }: PageProps) {
   const capabilities = { canCreate, canUpdate, canDelete };
 
   // Always fetch lookup data — needed by every tab's assignment dialogs.
-  const [permissions, roles, groups, permissionsLookup, rolesLookup, groupsLookup, usersLookup] =
+  const [permissionsLookup, rolesLookup, groupsLookup, usersLookup] =
     await Promise.all([
-      withErrorHandling(getPermissions, 'getPermissions'),
-      withErrorHandling(getRoles, 'getRoles'),
-      withErrorHandling(getGroups, 'getGroups'),
       withErrorHandling(getPermissionsLookup, 'getPermissionsLookup'),
       withErrorHandling(getRolesLookup, 'getRolesLookup'),
       withErrorHandling(getGroupsLookup, 'getGroupsLookup'),
       withErrorHandling(getUsersLookup, 'getUsersLookup'),
     ]);
 
-  // Per-tab fetch (active tab only — other tabs load on switch).
-  let rolesProps: Awaited<ReturnType<typeof getRoles>> | null = null;
-  let permissionsProps: Awaited<ReturnType<typeof getPermissions>> | null = null;
-  let groupsProps: Awaited<ReturnType<typeof getGroups>> | null = null;
-
   const page = Math.max(1, parseInt(params.page ?? '1', 10));
   const pageSize = Math.max(
-    DEFAULT_PAGE_SIZE,
+    1,
     Math.min(100, parseInt(params.pageSize ?? String(DEFAULT_PAGE_SIZE), 10))
   );
   const search = params.search ?? '';
 
+  // Per-tab fetch (active tab only — other tabs load on switch).
+  let rolesProps: Awaited<ReturnType<typeof getRoles>> | null = null;
+  let permissionsProps: Awaited<ReturnType<typeof getPermissions>> | null = null;
+  let groupsProps: Awaited<ReturnType<typeof getGroups>> | null = null;
   let usersProps: Awaited<ReturnType<typeof getUsersWithAssignments>> | null = null;
 
   if (tab === 'roles') {
-    rolesProps = roles;
+    rolesProps = await withErrorHandling(
+      () => getRoles({ page, pageSize, search }),
+      'getRoles'
+    );
   } else if (tab === 'permissions') {
-    permissionsProps = permissions;
+    permissionsProps = await withErrorHandling(
+      () => getPermissions({ page, pageSize, search }),
+      'getPermissions'
+    );
   } else if (tab === 'groups') {
-    groupsProps = groups;
+    groupsProps = await withErrorHandling(
+      () => getGroups({ page, pageSize, search }),
+      'getGroups'
+    );
   } else if (tab === 'users') {
     usersProps = await withErrorHandling(
       () => getUsersWithAssignments({ page, pageSize, search }),
@@ -102,7 +107,12 @@ export default async function AdminRbacPage({ searchParams }: PageProps) {
 
       {tab === 'roles' && rolesProps && (
         <RolesTab
-          roles={rolesProps}
+          roles={rolesProps.items}
+          page={page}
+          pageSize={pageSize}
+          total={rolesProps.total}
+          totalPages={rolesProps.totalPages}
+          search={search}
           permissionsLookup={permissionsLookup}
           capabilities={capabilities}
         />
@@ -110,14 +120,24 @@ export default async function AdminRbacPage({ searchParams }: PageProps) {
 
       {tab === 'permissions' && permissionsProps && (
         <PermissionsTab
-          permissions={permissionsProps}
+          permissions={permissionsProps.items}
+          page={page}
+          pageSize={pageSize}
+          total={permissionsProps.total}
+          totalPages={permissionsProps.totalPages}
+          search={search}
           capabilities={capabilities}
         />
       )}
 
       {tab === 'groups' && groupsProps && (
         <GroupsTab
-          groups={groupsProps}
+          groups={groupsProps.items}
+          page={page}
+          pageSize={pageSize}
+          total={groupsProps.total}
+          totalPages={groupsProps.totalPages}
+          search={search}
           rolesLookup={rolesLookup}
           usersLookup={usersLookup}
           capabilities={capabilities}

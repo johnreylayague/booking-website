@@ -1,6 +1,6 @@
 import 'server-only';
 import { prisma } from '@/lib/prisma';
-import type { PaginatedResult } from '@/lib/types';
+import type { PaginatedResult, PaginationParams } from '@/lib/types';
 import type {
   GroupDetailDTO,
   GroupListDTO,
@@ -18,17 +18,38 @@ import type {
 // Permissions
 // ─────────────────────────────────────────────────────────────────────────────
 
-export async function getPermissions(): Promise<PermissionDTO[]> {
-  const rows = await prisma.permission.findMany({
-    include: {
-      _count: {
-        select: { rolePermissions: true },
-      },
-    },
-    orderBy: [{ resource: 'asc' }, { action: 'asc' }],
-  });
+export async function getPermissions(
+  params: PaginationParams
+): Promise<PaginatedResult<PermissionDTO>> {
+  const { page, pageSize, search } = params;
+  const skip = (page - 1) * pageSize;
 
-  return rows.map((p) => ({
+  const where = search
+    ? {
+        OR: [
+          { resource: { contains: search } },
+          { action: { contains: search } },
+          { key: { contains: search } },
+        ],
+      }
+    : {};
+
+  const [rows, total] = await Promise.all([
+    prisma.permission.findMany({
+      where,
+      include: {
+        _count: {
+          select: { rolePermissions: true },
+        },
+      },
+      orderBy: [{ resource: 'asc' }, { action: 'asc' }],
+      skip,
+      take: pageSize,
+    }),
+    prisma.permission.count({ where }),
+  ]);
+
+  const items: PermissionDTO[] = rows.map((p) => ({
     id: p.id,
     resource: p.resource,
     action: p.action,
@@ -36,6 +57,14 @@ export async function getPermissions(): Promise<PermissionDTO[]> {
     createdAt: p.createdAt.toISOString(),
     roleCount: p._count.rolePermissions,
   }));
+
+  return {
+    items,
+    total,
+    page,
+    pageSize,
+    totalPages: Math.max(1, Math.ceil(total / pageSize)),
+  };
 }
 
 export async function getPermissionsLookup(): Promise<PermissionOption[]> {
@@ -55,21 +84,42 @@ export async function getPermissionsLookup(): Promise<PermissionOption[]> {
 // Roles
 // ─────────────────────────────────────────────────────────────────────────────
 
-export async function getRoles(): Promise<RoleListDTO[]> {
-  const rows = await prisma.role.findMany({
-    include: {
-      _count: {
-        select: {
-          permissions: true,
-          userRoles: true,
-          groupRoles: true,
+export async function getRoles(
+  params: PaginationParams
+): Promise<PaginatedResult<RoleListDTO>> {
+  const { page, pageSize, search } = params;
+  const skip = (page - 1) * pageSize;
+
+  const where = search
+    ? {
+        OR: [
+          { name: { contains: search } },
+          { slug: { contains: search } },
+          { description: { contains: search } },
+        ],
+      }
+    : {};
+
+  const [rows, total] = await Promise.all([
+    prisma.role.findMany({
+      where,
+      include: {
+        _count: {
+          select: {
+            permissions: true,
+            userRoles: true,
+            groupRoles: true,
+          },
         },
       },
-    },
-    orderBy: [{ name: 'asc' }],
-  });
+      orderBy: [{ name: 'asc' }],
+      skip,
+      take: pageSize,
+    }),
+    prisma.role.count({ where }),
+  ]);
 
-  return rows.map((r) => ({
+  const items: RoleListDTO[] = rows.map((r) => ({
     id: r.id,
     slug: r.slug,
     name: r.name,
@@ -79,6 +129,14 @@ export async function getRoles(): Promise<RoleListDTO[]> {
     userCount: r._count.userRoles,
     groupCount: r._count.groupRoles,
   }));
+
+  return {
+    items,
+    total,
+    page,
+    pageSize,
+    totalPages: Math.max(1, Math.ceil(total / pageSize)),
+  };
 }
 
 export async function getRoleById(id: number): Promise<RoleDetailDTO | null> {
@@ -125,20 +183,41 @@ export async function getRolesLookup(): Promise<RoleOption[]> {
 // Groups
 // ─────────────────────────────────────────────────────────────────────────────
 
-export async function getGroups(): Promise<GroupListDTO[]> {
-  const rows = await prisma.group.findMany({
-    include: {
-      _count: {
-        select: {
-          userGroups: true,
-          groupRoles: true,
+export async function getGroups(
+  params: PaginationParams
+): Promise<PaginatedResult<GroupListDTO>> {
+  const { page, pageSize, search } = params;
+  const skip = (page - 1) * pageSize;
+
+  const where = search
+    ? {
+        OR: [
+          { name: { contains: search } },
+          { slug: { contains: search } },
+          { description: { contains: search } },
+        ],
+      }
+    : {};
+
+  const [rows, total] = await Promise.all([
+    prisma.group.findMany({
+      where,
+      include: {
+        _count: {
+          select: {
+            userGroups: true,
+            groupRoles: true,
+          },
         },
       },
-    },
-    orderBy: [{ name: 'asc' }],
-  });
+      orderBy: [{ name: 'asc' }],
+      skip,
+      take: pageSize,
+    }),
+    prisma.group.count({ where }),
+  ]);
 
-  return rows.map((g) => ({
+  const items: GroupListDTO[] = rows.map((g) => ({
     id: g.id,
     slug: g.slug,
     name: g.name,
@@ -147,6 +226,14 @@ export async function getGroups(): Promise<GroupListDTO[]> {
     userCount: g._count.userGroups,
     roleCount: g._count.groupRoles,
   }));
+
+  return {
+    items,
+    total,
+    page,
+    pageSize,
+    totalPages: Math.max(1, Math.ceil(total / pageSize)),
+  };
 }
 
 export async function getGroupById(id: number): Promise<GroupDetailDTO | null> {
