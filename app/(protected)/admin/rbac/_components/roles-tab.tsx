@@ -1,4 +1,4 @@
-import {
+﻿import {
   Table,
   TableBody,
   TableCell,
@@ -10,14 +10,30 @@ import { Badge } from '@/components/ui/badge';
 import type { PermissionOption, RbacCapabilities, RoleListDTO } from '@/lib/dto/rbac';
 import { RoleFormDialog } from './roles/role-form-dialog';
 import { RoleActionsCell } from './roles/role-actions-cell';
+import { RbacTabSearch } from './shared/rbac-tab-search';
+import { RbacTabPaginationClient } from './shared/rbac-tab-pagination-client';
 
 interface RolesTabProps {
   roles: RoleListDTO[];
+  page: number;
+  pageSize: number;
+  total: number;
+  totalPages: number;
+  search: string;
   permissionsLookup: PermissionOption[];
   capabilities: RbacCapabilities;
 }
 
-export function RolesTab({ roles, permissionsLookup, capabilities }: RolesTabProps) {
+export function RolesTab({
+  roles,
+  page,
+  pageSize,
+  total,
+  totalPages,
+  search,
+  permissionsLookup,
+  capabilities,
+}: RolesTabProps) {
   return (
     <div className="space-y-4">
       <div className="flex items-center justify-between">
@@ -29,6 +45,8 @@ export function RolesTab({ roles, permissionsLookup, capabilities }: RolesTabPro
         </div>
         {capabilities.canCreate && <RoleFormDialog mode="add" />}
       </div>
+
+      <RbacTabSearch placeholder="Search roles…" ariaLabel="Search roles" />
 
       <div className="rounded-md border">
         <Table>
@@ -47,11 +65,12 @@ export function RolesTab({ roles, permissionsLookup, capabilities }: RolesTabPro
             {roles.length === 0 ? (
               <TableRow>
                 <TableCell colSpan={7} className="h-24 text-center">
-                  No roles yet.
+                  {search ? `No roles match "${search}"` : 'No roles yet.'}
                 </TableCell>
               </TableRow>
             ) : (
-              roles.map((r) => (
+              roles.map((r) => {
+  return (
                 <TableRow key={r.id}>
                   <TableCell className="font-medium">{r.name}</TableCell>
                   <TableCell>
@@ -71,11 +90,19 @@ export function RolesTab({ roles, permissionsLookup, capabilities }: RolesTabPro
                     />
                   </TableCell>
                 </TableRow>
-              ))
+              );
+})
             )}
           </TableBody>
         </Table>
       </div>
+
+      <RbacTabPaginationClient
+        page={page}
+        pageSize={pageSize}
+        totalPages={totalPages}
+        total={total}
+      />
     </div>
   );
 }

@@ -1,4 +1,4 @@
-import {
+﻿import {
   Table,
   TableBody,
   TableCell,
@@ -14,9 +14,9 @@ import type {
   UserAssignmentsDTO,
 } from '@/lib/dto/rbac';
 import { UserAccessDialog } from './users/user-access-dialog';
-import { UsersSearch } from './users/users-search';
-import { UsersPaginationClient } from './users/users-pagination-client';
 import { AddUserDialog } from './users/add-user-dialog';
+import { RbacTabSearch } from './shared/rbac-tab-search';
+import { RbacTabPaginationClient } from './shared/rbac-tab-pagination-client';
 
 interface UsersTabProps {
   page: number;
@@ -58,7 +58,7 @@ export function UsersTab({
         )}
       </div>
 
-      <UsersSearch initialValue={search} />
+      <RbacTabSearch placeholder="Search by email or name…" ariaLabel="Search users" />
 
       <div className="rounded-md border">
         <Table>
@@ -83,7 +83,8 @@ export function UsersTab({
                 </TableCell>
               </TableRow>
             ) : (
-              users.map((u) => (
+              users.map((u) => {
+  return (
                 <TableRow key={u.id}>
                   <TableCell className="font-medium">{u.email}</TableCell>
                   <TableCell>{u.name}</TableCell>
@@ -111,13 +112,14 @@ export function UsersTab({
                     )}
                   </TableCell>
                 </TableRow>
-              ))
+              );
+})
             )}
           </TableBody>
         </Table>
       </div>
 
-      <UsersPaginationClient
+      <RbacTabPaginationClient
         page={page}
         pageSize={pageSize}
         totalPages={totalPages}

@@ -1,4 +1,4 @@
-import {
+﻿import {
   Table,
   TableBody,
   TableCell,
@@ -9,13 +9,28 @@ import {
 import type { PermissionDTO, RbacCapabilities } from '@/lib/dto/rbac';
 import { PermissionFormDialog } from './permissions/permission-form-dialog';
 import { PermissionsActionsCell } from './permissions/permissions-actions-cell';
+import { RbacTabSearch } from './shared/rbac-tab-search';
+import { RbacTabPaginationClient } from './shared/rbac-tab-pagination-client';
 
 interface PermissionsTabProps {
   permissions: PermissionDTO[];
+  page: number;
+  pageSize: number;
+  total: number;
+  totalPages: number;
+  search: string;
   capabilities: RbacCapabilities;
 }
 
-export function PermissionsTab({ permissions, capabilities }: PermissionsTabProps) {
+export function PermissionsTab({
+  permissions,
+  page,
+  pageSize,
+  total,
+  totalPages,
+  search,
+  capabilities,
+}: PermissionsTabProps) {
   return (
     <div className="space-y-4">
       <div className="flex items-center justify-between">
@@ -28,6 +43,8 @@ export function PermissionsTab({ permissions, capabilities }: PermissionsTabProp
         </div>
         {capabilities.canCreate && <PermissionFormDialog mode="add" />}
       </div>
+
+      <RbacTabSearch placeholder="Search permissions…" ariaLabel="Search permissions" />
 
       <div className="rounded-md border">
         <Table>
@@ -44,11 +61,12 @@ export function PermissionsTab({ permissions, capabilities }: PermissionsTabProp
             {permissions.length === 0 ? (
               <TableRow>
                 <TableCell colSpan={5} className="h-24 text-center">
-                  No permissions yet.
+                  {search ? `No permissions match "${search}"` : 'No permissions yet.'}
                 </TableCell>
               </TableRow>
             ) : (
-              permissions.map((p) => (
+              permissions.map((p) => {
+  return (
                 <TableRow key={p.id}>
                   <TableCell className="font-medium">{p.resource}</TableCell>
                   <TableCell>{p.action}</TableCell>
@@ -58,11 +76,19 @@ export function PermissionsTab({ permissions, capabilities }: PermissionsTabProp
                     <PermissionsActionsCell permission={p} capabilities={capabilities} />
                   </TableCell>
                 </TableRow>
-              ))
+              );
+})
             )}
           </TableBody>
         </Table>
       </div>
+
+      <RbacTabPaginationClient
+        page={page}
+        pageSize={pageSize}
+        totalPages={totalPages}
+        total={total}
+      />
     </div>
   );
 }

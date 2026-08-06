@@ -1,4 +1,4 @@
-import {
+﻿import {
   Table,
   TableBody,
   TableCell,
@@ -15,9 +15,16 @@ import type {
 } from '@/lib/dto/rbac';
 import { GroupFormDialog } from './groups/group-form-dialog';
 import { GroupActionsCell } from './groups/group-actions-cell';
+import { RbacTabSearch } from './shared/rbac-tab-search';
+import { RbacTabPaginationClient } from './shared/rbac-tab-pagination-client';
 
 interface GroupsTabProps {
   groups: GroupListDTO[];
+  page: number;
+  pageSize: number;
+  total: number;
+  totalPages: number;
+  search: string;
   rolesLookup: RoleOption[];
   usersLookup: UserLookupDTO[];
   capabilities: RbacCapabilities;
@@ -25,6 +32,11 @@ interface GroupsTabProps {
 
 export function GroupsTab({
   groups,
+  page,
+  pageSize,
+  total,
+  totalPages,
+  search,
   rolesLookup,
   usersLookup,
   capabilities,
@@ -40,6 +52,8 @@ export function GroupsTab({
         </div>
         {capabilities.canCreate && <GroupFormDialog mode="add" />}
       </div>
+
+      <RbacTabSearch placeholder="Search groups…" ariaLabel="Search groups" />
 
       <div className="rounded-md border">
         <Table>
@@ -57,11 +71,12 @@ export function GroupsTab({
             {groups.length === 0 ? (
               <TableRow>
                 <TableCell colSpan={6} className="h-24 text-center">
-                  No groups yet.
+                  {search ? `No groups match "${search}"` : 'No groups yet.'}
                 </TableCell>
               </TableRow>
             ) : (
-              groups.map((g) => (
+              groups.map((g) => {
+  return (
                 <TableRow key={g.id}>
                   <TableCell className="font-medium">{g.name}</TableCell>
                   <TableCell>
@@ -81,11 +96,19 @@ export function GroupsTab({
                     />
                   </TableCell>
                 </TableRow>
-              ))
+              );
+})
             )}
           </TableBody>
         </Table>
       </div>
+
+      <RbacTabPaginationClient
+        page={page}
+        pageSize={pageSize}
+        totalPages={totalPages}
+        total={total}
+      />
     </div>
   );
 }
