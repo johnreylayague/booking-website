@@ -17,11 +17,39 @@ import {
   TableRow,
 } from '@/components/ui/table';
 import { getAdminDashboardDataAction } from '@/actions/admin-actions';
+import { ForbiddenPageError, SessionExpiredError } from '@/lib/errors';
 import { StatCard } from './_components/stat-card';
 import { getStatusBadgeVariant } from './_lib/status-badge';
 
 export default async function AdminDashboardPage() {
-  const data = await getAdminDashboardDataAction();
+  const result = await getAdminDashboardDataAction();
+
+  // Discriminated union narrowing — mirrors server-action-client-flow.md pattern.
+  if (result.type === 'unauthorized') {
+    // Throw typed error so error.tsx can branch on error.name and render
+    // "Session expired" with a "Sign in again" link (no retry — would fail the
+    // same way).
+    throw new SessionExpiredError(result.message);
+  }
+  if (result.type === 'forbidden') {
+    // Throw typed error so error.tsx can branch on error.name and render
+    // "Access denied" with a "Go home" link (no retry — permission won't change).
+    throw new ForbiddenPageError(result.message);
+  }
+  if (result.type === 'unexpected') {
+    // Throw with result.message so error.tsx logs the real reason to the
+    // server console and shows "Try Again" for potentially-transient failures.
+    throw new Error(result.message);
+  }
+
+  // ─── Simulate errors — uncomment to test error boundary UI ───
+  // throw new SessionExpiredError('Session expired. Please sign in again.');
+  // throw new ForbiddenPageError("You don't have access to this page.");
+  // throw new Error('An unexpected error occurred. Please try again.');
+  // NOTE: test will fail while any of the above are uncommented.
+  // ─────────────────────────────────────────────────────────────
+
+  const data = result.data;
 
   return (
     <div className="space-y-8">

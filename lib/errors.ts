@@ -1,4 +1,29 @@
 /**
+ * Thrown when the session exists but is invalid or expired.
+ * Caught by the admin error boundary which renders "Session expired"
+ * with a "Sign in again" link — retrying the same request will fail
+ * the same way, so no retry button is shown.
+ */
+export class SessionExpiredError extends Error {
+  constructor(message = 'Session expired. Please sign in again.') {
+    super(message);
+    this.name = 'SessionExpiredError';
+  }
+}
+
+/**
+ * Thrown when the user lacks permission to access a page.
+ * Caught by the admin error boundary which renders "Access denied"
+ * with a "Go home" link — retrying will fail the same way.
+ */
+export class ForbiddenPageError extends Error {
+  constructor(message = "You don't have access to this page.") {
+    super(message);
+    this.name = 'ForbiddenPageError';
+  }
+}
+
+/**
  * Thrown when no session exists and one is required.
  * Caller should redirect to login.
  */

@@ -2,14 +2,12 @@ import 'server-only';
 
 import { Prisma } from '@/prisma/generated/prisma/client';
 import { prisma } from '@/lib/prisma';
-import { getSessionUserDTO } from '@/data/auth';
 import { requirePermission } from '@/services/permission-service';
 import {
   aggregateRevenueInRange,
   countAdminBookings,
   countBookingsInRange,
   countTotalCourts,
-  createBookingRecord,
   findAdminBookings,
   findBlockedSlotsForCourt,
   findBookingByRef,
@@ -42,7 +40,12 @@ import type { TimeSlot } from '@/lib/types';
 const BOOKING_KEYS = {
   view: 'bookings.view' as PermissionString,
   create: 'bookings.create' as PermissionString,
-  admin: 'bookings.*' as PermissionString,
+  // Gate contract: the layout at `app/(protected)/layout.tsx` already proves
+  // the caller has `admin.access` (exact match) before this service runs, so
+  // the service re-checks the same key to keep both gates in sync. The wider
+  // `bookings.*` grant still lives on the `admin` role so RBAC admins can
+  // scope reports-only roles later.
+  admin: 'admin.access' as PermissionString,
 } as const;
 
 // ─────────────────────────────────────────────────────────────────────────────

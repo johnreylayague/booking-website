@@ -17,8 +17,8 @@ GET /admin
             └─ app/(protected)/layout.tsx                // reads x-pathname, runs requirePageAccess
                  └─ app/(protected)/admin/layout.tsx     // sidebar from visible pages
                       └─ app/(protected)/admin/page.tsx  // AdminDashboardPage
-                           └─ getAdminDashboardDataAction()      // try/catch → zero DTO on error
-                                └─ getAdminDashboardData()        // auth check + 5 Prisma queries (Promise.all)
+                           └─ getAdminDashboardDataAction()      // requireAuth + re-throws ForbiddenError/UnauthorizedError; only zero-fills unexpected errors
+                                └─ getAdminDashboardData()        // requirePermission('admin.access') + 5 Prisma queries (Promise.all)
                                      └─ auth.api.getSession()     // Better Auth + Prisma adapter
                                      └─ prisma.booking.count      // today's bookings
                                      └─ prisma.booking.aggregate  // today's revenue
@@ -437,36 +437,42 @@ That `await` is the only data dependency of this page.
 
 ## 8. Server Action — `lib/actions/admin-actions.ts`
 
-**What:** Thin wrapper around `getAdminDashboardData` with a try/catch that converts any error (DB, mapping, or `Unauthorized` thrown inside the data function) into an all-zero DTO.
-**Why:** Decouples the page from DB outages — the dashboard renders "no data" instead of a 500.
-**How:** No permission check inside the action itself. Authorization is the protected layout's job; this layer only translates errors into shape.
+**What:** Thin wrapper around `getAdminDashboardData`. Calls `requireAuth()` first; on any other error, only re-throws `ForbiddenError` and `UnauthorizedError` (so the admin `error.tsx` can render them) and zero-fills for unexpected failures.
+**Why:** Decouples the page from DB outages (zero-fill on unexpected errors) while **never** hiding permission/session failures (re-throw on those).
+**How:** The action does **not** re-verify permission — the layout already proved `admin.access` and the service re-checks the same key (see §11 Gate Contract).
 
-`lib/actions/admin-actions.ts:1-20`
+`actions/admin-actions.ts:1-30`
 
 ```ts
  1  // lib/actions/admin-actions.ts
  2  'use server';
  3
- 4  import { getAdminDashboardData } from '@/data/booking-dto';
+ 4  import { getAdminDashboardData } from '@/services/booking-service';
  5  import { DashboardDataDTO } from '@/lib/dto/booking';
- 6
- 7  export async function getAdminDashboardDataAction(): Promise<DashboardDataDTO> {
- 8    try {
- 9      return await getAdminDashboardData();
-10   } catch (error) {
-11     console.error('Failed to fetch admin dashboard data:', error);
-12     return {
-13       todaysBookings: 0,
-14       todaysRevenue: 0,
-15       totalCourts: 0,
-16       upcomingBookings: 0,
-17       recentBookings: [],
-18     };
-19   }
-20 }
+ 6  import { requireAuth } from '@/actions/auth-actions';
+ 7  import { ForbiddenError, UnauthorizedError } from '@/lib/errors';
+ 8
+ 9  export async function getAdminDashboardDataAction(): Promise<DashboardDataDTO> {
+10   await requireAuth();
+11   try {
+12     return await getAdminDashboardData();
+13   } catch (error) {
+14     if (error instanceof ForbiddenError || error instanceof UnauthorizedError) {
+15       throw error;
+16     }
+17     console.error('Failed to fetch admin dashboard data:', error);
+18     return {
+19       todaysBookings: 0,
+20       todaysRevenue: 0,
+21       totalCourts: 0,
+22       upcomingBookings: 0,
+23       recentBookings: [],
+24     };
+25   }
+26 }
 ```
 
-**Gotcha:** This action does **not** re-verify the user. If a script calls the action outside of the protected route tree, the inner `getAdminDashboardData` `Unauthorized` throw is caught and silently zeroed (line 11) — no error surfaces to the caller. Don't rely on this action for access control.
+**Gotcha:** Permission/session failures are **re-thrown** so they reach the admin `error.tsx`. Don't add another `try/catch` above this layer that would swallow them again.
 
 ---
 
@@ -703,6 +709,73 @@ The rendered tree then flows back up: page → admin layout (`{children}` at lin
 
 ---
 
+## 11. Gate Contract — Layout vs Service (post-fix)
+
+**What:** Two gates exist on the path to `/admin` data. The fix aligns them on a single key: `admin.access`.
+**Why:** The original contract let the layout pass a user with `admin.access` and then the service re-asked for `bookings.*` — a key the role did not always carry. Worse, the action wrapper swallowed the resulting `ForbiddenError` and zero-filled the DTO, so admins saw an empty dashboard with no signal of the failure.
+**How:**
+
+```text
+# 1. Layout gate (runs first, on every render of /admin)
+   app/(protected)/layout.tsx
+     → services/page-service.ts:requirePageAccess(pathname)
+     → hasExactPermission(perms, 'admin.access')   # exact, no wildcard
+   pass → continue; fail → redirect to /forbidden
+
+# 2. Service gate (runs only after layout gate passes)
+   services/booking-service.ts:getAdminDashboardData
+     → requirePermission(BOOKING_KEYS.admin)
+     → hasPermission(perms, 'admin.access')        # wildcard-aware
+   pass → run the 5 Prisma queries; fail → throw ForbiddenError
+```
+
+```text
+# 3. Why 'admin.access' (not 'bookings.*')
+   - The /admin Page row is seeded with requiredPermissionKey = 'admin.access'.
+   - ROLE_PERMISSION_KEYS.admin grants 'admin.access' explicitly.
+   - Using a single key on both gates means a user either passes both
+     or fails both — no silent zero-fill from a key mismatch.
+
+# 4. Why the action re-throws instead of zero-filling on Forbidden
+   - Zero-filling hides the real cause from the server log AND the user.
+   - Re-throwing lets the admin error.tsx render the error, AND keeps
+     zero-fill only for unexpected (DB / mapping) failures.
+
+# 5. When to add a new permission gate
+   - Use 'admin.access' for any service that the /admin layout already
+     protects. The two checks are then redundant but consistent.
+   - Use a domain-specific key (e.g. 'bookings.*') only if you want a
+     sub-admin role (e.g. "reports-only") to bypass the /admin layout
+     while still gating data. This is a future RBAC move, not today.
+```
+
+`services/booking-service.ts:42-46`
+
+```ts
+const BOOKING_KEYS = {
+  view: 'bookings.view' as PermissionString,
+  create: 'bookings.create' as PermissionString,
+  // Gate contract: the layout at `app/(protected)/layout.tsx` already proves
+  // the caller has `admin.access` (exact match) before this service runs, so
+  // the service re-checks the same key to keep both gates in sync. The wider
+  // `bookings.*` grant still lives on the `admin` role so RBAC admins can
+  // scope reports-only roles later.
+  admin: 'admin.access' as PermissionString,
+} as const;
+```
+
+`actions/admin-actions.ts:13-16`
+
+```ts
+if (error instanceof ForbiddenError || error instanceof UnauthorizedError) {
+  throw error;
+}
+```
+
+**Regression test:** `tests/admin-dashboard-permission.spec.ts` signs in as the seeded admin and asserts that the dashboard heading is visible AND that no browser console error contains `ForbiddenError.*bookings.*`.
+
+---
+
 ## Appendix — Database Models Touched
 
 | Model | Used by | Purpose |
@@ -770,7 +843,8 @@ The rendered tree then flows back up: page → admin layout (`{children}` at lin
 
 1. **Two-stage gating.** `proxy.ts` checks cookie presence; `(protected)/layout.tsx` checks permission. Either stage redirects to its own destination (`/auth/admin/login` vs `/forbidden` vs `/auth/login`).
 2. **`x-pathname` is the bridge.** `proxy.ts` injects it; the protected layout reads it via `headers()`. If you forget either side, the gate degrades.
-3. **Action does not re-check.** `getAdminDashboardDataAction` swallows errors silently and zero-fills the DTO. Don't expose this action to a public surface — it's only safe because the page is already protected.
+3. **Action re-throws permission/session errors.** `getAdminDashboardDataAction` re-throws `ForbiddenError` and `UnauthorizedError` so they reach the admin `error.tsx`. Only unexpected errors get zero-filled. The action does not re-verify permission — the layout's `admin.access` check is the only gate. See §11.
 4. **Two `getCurrentSession` helpers exist.** `lib/auth/session.ts` (used by layouts and root) and `data/auth.ts` (used by data functions). Both wrap `auth.api.getSession`; React `cache()` keeps them deduped within a single request.
 5. **Strict sidebar.** `getVisiblePagesForUser` hides pages with `null` `requiredPermissionKey`. They remain reachable by direct URL — the gate at the protected layout still allows them through.
 6. **No root `middleware.ts`.** Next.js 16 deprecated it. Use `proxy.ts`.
+7. **Gate contract = `admin.access`.** Both the layout gate and the service gate use `admin.access` (see §11). Don't change one without the other or you'll reintroduce the silent zero-fill bug.
