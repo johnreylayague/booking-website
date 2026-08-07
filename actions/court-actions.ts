@@ -9,6 +9,8 @@ import {
   type CourtFormState,
 } from '@/lib/schemas/court-schema';
 import { requireAuth } from '@/actions/auth-actions';
+import { UnauthorizedError, ForbiddenError } from '@/lib/errors';
+import { ActionResult } from '@/lib/utils/action-result';
 
 interface AddCourtData {
   name: string;
@@ -120,8 +122,14 @@ export async function addCourt(formData: FormData): Promise<CourtFormState> {
 
     return { message: 'Court created successfully', success: true };
   } catch (error) {
+    if (error instanceof UnauthorizedError) {
+      return { type: ActionResult.UNAUTHORIZED, message: 'Session expired. Please sign in again.' };
+    }
+    if (error instanceof ForbiddenError) {
+      return { type: ActionResult.FORBIDDEN, message: 'You do not have permission to manage courts.' };
+    }
     console.error('Court operation failed:', error);
-    return { errors: { form: ['An error occurred. Please try again.'] } };
+    return { type: ActionResult.UNEXPECTED, message: 'An error occurred. Please try again.' };
   }
 }
 
@@ -150,54 +158,76 @@ export async function updateCourt(
 
   const data = result.data;
 
-  const sportTypeDbRecord = await getSportTypeByUuid(data.sportTypeUuid);
-  if (!sportTypeDbRecord) {
-    return { errors: { sportTypeUuid: ['Sport type not found'] } };
+  try {
+    const sportTypeDbRecord = await getSportTypeByUuid(data.sportTypeUuid);
+    if (!sportTypeDbRecord) {
+      return { errors: { sportTypeUuid: ['Sport type not found'] } };
+    }
+    const sportTypeId = sportTypeDbRecord.id;
+
+    const venueDbRecord = await getVenueByUuid(data.venueUuid);
+    if (!venueDbRecord) {
+      return { errors: { venueUuid: ['Venue not found'] } };
+    }
+    const venueId = venueDbRecord.id;
+
+    const pricePerHour = parseFloat(data.pricePerHour);
+    const images = data.images ? data.images.split(',').map((s) => s.trim()) : [];
+    const amenities = data.amenities
+      ? data.amenities.split(',').map((s) => s.trim())
+      : [];
+    const rules = data.rules ? data.rules.split(',').map((s) => s.trim()) : [];
+
+    await prisma.court.update({
+      where: { uuid: courtUuid },
+      data: {
+        name: data.name,
+        sportTypeId,
+        venueId,
+        description: data.description,
+        pricePerHour,
+        images,
+        amenities,
+        rules,
+        location: data.location,
+      },
+    });
+
+    revalidatePath('/admin/courts');
+
+    return { message: 'Court updated successfully', success: true };
+  } catch (error) {
+    if (error instanceof UnauthorizedError) {
+      return { type: ActionResult.UNAUTHORIZED, message: 'Session expired. Please sign in again.' };
+    }
+    if (error instanceof ForbiddenError) {
+      return { type: ActionResult.FORBIDDEN, message: 'You do not have permission to manage courts.' };
+    }
+    console.error('Court operation failed:', error);
+    return { type: ActionResult.UNEXPECTED, message: 'An error occurred. Please try again.' };
   }
-  const sportTypeId = sportTypeDbRecord.id;
-
-  const venueDbRecord = await getVenueByUuid(data.venueUuid);
-  if (!venueDbRecord) {
-    return { errors: { venueUuid: ['Venue not found'] } };
-  }
-  const venueId = venueDbRecord.id;
-
-  const pricePerHour = parseFloat(data.pricePerHour);
-  const images = data.images ? data.images.split(',').map((s) => s.trim()) : [];
-  const amenities = data.amenities
-    ? data.amenities.split(',').map((s) => s.trim())
-    : [];
-  const rules = data.rules ? data.rules.split(',').map((s) => s.trim()) : [];
-
-  await prisma.court.update({
-    where: { uuid: courtUuid },
-    data: {
-      name: data.name,
-      sportTypeId,
-      venueId,
-      description: data.description,
-      pricePerHour,
-      images,
-      amenities,
-      rules,
-      location: data.location,
-    },
-  });
-
-  revalidatePath('/admin/courts');
-
-  return { message: 'Court updated successfully', success: true };
 }
 
 export async function deleteCourt(
   courtUuid: string
-): Promise<{ success: true }> {
-  await requireAuth();
-  await prisma.court.delete({
-    where: { uuid: courtUuid },
-  });
+): Promise<{ success: true } | { type: typeof ActionResult.FORBIDDEN; message: string } | { type: typeof ActionResult.UNAUTHORIZED; message: string } | { type: typeof ActionResult.UNEXPECTED; message: string }> {
+  try {
+    await requireAuth();
+    await prisma.court.delete({
+      where: { uuid: courtUuid },
+    });
 
-  revalidatePath('/admin/courts');
+    revalidatePath('/admin/courts');
 
-  return { success: true };
+    return { success: true };
+  } catch (error) {
+    if (error instanceof UnauthorizedError) {
+      return { type: ActionResult.UNAUTHORIZED, message: 'Session expired. Please sign in again.' };
+    }
+    if (error instanceof ForbiddenError) {
+      return { type: ActionResult.FORBIDDEN, message: 'You do not have permission to delete this court.' };
+    }
+    console.error('Court operation failed:', error);
+    return { type: ActionResult.UNEXPECTED, message: 'An error occurred. Please try again.' };
+  }
 }

@@ -1,10 +1,11 @@
-'use client';
+﻿'use client';
 
 import { useForm, Controller } from 'react-hook-form';
 import { useTransition } from 'react';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { addCourt } from '@/actions/court-actions';
-import { showFormError } from '@/lib/utils/toast-utils';
+import { showFormError, showErrorToast } from '@/lib/utils/toast-utils';
+import { ActionResult } from '@/lib/utils/action-result';
 import {
   courtFormSchema,
   type CourtFormData,
@@ -66,12 +67,22 @@ export function AddCourtForm({
 
       const result = await addCourt(formData);
 
-      if (result?.errors?.form) {
-        showFormError(result.errors.form.join(' '));
-        return;
+      if (result && 'type' in result) {
+        if (result.type === ActionResult.FORBIDDEN || result.type === ActionResult.UNAUTHORIZED) {
+          showErrorToast(result.message);
+          return;
+        }
+        if (result.type === ActionResult.UNEXPECTED) {
+          showErrorToast(result.message);
+          return;
+        }
       }
 
-      if (result?.errors) {
+      if (result && 'errors' in result && result.errors) {
+        if (result.errors.form) {
+          showFormError(result.errors.form.join(' '));
+          return;
+        }
         Object.entries(result.errors).forEach(([field, messages]) => {
           if (Array.isArray(messages)) {
             messages.forEach((message) => {
@@ -132,11 +143,13 @@ export function AddCourtForm({
                   </SelectValue>
                 </SelectTrigger>
                 <SelectContent>
-                  {sportTypes.map((sport) => (
+                  {sportTypes.map((sport) => {
+  return (
                     <SelectItem key={sport.uuid} value={sport.uuid}>
                       {sport.name}
                     </SelectItem>
-                  ))}
+                  );
+})}
                 </SelectContent>
               </Select>
               {fieldState.invalid && <FieldError errors={[fieldState.error]} />}
@@ -168,11 +181,13 @@ export function AddCourtForm({
                   </SelectValue>
                 </SelectTrigger>
                 <SelectContent>
-                  {venues.map((venue) => (
+                  {venues.map((venue) => {
+  return (
                     <SelectItem key={venue.uuid} value={venue.uuid}>
                       {venue.name}
                     </SelectItem>
-                  ))}
+                  );
+})}
                 </SelectContent>
               </Select>
               {fieldState.invalid && <FieldError errors={[fieldState.error]} />}

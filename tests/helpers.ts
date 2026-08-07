@@ -12,32 +12,35 @@ export async function adminLogin(page: Page): Promise<void> {
   await page.waitForLoadState('networkidle');
   await page.locator('input[name="email"]').fill(email);
   await page.locator('input[name="password"]').fill(password);
-  await page.getByRole('button', { name: /sign in/i }).click();
-  await page.waitForURL(/\/admin(\/|$)/, { timeout: 15_000 });
+  // Use exact match to avoid matching "Sign In" in banner/sidebar
+  await page.getByRole('button', { name: /login as admin/i }).click();
+  // Wait for URL to leave /auth AND stabilize (not just match the regex on callback URL)
+  await page.waitForURL((url) => !url.toString().includes('/auth'), { timeout: 15_000 });
+  await page.waitForLoadState('networkidle');
 }
 
 /**
  * Customer login helper (existing account).
- * Fills credentials and waits to leave /auth.
+ * Fills credentials and waits for navigation away from /auth.
  */
 export async function customerLogin(
   page: Page,
   email: string,
   password: string,
 ): Promise<void> {
-  await page.goto('/auth');
+  await page.goto('/auth/customer');
   await page.waitForLoadState('networkidle');
+  await page.locator('input[name="email"]').clear();
   await page.locator('input[name="email"]').fill(email);
+  await page.locator('input[name="password"]').clear();
   await page.locator('input[name="password"]').fill(password);
-  await page.locator('button[type="submit"]').first().click();
-  await page.waitForURL((url) => !url.toString().includes('/auth'), {
-    timeout: 15_000,
-  });
+  await page.locator('button:has-text("Login as Customer")').click();
+  await page.waitForLoadState('networkidle');
 }
 
 /**
  * Customer signup helper.
- * Switches to Sign Up tab, fills form, waits to leave /auth.
+ * Goes to /auth/customer?tab=signup, fills form, waits for ?tab=login.
  */
 export async function customerSignup(
   page: Page,
@@ -45,17 +48,14 @@ export async function customerSignup(
   email: string,
   password: string,
 ): Promise<void> {
-  await page.goto('/auth');
+  await page.goto('/auth/customer?tab=signup');
   await page.waitForLoadState('networkidle');
-  await page.locator("button:has-text('Sign Up')").click();
-  await page.waitForTimeout(500);
   await page.locator('input[name="name"]').fill(name);
   await page.locator('input[name="email"]').fill(email);
   await page.locator('input[name="password"]').fill(password);
-  await page.locator('button[type="submit"]').first().click();
-  await page.waitForURL((url) => !url.toString().includes('/auth'), {
-    timeout: 15_000,
-  });
+  await page.locator('button:has-text("Create Account")').click();
+  // Wait for ?tab=login query param (signup success switches back to login tab)
+  await page.waitForURL(/\?tab=login/, { timeout: 15_000 });
 }
 
 /**
@@ -70,8 +70,11 @@ export async function staffLogin(
   await page.waitForLoadState('networkidle');
   await page.locator('input[name="email"]').fill(email);
   await page.locator('input[name="password"]').fill(password);
-  await page.getByRole('button', { name: /sign in/i }).click();
-  await page.waitForURL(/\/staff(\/|$)/, { timeout: 15_000 });
+  // Use exact match to avoid matching "Sign In" in banner/sidebar
+  await page.getByRole('button', { name: /login as staff/i }).click();
+  // Wait for URL to leave /auth AND stabilize (not just match the regex on callback URL)
+  await page.waitForURL((url) => !url.toString().includes('/auth'), { timeout: 15_000 });
+  await page.waitForLoadState('networkidle');
 }
 
 /**

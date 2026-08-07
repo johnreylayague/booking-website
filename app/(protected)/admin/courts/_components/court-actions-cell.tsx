@@ -5,7 +5,8 @@ import { PencilIcon, Trash2Icon, Loader2 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { EditCourtDialog } from './edit-court-dialog';
 import { deleteCourt } from '@/actions/court-actions';
-import { showDeleteSuccess } from '@/lib/utils/toast-utils';
+import { showDeleteSuccess, showErrorToast } from '@/lib/utils/toast-utils';
+import { ActionResult } from '@/lib/utils/action-result';
 import type { Court } from '@/lib/types';
 import type { VenueOption } from '@/lib/queries/venue';
 import type { SportTypeOption } from '@/lib/queries/sport-type';
@@ -27,7 +28,19 @@ export function CourtActionsCell({
   const handleDelete = () => {
     startTransition(async () => {
       const result = await deleteCourt(court.id);
-      if (result?.success) {
+
+      if (result && 'type' in result) {
+        if (result.type === ActionResult.FORBIDDEN || result.type === ActionResult.UNAUTHORIZED) {
+          showErrorToast(result.message);
+          return;
+        }
+        if (result.type === ActionResult.UNEXPECTED) {
+          showErrorToast(result.message);
+          return;
+        }
+      }
+
+      if (result && 'success' in result && result.success) {
         showDeleteSuccess(court.name);
       }
     });

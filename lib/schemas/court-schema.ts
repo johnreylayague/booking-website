@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { ActionResult } from "@/lib/utils/action-result";
 
 export const courtFormSchema = z.object({
   name: z.string().min(2, "Name must be at least 2 characters"),
@@ -19,8 +20,14 @@ export const courtFormSchema = z.object({
 
 export type CourtFormData = z.infer<typeof courtFormSchema>;
 
-export type CourtFormState = {
-  errors?: Record<string, string[]>;
-  message?: string;
-  success?: boolean;
-} | null;
+export type CourtFormState =
+  // Field-level validation errors (from Zod / business-rule checks)
+  | { errors: Record<string, string[]> }
+  | { errors: Record<string, string[]>; message: string }
+  // Success — no type discriminant needed (old callers check .success)
+  | { message?: string; success: true }
+  // Discriminated error branches
+  | { type: typeof ActionResult.FORBIDDEN; message: string }
+  | { type: typeof ActionResult.UNAUTHORIZED; message: string }
+  | { type: typeof ActionResult.UNEXPECTED; message: string }
+  | null;

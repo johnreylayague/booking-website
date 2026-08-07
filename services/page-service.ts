@@ -2,7 +2,7 @@ import 'server-only';
 
 import { getSessionUserDTO, type SessionUserDTO } from '@/data/auth';
 import { getUserPermissions } from '@/data/permissions-dto';
-import { hasExactPermission, hasPermission } from '@/data/dto-helpers';
+import { hasPermission } from '@/data/dto-helpers';
 import { can, requirePermission } from '@/services/permission-service';
 import { withErrorHandling } from '@/lib/queries/errors';
 import {
@@ -95,7 +95,10 @@ export async function requirePageAccess(
   if (page.requiredPermissionKey) {
     const key = page.requiredPermissionKey as PermissionString;
     const perms = await getUserPermissions(user.id);
-    if (!hasExactPermission(perms, key)) {
+    // hasExactPermission uses plain includes() — "pages.*" does not literally
+    // include "pages.courts", so wildcard grants are missed. Switch to
+    // hasPermission which walks prefix wildcards (e.g. "pages.*" satisfies "pages.courts").
+    if (!hasPermission(perms, key)) {
       throw new ForbiddenError(`Forbidden: missing permission "${key}"`);
     }
   }
