@@ -1,6 +1,6 @@
 ﻿'use client';
 
-import { useState } from 'react';
+import { useState, useRef, useCallback } from 'react';
 import { X, ImageIcon, Plus } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { showErrorToast } from '@/lib/utils/toast-utils';
@@ -12,19 +12,49 @@ interface ImageUploadFieldProps {
   name: string;
   defaultUrls?: string[];
   maxFiles?: number;
-  /** Ref to the internal <input type=file> — parent reads .files in onSubmit */
-  fileInputRef?: React.RefObject<HTMLInputElement | null>;
+  /** Called with (keptUrls, newFiles) whenever the selection changes. Parent uses these in onSubmit. */
+  onChange?: (keptUrls: string[], newFiles: File[]) => void;
 }
 
 export function ImageUploadField({
   name,
   defaultUrls = [],
   maxFiles = 8,
-  fileInputRef,
+  onChange,
 }: ImageUploadFieldProps) {
-  const [existingUrls, setExistingUrls] = useState<string[]>(defaultUrls);
-  const [newFiles, setNewFiles] = useState<File[]>([]);
+  const [existingUrls, _setExistingUrls] = useState<string[]>(defaultUrls);
+  const [newFiles, _setNewFiles] = useState<File[]>([]);
   const [previews, setPreviews] = useState<Record<number, string>>({});
+
+  // Keep refs in sync with state so onChange always gets the latest values
+  const existingUrlsRef = useRef(existingUrls);
+  const newFilesRef = useRef(newFiles);
+  existingUrlsRef.current = existingUrls;
+  newFilesRef.current = newFiles;
+
+  const notify = useCallback(() => {
+    onChange?.(existingUrlsRef.current, newFilesRef.current);
+  }, [onChange]);
+
+  const setExistingUrls = (updater: string[] | ((prev: string[]) => string[])) => {
+    _setExistingUrls((prev) => {
+      const next = typeof updater === 'function' ? updater(prev) : updater;
+      existingUrlsRef.current = next;
+      return next;
+    });
+    notify();
+  };
+
+  const setNewFiles = (updater: File[] | ((prev: File[]) => File[])) => {
+    _setNewFiles((prev) => {
+      const next = typeof updater === 'function' ? updater(prev) : updater;
+      newFilesRef.current = next;
+      return next;
+    });
+    notify();
+  };
+
+  const fileInputRef = useRef<HTMLInputElement>(null);
 
   const removeExisting = (url: string) => {
     setExistingUrls((prev) => prev.filter((u) => u !== url));
@@ -89,10 +119,7 @@ export function ImageUploadField({
   };
 
   const triggerPick = () => {
-    // Find the hidden file input inside this component's subtree and click it
-    const container = document.getElementById(`image-upload-${name}`);
-    const input = container?.querySelector<HTMLInputElement>('input[type=file]');
-    input?.click();
+    fileInputRef.current?.click();
   };
 
   const totalCount = existingUrls.length + newFiles.length;
@@ -125,11 +152,9 @@ export function ImageUploadField({
         <input key={url} type="hidden" name="existingImages" value={url} />
       );
 })}
-      {/* images: the actual <input type=file> — parent reads .files from fileInputRef in onSubmit */}
+      {/* images: the actual <input type=file> — state-driven via onChange; no name attr to avoid RHF field capture */}
       <input
-        ref={fileInputRef}
         type="file"
-        name={name}
         multiple
         accept="image/*"
         className="hidden"

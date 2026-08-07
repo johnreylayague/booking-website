@@ -1,6 +1,6 @@
 ﻿'use client';
 
-import { useRef } from 'react';
+import { useState } from 'react';
 import { useForm, Controller } from 'react-hook-form';
 import { useTransition } from 'react';
 import { zodResolver } from '@hookform/resolvers/zod';
@@ -53,9 +53,13 @@ export function AddCourtForm({
   });
 
   const [isPending, startTransition] = useTransition();
-  const fileInputRef = useRef<HTMLInputElement>(null);
+  // Track selected images so the form can append them to FormData on submit
+  const [selectedImages, setSelectedImages] = useState<{ kept: string[]; new: File[] }>({
+    kept: [],
+    new: [],
+  });
 
-  // eslint-disable-next-line react-hooks/refs -- fileInputRef is only dereferenced in the event handler, not during render
+  // eslint-disable-next-line react-hooks/exhaustive-deps
   const onSubmit = handleSubmit(async (data: CourtFormData) => {
     startTransition(async () => {
       const formData = new FormData();
@@ -69,12 +73,13 @@ export function AddCourtForm({
         if (selectedVenue) formData.set('location', selectedVenue.address);
       }
 
-      // Append actual uploaded files — server reads formData.getAll('images') as File[]
-      const files = fileInputRef.current?.files;
-      if (files) {
-        for (let i = 0; i < files.length; i++) {
-          formData.append('images', files[i]);
-        }
+      // Append kept existing URLs and new file uploads — server reads them via
+      // formData.getAll('existingImages') (strings) and formData.getAll('images') (Files)
+      for (const url of selectedImages.kept) {
+        formData.append('existingImages', url);
+      }
+      for (const file of selectedImages.new) {
+        formData.append('images', file);
       }
 
       const result = await addCourt(formData);
@@ -98,8 +103,8 @@ export function AddCourtForm({
         return;
       }
 
-      // Reset file input after successful submit
-      if (fileInputRef.current) fileInputRef.current.value = '';
+      // Reset state after successful submit
+      setSelectedImages({ kept: [], new: [] });
       onSuccess?.();
     });
   });
@@ -244,8 +249,10 @@ export function AddCourtForm({
         <FieldLabel>Images</FieldLabel>
         <ImageUploadField
           name="images"
-          fileInputRef={fileInputRef}
           maxFiles={8}
+          onChange={(kept, newFiles) => {
+            setSelectedImages({ kept, new: newFiles });
+          }}
         />
       </Field>
 

@@ -1,6 +1,6 @@
 ﻿'use client';
 
-import { useRef } from 'react';
+import { useState, useRef } from 'react';
 import { useForm, Controller } from 'react-hook-form';
 import { useTransition } from 'react';
 import { zodResolver } from '@hookform/resolvers/zod';
@@ -48,7 +48,7 @@ export function EditCourtDialog({
   open,
   onOpenChange,
 }: EditCourtDialogProps) {
-  const { handleSubmit, control } = useForm<CourtFormData>({
+  const { handleSubmit, control, getValues } = useForm<CourtFormData>({
     resolver: zodResolver(courtFormSchema),
     defaultValues: {
       name: court.name,
@@ -64,9 +64,22 @@ export function EditCourtDialog({
   });
 
   const [isPending, startTransition] = useTransition();
-  const fileInputRef = useRef<HTMLInputElement>(null);
+  // Track selected images via state (drives JSX thumbnails) and a ref (read in onSubmit)
+  const [selectedImages, _setSelectedImages] = useState<{ kept: string[]; new: File[] }>({
+    kept: court.images,
+    new: [],
+  });
+  const selectedImagesRef = useRef(selectedImages);
+  selectedImagesRef.current = selectedImages;
 
-  // eslint-disable-next-line react-hooks/refs -- fileInputRef is only dereferenced in the event handler, not during render
+  const setSelectedImages = (updater: { kept: string[]; new: File[] } | ((prev: { kept: string[]; new: File[] }) => { kept: string[]; new: File[] })) => {
+    _setSelectedImages((prev) => {
+      const next = typeof updater === 'function' ? updater(prev) : updater;
+      selectedImagesRef.current = next;
+      return next;
+    });
+  };
+
   const onSubmit = handleSubmit(async (data: CourtFormData) => {
     startTransition(async () => {
       const formData = new FormData();
@@ -77,30 +90,36 @@ export function EditCourtDialog({
         const selectedVenue = venues.find((v) => v.uuid === data.venueUuid);
         if (selectedVenue) formData.set('location', selectedVenue.address);
       }
-
-      // Append actual new files from the hidden file input
-      const files = fileInputRef.current?.files;
-      if (files) {
-        for (let i = 0; i < files.length; i++) {
-          formData.append('images', files[i]);
-        }
-      }
-
-      // Append existing kept URLs (court.images) — one per URL so server's getAll works
-      for (const url of court.images) {
+      // Append kept existing URLs and new files from state
+      // NOTE: do NOT delete 'images' — formData.get('images') returns null after delete,
+      // which fails Zod validation. The empty-string from defaultValues passes harmlessly.
+      for (const url of selectedImagesRef.current.kept) {
         formData.append('existingImages', url);
+      }
+      for (const file of selectedImagesRef.current.new) {
+        formData.append('images', file);
       }
 
       const result = await updateCourt(court.uuid, formData);
       if (result?.success) {
         showEditSuccess(data.name);
-        if (fileInputRef.current) fileInputRef.current.value = '';
+        setSelectedImages({ kept: court.images, new: [] });
         onOpenChange(false);
         return;
       }
       if (result?.errors?.form) {
         showFormError(result.errors.form.join(' '));
         return;
+      }
+      if (result?.errors && !result.success) {
+        const flatErrors = Object.entries(result.errors)
+          .map(([k, v]) => `${k}: ${Array.isArray(v) ? v.join(', ') : v}`)
+          .join('; ');
+        showFormError(flatErrors || 'Update failed. Please try again.');
+        return;
+      }
+      if (!result?.success) {
+        showFormError('Unexpected error. Please try again.');
       }
     });
   });
@@ -259,9 +278,9 @@ export function EditCourtDialog({
             <FieldLabel>Images</FieldLabel>
             <ImageUploadField
               name="images"
-              fileInputRef={fileInputRef}
               defaultUrls={court.images}
               maxFiles={8}
+              onChange={(kept, newFiles) => setSelectedImages({ kept, new: newFiles })}
             />
           </Field>
 
@@ -311,7 +330,10 @@ export function EditCourtDialog({
             >
               Cancel
             </Button>
-            <Button type="submit" disabled={isPending}>
+            <Button
+              type="submit"
+              disabled={isPending}
+            >
               {isPending ? (
                 <>
                   <Loader2 className="mr-2 size-4 animate-spin" />

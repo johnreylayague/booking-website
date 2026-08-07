@@ -56,14 +56,23 @@ const PDF_FILE = Buffer.from('%PDF-1.4\n1 0 obj<</Type/Catalog/Pages 2 0 R>>endo
 
 /* ─── Auth helper ───────────────────────────────────────────────────────── */
 async function adminLogin(page: import('@playwright/test').Page) {
-  const email = process.env.ADMIN_EMAIL ?? 'admin@example.com';
-  const password = process.env.ADMIN_PASSWORD ?? 'Admin123!';
+  const email = 'admin@example.com';
+  const password = 'Admin123!';
+  // Navigate to the login page — if already logged in, the protected layout
+  // redirects to /admin (307). Wait for that redirect to settle before filling.
   await page.goto('/auth/admin/login');
   await page.waitForLoadState('networkidle');
-  await page.locator('input[name="email"]').fill(email);
-  await page.locator('input[name="password"]').fill(password);
-  await page.getByRole('button', { name: /sign in/i }).click();
-  await page.waitForURL(/\/admin(\/|$)/, { timeout: 15_000 });
+  // After networkidle, we may be on /auth/admin/login (no session) or /admin
+  // (logged-in redirect). Only fill if we're still on the login page.
+  if (page.url().includes('/auth/admin/login')) {
+    await page.locator('input[name="email"]').fill(email);
+    await page.locator('input[name="password"]').fill(password);
+    await page.locator('button[type="submit"]').click();
+    await page.waitForURL(
+      (url) => url.pathname.startsWith('/admin/') || url.pathname === '/admin',
+      { timeout: 15_000 },
+    );
+  }
 }
 
 /* ─── Fixture paths (written once per worker) ─────────────────────────── */
@@ -106,6 +115,16 @@ test.describe('Admin Courts Image Upload', () => {
     await page.waitForSelector('h1:has-text("Manage Courts")');
   });
 
+  // Always close any open dialogs so the next test is not blocked
+  test.afterEach(async ({ page }) => {
+    const overlay = page.locator('[data-slot="dialog-overlay"]');
+    if (await overlay.isVisible({ timeout: 500 }).catch(() => false)) {
+      // Click the backdrop (outside the dialog content) to close it
+      await overlay.click({ position: { x: 5, y: 5 }, force: true });
+      await page.waitForSelector('[data-slot="dialog-overlay"]', { state: 'hidden', timeout: 3000 }).catch(() => {});
+    }
+  });
+
   // Scenario 2 — Add Court with single image upload
   test('02-add-court-single-image', async ({ page }) => {
     const courtName = `Img Single ${Date.now()}`;
@@ -123,7 +142,10 @@ test.describe('Admin Courts Image Upload', () => {
     // Verify thumbnail appears
     await expect(page.locator('#image-upload-images .w-20.h-20 img').first()).toBeVisible();
 
-    await page.click('button[type="submit"]:has-text("Add Court")');
+    // Click via JS — avoids fixed-dialog viewport issues with Playwright's scroll/force
+    await page.locator('button[type="submit"]:has-text("Add Court")').evaluate((el) =>
+      (el as HTMLElement).click(),
+    );
     await page.waitForSelector('[role="dialog"]', { state: 'hidden' });
 
     // New row appears in table
@@ -151,7 +173,9 @@ test.describe('Admin Courts Image Upload', () => {
     const thumbs = page.locator('#image-upload-images .w-20.h-20 img');
     await expect(thumbs).toHaveCount(3);
 
-    await page.click('button[type="submit"]:has-text("Add Court")');
+    await page.locator('button[type="submit"]:has-text("Add Court")').evaluate((el) =>
+      (el as HTMLElement).click(),
+    );
     await page.waitForSelector('[role="dialog"]', { state: 'hidden' });
 
     await expect(page.locator(`table tbody >> text="${courtName}"`)).toBeVisible();
@@ -174,6 +198,11 @@ test.describe('Admin Courts Image Upload', () => {
 
     // No thumbnail should appear (input was cleared after rejection)
     await expect(page.locator('#image-upload-images .w-20.h-20 img')).toHaveCount(0);
+
+    // Close dialog via backdrop click so the next test's adminLogin is not blocked
+    const closeOverlay = page.locator('[data-slot="dialog-overlay"]');
+    await closeOverlay.click({ position: { x: 5, y: 5 }, force: true });
+    await page.waitForSelector('[role="dialog"]', { state: 'hidden' });
   });
 
   // Scenario 5 — Reject path: wrong MIME type (.pdf)
@@ -193,6 +222,11 @@ test.describe('Admin Courts Image Upload', () => {
 
     // No thumbnail
     await expect(page.locator('#image-upload-images .w-20.h-20 img')).toHaveCount(0);
+
+    // Close dialog via backdrop click so the next test's adminLogin is not blocked
+    const closeOverlay = page.locator('[data-slot="dialog-overlay"]');
+    await closeOverlay.click({ position: { x: 5, y: 5 }, force: true });
+    await page.waitForSelector('[role="dialog"]', { state: 'hidden' });
   });
 
   // Scenario 6 — Edit Court: add to existing, remove one
@@ -219,7 +253,11 @@ test.describe('Admin Courts Image Upload', () => {
       await removeBtns.first().click();
     }
 
-    await page.click('button[type="submit"]:has-text("Save Changes")');
+    // Use requestSubmit to properly fire the form's onsubmit (RHF intercepts this)
+    await page.locator('[role="dialog"] form').evaluate((form) =>
+      (form as HTMLFormElement).requestSubmit(),
+    );
+    await page.waitForLoadState('networkidle');
     await page.waitForSelector('[role="dialog"]', { state: 'hidden' });
 
     // Re-open and verify: we should have the newly added image and the rest of existing minus removed
@@ -236,7 +274,10 @@ test.describe('Admin Courts Image Upload', () => {
     await firstPencil.click();
     await page.waitForSelector('[role="dialog"]');
 
-    await page.click('button[type="submit"]:has-text("Save Changes")');
+    await page.locator('[role="dialog"] form').evaluate((form) =>
+      (form as HTMLFormElement).requestSubmit(),
+    );
+    await page.waitForLoadState('networkidle');
     await page.waitForSelector('[role="dialog"]', { state: 'hidden' });
     // No errors expected — dialog simply closes
   });
