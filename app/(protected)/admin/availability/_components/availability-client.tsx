@@ -20,6 +20,8 @@ import {
 } from '@/components/ui/card';
 import { Field, FieldError, FieldLabel } from '@/components/ui/field';
 import { cn } from '@/lib/utils';
+import { showErrorToast } from '@/lib/utils/toast-utils';
+import { ActionResult } from '@/lib/utils/action-result';
 import {
   getCourtsAction,
   getBlockedSlotsAction,
@@ -126,24 +128,42 @@ export function AvailabilityClient() {
     });
 
     startTransition(async () => {
-      try {
-        for (const { time } of deletes) {
-          await toggleBlockedSlotAction(courtDbId, dateStr, time, false);
+      // Deletes first
+      for (const { time } of deletes) {
+        const result = await toggleBlockedSlotAction(courtDbId, dateStr, time, false);
+        if (result.type === ActionResult.FORBIDDEN || result.type === ActionResult.UNAUTHORIZED) {
+          showErrorToast(result.message);
+          setIsSaving(false);
+          return;
         }
-
-        for (const { time } of creates) {
-          await toggleBlockedSlotAction(courtDbId, dateStr, time, true);
+        if (result.type === ActionResult.UNEXPECTED) {
+          showErrorToast(result.message);
+          setIsSaving(false);
+          return;
         }
-
-        const updated = await getBlockedSlotsAction(courtDbId, dateStr);
-        const slotKeys = updated.map((s) => `${s.date}-${s.time}`);
-        setBlockedSlots(slotKeys);
-        setPendingBlockedSlots(slotKeys);
-      } catch (error) {
-        console.error('Failed to save changes:', error);
-      } finally {
-        setIsSaving(false);
       }
+
+      // Then creates
+      for (const { time } of creates) {
+        const result = await toggleBlockedSlotAction(courtDbId, dateStr, time, true);
+        if (result.type === ActionResult.FORBIDDEN || result.type === ActionResult.UNAUTHORIZED) {
+          showErrorToast(result.message);
+          setIsSaving(false);
+          return;
+        }
+        if (result.type === ActionResult.UNEXPECTED) {
+          showErrorToast(result.message);
+          setIsSaving(false);
+          return;
+        }
+      }
+
+      // Refresh data on success
+      const updated = await getBlockedSlotsAction(courtDbId, dateStr);
+      const slotKeys = updated.map((s) => `${s.date}-${s.time}`);
+      setBlockedSlots(slotKeys);
+      setPendingBlockedSlots(slotKeys);
+      setIsSaving(false);
     });
   };
 

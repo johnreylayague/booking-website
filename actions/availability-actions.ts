@@ -9,7 +9,8 @@ import {
 } from '@/services/availability-service';
 import type { CourtDTO, BlockedSlotDTO } from '@/lib/dto/availability';
 import { requireAuth } from '@/actions/auth-actions';
-import { ForbiddenError } from '@/lib/errors';
+import { ForbiddenError, UnauthorizedError } from '@/lib/errors';
+import { ActionResult } from '@/lib/utils/action-result';
 
 /**
  * Discriminated result for read actions. Lets callers distinguish
@@ -55,16 +56,23 @@ export async function toggleBlockedSlotAction(
   dateStr: string,
   timeStr: string,
   isBlocked: boolean
-): Promise<void> {
-  await requireAuth();
+): Promise<{ type: typeof ActionResult.SUCCESS } | { type: typeof ActionResult.FORBIDDEN; message: string } | { type: typeof ActionResult.UNAUTHORIZED; message: string } | { type: typeof ActionResult.UNEXPECTED; message: string }> {
   try {
+    await requireAuth();
     if (isBlocked) {
       await createBlockedSlot(courtId, dateStr, timeStr);
     } else {
       await deleteBlockedSlot(courtId, dateStr, timeStr);
     }
+    return { type: ActionResult.SUCCESS };
   } catch (error) {
+    if (error instanceof UnauthorizedError) {
+      return { type: ActionResult.UNAUTHORIZED, message: 'Session expired. Please sign in again.' };
+    }
+    if (error instanceof ForbiddenError) {
+      return { type: ActionResult.FORBIDDEN, message: 'You do not have permission to manage availability.' };
+    }
     console.error('Failed to toggle blocked slot:', error);
-    throw error;
+    return { type: ActionResult.UNEXPECTED, message: 'An error occurred. Please try again.' };
   }
 }
