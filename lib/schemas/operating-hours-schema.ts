@@ -2,7 +2,7 @@ import { z } from 'zod';
 
 export const operatingHoursFormSchema = z.object({
   courtUuid: z.string().min(1, 'Court is required'),
-  dayOfWeek: z.number().int().min(0).max(6),
+  dayOfWeek: z.coerce.number().int().min(0).max(6),
   openTime: z.string().regex(
     /^([01]\d|2[0-3]):([0-5]\d)$/,
     'Invalid time format (HH:mm)'
