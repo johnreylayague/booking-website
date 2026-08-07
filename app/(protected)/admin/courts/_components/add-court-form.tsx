@@ -1,5 +1,6 @@
-'use client';
+﻿'use client';
 
+import { useRef } from 'react';
 import { useForm, Controller } from 'react-hook-form';
 import { useTransition } from 'react';
 import { zodResolver } from '@hookform/resolvers/zod';
@@ -23,6 +24,7 @@ import { Field, FieldLabel, FieldError } from '@/components/ui/field';
 import { Loader2 } from 'lucide-react';
 import type { VenueOption } from '@/lib/queries/venue';
 import type { SportTypeOption } from '@/lib/queries/sport-type';
+import { ImageUploadField } from './image-upload-field';
 
 interface AddCourtFormProps {
   venues: VenueOption[];
@@ -43,7 +45,7 @@ export function AddCourtForm({
       venueUuid: venues[0]?.uuid ?? '',
       description: 'Full-court basketball court with indoor lighting',
       pricePerHour: '50',
-      images: 'https://example.com/court1.jpg',
+      images: '',
       amenities: 'Parking, Restroom, Lighting, Water Fountain',
       rules: 'No food, No smoking, Wear athletic shoes',
       location: '',
@@ -51,10 +53,13 @@ export function AddCourtForm({
   });
 
   const [isPending, startTransition] = useTransition();
+  const fileInputRef = useRef<HTMLInputElement>(null);
 
+  // eslint-disable-next-line react-hooks/refs -- fileInputRef is only dereferenced in the event handler, not during render
   const onSubmit = handleSubmit(async (data: CourtFormData) => {
     startTransition(async () => {
       const formData = new FormData();
+      // Set non-image fields
       Object.entries(data).forEach(([key, value]) => {
         if (value !== undefined) formData.set(key, value);
       });
@@ -62,6 +67,14 @@ export function AddCourtForm({
       if (data.venueUuid) {
         const selectedVenue = venues.find((v) => v.uuid === data.venueUuid);
         if (selectedVenue) formData.set('location', selectedVenue.address);
+      }
+
+      // Append actual uploaded files — server reads formData.getAll('images') as File[]
+      const files = fileInputRef.current?.files;
+      if (files) {
+        for (let i = 0; i < files.length; i++) {
+          formData.append('images', files[i]);
+        }
       }
 
       const result = await addCourt(formData);
@@ -85,6 +98,8 @@ export function AddCourtForm({
         return;
       }
 
+      // Reset file input after successful submit
+      if (fileInputRef.current) fileInputRef.current.value = '';
       onSuccess?.();
     });
   });
@@ -132,11 +147,13 @@ export function AddCourtForm({
                   </SelectValue>
                 </SelectTrigger>
                 <SelectContent>
-                  {sportTypes.map((sport) => (
+                  {sportTypes.map((sport) => {
+  return (
                     <SelectItem key={sport.uuid} value={sport.uuid}>
                       {sport.name}
                     </SelectItem>
-                  ))}
+                  );
+})}
                 </SelectContent>
               </Select>
               {fieldState.invalid && <FieldError errors={[fieldState.error]} />}
@@ -168,11 +185,13 @@ export function AddCourtForm({
                   </SelectValue>
                 </SelectTrigger>
                 <SelectContent>
-                  {venues.map((venue) => (
+                  {venues.map((venue) => {
+  return (
                     <SelectItem key={venue.uuid} value={venue.uuid}>
                       {venue.name}
                     </SelectItem>
-                  ))}
+                  );
+})}
                 </SelectContent>
               </Select>
               {fieldState.invalid && <FieldError errors={[fieldState.error]} />}
@@ -221,22 +240,14 @@ export function AddCourtForm({
       />
 
       {/* Images */}
-      <Controller
-        name="images"
-        control={control}
-        render={({ field, fieldState }) => (
-          <Field orientation="vertical" data-invalid={fieldState.invalid}>
-            <FieldLabel htmlFor={field.name}>Images URL</FieldLabel>
-            <Input
-              {...field}
-              id={field.name}
-              placeholder="https://example.com/image1.jpg, https://example.com/image2.jpg"
-              aria-invalid={fieldState.invalid}
-            />
-            {fieldState.invalid && <FieldError errors={[fieldState.error]} />}
-          </Field>
-        )}
-      />
+      <Field orientation="vertical">
+        <FieldLabel>Images</FieldLabel>
+        <ImageUploadField
+          name="images"
+          fileInputRef={fileInputRef}
+          maxFiles={8}
+        />
+      </Field>
 
       {/* Amenities */}
       <Controller

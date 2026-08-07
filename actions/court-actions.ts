@@ -9,6 +9,7 @@ import {
   type CourtFormState,
 } from '@/lib/schemas/court-schema';
 import { requireAuth } from '@/actions/auth-actions';
+import { saveFile, validateImage } from '@/lib/storage/upload';
 
 interface AddCourtData {
   name: string;
@@ -76,9 +77,44 @@ export async function addCourt(formData: FormData): Promise<CourtFormState> {
     const venueId = venueDbRecord.id;
 
     const pricePerHour = parseFloat(data.pricePerHour);
-    const images = data.images
-      ? data.images.split(',').map((s) => s.trim())
-      : [];
+
+    // Handle image files + JSON-stringified URL list.
+    // Server reads JSON list first (form transport); falls back to split-string for plain-URL input.
+    const rawJsonList = data.images; // JSON-stringified string[] from form
+    let parsedUrls: string[] = [];
+    if (rawJsonList) {
+      try {
+        parsedUrls = JSON.parse(rawJsonList) as string[];
+      } catch {
+        parsedUrls = rawJsonList.split(',').map((s) => s.trim()).filter(Boolean);
+      }
+    }
+
+    // Collect new file uploads
+    const newUrls: string[] = [];
+    const imageFiles = formData.getAll('images') as File[];
+    const validationErrors: string[] = [];
+
+    for (const file of imageFiles) {
+      if (!file || file.size === 0) continue; // skip empty slots
+      const error = validateImage(file);
+      if (error) {
+        validationErrors.push(error);
+      } else {
+        const url = await saveFile(file);
+        newUrls.push(url);
+      }
+    }
+
+    if (validationErrors.length > 0) {
+      return { errors: { images: validationErrors } };
+    }
+
+    const images = [...parsedUrls, ...newUrls];
+    if (images.length > 8) {
+      return { errors: { images: ['Maximum 8 images per court.'] } };
+    }
+
     const amenities = data.amenities
       ? data.amenities.split(',').map((s) => s.trim())
       : [];
@@ -163,7 +199,46 @@ export async function updateCourt(
   const venueId = venueDbRecord.id;
 
   const pricePerHour = parseFloat(data.pricePerHour);
-  const images = data.images ? data.images.split(',').map((s) => s.trim()) : [];
+
+  // Edit merge: existingImages (kept URLs) + new file uploads.
+  const existingImagesRaw = formData.getAll('existingImages') as string[];
+  const existingImages = existingImagesRaw.filter(Boolean);
+
+  const rawJsonList = data.images;
+  let parsedUrls: string[] = [];
+  if (rawJsonList) {
+    try {
+      parsedUrls = JSON.parse(rawJsonList) as string[];
+    } catch {
+      parsedUrls = rawJsonList.split(',').map((s) => s.trim()).filter(Boolean);
+    }
+  }
+
+  const newUrls: string[] = [];
+  const imageFiles = formData.getAll('images') as File[];
+  const validationErrors: string[] = [];
+
+  for (const file of imageFiles) {
+    if (!file || file.size === 0) continue;
+    const error = validateImage(file);
+    if (error) {
+      validationErrors.push(error);
+    } else {
+      const url = await saveFile(file);
+      newUrls.push(url);
+    }
+  }
+
+  if (validationErrors.length > 0) {
+    return { errors: { images: validationErrors } };
+  }
+
+  // Removed URLs are NOT deleted from disk — TODO: orphaned-file sweep
+  const images = [...existingImages, ...parsedUrls, ...newUrls];
+  if (images.length > 8) {
+    return { errors: { images: ['Maximum 8 images per court.'] } };
+  }
+
   const amenities = data.amenities
     ? data.amenities.split(',').map((s) => s.trim())
     : [];

@@ -1,5 +1,6 @@
-'use client';
+﻿'use client';
 
+import { useRef } from 'react';
 import { useForm, Controller } from 'react-hook-form';
 import { useTransition } from 'react';
 import { zodResolver } from '@hookform/resolvers/zod';
@@ -30,6 +31,7 @@ import {
 import type { Court } from '@/lib/types';
 import type { VenueOption } from '@/lib/queries/venue';
 import type { SportTypeOption } from '@/lib/queries/sport-type';
+import { ImageUploadField } from './image-upload-field';
 
 interface EditCourtDialogProps {
   court: Court;
@@ -54,7 +56,7 @@ export function EditCourtDialog({
       venueUuid: court.venueUuid,
       description: court.description,
       pricePerHour: court.pricePerHour.toString(),
-      images: court.images.join(', '),
+      images: '',
       amenities: court.amenities.join(', '),
       rules: court.rules.join(', '),
       location: court.location,
@@ -62,7 +64,9 @@ export function EditCourtDialog({
   });
 
   const [isPending, startTransition] = useTransition();
+  const fileInputRef = useRef<HTMLInputElement>(null);
 
+  // eslint-disable-next-line react-hooks/refs -- fileInputRef is only dereferenced in the event handler, not during render
   const onSubmit = handleSubmit(async (data: CourtFormData) => {
     startTransition(async () => {
       const formData = new FormData();
@@ -73,9 +77,24 @@ export function EditCourtDialog({
         const selectedVenue = venues.find((v) => v.uuid === data.venueUuid);
         if (selectedVenue) formData.set('location', selectedVenue.address);
       }
+
+      // Append actual new files from the hidden file input
+      const files = fileInputRef.current?.files;
+      if (files) {
+        for (let i = 0; i < files.length; i++) {
+          formData.append('images', files[i]);
+        }
+      }
+
+      // Append existing kept URLs (court.images) — one per URL so server's getAll works
+      for (const url of court.images) {
+        formData.append('existingImages', url);
+      }
+
       const result = await updateCourt(court.uuid, formData);
       if (result?.success) {
         showEditSuccess(data.name);
+        if (fileInputRef.current) fileInputRef.current.value = '';
         onOpenChange(false);
         return;
       }
@@ -137,11 +156,13 @@ export function EditCourtDialog({
                       </SelectValue>
                     </SelectTrigger>
                     <SelectContent>
-                      {sportTypes.map((sport) => (
+                      {sportTypes.map((sport) => {
+  return (
                         <SelectItem key={sport.uuid} value={sport.uuid}>
                           {sport.name}
                         </SelectItem>
-                      ))}
+                      );
+})}
                     </SelectContent>
                   </Select>
                   {fieldState.invalid && (
@@ -175,11 +196,13 @@ export function EditCourtDialog({
                       </SelectValue>
                     </SelectTrigger>
                     <SelectContent>
-                      {venues.map((venue) => (
+                      {venues.map((venue) => {
+  return (
                         <SelectItem key={venue.uuid} value={venue.uuid}>
                           {venue.name}
                         </SelectItem>
-                      ))}
+                      );
+})}
                     </SelectContent>
                   </Select>
                   {fieldState.invalid && (
@@ -232,23 +255,15 @@ export function EditCourtDialog({
           />
 
           {/* Images */}
-          <Controller
-            name="images"
-            control={control}
-            render={({ field, fieldState }) => (
-              <Field orientation="vertical" data-invalid={fieldState.invalid}>
-                <FieldLabel htmlFor={field.name}>Images URL</FieldLabel>
-                <Input
-                  {...field}
-                  id={field.name}
-                  aria-invalid={fieldState.invalid}
-                />
-                {fieldState.invalid && (
-                  <FieldError errors={[fieldState.error]} />
-                )}
-              </Field>
-            )}
-          />
+          <Field orientation="vertical">
+            <FieldLabel>Images</FieldLabel>
+            <ImageUploadField
+              name="images"
+              fileInputRef={fileInputRef}
+              defaultUrls={court.images}
+              maxFiles={8}
+            />
+          </Field>
 
           {/* Amenities */}
           <Controller

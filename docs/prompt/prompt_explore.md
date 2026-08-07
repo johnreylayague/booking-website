@@ -6,7 +6,7 @@ Change nothing else.
 ---
 
 ```text
-TASK: <1-2 sentences>
+TASK: Replace the manual image-URL <Input> on /admin/courts Add and Edit Court modals with a multi-file <input type="file"> uploader that saves images to public/uploads/courts/<uuid>.<ext> via a swappable lib/storage/upload.ts helper (so a cloud API can replace it later), enforces ≤8 images / ≤5 MB each / image/* MIME, persists the resulting URL array into the existing Court.images Json field, and runs through Explore → Implement → Verify phases with handoffs at docs/tracker/handoff/20-courts-img-up/{1,2,3}-*.md.
 
 You are the master. Spawn 3 agents, route between them, relay only the final summary.
 

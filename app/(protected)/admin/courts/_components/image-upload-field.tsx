@@ -1,0 +1,211 @@
+﻿'use client';
+
+import { useState } from 'react';
+import { X, ImageIcon, Plus } from 'lucide-react';
+import { Button } from '@/components/ui/button';
+import { showErrorToast } from '@/lib/utils/toast-utils';
+
+const MAX_BYTES = 5 * 1024 * 1024; // 5 MB per file
+
+interface ImageUploadFieldProps {
+  /** Hidden input name for existingImages (kept URLs). Value is JSON-stringified string[]. */
+  name: string;
+  defaultUrls?: string[];
+  maxFiles?: number;
+  /** Ref to the internal <input type=file> — parent reads .files in onSubmit */
+  fileInputRef?: React.RefObject<HTMLInputElement | null>;
+}
+
+export function ImageUploadField({
+  name,
+  defaultUrls = [],
+  maxFiles = 8,
+  fileInputRef,
+}: ImageUploadFieldProps) {
+  const [existingUrls, setExistingUrls] = useState<string[]>(defaultUrls);
+  const [newFiles, setNewFiles] = useState<File[]>([]);
+  const [previews, setPreviews] = useState<Record<number, string>>({});
+
+  const removeExisting = (url: string) => {
+    setExistingUrls((prev) => prev.filter((u) => u !== url));
+  };
+
+  const removeNew = (index: number) => {
+    setNewFiles((prev) => {
+      const next = [...prev];
+      URL.revokeObjectURL(previews[index]);
+      next.splice(index, 1);
+      setPreviews((p) => {
+        const updated = { ...p };
+        delete updated[index];
+        return updated;
+      });
+      return next;
+    });
+  };
+
+  const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const files = Array.from(e.target.files ?? []);
+    if (files.length === 0) return;
+
+    const totalAfter = existingUrls.length + newFiles.length + files.length;
+    if (totalAfter > maxFiles) {
+      showErrorToast(`Maximum ${maxFiles} images allowed.`);
+      e.target.value = '';
+      return;
+    }
+
+    const invalid: string[] = [];
+    const valid: File[] = [];
+
+    for (const file of files) {
+      if (!file.type.startsWith('image/')) {
+        invalid.push(`${file.name} is not an image.`);
+      } else if (file.size > MAX_BYTES) {
+        invalid.push(`${file.name} exceeds the 5 MB limit.`);
+      } else {
+        valid.push(file);
+      }
+    }
+
+    if (invalid.length > 0) {
+      invalid.forEach((msg) => showErrorToast(msg));
+    }
+
+    if (valid.length > 0) {
+      setNewFiles((prev) => {
+        const next = [...prev, ...valid];
+        const startIndex = prev.length;
+        const newPreviews: Record<number, string> = {};
+        valid.forEach((file, i) => {
+          newPreviews[startIndex + i] = URL.createObjectURL(file);
+        });
+        setPreviews((p) => ({ ...p, ...newPreviews }));
+        return next;
+      });
+    }
+
+    e.target.value = '';
+  };
+
+  const triggerPick = () => {
+    // Find the hidden file input inside this component's subtree and click it
+    const container = document.getElementById(`image-upload-${name}`);
+    const input = container?.querySelector<HTMLInputElement>('input[type=file]');
+    input?.click();
+  };
+
+  const totalCount = existingUrls.length + newFiles.length;
+  const atMax = totalCount >= maxFiles;
+
+  return (
+    <div id={`image-upload-${name}`} className="space-y-2">
+      {/* Pick button */}
+      <div className="flex items-center gap-2">
+        <Button
+          type="button"
+          variant="outline"
+          size="sm"
+          onClick={triggerPick}
+          disabled={atMax}
+        >
+          <Plus className="size-4 mr-1" />
+          Add Images
+        </Button>
+        <span className="text-xs text-muted-foreground">
+          {totalCount} / {maxFiles} images
+          {atMax && ' (max reached)'}
+        </span>
+      </div>
+
+      {/* Hidden inputs */}
+      {/* existingImages: one input per kept URL — server reads formData.getAll('existingImages') */}
+      {existingUrls.map((url) => {
+  return (
+        <input key={url} type="hidden" name="existingImages" value={url} />
+      );
+})}
+      {/* images: the actual <input type=file> — parent reads .files from fileInputRef in onSubmit */}
+      <input
+        ref={fileInputRef}
+        type="file"
+        name={name}
+        multiple
+        accept="image/*"
+        className="hidden"
+        onChange={handleFileChange}
+      />
+
+      {/* Existing URL thumbnails */}
+      {existingUrls.length > 0 && (
+        <div className="flex flex-wrap gap-2">
+          {existingUrls.map((url) => {
+  return (
+            <div
+              key={url}
+              className="relative group w-20 h-20 rounded-lg overflow-hidden border bg-muted"
+            >
+              <img
+                src={url}
+                alt=""
+                className="w-full h-full object-cover"
+                onError={(e) => {
+                  (e.target as HTMLImageElement).src = '/file.svg';
+                }}
+              />
+              <button
+                type="button"
+                onClick={() => removeExisting(url)}
+                className="absolute top-0.5 right-0.5 rounded-full bg-black/60 text-white p-0.5 opacity-0 group-hover:opacity-100 transition-opacity"
+                aria-label="Remove image"
+              >
+                <X className="size-3" />
+              </button>
+            </div>
+          );
+})}
+        </div>
+      )}
+
+      {/* New file preview thumbnails */}
+      {newFiles.length > 0 && (
+        <div className="flex flex-wrap gap-2">
+          {newFiles.map((file, i) => {
+  return (
+            <div
+              key={i}
+              className="relative group w-20 h-20 rounded-lg overflow-hidden border bg-muted"
+            >
+              {previews[i] ? (
+                <img
+                  src={previews[i]}
+                  alt={file.name}
+                  className="w-full h-full object-cover"
+                />
+              ) : (
+                <div className="flex items-center justify-center w-full h-full">
+                  <ImageIcon className="size-6 text-muted-foreground" />
+                </div>
+              )}
+              <button
+                type="button"
+                onClick={() => removeNew(i)}
+                className="absolute top-0.5 right-0.5 rounded-full bg-black/60 text-white p-0.5 opacity-0 group-hover:opacity-100 transition-opacity"
+                aria-label="Remove image"
+              >
+                <X className="size-3" />
+              </button>
+            </div>
+          );
+})}
+        </div>
+      )}
+
+      {totalCount === 0 && (
+        <p className="text-xs text-muted-foreground">
+          No images yet. Click &ldquo;Add Images&rdquo; to upload.
+        </p>
+      )}
+    </div>
+  );
+}

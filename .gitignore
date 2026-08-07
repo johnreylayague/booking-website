@@ -51,6 +51,9 @@ prisma/generated
 # temp assets (uploads, generated media, scratch files)
 /tmp
 
+# court image uploads (local disk)
+/public/uploads/
+
 # engineer agent memory (persistent state — gitignored, README + .gitkeep tracked)
 /.claude/memory/agent/*.json
 !/.claude/memory/agent/.gitkeep
