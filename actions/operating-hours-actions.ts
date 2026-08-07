@@ -17,7 +17,8 @@ export async function addOperatingHours(
 
   const rawData = {
     courtUuid: formData.get('courtUuid'),
-    dayOfWeek: formData.get('dayOfWeek'),
+    // FormData stores all values as strings — coerce to number for Zod validation
+    dayOfWeek: Number(formData.get('dayOfWeek')),
     openTime: formData.get('openTime'),
     closeTime: formData.get('closeTime'),
     closed: formData.get('closed') === 'true',
@@ -80,7 +81,8 @@ export async function updateOperatingHours(
 
   const rawData = {
     courtUuid: formData.get('courtUuid'),
-    dayOfWeek: formData.get('dayOfWeek'),
+    // FormData stores all values as strings — coerce to number for Zod validation
+    dayOfWeek: Number(formData.get('dayOfWeek')),
     openTime: formData.get('openTime'),
     closeTime: formData.get('closeTime'),
     closed: formData.get('closed') === 'true',

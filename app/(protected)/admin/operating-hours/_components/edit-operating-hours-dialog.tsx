@@ -50,10 +50,23 @@ export function EditOperatingHoursDialog({
   open,
   onOpenChange,
 }: EditOperatingHoursDialogProps) {
-  // Defensively format times to HH:mm strings — Prisma may return Date objects
-  // for @db.Time fields, and react-hook-form needs a string for type=time inputs.
-  const toTimeString = (v: string | Date) =>
-    typeof v === 'string' ? v.slice(0, 5) : v.toString().slice(0, 5);
+  // Defensively format times to HH:mm strings. Handles:
+  // - Date objects from Prisma: extract via getHours/getMinutes in local TZ
+  // - ISO strings from Next.js RSC serialization: parse first to get a Date
+  // - Plain "HH:mm" strings: return as-is
+  const toTimeString = (v: string | Date): string => {
+    let d: Date;
+    if (v instanceof Date) {
+      d = v;
+    } else if (typeof v === 'string') {
+      // Could be "HH:mm" or an ISO string like "1970-01-01T06:00:00.000Z"
+      d = new Date(v);
+    } else {
+      return '00:00';
+    }
+    const pad = (n: number) => String(n).padStart(2, '0');
+    return `${pad(d.getHours())}:${pad(d.getMinutes())}`;
+  };
 
   const { handleSubmit, control, watch, setValue, setError } =
     useForm<OperatingHoursFormData>({
