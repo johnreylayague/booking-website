@@ -1,4 +1,4 @@
-import { Badge } from '@/components/ui/badge';
+﻿import { Badge } from '@/components/ui/badge';
 import {
   Table,
   TableBody,
@@ -13,7 +13,7 @@ import { getCourts } from '@/lib/queries/court';
 import { getVenues } from '@/lib/queries/venue';
 import { getSportTypes } from '@/lib/queries/sport-type';
 import { withErrorHandling } from '@/lib/queries/errors';
-import { CourtsPaginationClient } from './_components/courts-pagination-client';
+import { DataTablePagination } from '@/app/(protected)/admin/_components/pagination/data-table-pagination';
 import { CourtsSearch } from './_components/courts-search';
 
 interface PageProps {
@@ -83,7 +83,8 @@ export default async function AdminCourtsPage({ searchParams }: PageProps) {
                 </TableCell>
               </TableRow>
             ) : (
-              courts.map((court) => (
+              courts.map((court) => {
+  return (
                 <TableRow key={court.id}>
                   <TableCell className="font-medium">{court.name}</TableCell>
                   <TableCell>
@@ -102,13 +103,14 @@ export default async function AdminCourtsPage({ searchParams }: PageProps) {
                     />
                   </TableCell>
                 </TableRow>
-              ))
+              );
+})
             )}
           </TableBody>
         </Table>
       </div>
 
-      <CourtsPaginationClient
+      <DataTablePagination
         page={page}
         pageSize={pageSize}
         totalPages={totalPages}
