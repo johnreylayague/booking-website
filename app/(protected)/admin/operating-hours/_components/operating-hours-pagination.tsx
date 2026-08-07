@@ -1,0 +1,119 @@
+﻿'use client';
+
+import {
+  ChevronLeft,
+  ChevronRight,
+  ChevronsLeft,
+  ChevronsRight,
+} from 'lucide-react';
+import { Button } from '@/components/ui/button';
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from '@/components/ui/select';
+
+interface OperatingHoursPaginationProps {
+  page: number;
+  pageSize: number;
+  totalPages: number;
+  total: number;
+  onPageChange: (page: number) => void;
+  onPageSizeChange: (pageSize: number) => void;
+}
+
+const PAGE_SIZE_OPTIONS = [10, 25, 50];
+
+export function OperatingHoursPagination({
+  page,
+  pageSize,
+  totalPages,
+  total,
+  onPageChange,
+  onPageSizeChange,
+}: OperatingHoursPaginationProps) {
+  const startItem = (page - 1) * pageSize + 1;
+  const endItem = Math.min(page * pageSize, total);
+
+  return (
+    <div className="flex items-center justify-between px-2">
+      <div className="flex items-center gap-4">
+        <div className="text-sm text-muted-foreground">
+          Showing{' '}
+          <span className="font-medium text-foreground">{startItem}</span> to{' '}
+          <span className="font-medium text-foreground">{endItem}</span> of{' '}
+          <span className="font-medium text-foreground">{total}</span> results
+        </div>
+        <div className="flex items-center gap-2">
+          <span className="text-sm text-muted-foreground">Rows per page</span>
+          <Select
+            value={String(pageSize)}
+            onValueChange={(v) => onPageSizeChange(Number(v))}
+          >
+            <SelectTrigger className="h-8 w-17.5" aria-label="Rows per page">
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              {PAGE_SIZE_OPTIONS.map((size) => {
+  return (
+                <SelectItem key={size} value={String(size)}>
+                  {size}
+                </SelectItem>
+              );
+})}
+            </SelectContent>
+          </Select>
+        </div>
+      </div>
+
+      <div className="flex items-center gap-1">
+        <Button
+          variant="outline"
+          size="icon"
+          className="h-8 w-8"
+          onClick={() => onPageChange(1)}
+          disabled={page <= 1}
+          aria-label="Go to first page"
+        >
+          <ChevronsLeft className="h-4 w-4" />
+        </Button>
+        <Button
+          variant="outline"
+          size="icon"
+          className="h-8 w-8"
+          onClick={() => onPageChange(page - 1)}
+          disabled={page <= 1}
+          aria-label="Go to previous page"
+        >
+          <ChevronLeft className="h-4 w-4" />
+        </Button>
+        <span className="flex items-center gap-1 px-2 text-sm">
+          Page <span className="font-medium">{page}</span> of{' '}
+          <span className="font-medium">{totalPages || 1}</span>
+        </span>
+        <Button
+          variant="outline"
+          size="icon"
+          className="h-8 w-8"
+          onClick={() => onPageChange(page + 1)}
+          disabled={page >= totalPages}
+          aria-label="Go to next page"
+        >
+          <ChevronRight className="h-4 w-4" />
+        </Button>
+        <Button
+          variant="outline"
+          size="icon"
+          className="h-8 w-8"
+          onClick={() => onPageChange(totalPages)}
+          disabled={page >= totalPages}
+          aria-label="Go to last page"
+        >
+          <ChevronsRight className="h-4 w-4" />
+        </Button>
+      </div>
+    </div>
+  );
+}

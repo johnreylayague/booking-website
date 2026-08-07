@@ -6,7 +6,8 @@ Change nothing else.
 ---
 
 ```text
-TASK: <1-2 sentences>
+ run npm run dev and do a playwright, make sure you test all form inputs and buttons, and do 
+
 
 You are the master. Spawn 3 agents, route between them, relay only the final summary.
 
