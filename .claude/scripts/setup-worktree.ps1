@@ -19,16 +19,22 @@ param(
 
 $ErrorActionPreference = "Stop"
 
-# --- 1. Resolve repo root from script's own location
-# The script lives at .claude/scripts/setup-worktree.ps1, so go up two levels.
-# This works regardless of the caller's current directory.
+# --- 1. Resolve paths via git (works from main checkout OR any worktree) ----
+# - RepoRoot: main checkout (source of .env / .mcp.json)
+# - WorktreeRoot: current working tree's .claude folder (auto-detected)
+#   Running from main checkout? .claude/.  Running from a worktree? <worktree>/.claude/.
 $ScriptRoot    = $PSScriptRoot
-$RepoRoot      = (Resolve-Path (Join-Path $ScriptRoot '..\..')).Path
-$WorktreeRoot  = (Resolve-Path (Join-Path $ScriptRoot '..\worktrees')).Path
-Set-Location $RepoRoot
+$RepoRoot      = (git rev-parse --git-common-dir) | Split-Path -Parent
+$WorktreeRoot  = Join-Path (git rev-parse --show-toplevel) '.claude/worktrees'
+# NOTE: do NOT `Set-Location $RepoRoot` here — the script is normally invoked
+# from inside a worktree, and `git worktree add -b` (without an explicit source)
+# uses the current branch's HEAD. If we cd to the main checkout first, the new
+# branch forks from main instead of the current branch.
 
 # --- 2. Safety: worktree root MUST be gitignored ----------------------------
-git check-ignore -q $WorktreeRoot
+# Trailing slash forces git to match the directory pattern (without it, git
+# check-ignore on an absolute path can fail to match `.claude/worktrees/`).
+git check-ignore -q "$WorktreeRoot/"
 if ($LASTEXITCODE -ne 0) {
     throw "Worktree root '$WorktreeRoot' is NOT gitignored. Refusing to create. Add it to .gitignore first."
 }
