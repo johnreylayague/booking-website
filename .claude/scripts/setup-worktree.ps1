@@ -168,19 +168,26 @@ try {
                    -Detail "Pick a different branch name, or remove the existing worktree first."
     }
 
-    # --- 4. Create worktree (and branch if it doesn't exist) ---------------------
+    # --- 4. Capture source branch + create worktree -----------------------------
+    # The new branch is always forked from THIS worktree's branch, never from
+    # HEAD alone. This guarantees that calling setup-worktree from a feature
+    # branch (e.g. 20-auth-...) produces a child branch whose ancestor is that
+    # feature branch, regardless of detached-HEAD or unexpected index state.
     $step = '[1/4] git worktree add'
-    Write-Host "[1/4] Creating worktree at $script:WorktreePath on branch '$BranchName'..." -ForegroundColor Cyan
+    Write-Host "[1/4] Creating worktree at $script:WorktreePath on branch '$BranchName' from current branch..." -ForegroundColor Cyan
 
-    $branchExists = Invoke-Native $step { git show-ref --verify --quiet "refs/heads/$BranchName" } -AllowFailure
-
-    if ($branchExists.ExitCode -ne 0) {
-        # Branch doesn't exist - create it with -b flag
-        Invoke-Native $step { git worktree add -b $BranchName $script:WorktreePath } | Out-Null
-    } else {
-        # Branch exists - just add the worktree
-        Invoke-Native $step { git worktree add $script:WorktreePath $BranchName } | Out-Null
+    $SourceBranch = (Invoke-Native $step { git rev-parse --abbrev-ref HEAD }).Output.Trim()
+    if (-not $SourceBranch -or $SourceBranch -eq 'HEAD') {
+        Stop-Setup -Step $step -Reason "could not resolve current branch (detached HEAD?)" `
+                   -Detail "Run setup-worktree from inside a branch checkout, e.g. cd <main checkout> first."
     }
+
+    # `git worktree add -b <new> <path> <source>`:
+    #   - Creates <new> at <source>'s tip and checks it out.
+    #   - If a branch named <new> already exists, git refuses with a clear
+    #     "branch already exists" error rather than silently attaching to the
+    #     stale branch (the bug this comment replaces).
+    Invoke-Native $step { git worktree add -b $BranchName $script:WorktreePath $SourceBranch } | Out-Null
 
     if (-not (Test-Path $script:WorktreePath)) {
         Stop-Setup -Step $step -Reason "git reported success but '$script:WorktreePath' does not exist"
