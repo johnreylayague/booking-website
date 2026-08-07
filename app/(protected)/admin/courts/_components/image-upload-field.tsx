@@ -155,6 +155,7 @@ export function ImageUploadField({
       {/* images: the actual <input type=file> — state-driven via onChange; no name attr to avoid RHF field capture */}
       <input
         type="file"
+        ref={fileInputRef}
         multiple
         accept="image/*"
         className="hidden"
