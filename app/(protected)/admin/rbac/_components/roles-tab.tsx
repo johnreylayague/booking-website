@@ -11,7 +11,7 @@ import type { PermissionOption, RbacCapabilities, RoleListDTO } from '@/lib/dto/
 import { RoleFormDialog } from './roles/role-form-dialog';
 import { RoleActionsCell } from './roles/role-actions-cell';
 import { RbacTabSearch } from './shared/rbac-tab-search';
-import { RbacTabPaginationClient } from './shared/rbac-tab-pagination-client';
+import { DataTablePagination } from '@/app/(protected)/admin/_components/pagination/data-table-pagination';
 
 interface RolesTabProps {
   roles: RoleListDTO[];
@@ -97,7 +97,7 @@ export function RolesTab({
         </Table>
       </div>
 
-      <RbacTabPaginationClient
+      <DataTablePagination
         page={page}
         pageSize={pageSize}
         totalPages={totalPages}

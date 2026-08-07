@@ -10,7 +10,7 @@ import type { PermissionDTO, RbacCapabilities } from '@/lib/dto/rbac';
 import { PermissionFormDialog } from './permissions/permission-form-dialog';
 import { PermissionsActionsCell } from './permissions/permissions-actions-cell';
 import { RbacTabSearch } from './shared/rbac-tab-search';
-import { RbacTabPaginationClient } from './shared/rbac-tab-pagination-client';
+import { DataTablePagination } from '@/app/(protected)/admin/_components/pagination/data-table-pagination';
 
 interface PermissionsTabProps {
   permissions: PermissionDTO[];
@@ -83,7 +83,7 @@ export function PermissionsTab({
         </Table>
       </div>
 
-      <RbacTabPaginationClient
+      <DataTablePagination
         page={page}
         pageSize={pageSize}
         totalPages={totalPages}

@@ -1,7 +1,7 @@
 import { getAdminBookingsAction } from "@/actions/admin-bookings-actions";
 import { BookingsTable } from "./bookings-table";
 import { BookingsSearch } from "./_components/bookings-search";
-import { BookingsPaginationClient } from "./_components/bookings-pagination-client";
+import { DataTablePagination } from "@/app/(protected)/admin/_components/pagination/data-table-pagination";
 
 interface PageProps {
   searchParams: Promise<{
@@ -43,7 +43,7 @@ export default async function AdminBookingsPage({ searchParams }: PageProps) {
 
       <BookingsSearch />
       <BookingsTable bookings={bookings} />
-      <BookingsPaginationClient
+      <DataTablePagination
         page={page}
         pageSize={pageSize}
         totalPages={totalPages}

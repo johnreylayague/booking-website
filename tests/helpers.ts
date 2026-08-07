@@ -8,15 +8,15 @@ export async function adminLogin(page: Page): Promise<void> {
   const email = process.env.ADMIN_EMAIL ?? 'admin@example.com';
   const password = process.env.ADMIN_PASSWORD ?? 'Admin123!';
 
-  await page.goto('/auth/admin/login');
+  await page.goto('http://localhost:3000/auth/admin/login');
   await page.waitForLoadState('networkidle');
   await page.locator('input[name="email"]').fill(email);
   await page.locator('input[name="password"]').fill(password);
-  // Use exact match to avoid matching "Sign In" in banner/sidebar
-  await page.getByRole('button', { name: /login as admin/i }).click();
-  // Wait for URL to leave /auth AND stabilize (not just match the regex on callback URL)
-  await page.waitForURL((url) => !url.toString().includes('/auth'), { timeout: 15_000 });
-  await page.waitForLoadState('networkidle');
+  await page.locator('button:has-text("Login as Admin")').click();
+  await page.waitForFunction(
+    () => window.location.pathname.startsWith('/admin'),
+    { timeout: 15_000 }
+  );
 }
 
 /**
@@ -28,7 +28,7 @@ export async function customerLogin(
   email: string,
   password: string,
 ): Promise<void> {
-  await page.goto('/auth/customer');
+  await page.goto('http://localhost:3000/auth');
   await page.waitForLoadState('networkidle');
   await page.locator('input[name="email"]').clear();
   await page.locator('input[name="email"]').fill(email);
@@ -48,7 +48,7 @@ export async function customerSignup(
   email: string,
   password: string,
 ): Promise<void> {
-  await page.goto('/auth/customer?tab=signup');
+  await page.goto('http://localhost:3000/auth');
   await page.waitForLoadState('networkidle');
   await page.locator('input[name="name"]').fill(name);
   await page.locator('input[name="email"]').fill(email);
@@ -66,15 +66,15 @@ export async function staffLogin(
   email: string,
   password: string,
 ): Promise<void> {
-  await page.goto('/auth/staff/login');
+  await page.goto('http://localhost:3000/auth/staff/login');
   await page.waitForLoadState('networkidle');
   await page.locator('input[name="email"]').fill(email);
   await page.locator('input[name="password"]').fill(password);
-  // Use exact match to avoid matching "Sign In" in banner/sidebar
-  await page.getByRole('button', { name: /login as staff/i }).click();
-  // Wait for URL to leave /auth AND stabilize (not just match the regex on callback URL)
-  await page.waitForURL((url) => !url.toString().includes('/auth'), { timeout: 15_000 });
-  await page.waitForLoadState('networkidle');
+  await page.getByRole('button', { name: /sign in/i }).click();
+  await page.waitForFunction(
+    () => window.location.pathname.startsWith('/staff'),
+    { timeout: 15_000 }
+  );
 }
 
 /**

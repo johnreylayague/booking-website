@@ -16,7 +16,7 @@ import type {
 import { GroupFormDialog } from './groups/group-form-dialog';
 import { GroupActionsCell } from './groups/group-actions-cell';
 import { RbacTabSearch } from './shared/rbac-tab-search';
-import { RbacTabPaginationClient } from './shared/rbac-tab-pagination-client';
+import { DataTablePagination } from '@/app/(protected)/admin/_components/pagination/data-table-pagination';
 
 interface GroupsTabProps {
   groups: GroupListDTO[];
@@ -103,7 +103,7 @@ export function GroupsTab({
         </Table>
       </div>
 
-      <RbacTabPaginationClient
+      <DataTablePagination
         page={page}
         pageSize={pageSize}
         totalPages={totalPages}
