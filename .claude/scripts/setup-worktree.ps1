@@ -4,8 +4,10 @@
     and runs npm install + prisma generate.
 
 .DESCRIPTION
-    Derives the branch name from the current HEAD. Copies .env and .mcp.json from
-    the main checkout. Runs npm install + prisma generate in the new worktree.
+    Derives the branch name from the current HEAD. Copies .env and .mcp.json
+    from the current project root (where the script is invoked from), so a
+    child worktree can be provisioned from a parent worktree's dev files.
+    Runs npm install + prisma generate in the new worktree.
 
     FAIL-FAST CONTRACT
     Every step is exit-code checked. The first failure prints a STOP banner to
@@ -125,27 +127,17 @@ function Invoke-Native {
 try {
 
     # --- 1. Resolve paths via git (works from main checkout OR any worktree) ----
-    # - RepoRoot: main checkout (source of .env / .mcp.json)
+    # - topLevel: current working tree's root (source of .env / .mcp.json)
     # - WorktreeRoot: current working tree's .claude/worktrees folder
-    # NOTE: do NOT `Set-Location $RepoRoot` here - the script is normally invoked
+    # NOTE: do NOT `Set-Location` anywhere here - the script is normally invoked
     # from inside a worktree, and `git worktree add -b` (without an explicit
-    # source) uses the current branch's HEAD. If we cd to the main checkout
-    # first, the new branch forks from main instead of the current branch.
+    # source) uses the current branch's HEAD. If we cd elsewhere first, the new
+    # branch forks from the wrong place.
     $step = '[0/4] Resolve paths'
-
-    $commonDir = (Invoke-Native $step { git rev-parse --git-common-dir }).Output.Trim()
-    if (-not $commonDir) {
-        Stop-Setup -Step $step -Reason "git rev-parse --git-common-dir returned nothing (not a git repository?)"
-    }
 
     $topLevel = (Invoke-Native $step { git rev-parse --show-toplevel }).Output.Trim()
     if (-not $topLevel) {
         Stop-Setup -Step $step -Reason "git rev-parse --show-toplevel returned nothing (not a git repository?)"
-    }
-
-    $RepoRoot = Split-Path -Parent (Resolve-Path $commonDir).Path
-    if (-not $RepoRoot -or -not (Test-Path $RepoRoot)) {
-        Stop-Setup -Step $step -Reason "resolved main checkout does not exist: '$RepoRoot'"
     }
 
     $WorktreeRoot = Join-Path $topLevel '.claude/worktrees'
@@ -196,16 +188,28 @@ try {
 
     Set-Location $script:WorktreePath
 
-    # --- 5. Copy gitignored dev files from main checkout ------------------------
+    # --- 5. Copy gitignored dev files from current project root -----------------
     # These are REQUIRED. A worktree without them cannot run, so a missing
     # source file is fatal rather than a warning.
+    # We source from the worktree we are invoked from ($topLevel) - NOT from
+    # the main checkout - so that calling setup-worktree from inside a parent
+    # worktree provisions the new child with the same dev files.
     $step = '[2/4] Copy dev files'
-    Write-Host "[2/4] Copying .env and .mcp.json from main checkout..." -ForegroundColor Cyan
+    Write-Host "[2/4] Sourcing .env and .mcp.json from current project root:" -ForegroundColor Cyan
+    Write-Host "       $topLevel" -ForegroundColor Cyan
+
+    # Sanity-check that $topLevel is actually a project root before pulling
+    # files from it. A mis-resolved source would silently pull junk.
+    if (-not (Test-Path (Join-Path $topLevel 'package.json'))) {
+        Stop-Setup -Step $step -Reason "source directory is not a project root: $topLevel" `
+                   -Detail "Expected 'package.json' at the source root. Re-run from inside the project checkout."
+    }
+
     foreach ($file in @(".env", ".mcp.json")) {
-        $src = Join-Path $RepoRoot $file
+        $src = Join-Path $topLevel $file
         if (-not (Test-Path $src)) {
-            Stop-Setup -Step $step -Reason "required file missing at main checkout: $src" `
-                       -Detail "Create '$file' in the main checkout, then re-run."
+            Stop-Setup -Step $step -Reason "required file missing at project root: $src" `
+                       -Detail "Create '$file' at '$topLevel', then re-run."
         }
         Copy-Item -Path $src -Destination $file -Force
         if (-not (Test-Path $file)) {
