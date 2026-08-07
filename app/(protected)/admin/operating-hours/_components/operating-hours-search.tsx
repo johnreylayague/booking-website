@@ -2,36 +2,44 @@
 
 import { Search } from 'lucide-react';
 import { Input } from '@/components/ui/input';
-import { useEffect, useState } from 'react';
-import { useRouter, usePathname, useSearchParams } from 'next/navigation';
+import { useEffect, useState, useRef } from 'react';
+import { useRouter, usePathname } from 'next/navigation';
 import { useDebounce } from '@/lib/hooks';
 
 export function OperatingHoursSearch() {
   const router = useRouter();
   const pathname = usePathname();
-  const searchParams = useSearchParams();
 
-  const [searchValue, setSearchValue] = useState(
-    searchParams.get('search') ?? ''
-  );
+  // Track the previous debounced value so we only push when it actually changes.
+  // This avoids an infinite loop where router.push → re-render → effect fires again.
+  const prevDebouncedRef = useRef<string | undefined>(undefined);
+
+  const [searchValue, setSearchValue] = useState('');
   const debouncedSearch = useDebounce(searchValue, 500);
 
-  // Sync URL → input when URL changes externally (pagination, back/forward)
+  // Sync URL → input when URL changes externally (back/forward navigation)
   useEffect(() => {
-    setSearchValue(searchParams.get('search') ?? '');
-  }, [searchParams]);
+    const params = new URLSearchParams(window.location.search);
+    setSearchValue(params.get('search') ?? '');
+  }, []);
 
-  // Push to URL when debounced value changes (user stopped typing)
+  // Push to URL only when debounced value changes (user stopped typing)
   useEffect(() => {
-    const params = new URLSearchParams(searchParams);
+    if (debouncedSearch === prevDebouncedRef.current) return;
+    prevDebouncedRef.current = debouncedSearch;
+
+    const params = new URLSearchParams(window.location.search);
     if (debouncedSearch) {
       params.set('search', debouncedSearch);
     } else {
       params.delete('search');
     }
     params.set('page', '1');
-    router.push(`${pathname}?${params.toString()}`);
-  }, [debouncedSearch, router, pathname, searchParams]);
+
+    const search = params.toString();
+    const newUrl = search ? `${pathname}?${search}` : pathname;
+    router.push(newUrl);
+  }, [debouncedSearch, router, pathname]);
 
   return (
     <div className="relative">

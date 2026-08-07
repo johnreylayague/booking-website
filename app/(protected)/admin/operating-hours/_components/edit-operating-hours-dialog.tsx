@@ -50,14 +50,19 @@ export function EditOperatingHoursDialog({
   open,
   onOpenChange,
 }: EditOperatingHoursDialogProps) {
+  // Defensively format times to HH:mm strings — Prisma may return Date objects
+  // for @db.Time fields, and react-hook-form needs a string for type=time inputs.
+  const toTimeString = (v: string | Date) =>
+    typeof v === 'string' ? v.slice(0, 5) : v.toString().slice(0, 5);
+
   const { handleSubmit, control, watch, setValue, setError } =
     useForm<OperatingHoursFormData>({
       resolver: zodResolver(operatingHoursFormSchema),
       defaultValues: {
         courtUuid: operatingHour.courtUuid,
         dayOfWeek: operatingHour.dayOfWeek,
-        openTime: operatingHour.openTime,
-        closeTime: operatingHour.closeTime,
+        openTime: toTimeString(operatingHour.openTime),
+        closeTime: toTimeString(operatingHour.closeTime),
         closed: operatingHour.closed,
       },
     });
