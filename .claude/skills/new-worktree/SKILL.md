@@ -42,8 +42,15 @@ Example: `20-auth-add-role` (16 chars) — starts with `20-` from the checkout b
 3. **Explicit mode** — parse the slug, restate understanding in plain English, then ask for confirmation. If the name exceeds 18 chars or does not start with the checkout prefix, flag it and ask for a corrected version.
 4. **Context mode** — derive a branch name following the convention (≤ 18 chars, prefixed with the checkout prefix), then ask for confirmation.
 5. After confirmation, run: `powershell -File .claude/scripts/setup-worktree.ps1 -BranchName "<branch-name>"`
-6. Report the created worktree path.
-7. **Verify setup** — in the new worktree path, confirm all of the following exist:
+6. **HALT ON FAILURE (mandatory)** — the script is fail-fast. If **either** of these is true:
+   - the command exits non-zero, **or**
+   - the output contains a line starting with `SETUP_FAILED ::`
+
+   then **stop immediately**. Do not run step 7. Do not retry. Do not attempt any repair.
+   Reproduce the full `SETUP FAILED - DO NOT PROCEED` banner verbatim to the user, state that setup was aborted, and end the turn awaiting their instruction.
+   A partially created worktree is intentionally left on disk — do **not** delete it without the user asking.
+7. Report the created worktree path.
+8. **Verify setup** — in the new worktree path, confirm all of the following exist:
    - `.env` file
    - `.mcp.json` file
    - `prisma/generated/` directory (Prisma client generated)
@@ -82,6 +89,16 @@ Wait for `yes` (or a corrected name) before running.
 
 - `.claude/worktrees/` must be gitignored
 - Branch name must not collide with an existing worktree folder
+
+## Failure Contract
+
+`setup-worktree.ps1` never proceeds past an error. On the first failure it:
+
+1. Prints a `SETUP FAILED - DO NOT PROCEED` banner to **stdout** (step, reason, detail, leftover state, action)
+2. Emits a machine-readable marker: `SETUP_FAILED :: <step> :: <reason>`
+3. Exits with code `1`
+
+Treat any of those three signals as a hard stop. Success is only when the command exits `0` **and** no `SETUP_FAILED ::` line appears.
 
 ## Output
 

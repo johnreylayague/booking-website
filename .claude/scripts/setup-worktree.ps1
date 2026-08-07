@@ -7,8 +7,17 @@
     Derives the branch name from the current HEAD. Copies .env and .mcp.json from
     the main checkout. Runs npm install + prisma generate in the new worktree.
 
+    FAIL-FAST CONTRACT
+    Every step is exit-code checked. The first failure prints a STOP banner to
+    stdout, emits a machine-readable marker line, and exits 1 immediately.
+    No later step runs. A partially created worktree is LEFT ON DISK for
+    inspection (no auto-rollback).
+
+    Marker line format (greppable by callers / agents):
+        SETUP_FAILED :: <step> :: <reason>
+
 .EXAMPLE
-    pwsh -File .claude/scripts/setup-worktree.ps1
+    powershell -File .claude/scripts/setup-worktree.ps1 -BranchName "20-auth-add-role"
 #>
 
 [CmdletBinding()]
@@ -19,77 +28,208 @@ param(
 
 $ErrorActionPreference = "Stop"
 
-# --- 1. Resolve paths via git (works from main checkout OR any worktree) ----
-# - RepoRoot: main checkout (source of .env / .mcp.json)
-# - WorktreeRoot: current working tree's .claude folder (auto-detected)
-#   Running from main checkout? .claude/.  Running from a worktree? <worktree>/.claude/.
-$ScriptRoot    = $PSScriptRoot
-$RepoRoot      = (git rev-parse --git-common-dir) | Split-Path -Parent
-$WorktreeRoot  = Join-Path (git rev-parse --show-toplevel) '.claude/worktrees'
-# NOTE: do NOT `Set-Location $RepoRoot` here — the script is normally invoked
-# from inside a worktree, and `git worktree add -b` (without an explicit source)
-# uses the current branch's HEAD. If we cd to the main checkout first, the new
-# branch forks from main instead of the current branch.
+# Tracks whether a worktree directory was created, so the failure banner can
+# tell the user what state was left behind.
+$script:WorktreePath = $null
+$script:WorktreeCreated = $false
 
-# --- 2. Safety: worktree root MUST be gitignored ----------------------------
-# Trailing slash forces git to match the directory pattern (without it, git
-# check-ignore on an absolute path can fail to match `.claude/worktrees/`).
-git check-ignore -q "$WorktreeRoot/"
-if ($LASTEXITCODE -ne 0) {
-    throw "Worktree root '$WorktreeRoot' is NOT gitignored. Refusing to create. Add it to .gitignore first."
-}
+# --- Failure handler --------------------------------------------------------
+# Single exit point for every error. Writes to STDOUT (not stderr) on purpose:
+# when this script is invoked as `powershell -File ...` from another shell or
+# an agent harness, PS 5.1 wraps inner-script stderr in NativeCommandError
+# records, which splits and mangles the banner. Stdout survives intact.
+function Stop-Setup {
+    param(
+        [Parameter(Mandatory)][string]$Step,
+        [Parameter(Mandatory)][string]$Reason,
+        [string]$Detail
+    )
 
-# --- 3. Refuse to clobber ---------------------------------------------------
-$WorktreePath = Join-Path $WorktreeRoot $BranchName
-if (Test-Path $WorktreePath) {
-    throw "Path already exists: $WorktreePath. Pick a different branch name or remove it first."
-}
-
-# --- 4. Create worktree (and branch if it doesn't exist) ---------------------
-Write-Host "[1/4] Creating worktree at $WorktreePath on branch '$BranchName'..." -ForegroundColor Cyan
-git show-ref --verify --quiet "refs/heads/$BranchName"
-if ($LASTEXITCODE -ne 0) {
-    # Branch doesn't exist — create it with -b flag
-    try {
-        git worktree add -b $BranchName $WorktreePath 2>&1 | Out-Null
-    } catch {
-        # PowerShell wraps native stderr as an error — ignore if worktree was actually created
+    $state = if ($script:WorktreeCreated) {
+        "worktree left at $script:WorktreePath (NOT removed)"
+    } else {
+        "no worktree was created; nothing to clean up"
     }
-    if ($LASTEXITCODE -ne 0 -and -not (Test-Path $WorktreePath)) { throw "git worktree add -b failed." }
-} else {
-    # Branch exists — just add worktree
-    try {
-        git worktree add $WorktreePath $BranchName 2>&1 | Out-Null
-    } catch {
-        # PowerShell wraps native stderr as an error — ignore if worktree was actually created
+
+    $line = '=' * 64
+
+    Write-Host ""
+    Write-Host $line -ForegroundColor Red
+    Write-Host "  SETUP FAILED - DO NOT PROCEED" -ForegroundColor Red
+    Write-Host $line -ForegroundColor Red
+    Write-Host " Step   : $Step"    -ForegroundColor Red
+    Write-Host " Reason : $Reason"  -ForegroundColor Red
+    if ($Detail) {
+        $trimmed = ($Detail -split "`r?`n" | Where-Object { $_.Trim() } | Select-Object -Last 10) -join "`n          "
+        Write-Host " Detail : $trimmed" -ForegroundColor Red
     }
-    if ($LASTEXITCODE -ne 0 -and -not (Test-Path $WorktreePath)) { throw "git worktree add failed." }
+    Write-Host " State  : $state"   -ForegroundColor Red
+    Write-Host " Action : fix the cause, remove the worktree, then re-run." -ForegroundColor Red
+    Write-Host $line -ForegroundColor Red
+    Write-Host "SETUP_FAILED :: $Step :: $Reason"
+    Write-Host ""
+
+    exit 1
 }
 
-Set-Location $WorktreePath
-
-# --- 5. Copy gitignored dev files from main checkout ------------------------
-Write-Host "[2/4] Copying .env and .mcp.json from main checkout..." -ForegroundColor Cyan
-foreach ($file in @(".env", ".mcp.json")) {
-    $src = Join-Path $RepoRoot $file
-    if (-not (Test-Path $src)) {
-        Write-Warning "Source file missing at main checkout: $src. Skipping."
-        continue
+# --- Native output flattener ------------------------------------------------
+# `native.exe 2>&1` emits stderr lines as ErrorRecord objects. Rendering those
+# normally produces PowerShell's noisy "At line:N char:N / CategoryInfo /
+# FullyQualifiedErrorId : NativeCommandError" block around a one-line message.
+# This strips that wrapper and returns just the underlying text.
+function Format-NativeLine {
+    param([Parameter(Mandatory, ValueFromPipeline)]$Item)
+    if ($Item -is [System.Management.Automation.ErrorRecord]) {
+        return $Item.Exception.Message
     }
-    Copy-Item -Path $src -Destination $file -Force
+    return [string]$Item
 }
 
-# --- 6. Install dependencies -----------------------------------------------
-Write-Host "[3/4] Running npm install..." -ForegroundColor Cyan
-npm install
-if ($LASTEXITCODE -ne 0) { throw "npm install failed." }
+# --- Native command runner --------------------------------------------------
+# PS 5.1 quirk: with $ErrorActionPreference='Stop', a native exe writing ANY
+# stderr raises a terminating NativeCommandError even when it exits 0. That is
+# why the old code wrapped git in a swallow-everything try/catch - which also
+# threw away the real error text. Here we drop to 'Continue' for the duration
+# of the call (function-scoped, does not leak), capture combined output, and
+# judge success purely by $LASTEXITCODE.
+function Invoke-Native {
+    param(
+        [Parameter(Mandatory)][string]$Step,
+        [Parameter(Mandatory)][scriptblock]$Cmd,
+        [switch]$PassThruOutput,   # echo output live instead of capturing quietly
+        [switch]$AllowFailure      # return exit code instead of stopping
+    )
 
-# --- 7. Generate Prisma client ---------------------------------------------
-Write-Host "[4/4] Running npx prisma generate..." -ForegroundColor Cyan
-npx prisma generate
-if ($LASTEXITCODE -ne 0) { throw "prisma generate failed." }
+    $ErrorActionPreference = 'Continue'
+    $global:LASTEXITCODE = 0
+
+    if ($PassThruOutput) {
+        & $Cmd 2>&1 | ForEach-Object { Write-Host (Format-NativeLine $_) }
+        $output = ''
+    } else {
+        # Do NOT pipe to Out-String: it renders ErrorRecords with PowerShell's
+        # full "At line:N char:N / CategoryInfo / FullyQualifiedErrorId" block,
+        # burying the actual stderr text. Flatten each record to its raw message.
+        $output = ((& $Cmd 2>&1) | ForEach-Object { Format-NativeLine $_ }) -join "`n"
+    }
+
+    $code = $LASTEXITCODE
+
+    if ($code -ne 0 -and -not $AllowFailure) {
+        Stop-Setup -Step $Step -Reason "command exited with code $code" -Detail $output
+    }
+
+    return [pscustomobject]@{ ExitCode = $code; Output = $output }
+}
+
+try {
+
+    # --- 1. Resolve paths via git (works from main checkout OR any worktree) ----
+    # - RepoRoot: main checkout (source of .env / .mcp.json)
+    # - WorktreeRoot: current working tree's .claude/worktrees folder
+    # NOTE: do NOT `Set-Location $RepoRoot` here - the script is normally invoked
+    # from inside a worktree, and `git worktree add -b` (without an explicit
+    # source) uses the current branch's HEAD. If we cd to the main checkout
+    # first, the new branch forks from main instead of the current branch.
+    $step = '[0/4] Resolve paths'
+
+    $commonDir = (Invoke-Native $step { git rev-parse --git-common-dir }).Output.Trim()
+    if (-not $commonDir) {
+        Stop-Setup -Step $step -Reason "git rev-parse --git-common-dir returned nothing (not a git repository?)"
+    }
+
+    $topLevel = (Invoke-Native $step { git rev-parse --show-toplevel }).Output.Trim()
+    if (-not $topLevel) {
+        Stop-Setup -Step $step -Reason "git rev-parse --show-toplevel returned nothing (not a git repository?)"
+    }
+
+    $RepoRoot = Split-Path -Parent (Resolve-Path $commonDir).Path
+    if (-not $RepoRoot -or -not (Test-Path $RepoRoot)) {
+        Stop-Setup -Step $step -Reason "resolved main checkout does not exist: '$RepoRoot'"
+    }
+
+    $WorktreeRoot = Join-Path $topLevel '.claude/worktrees'
+
+    # --- 2. Safety: worktree root MUST be gitignored ----------------------------
+    # Trailing slash forces git to match the directory pattern (without it, git
+    # check-ignore on an absolute path can fail to match `.claude/worktrees/`).
+    $step = '[0/4] Gitignore check'
+    $ignored = Invoke-Native $step { git check-ignore -q "$WorktreeRoot/" } -AllowFailure
+    if ($ignored.ExitCode -ne 0) {
+        Stop-Setup -Step $step -Reason "worktree root '$WorktreeRoot' is NOT gitignored" `
+                   -Detail "Add '.claude/worktrees/' to .gitignore, then re-run."
+    }
+
+    # --- 3. Refuse to clobber ---------------------------------------------------
+    $step = '[0/4] Clobber check'
+    $script:WorktreePath = Join-Path $WorktreeRoot $BranchName
+    if (Test-Path $script:WorktreePath) {
+        Stop-Setup -Step $step -Reason "path already exists: $script:WorktreePath" `
+                   -Detail "Pick a different branch name, or remove the existing worktree first."
+    }
+
+    # --- 4. Create worktree (and branch if it doesn't exist) ---------------------
+    $step = '[1/4] git worktree add'
+    Write-Host "[1/4] Creating worktree at $script:WorktreePath on branch '$BranchName'..." -ForegroundColor Cyan
+
+    $branchExists = Invoke-Native $step { git show-ref --verify --quiet "refs/heads/$BranchName" } -AllowFailure
+
+    if ($branchExists.ExitCode -ne 0) {
+        # Branch doesn't exist - create it with -b flag
+        Invoke-Native $step { git worktree add -b $BranchName $script:WorktreePath } | Out-Null
+    } else {
+        # Branch exists - just add the worktree
+        Invoke-Native $step { git worktree add $script:WorktreePath $BranchName } | Out-Null
+    }
+
+    if (-not (Test-Path $script:WorktreePath)) {
+        Stop-Setup -Step $step -Reason "git reported success but '$script:WorktreePath' does not exist"
+    }
+    $script:WorktreeCreated = $true
+
+    Set-Location $script:WorktreePath
+
+    # --- 5. Copy gitignored dev files from main checkout ------------------------
+    # These are REQUIRED. A worktree without them cannot run, so a missing
+    # source file is fatal rather than a warning.
+    $step = '[2/4] Copy dev files'
+    Write-Host "[2/4] Copying .env and .mcp.json from main checkout..." -ForegroundColor Cyan
+    foreach ($file in @(".env", ".mcp.json")) {
+        $src = Join-Path $RepoRoot $file
+        if (-not (Test-Path $src)) {
+            Stop-Setup -Step $step -Reason "required file missing at main checkout: $src" `
+                       -Detail "Create '$file' in the main checkout, then re-run."
+        }
+        Copy-Item -Path $src -Destination $file -Force
+        if (-not (Test-Path $file)) {
+            Stop-Setup -Step $step -Reason "copy reported success but '$file' is not present in the worktree"
+        }
+    }
+
+    # --- 6. Install dependencies -----------------------------------------------
+    $step = '[3/4] npm install'
+    Write-Host "[3/4] Running npm install..." -ForegroundColor Cyan
+    Invoke-Native $step { npm install } -PassThruOutput | Out-Null
+
+    if (-not (Test-Path 'node_modules')) {
+        Stop-Setup -Step $step -Reason "npm install exited 0 but 'node_modules' was not created"
+    }
+
+    # --- 7. Generate Prisma client ---------------------------------------------
+    $step = '[4/4] prisma generate'
+    Write-Host "[4/4] Running npx prisma generate..." -ForegroundColor Cyan
+    Invoke-Native $step { npx prisma generate } -PassThruOutput | Out-Null
+
+} catch {
+    # Safety net: any unforeseen terminating cmdlet error routes through the
+    # same banner so callers never see a bare PowerShell stack trace.
+    Stop-Setup -Step $(if ($step) { $step } else { 'unknown' }) `
+               -Reason $_.Exception.Message `
+               -Detail ($_.ScriptStackTrace)
+}
 
 Write-Host ""
 Write-Host "Worktree ready at $(Get-Location)" -ForegroundColor Green
 Write-Host "Branch: $BranchName" -ForegroundColor Green
-Write-Host "Next: cd '$WorktreePath' and run 'npm run dev'" -ForegroundColor Green
+Write-Host "Next: cd '$script:WorktreePath' and run 'npm run dev'" -ForegroundColor Green
+exit 0
