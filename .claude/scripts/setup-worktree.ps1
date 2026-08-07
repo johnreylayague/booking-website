@@ -41,7 +41,7 @@ if (Test-Path $WorktreePath) {
 
 # --- 4. Create worktree (and branch if it doesn't exist) ---------------------
 Write-Host "[1/4] Creating worktree at $WorktreePath on branch '$BranchName'..." -ForegroundColor Cyan
-$branchExists = git show-ref --verify --quiet "refs/heads/$BranchName"
+git show-ref --verify --quiet "refs/heads/$BranchName"
 if ($LASTEXITCODE -ne 0) {
     # Branch doesn't exist — create it with -b flag
     try {
