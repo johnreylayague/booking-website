@@ -1,4 +1,4 @@
-import { Badge } from '@/components/ui/badge';
+﻿import { Badge } from '@/components/ui/badge';
 import {
   Table,
   TableBody,
@@ -9,7 +9,6 @@ import {
 } from '@/components/ui/table';
 import { AddCourtDialog } from './_components/add-court-dialog';
 import { CourtActionsCell } from './_components/court-actions-cell';
-import { AdminCourtsMap } from './_components/admin-courts-map';
 import { getCourts } from '@/lib/queries/court';
 import { getVenues } from '@/lib/queries/venue';
 import { getSportTypes } from '@/lib/queries/sport-type';
@@ -63,8 +62,6 @@ export default async function AdminCourtsPage({ searchParams }: PageProps) {
 
       <CourtsSearch />
 
-      <AdminCourtsMap courts={courts} venues={venues} />
-
       <div className="rounded-md border">
         <Table>
           <TableHeader>
@@ -86,7 +83,8 @@ export default async function AdminCourtsPage({ searchParams }: PageProps) {
                 </TableCell>
               </TableRow>
             ) : (
-              courts.map((court) => (
+              courts.map((court) => {
+  return (
                 <TableRow key={court.id} data-court-id={court.id}>
                   <TableCell className="font-medium">{court.name}</TableCell>
                   <TableCell>
@@ -105,7 +103,8 @@ export default async function AdminCourtsPage({ searchParams }: PageProps) {
                     />
                   </TableCell>
                 </TableRow>
-              ))
+              );
+})
             )}
           </TableBody>
         </Table>
