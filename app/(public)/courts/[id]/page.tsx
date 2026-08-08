@@ -1,8 +1,10 @@
 ﻿import { notFound } from 'next/navigation';
 import { getCourtDTO } from '@/data/court-dto';
-import { getReviewsDTO } from '@/data/review-dto';
+import { getReviewsDTO, hasUserReviewedCourt, findUserPastBookingsForCourt } from '@/data/review-dto';
+import { getSessionUserDTO } from '@/data/auth';
 import { ImageGallery } from '@/components/shared/image-gallery';
 import { ReviewCard } from '@/components/shared/review-card';
+import { ReviewSection } from './_components/review-section';
 import { BookingPanelClient } from '@/components/shared/booking-panel-client';
 import { Badge } from '@/components/ui/badge';
 import {
@@ -32,6 +34,16 @@ export default async function CourtDetailPage({
 
   if (!court) {
     notFound();
+  }
+
+  const user = await getSessionUserDTO();
+  let isEligible = false;
+  if (user) {
+    const [alreadyReviewed, pastBookings] = await Promise.all([
+      hasUserReviewedCourt(court.courtDbId, user.id),
+      findUserPastBookingsForCourt(court.courtDbId, user.id, new Date()),
+    ]);
+    isEligible = !alreadyReviewed && pastBookings.length > 0;
   }
 
   const reviews = await getReviewsDTO(court.courtDbId);
@@ -160,6 +172,10 @@ export default async function CourtDetailPage({
               />
             </div>
           </div>
+
+          {user && isEligible && (
+            <ReviewSection courtDbId={court.courtDbId} courtName={court.name} />
+          )}
 
           {reviews.length > 0 && (
             <div>

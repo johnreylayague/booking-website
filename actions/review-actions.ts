@@ -1,0 +1,54 @@
+'use server';
+
+import { createReviewForUser } from '@/services/review-service';
+import { UnauthorizedError, ForbiddenError } from '@/lib/errors';
+import { revalidatePath } from 'next/cache';
+import { z } from 'zod';
+import {
+  reviewCreateSchema,
+  ReviewFormState,
+} from '@/lib/schemas/review-schema';
+import { ActionResult } from '@/lib/utils/action-result';
+
+export async function submitReview(data: {
+  courtDbId: number;
+  rating: number;
+  comment?: string;
+}): Promise<ReviewFormState> {
+  const parsed = reviewCreateSchema.safeParse(data);
+  if (!parsed.success) {
+    return {
+      type: ActionResult.VALIDATION,
+      message: 'Please fix the highlighted fields',
+      errors: z.flattenError(parsed.error).fieldErrors,
+    };
+  }
+
+  try {
+    const result = await createReviewForUser(parsed.data);
+    revalidatePath(`/courts/${parsed.data.courtDbId}`);
+    revalidatePath('/customer/bookings');
+    return {
+      type: ActionResult.SUCCESS,
+      reviewId: result.reviewId,
+    };
+  } catch (error) {
+    if (error instanceof UnauthorizedError) {
+      return {
+        type: ActionResult.UNAUTHORIZED,
+        message: 'Please log in to continue',
+      };
+    }
+    if (error instanceof ForbiddenError) {
+      return {
+        type: ActionResult.FORBIDDEN,
+        message: 'You do not have permission to perform this action.',
+      };
+    }
+    console.error('submitReview failed:', error);
+    return {
+      type: ActionResult.UNEXPECTED,
+      message: 'An error occurred. Please try again.',
+    };
+  }
+}

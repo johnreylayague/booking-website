@@ -272,6 +272,39 @@ async function main() {
         },
       });
     }
+
+    // 0i. Seed reviewer test user (for testing reviews feature)
+    const reviewerEmail = 'reviewer@example.com';
+    const reviewerPassword = 'Reviewer123!';
+    if (!(await tx.user.findUnique({ where: { email: reviewerEmail } }))) {
+      const { hashPassword } = await import('better-auth/crypto');
+      const { generateId } = await import('@better-auth/core/utils/id');
+
+      const reviewer = await tx.user.create({
+        data: {
+          id: generateId(),
+          email: reviewerEmail,
+          name: 'Review Tester',
+          userGroups: {
+            create: {
+              group: { connect: { slug: 'customers' } },
+            },
+          },
+        },
+      });
+
+      await tx.account.create({
+        data: {
+          id: generateId(),
+          userId: reviewer.id,
+          accountId: reviewer.email,
+          providerId: 'credential',
+          password: await hashPassword(reviewerPassword),
+        },
+      });
+
+      console.log(`Seeded reviewer user: ${reviewerEmail} / ${reviewerPassword}`);
+    }
   }, { timeout: 30000 });
 }
 

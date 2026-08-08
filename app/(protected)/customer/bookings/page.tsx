@@ -1,10 +1,14 @@
 ﻿import { getCustomerBookings } from '@/services/booking-service';
 import { BookingCard } from './_components/booking-card';
+import { BookingsClient } from './_components/bookings-client';
 import { BookingStatus } from '@/prisma/generated/prisma/enums';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Empty, EmptyTitle, EmptyDescription } from '@/components/ui/empty';
+import { getSessionUserDTO } from '@/data/auth';
+import { findUserReviewedCourtIds } from '@/data/review-dto';
 
 export default async function BookingsPage() {
+  const user = await getSessionUserDTO();
   const allBookings = await getCustomerBookings();
 
   const upcoming = allBookings.filter(
@@ -16,6 +20,12 @@ export default async function BookingsPage() {
       b.status === BookingStatus.CANCELLED ||
       b.status === BookingStatus.REFUNDED
   );
+
+  let reviewedSet = new Set<number>();
+  if (user) {
+    const courtDbIds = [...new Set(allBookings.map((b) => b.courtDbId))];
+    reviewedSet = await findUserReviewedCourtIds(user.id, courtDbIds);
+  }
 
   return (
     <div className="container py-8">
@@ -59,9 +69,7 @@ export default async function BookingsPage() {
             </Empty>
           ) : (
             <div className="space-y-4">
-              {past.map((booking) => {
-                return <BookingCard key={booking.id} booking={booking} />;
-              })}
+              <BookingsClient allBookings={past} reviewedSet={reviewedSet} />
             </div>
           )}
         </TabsContent>

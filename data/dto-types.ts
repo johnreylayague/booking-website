@@ -39,6 +39,31 @@ export interface ReviewDTO {
   createdAt: string;
 }
 
+export interface CreateReviewInput {
+  courtDbId: number;
+  rating: number;
+  comment?: string;
+}
+
+export interface CreateReviewRecordInput {
+  courtId: number;
+  userId: string;
+  rating: number;
+  comment: string;
+}
+
+export interface CourtEligibilityDTO {
+  hasPastBooking: boolean;
+  alreadyReviewed: boolean;
+}
+
+export interface BookedCourtEligibilityDTO {
+  bookingId: string;
+  courtDbId: number;
+  courtName: string;
+  alreadyReviewed: boolean;
+}
+
 /**
  * Result of `data/booking-dto.ts:createBookingRecord` — only the
  * reference number is returned to the caller after a successful insert.
@@ -71,6 +96,7 @@ export interface BookingConfirmationDTO {
 export interface CustomerBookingDTO {
   id: string;
   referenceNumber: string;
+  courtDbId: number; // internal court ID (int) — used for review eligibility
   courtUuid: string; // UUID string — used for href link to /courts/[uuid]
   courtName: string;
   venue: string;

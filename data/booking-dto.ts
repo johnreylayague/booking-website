@@ -250,11 +250,12 @@ export async function findCustomerBookings(
   const rows = await prisma.booking.findMany({
     where: { userId },
     orderBy: { date: 'desc' },
-    include: { court: { select: { uuid: true, name: true, location: true } } },
+    include: { court: { select: { id: true, uuid: true, name: true, location: true } } },
   });
   return rows.map((b) => ({
     id: b.id,
     referenceNumber: b.referenceNumber,
+    courtDbId: b.court.id,
     courtUuid: b.court.uuid,
     courtName: b.court.name,
     venue: b.court.location,
@@ -280,11 +281,12 @@ export async function findCustomerBookingsByStatus(
   const rows = await prisma.booking.findMany({
     where: { userId, status: { in: statuses } },
     orderBy: { date: 'desc' },
-    include: { court: { select: { uuid: true, name: true, location: true } } },
+    include: { court: { select: { id: true, uuid: true, name: true, location: true } } },
   });
   return rows.map((b) => ({
     id: b.id,
     referenceNumber: b.referenceNumber,
+    courtDbId: b.court.id,
     courtUuid: b.court.uuid,
     courtName: b.court.name,
     venue: b.court.location,
