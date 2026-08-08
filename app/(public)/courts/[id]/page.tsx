@@ -151,7 +151,12 @@ export default async function CourtDetailPage({
                 style={{ border: 0 }}
                 loading="lazy"
                 allowFullScreen
-                src={`https://www.google.com/maps/embed/v1/place?key=YOUR_API_KEY&q=${encodeURIComponent(court.location)}`}
+                referrerPolicy="strict-origin-when-cross-origin"
+                src={
+                  court.coordinates
+                    ? `https://www.google.com/maps?q=${court.coordinates.lat},${court.coordinates.lng}&z=15&output=embed`
+                    : `https://www.google.com/maps?q=${encodeURIComponent(court.location)}&z=15&output=embed`
+                }
               />
             </div>
           </div>
