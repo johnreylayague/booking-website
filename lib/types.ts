@@ -131,3 +131,14 @@ export interface PendingBookingDTO {
   convenienceFee: number;
   total: number;
 }
+
+export interface OperatingHoursDTO {
+  uuid: string;
+  courtId: number;
+  courtUuid: string;
+  courtName: string;
+  dayOfWeek: number;
+  openTime: string;
+  closeTime: string;
+  closed: boolean;
+}

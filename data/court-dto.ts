@@ -1,6 +1,7 @@
 import 'server-only';
 import { prisma } from '@/lib/prisma';
 import type { CourtDTO } from './dto-types';
+import { formatTimeOfDay } from './dto-helpers';
 
 /**
  * Court DTO — pure data access.
@@ -47,8 +48,8 @@ export async function getCourtDTO(uuid: string): Promise<CourtDTO | null> {
     location: court.location,
     operatingHours: court.operatingHours.map((oh) => ({
       dayOfWeek: oh.dayOfWeek,
-      openTime: oh.openTime.toString().slice(0, 5),
-      closeTime: oh.closeTime.toString().slice(0, 5),
+      openTime: formatTimeOfDay(oh.openTime),
+      closeTime: formatTimeOfDay(oh.closeTime),
       closed: oh.closed,
     })),
     coordinates: court.coordinates as { lat: number; lng: number } | undefined,
