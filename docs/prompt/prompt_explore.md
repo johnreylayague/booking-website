@@ -10,7 +10,7 @@ TASK:
 
 You are the master. Spawn 3 agents, route between them, relay only the final summary.
 
-Model split — master stays on `minimax-m3[1m]` (current session model) for thinking, routing, and the final report. Each phase agent (Explore, Implement, Verify) is dispatched via the Agent tool with `model: "haiku"` — Haiku is cheap and fast for mechanical execution; the master's model handles the reasoning that threads the phases together.
+Model split — master stays on `minimax-M2.7` (current session model) for thinking, routing, and the final report. Each phase agent (Explore, Implement, Verify) is dispatched via the Agent tool with `model: "haiku"` — Haiku is cheap and fast for mechanical execution; the master's model handles the reasoning that threads the phases together.
 
 Hand-off: files only. Each agent writes `docs/tracker/handoff/<task-slug>/<N>-<verb>.md` (1-explore, 2-implement, 3-verify) and replies with one line: path + 1-sentence gist. Handoff files are tracked in git — write them as if a teammate will read them later. Re-runs on the same task overwrite; git history preserves prior versions. No questions — assume and record in the handoff.
 
@@ -29,10 +29,15 @@ Read `docs/tracker/handoff/<task-slug>/2-implement.md` first.
 - Hand-test every input/button/handler. Every TASK goal met.
 - Watch dev log for query loops, polling, recurring errors (Prisma pool hazard).
 - DB MCP: confirm target connection, schema, representative query.
+- After every server action: tail dev log + run MariaDB triage (`docs/memory/known-errors.md` is the source of truth). Always-on, not optional.
+- Dispatch `/run-qa` (`.claude/commands/run-qa.md`) to spawn the qa-engineer sub-agent for end-to-end testing. Never test by hand where a server action is involved.
 Writes `docs/tracker/handoff/<task-slug>/3-verify.md`: each check pass/fail, what remains broken.
 
 ## Error rule (every phase)
 Root cause first. Grep docs/memory/known-errors.md before fixing. Append non-obvious fixes there. No destructive cmds. Stop after 3 attempts on the same error.
+
+## DB connection abort rule (every phase)
+If the dev log shows `Aborted connection N to db: 'court_booking' user: 'root' host: '<ip>' (Got an error reading communication packets)` — restart the database: `docker compose restart mariadb`. Wait for healthy, then retry the server action once. NEVER `docker compose down -v` or anything that touches the `mariadb_data` volume. Escalation: 1 restart/hour = normal, 2 in 10 min = human. Source of truth: `docs/memory/known-errors.md`.
 
 ## 4 — Report
 Confirm 3 handoff files exist; if one missing, say so. Then ≤200 words:

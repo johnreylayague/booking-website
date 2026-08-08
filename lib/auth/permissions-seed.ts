@@ -45,6 +45,7 @@ export const PERMISSION_DEFINITIONS = [
   { resource: 'pages', action: 'bookings', key: 'pages.bookings' },
   { resource: 'pages', action: 'availability', key: 'pages.availability' },
   { resource: 'pages', action: 'rbac', key: 'pages.rbac' },
+  { resource: 'pages', action: 'venues', key: 'pages.venues' },
   { resource: 'pages', action: '*', key: 'pages.*' },
   // pages — dedicated per-route permissions (one per page row).
   // Wildcard `pages.*` covers all of these, so existing role grants
@@ -136,6 +137,7 @@ export const PERMISSIONS = {
   PAGES_BOOKINGS: 'pages.bookings' as PermissionString,
   PAGES_AVAILABILITY: 'pages.availability' as PermissionString,
   PAGES_RBAC: 'pages.rbac' as PermissionString,
+  PAGES_VENUES: 'pages.venues' as PermissionString,
   PAGES_ALL: 'pages.*' as PermissionString,
   PAGES_HOME: 'pages.home' as PermissionString,
   PAGES_ADMIN: 'pages.admin' as PermissionString,
@@ -161,7 +163,7 @@ export const ROLE_PERMISSION_KEYS = {
     'users.*', 'bookings.*', 'settings.*',
     'reports.view', 'customers.view',
     'profile.view', 'profile.update',
-    'admin.access', 'rbac.*', 'pages.*', 'pages.admin.*', 'pages.rbac',
+    'admin.access', 'rbac.*', 'pages.*', 'pages.admin.*', 'pages.rbac', 'pages.venues',
     'availability.*',
   ],
   'super-admin': [
@@ -170,7 +172,7 @@ export const ROLE_PERMISSION_KEYS = {
     'reports.view', 'customers.view',
     'profile.view', 'profile.update',
     'admin.access', 'staff.access', 'rbac.*',
-    'pages.admin.*', 'pages.staff',
+    'pages.admin.*', 'pages.staff', 'pages.venues',
     'availability.*',
   ],
   staff: [
