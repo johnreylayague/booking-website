@@ -26,7 +26,10 @@ export function VenueActionsCell({ venue }: VenueActionsCellProps) {
       }
 
       if (result.type === 'validation') {
-        showErrorToast(result.message);
+        // Prefer the user-facing form-level error (e.g. "active bookings")
+        // over the internal message used by setError callers.
+        const formMessage = result.errors.form?.[0];
+        showErrorToast(formMessage ?? result.message);
         return;
       }
 

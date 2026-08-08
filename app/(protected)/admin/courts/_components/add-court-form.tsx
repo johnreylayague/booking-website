@@ -1,11 +1,10 @@
 ﻿'use client';
 
-import { useState } from 'react';
+import { useState, useTransition } from 'react';
 import { useForm, Controller } from 'react-hook-form';
-import { useTransition } from 'react';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { addCourt } from '@/actions/court-actions';
-import { showFormError, showErrorToast } from '@/lib/utils/toast-utils';
+import { showErrorToast, showSuccessToast } from '@/lib/utils/toast-utils';
 import { ActionResult } from '@/lib/utils/action-result';
 import {
   courtFormSchema,
@@ -85,22 +84,14 @@ export function AddCourtForm({
 
       const result = await addCourt(formData);
 
-      if (result && 'type' in result) {
-        if (result.type === ActionResult.FORBIDDEN || result.type === ActionResult.UNAUTHORIZED) {
-          showErrorToast(result.message);
-          return;
-        }
-        if (result.type === ActionResult.UNEXPECTED) {
-          showErrorToast(result.message);
-          return;
-        }
+      if (result.type === ActionResult.SUCCESS) {
+        showSuccessToast(`Court ${result.court.name} created`);
+        setSelectedImages({ kept: [], new: [] });
+        onSuccess?.();
+        return;
       }
 
-      if (result && 'errors' in result && result.errors) {
-        if (result.errors.form) {
-          showFormError(result.errors.form.join(' '));
-          return;
-        }
+      if (result.type === ActionResult.VALIDATION) {
         Object.entries(result.errors).forEach(([field, messages]) => {
           if (Array.isArray(messages)) {
             messages.forEach((message) => {
@@ -114,9 +105,18 @@ export function AddCourtForm({
         return;
       }
 
-      // Reset state after successful submit
-      setSelectedImages({ kept: [], new: [] });
-      onSuccess?.();
+      if (result.type === ActionResult.UNAUTHORIZED) {
+        showErrorToast(result.message);
+        return;
+      }
+      if (result.type === ActionResult.FORBIDDEN) {
+        showErrorToast(result.message);
+        return;
+      }
+      if (result.type === ActionResult.UNEXPECTED) {
+        showErrorToast(result.message);
+        return;
+      }
     });
   });
 
@@ -244,9 +244,8 @@ export function AddCourtForm({
             <Input
               {...field}
               id={field.name}
-              type="number"
-              min="0"
-              step="0.01"
+              type="text"
+              inputMode="decimal"
               placeholder="50.00"
               aria-invalid={fieldState.invalid}
             />

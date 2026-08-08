@@ -84,27 +84,27 @@ export default async function AdminCourtsPage({ searchParams }: PageProps) {
               </TableRow>
             ) : (
               courts.map((court) => {
-  return (
-                <TableRow key={court.id}>
-                  <TableCell className="font-medium">{court.name}</TableCell>
-                  <TableCell>
-                    <Badge variant="outline">{court.sport}</Badge>
-                  </TableCell>
-                  <TableCell>
-                    {venues.find((v) => v.uuid === court.venueUuid)?.name ||
-                      'Unknown'}
-                  </TableCell>
-                  <TableCell>${court.pricePerHour.toFixed(2)}/hr</TableCell>
-                  <TableCell className="text-right">
-                    <CourtActionsCell
-                      court={court}
-                      venues={venues}
-                      sportTypes={sportTypes}
-                    />
-                  </TableCell>
-                </TableRow>
-              );
-})
+                return (
+                  <TableRow key={court.id} data-court-id={court.id}>
+                    <TableCell className="font-medium">{court.name}</TableCell>
+                    <TableCell>
+                      <Badge variant="outline">{court.sport}</Badge>
+                    </TableCell>
+                    <TableCell>
+                      {venues.find((v) => v.uuid === court.venueUuid)?.name ||
+                        'Unknown'}
+                    </TableCell>
+                    <TableCell>${court.pricePerHour.toFixed(2)}/hr</TableCell>
+                    <TableCell className="text-right">
+                      <CourtActionsCell
+                        court={court}
+                        venues={venues}
+                        sportTypes={sportTypes}
+                      />
+                    </TableCell>
+                  </TableRow>
+                );
+              })
             )}
           </TableBody>
         </Table>

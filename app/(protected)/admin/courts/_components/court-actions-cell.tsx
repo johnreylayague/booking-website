@@ -29,19 +29,26 @@ export function CourtActionsCell({
     startTransition(async () => {
       const result = await deleteCourt(court.id);
 
-      if (result && 'type' in result) {
-        if (result.type === ActionResult.FORBIDDEN || result.type === ActionResult.UNAUTHORIZED) {
-          showErrorToast(result.message);
-          return;
-        }
-        if (result.type === ActionResult.UNEXPECTED) {
-          showErrorToast(result.message);
-          return;
-        }
+      if (result.type === ActionResult.SUCCESS) {
+        showDeleteSuccess(court.name);
+        return;
       }
 
-      if (result && 'success' in result && result.success) {
-        showDeleteSuccess(court.name);
+      if (result.type === ActionResult.UNAUTHORIZED) {
+        showErrorToast(result.message);
+        return;
+      }
+      if (result.type === ActionResult.FORBIDDEN) {
+        showErrorToast(result.message);
+        return;
+      }
+      if (result.type === ActionResult.UNEXPECTED) {
+        showErrorToast(result.message);
+        return;
+      }
+      if (result.type === ActionResult.VALIDATION) {
+        showErrorToast(result.message);
+        return;
       }
     });
   };

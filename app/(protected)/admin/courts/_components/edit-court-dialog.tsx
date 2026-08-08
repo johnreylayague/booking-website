@@ -1,10 +1,9 @@
 ﻿'use client';
 
-import { useState, useRef } from 'react';
+import { useState, useRef, useTransition } from 'react';
 import { useForm, Controller } from 'react-hook-form';
-import { useTransition } from 'react';
 import { zodResolver } from '@hookform/resolvers/zod';
-import { showFormError, showEditSuccess, showErrorToast } from '@/lib/utils/toast-utils';
+import { showEditSuccess, showErrorToast } from '@/lib/utils/toast-utils';
 import { ActionResult } from '@/lib/utils/action-result';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -23,7 +22,7 @@ import {
   DialogTitle,
 } from '@/components/ui/dialog';
 import { Field, FieldLabel, FieldError } from '@/components/ui/field';
-import { Loader2 } from 'lucide-react';
+import { Loader2, MapPinIcon, ChevronDownIcon } from 'lucide-react';
 import { updateCourt } from '@/actions/court-actions';
 import {
   courtFormSchema,
@@ -42,6 +41,10 @@ interface EditCourtDialogProps {
   onOpenChange: (open: boolean) => void;
 }
 
+function buildEmbedSrc(lat: number, lng: number): string {
+  return `https://www.google.com/maps?q=${lat},${lng}&z=15&output=embed`;
+}
+
 export function EditCourtDialog({
   court,
   venues,
@@ -49,7 +52,9 @@ export function EditCourtDialog({
   open,
   onOpenChange,
 }: EditCourtDialogProps) {
-  const { handleSubmit, control, getValues } = useForm<CourtFormData>({
+  const [mapOpen, setMapOpen] = useState(false);
+
+  const { handleSubmit, control, watch, setError } = useForm<CourtFormData>({
     resolver: zodResolver(courtFormSchema),
     defaultValues: {
       name: court.name,
@@ -61,8 +66,16 @@ export function EditCourtDialog({
       amenities: court.amenities.join(', '),
       rules: court.rules.join(', '),
       location: court.location,
+      latitude: court.coordinates?.lat?.toString() ?? '',
+      longitude: court.coordinates?.lng?.toString() ?? '',
     },
   });
+
+  const watchedLat = watch('latitude');
+  const watchedLng = watch('longitude');
+  const parsedLat = parseFloat(watchedLat ?? '');
+  const parsedLng = parseFloat(watchedLng ?? '');
+  const hasCoords = !isNaN(parsedLat) && !isNaN(parsedLng);
 
   const [isPending, startTransition] = useTransition();
   // Track selected images via state (drives JSX thumbnails) and a ref (read in onSubmit)
@@ -103,44 +116,45 @@ export function EditCourtDialog({
 
       const result = await updateCourt(court.uuid, formData);
 
-      if (result && 'type' in result) {
-        if (result.type === ActionResult.FORBIDDEN || result.type === ActionResult.UNAUTHORIZED) {
-          showErrorToast(result.message);
-          return;
-        }
-        if (result.type === ActionResult.UNEXPECTED) {
-          showErrorToast(result.message);
-          return;
-        }
-      }
-
-      if (result && 'success' in result && result.success) {
-        showEditSuccess(data.name);
+      if (result.type === ActionResult.SUCCESS) {
+        showEditSuccess(result.court.name);
         setSelectedImages({ kept: court.images, new: [] });
         onOpenChange(false);
         return;
       }
 
-      if (result && 'errors' in result && result.errors?.form) {
-        showFormError(result.errors.form.join(' '));
+      if (result.type === ActionResult.VALIDATION) {
+        Object.entries(result.errors).forEach(([field, messages]) => {
+          if (Array.isArray(messages)) {
+            messages.forEach((message) => {
+              setError(field as keyof CourtFormData, {
+                message,
+                type: 'server',
+              });
+            });
+          }
+        });
         return;
       }
-      if (result?.errors && !result.success) {
-        const flatErrors = Object.entries(result.errors)
-          .map(([k, v]) => `${k}: ${Array.isArray(v) ? v.join(', ') : v}`)
-          .join('; ');
-        showFormError(flatErrors || 'Update failed. Please try again.');
+
+      if (result.type === ActionResult.UNAUTHORIZED) {
+        showErrorToast(result.message);
         return;
       }
-      if (!result?.success) {
-        showFormError('Unexpected error. Please try again.');
+      if (result.type === ActionResult.FORBIDDEN) {
+        showErrorToast(result.message);
+        return;
+      }
+      if (result.type === ActionResult.UNEXPECTED) {
+        showErrorToast(result.message);
+        return;
       }
     });
   });
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent>
+      <DialogContent className="max-h-[90vh] overflow-y-auto">
         <DialogHeader>
           <DialogTitle>Edit Court</DialogTitle>
         </DialogHeader>
@@ -275,9 +289,8 @@ export function EditCourtDialog({
                 <Input
                   {...field}
                   id={field.name}
-                  type="number"
-                  min="0"
-                  step="0.01"
+                  type="text"
+                  inputMode="decimal"
                   aria-invalid={fieldState.invalid}
                 />
                 {fieldState.invalid && (
@@ -335,6 +348,96 @@ export function EditCourtDialog({
               </Field>
             )}
           />
+
+          {/* Location — collapsible section */}
+          <div className="rounded-md border">
+            <button
+              type="button"
+              onClick={() => setMapOpen((v) => !v)}
+              className="flex w-full items-center justify-between px-4 py-3 text-left text-sm font-medium hover:bg-muted/50"
+            >
+              <span className="flex items-center gap-2">
+                <MapPinIcon className="size-4" />
+                Location
+              </span>
+              <span className="flex items-center gap-2">
+                {hasCoords && (
+                  <span className="text-xs text-muted-foreground">
+                    {parsedLat.toFixed(4)}, {parsedLng.toFixed(4)}
+                  </span>
+                )}
+                <ChevronDownIcon
+                  className={`size-4 transition-transform ${mapOpen ? 'rotate-180' : ''}`}
+                />
+              </span>
+            </button>
+
+            {mapOpen && (
+              <div className="border-t px-4 pb-4 pt-3">
+                <div className="grid grid-cols-2 gap-3">
+                  <Controller
+                    name="latitude"
+                    control={control}
+                    render={({ field }) => (
+                      <Field orientation="vertical">
+                        <FieldLabel htmlFor={field.name}>Latitude</FieldLabel>
+                        <Input
+                          {...field}
+                          id={field.name}
+                          type="text"
+                          inputMode="decimal"
+                          placeholder="-90 to 90"
+                          onChange={(e) => {
+                            field.onChange(e);
+                          }}
+                        />
+                      </Field>
+                    )}
+                  />
+                  <Controller
+                    name="longitude"
+                    control={control}
+                    render={({ field }) => (
+                      <Field orientation="vertical">
+                        <FieldLabel htmlFor={field.name}>Longitude</FieldLabel>
+                        <Input
+                          {...field}
+                          id={field.name}
+                          type="text"
+                          inputMode="decimal"
+                          placeholder="-180 to 180"
+                          onChange={(e) => {
+                            field.onChange(e);
+                          }}
+                        />
+                      </Field>
+                    )}
+                  />
+                </div>
+
+                {hasCoords && (
+                  <div className="mt-3 h-50 overflow-hidden rounded-lg">
+                    <iframe
+                      data-testid="edit-court-map-iframe"
+                      src={buildEmbedSrc(parsedLat, parsedLng)}
+                      className="h-full w-full"
+                      style={{ border: 0 }}
+                      loading="lazy"
+                      referrerPolicy="strict-origin-when-cross-origin"
+                      allowFullScreen
+                      title="Court location preview"
+                    />
+                  </div>
+                )}
+
+                {!hasCoords && (
+                  <p className="mt-2 text-xs text-muted-foreground">
+                    Enter valid latitude and longitude to see a map preview.
+                  </p>
+                )}
+              </div>
+            )}
+          </div>
 
           <div className="flex justify-end gap-2 pt-4">
             <Button

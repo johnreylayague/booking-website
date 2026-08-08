@@ -19,6 +19,59 @@ async function getVenueDbId(uuid: string): Promise<number> {
   return venue.id;
 }
 
+/**
+ * Parse and validate a venue coordinates JSON string.
+ * Returns:
+ *   - `undefined` when the input is empty/absent (coordinates are optional).
+ *   - `{ lat, lng }` when the input is a valid `{lat:number, lng:number}` within range.
+ *   - `'invalid_json'` when the string fails JSON.parse.
+ *   - `'invalid_format'` when parsed value is wrong shape, non-numeric, or out of range.
+ */
+function parseVenueCoordinates(
+  raw: string | undefined,
+): { lat: number; lng: number } | undefined | 'invalid_json' | 'invalid_format' {
+  if (!raw) return undefined;
+  let parsed: unknown;
+  try {
+    parsed = JSON.parse(raw);
+  } catch {
+    return 'invalid_json';
+  }
+  if (
+    typeof parsed !== 'object' ||
+    parsed === null ||
+    typeof (parsed as Record<string, unknown>).lat !== 'number' ||
+    typeof (parsed as Record<string, unknown>).lng !== 'number' ||
+    !Number.isFinite((parsed as Record<string, unknown>).lat) ||
+    !Number.isFinite((parsed as Record<string, unknown>).lng)
+  ) {
+    return 'invalid_format';
+  }
+  const lat = (parsed as Record<string, unknown>).lat as number;
+  const lng = (parsed as Record<string, unknown>).lng as number;
+  if (lat < -90 || lat > 90 || lng < -180 || lng > 180) {
+    return 'invalid_format';
+  }
+  return { lat, lng };
+}
+
+function coordinatesValidationError(
+  result: ReturnType<typeof parseVenueCoordinates>,
+) {
+  if (result === 'invalid_json') {
+    return {
+      type: ActionResult.VALIDATION,
+      message: 'Invalid coordinates format',
+      errors: { coordinates: ['Invalid JSON format'] },
+    };
+  }
+  return {
+    type: ActionResult.VALIDATION,
+    message: 'Invalid coordinates format',
+    errors: { coordinates: ['Coordinates must be numbers within valid range'] },
+  };
+}
+
 export async function addVenue(
   data: VenueInput
 ): Promise<VenueFormState> {
@@ -34,21 +87,11 @@ export async function addVenue(
   }
 
   try {
-    let coordinates: { lat: number; lng: number } | undefined;
-    if (parsed.data.coordinates) {
-      try {
-        coordinates = JSON.parse(parsed.data.coordinates) as {
-          lat: number;
-          lng: number;
-        };
-      } catch {
-        return {
-          type: ActionResult.VALIDATION,
-          message: 'Invalid coordinates format',
-          errors: { coordinates: ['Invalid JSON format'] },
-        };
-      }
+    const coordsResult = parseVenueCoordinates(parsed.data.coordinates);
+    if (coordsResult === 'invalid_json' || coordsResult === 'invalid_format') {
+      return coordinatesValidationError(coordsResult);
     }
+    const coordinates = coordsResult;
 
     const venue = await prisma.venue.create({
       data: {
@@ -102,21 +145,11 @@ export async function updateVenue(
   }
 
   try {
-    let coordinates: { lat: number; lng: number } | undefined;
-    if (parsed.data.coordinates) {
-      try {
-        coordinates = JSON.parse(parsed.data.coordinates) as {
-          lat: number;
-          lng: number;
-        };
-      } catch {
-        return {
-          type: ActionResult.VALIDATION,
-          message: 'Invalid coordinates format',
-          errors: { coordinates: ['Invalid JSON format'] },
-        };
-      }
+    const coordsResult = parseVenueCoordinates(parsed.data.coordinates);
+    if (coordsResult === 'invalid_json' || coordsResult === 'invalid_format') {
+      return coordinatesValidationError(coordsResult);
     }
+    const coordinates = coordsResult;
 
     const venue = await prisma.venue.update({
       where: { uuid: venueUuid },
