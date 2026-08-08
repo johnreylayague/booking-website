@@ -9,7 +9,6 @@ export interface VenueOption {
   location: string;
   coordinates?: { lat: number; lng: number };
 }
-
 export interface Venue {
   id: string;
   uuid: string;

@@ -59,7 +59,11 @@ export type CourtErrors = {
 // # 4. Discriminated union result type for add/update
 export type CourtFormState =
   | { type: typeof ActionResult.SUCCESS; court: { uuid: string; name: string } }
-  | { type: typeof ActionResult.VALIDATION; message: string; errors: CourtErrors }
+  | {
+      type: typeof ActionResult.VALIDATION;
+      message: string;
+      errors: CourtErrors;
+    }
   | { type: typeof ActionResult.UNAUTHORIZED; message: string }
   | { type: typeof ActionResult.FORBIDDEN; message: string }
   | { type: typeof ActionResult.UNEXPECTED; message: string };
@@ -67,7 +71,11 @@ export type CourtFormState =
 // # 5. Delete-specific discriminated union
 export type CourtDeleteState =
   | { type: typeof ActionResult.SUCCESS; uuid: string }
-  | { type: typeof ActionResult.VALIDATION; message: string; errors: { form?: string[] } }
+  | {
+      type: typeof ActionResult.VALIDATION;
+      message: string;
+      errors: { form?: string[] };
+    }
   | { type: typeof ActionResult.UNAUTHORIZED; message: string }
   | { type: typeof ActionResult.FORBIDDEN; message: string }
   | { type: typeof ActionResult.UNEXPECTED; message: string };

@@ -416,7 +416,7 @@ export function EditCourtDialog({
                 </div>
 
                 {hasCoords && (
-                  <div className="mt-3 h-50 overflow-hidden rounded-lg">
+                  <div className="mt-3 h-[200px] overflow-hidden rounded-lg">
                     <iframe
                       data-testid="edit-court-map-iframe"
                       src={buildEmbedSrc(parsedLat, parsedLng)}

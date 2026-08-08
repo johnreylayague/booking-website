@@ -15,6 +15,32 @@ import { UnauthorizedError, ForbiddenError } from '@/lib/errors';
 import { ActionResult } from '@/lib/utils/action-result';
 import { saveFile, validateImage, deleteFile } from '@/lib/storage/upload';
 
+interface AddCourtData {
+  name: string;
+  sportTypeId: number;
+  venueId: number;
+  description: string;
+  pricePerHour: number;
+  images: string[];
+  amenities: string[];
+  rules: string[];
+  location: string;
+  coordinates?: { lat: number; lng: number };
+}
+
+interface UpdateCourtData {
+  name: string;
+  sportTypeId: number;
+  venueId: number;
+  description: string;
+  pricePerHour: number;
+  images: string[];
+  amenities: string[];
+  rules: string[];
+  location: string;
+  coordinates?: { lat: number; lng: number };
+}
+
 export async function addCourt(formData: FormData): Promise<CourtFormState> {
   await requireAuth();
 
@@ -76,7 +102,10 @@ export async function addCourt(formData: FormData): Promise<CourtFormState> {
       try {
         parsedUrls = JSON.parse(rawJsonList) as string[];
       } catch {
-        parsedUrls = rawJsonList.split(',').map((s) => s.trim()).filter(Boolean);
+        parsedUrls = rawJsonList
+          .split(',')
+          .map((s) => s.trim())
+          .filter(Boolean);
       }
     }
 
@@ -244,7 +273,10 @@ export async function updateCourt(
       try {
         parsedUrls = JSON.parse(rawJsonList) as string[];
       } catch {
-        parsedUrls = rawJsonList.split(',').map((s) => s.trim()).filter(Boolean);
+        parsedUrls = rawJsonList
+          .split(',')
+          .map((s) => s.trim())
+          .filter(Boolean);
       }
     }
 
@@ -279,11 +311,11 @@ export async function updateCourt(
       select: { images: true },
     });
     const currentImages = ((current?.images as string[]) ?? []).filter(
-      (u: string) => !images.includes(u),
+      (u: string) => !images.includes(u)
     );
     if (currentImages.length > 0) {
       await Promise.all(
-        currentImages.map((u: string) => deleteFile(u).catch(() => {})),
+        currentImages.map((u: string) => deleteFile(u).catch(() => {}))
       );
     }
     if (images.length > 8) {
