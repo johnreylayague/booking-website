@@ -2,6 +2,7 @@ import { headers } from 'next/headers';
 import { redirect } from 'next/navigation';
 import { FORBIDDEN_PATH, loginRouteFor } from '@/constants/routes';
 import { requirePageAccess } from '@/services/page-service';
+import { getSessionUserDTO } from '@/data/auth';
 import {
   ForbiddenError,
   NoMatchingPageError,
@@ -38,6 +39,9 @@ export default async function ProtectedLayout({
   const h = await headers();
   const pathname = h.get('x-pathname')!;
 
+  // Grab user early so it's available in catch block for NoMatchingPageError handling
+  const user = await getSessionUserDTO();
+
   // `redirect()` signals by throwing NEXT_REDIRECT, so it must be called
   // OUTSIDE the try block — inside, this catch would swallow the navigation.
   // Record the destination here, redirect after.
@@ -48,10 +52,16 @@ export default async function ProtectedLayout({
     if (error instanceof UnauthorizedError) {
       const login = loginRouteFor(pathname)!;
       denyRedirect = `${login}?callbackUrl=${encodeURIComponent(pathname)}`;
-    } else if (
-      error instanceof ForbiddenError ||
-      error instanceof NoMatchingPageError
-    ) {
+    } else if (error instanceof NoMatchingPageError) {
+      // A known-case path that is not in the page table but should still work
+      // (e.g. /auth/admin/login). If the user is already logged in, send them
+      // to the admin home instead of /forbidden.
+      if (user) {
+        denyRedirect = '/admin';
+      } else {
+        denyRedirect = FORBIDDEN_PATH;
+      }
+    } else if (error instanceof ForbiddenError) {
       denyRedirect = FORBIDDEN_PATH;
     } else {
       throw error;

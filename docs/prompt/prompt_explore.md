@@ -6,7 +6,7 @@ Change nothing else.
 ---
 
 ```text
-
+TASK:
 
 You are the master. Spawn 3 agents, route between them, relay only the final summary.
 

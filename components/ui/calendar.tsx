@@ -199,7 +199,6 @@ function CalendarDayButton({
       variant="ghost"
       size="icon"
       data-day={day.date.toLocaleDateString(locale?.code)}
-      suppressHydrationWarning
       data-selected-single={
         modifiers.selected &&
         !modifiers.range_start &&

@@ -1,5 +1,6 @@
 ﻿'use client';
 
+import { useState, useRef } from 'react';
 import { useForm, Controller } from 'react-hook-form';
 import { useTransition } from 'react';
 import { zodResolver } from '@hookform/resolvers/zod';
@@ -31,6 +32,7 @@ import {
 import type { Court } from '@/lib/types';
 import type { VenueOption } from '@/lib/queries/venue';
 import type { SportTypeOption } from '@/lib/queries/sport-type';
+import { ImageUploadField } from './image-upload-field';
 
 interface EditCourtDialogProps {
   court: Court;
@@ -47,7 +49,7 @@ export function EditCourtDialog({
   open,
   onOpenChange,
 }: EditCourtDialogProps) {
-  const { handleSubmit, control } = useForm<CourtFormData>({
+  const { handleSubmit, control, getValues } = useForm<CourtFormData>({
     resolver: zodResolver(courtFormSchema),
     defaultValues: {
       name: court.name,
@@ -55,7 +57,7 @@ export function EditCourtDialog({
       venueUuid: court.venueUuid,
       description: court.description,
       pricePerHour: court.pricePerHour.toString(),
-      images: court.images.join(', '),
+      images: '',
       amenities: court.amenities.join(', '),
       rules: court.rules.join(', '),
       location: court.location,
@@ -63,6 +65,21 @@ export function EditCourtDialog({
   });
 
   const [isPending, startTransition] = useTransition();
+  // Track selected images via state (drives JSX thumbnails) and a ref (read in onSubmit)
+  const [selectedImages, _setSelectedImages] = useState<{ kept: string[]; new: File[] }>({
+    kept: court.images,
+    new: [],
+  });
+  const selectedImagesRef = useRef(selectedImages);
+  selectedImagesRef.current = selectedImages;
+
+  const setSelectedImages = (updater: { kept: string[]; new: File[] } | ((prev: { kept: string[]; new: File[] }) => { kept: string[]; new: File[] })) => {
+    _setSelectedImages((prev) => {
+      const next = typeof updater === 'function' ? updater(prev) : updater;
+      selectedImagesRef.current = next;
+      return next;
+    });
+  };
 
   const onSubmit = handleSubmit(async (data: CourtFormData) => {
     startTransition(async () => {
@@ -74,6 +91,16 @@ export function EditCourtDialog({
         const selectedVenue = venues.find((v) => v.uuid === data.venueUuid);
         if (selectedVenue) formData.set('location', selectedVenue.address);
       }
+      // Append kept existing URLs and new files from state
+      // NOTE: do NOT delete 'images' — formData.get('images') returns null after delete,
+      // which fails Zod validation. The empty-string from defaultValues passes harmlessly.
+      for (const url of selectedImagesRef.current.kept) {
+        formData.append('existingImages', url);
+      }
+      for (const file of selectedImagesRef.current.new) {
+        formData.append('images', file);
+      }
+
       const result = await updateCourt(court.uuid, formData);
 
       if (result && 'type' in result) {
@@ -89,6 +116,7 @@ export function EditCourtDialog({
 
       if (result && 'success' in result && result.success) {
         showEditSuccess(data.name);
+        setSelectedImages({ kept: court.images, new: [] });
         onOpenChange(false);
         return;
       }
@@ -96,6 +124,16 @@ export function EditCourtDialog({
       if (result && 'errors' in result && result.errors?.form) {
         showFormError(result.errors.form.join(' '));
         return;
+      }
+      if (result?.errors && !result.success) {
+        const flatErrors = Object.entries(result.errors)
+          .map(([k, v]) => `${k}: ${Array.isArray(v) ? v.join(', ') : v}`)
+          .join('; ');
+        showFormError(flatErrors || 'Update failed. Please try again.');
+        return;
+      }
+      if (!result?.success) {
+        showFormError('Unexpected error. Please try again.');
       }
     });
   });
@@ -250,23 +288,15 @@ export function EditCourtDialog({
           />
 
           {/* Images */}
-          <Controller
-            name="images"
-            control={control}
-            render={({ field, fieldState }) => (
-              <Field orientation="vertical" data-invalid={fieldState.invalid}>
-                <FieldLabel htmlFor={field.name}>Images URL</FieldLabel>
-                <Input
-                  {...field}
-                  id={field.name}
-                  aria-invalid={fieldState.invalid}
-                />
-                {fieldState.invalid && (
-                  <FieldError errors={[fieldState.error]} />
-                )}
-              </Field>
-            )}
-          />
+          <Field orientation="vertical">
+            <FieldLabel>Images</FieldLabel>
+            <ImageUploadField
+              name="images"
+              defaultUrls={court.images}
+              maxFiles={8}
+              onChange={(kept, newFiles) => setSelectedImages({ kept, new: newFiles })}
+            />
+          </Field>
 
           {/* Amenities */}
           <Controller
@@ -314,7 +344,10 @@ export function EditCourtDialog({
             >
               Cancel
             </Button>
-            <Button type="submit" disabled={isPending}>
+            <Button
+              type="submit"
+              disabled={isPending}
+            >
               {isPending ? (
                 <>
                   <Loader2 className="mr-2 size-4 animate-spin" />

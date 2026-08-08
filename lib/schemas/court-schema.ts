@@ -12,6 +12,12 @@ export const courtFormSchema = z.object({
     .refine((v) => !isNaN(parseFloat(v)) && parseFloat(v) >= 0, {
       message: "Price must be a positive number",
     }),
+  /**
+   * Images — client sends a JSON-stringified `string[]` of URLs (existing kept + new uploads).
+   * Server parses this string and writes the array directly to Prisma as `Court.images Json`.
+   * On Add: final array is parsed JSON + file URLs appended.
+   * On Edit: `[...existingImages, ...newFileUrls]`.
+   */
   images: z.string(),
   amenities: z.string(),
   rules: z.string(),
