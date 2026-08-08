@@ -25,6 +25,10 @@ export const PERMISSION_DEFINITIONS = [
   { resource: 'settings', action: 'view', key: 'settings.view' },
   { resource: 'settings', action: 'update', key: 'settings.update' },
   { resource: 'settings', action: '*', key: 'settings.*' },
+  // reviews
+  { resource: 'reviews', action: 'view', key: 'reviews.view' },
+  { resource: 'reviews', action: 'create', key: 'reviews.create' },
+  { resource: 'reviews', action: '*', key: 'reviews.*' },
   // customers
   { resource: 'customers', action: 'view', key: 'customers.view' },
   // profile
@@ -117,6 +121,10 @@ export const PERMISSIONS = {
   SETTINGS_UPDATE: 'settings.update' as PermissionString,
   SETTINGS_ALL: 'settings.*' as PermissionString,
 
+  REVIEWS_VIEW: 'reviews.view' as PermissionString,
+  REVIEWS_CREATE: 'reviews.create' as PermissionString,
+  REVIEWS_ALL: 'reviews.*' as PermissionString,
+
   CUSTOMERS_VIEW: 'customers.view' as PermissionString,
 
   PROFILE_VIEW: 'profile.view' as PermissionString,
@@ -183,6 +191,7 @@ export const ROLE_PERMISSION_KEYS = {
   customer: [
     'profile.view', 'profile.update',
     'bookings.create', 'bookings.view',
+    'reviews.create', 'reviews.view',
     'customers.access',
     'pages.customer.*',
   ],

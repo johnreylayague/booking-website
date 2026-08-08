@@ -1,0 +1,145 @@
+﻿'use client';
+
+import { useForm } from 'react-hook-form';
+import { zodResolver } from '@hookform/resolvers/zod';
+import { Star } from 'lucide-react';
+import Link from 'next/link';
+import { useState } from 'react';
+import { submitReview } from '@/actions/review-actions';
+import { reviewFormSchema } from '@/lib/schemas/review-schema';
+import { authClient } from '@/lib/auth-client';
+import { showErrorToast, showSuccessToast } from '@/lib/utils/toast-utils';
+import { Button } from '@/components/ui/button';
+import { Textarea } from '@/components/ui/textarea';
+import { Label } from '@/components/ui/label';
+
+interface ReviewFormProps {
+  courtDbId: number;
+  courtName: string;
+  onSubmitted: () => void;
+}
+
+export function ReviewForm({ courtDbId, courtName, onSubmitted }: ReviewFormProps) {
+  const { data: session } = authClient.useSession();
+  const [hoveredStar, setHoveredStar] = useState(0);
+  const [selectedStar, setSelectedStar] = useState(0);
+
+  const {
+    register,
+    handleSubmit,
+    setValue,
+    setError,
+    watch,
+    formState: { errors, isSubmitting },
+  } = useForm({
+    resolver: zodResolver(reviewFormSchema),
+    defaultValues: {
+      courtDbId,
+      rating: 0,
+      comment: '',
+    },
+  });
+
+  const comment = watch('comment') ?? '';
+
+  if (!session) {
+    return (
+      <div className="flex flex-col items-center gap-3 py-4">
+        <p className="text-sm text-muted-foreground">Log in to write a review</p>
+        <Link
+          href="/auth/customer?tab=login"
+          className="inline-flex shrink-0 items-center justify-center rounded-lg border border-transparent bg-clip-padding text-sm font-medium whitespace-nowrap transition-all outline-none select-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 active:not-aria-[haspopup]:translate-y-px disabled:pointer-events-none disabled:opacity-50 aria-invalid:border-destructive aria-invalid:ring-3 aria-invalid:ring-destructive/20 dark:aria-invalid:border-destructive/50 dark:aria-invalid:ring-destructive/40 bg-primary text-primary-foreground hover:bg-primary/80 h-8 gap-1.5 px-2.5"
+        >
+          Log in
+        </Link>
+      </div>
+    );
+  }
+
+  async function onSubmit(data: { courtDbId: number; rating: number; comment?: string }) {
+    if (data.rating < 1) {
+      setError('rating', { message: 'Please select a star rating before submitting.', type: 'required' });
+      return;
+    }
+
+    const result = await submitReview({ courtDbId: data.courtDbId, rating: data.rating, comment: data.comment });
+
+    if (result.type === 'validation') {
+      for (const [field, messages] of Object.entries(result.errors)) {
+        if (field === 'rating' || field === 'comment') {
+          setError(field, { message: messages.join(' '), type: 'server' });
+        } else {
+          showErrorToast(`${field}: ${messages.join(' ')}`);
+        }
+      }
+      return;
+    }
+    if (result.type === 'unexpected' || result.type === 'unauthorized' || result.type === 'forbidden') {
+      showErrorToast(result.message);
+      return;
+    }
+    showSuccessToast('Review submitted successfully!');
+    onSubmitted();
+  }
+
+  return (
+    <form onSubmit={handleSubmit(onSubmit)} className="space-y-4">
+      <input type="hidden" {...register('courtDbId')} />
+
+      <div>
+        <Label>Rating</Label>
+        <div className="mt-2 flex gap-1">
+          {[1, 2, 3, 4, 5].map((star) => {
+  return (
+            <button
+              key={star}
+              type="button"
+              onClick={() => {
+                setSelectedStar(star);
+                setValue('rating', star, { shouldValidate: true });
+              }}
+              onMouseEnter={() => setHoveredStar(star)}
+              onMouseLeave={() => setHoveredStar(0)}
+              className="rounded p-0.5 transition-colors hover:bg-muted"
+            >
+              <Star
+                className={`size-6 transition-colors ${
+                  star <= (hoveredStar || selectedStar)
+                    ? 'fill-current text-amber-500'
+                    : 'text-muted-foreground/30'
+                }`}
+              />
+            </button>
+          );
+})}
+        </div>
+        {errors.rating && (
+          <p className="mt-1 text-xs text-destructive">{errors.rating.message}</p>
+        )}
+      </div>
+
+      <div>
+        <Label htmlFor="comment">Comment (optional)</Label>
+        <Textarea
+          id="comment"
+          {...register('comment')}
+          maxLength={1000}
+          rows={4}
+          className="mt-1"
+        />
+        <div className="mt-1 flex justify-end">
+          <span className="text-xs text-muted-foreground">
+            {comment.length}/1000
+          </span>
+        </div>
+        {errors.comment && (
+          <p className="mt-1 text-xs text-destructive">{errors.comment.message}</p>
+        )}
+      </div>
+
+      <Button type="submit" disabled={isSubmitting} className="w-full">
+        {isSubmitting ? 'Submitting...' : 'Submit review'}
+      </Button>
+    </form>
+  );
+}

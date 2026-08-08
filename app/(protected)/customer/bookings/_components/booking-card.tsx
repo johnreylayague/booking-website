@@ -2,14 +2,17 @@ import Link from 'next/link';
 import { format } from 'date-fns';
 import { CalendarIcon, ClockIcon, MapPinIcon } from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
+import { Button } from '@/components/ui/button';
 import type { CustomerBookingDTO } from '@/data/dto-types';
 import { BookingStatus } from '@/prisma/generated/prisma/enums';
 
 interface BookingCardProps {
   booking: CustomerBookingDTO;
+  canReview?: boolean;
+  onReviewClick?: (courtDbId: number, courtName: string) => void;
 }
 
-export function BookingCard({ booking }: BookingCardProps) {
+export function BookingCard({ booking, canReview, onReviewClick }: BookingCardProps) {
   return (
     <div className="rounded-lg border bg-card p-4">
       <div className="flex items-start justify-between">
@@ -56,9 +59,20 @@ export function BookingCard({ booking }: BookingCardProps) {
           <p className="text-xs text-muted-foreground">Reference</p>
           <p className="font-mono text-sm">{booking.referenceNumber}</p>
         </div>
-        <div className="text-right">
-          <p className="text-xs text-muted-foreground">Total</p>
-          <p className="font-semibold">₱{booking.total.toLocaleString()}</p>
+        <div className="flex items-center gap-2">
+          {canReview && (
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={() => onReviewClick?.(booking.courtDbId, booking.courtName)}
+            >
+              Leave review
+            </Button>
+          )}
+          <div className="text-right">
+            <p className="text-xs text-muted-foreground">Total</p>
+            <p className="font-semibold">₱{booking.total.toLocaleString()}</p>
+          </div>
         </div>
       </div>
     </div>

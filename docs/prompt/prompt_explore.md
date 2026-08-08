@@ -6,7 +6,7 @@ Change nothing else.
 ---
 
 ```text
-TASK: <1-2 sentences>
+TASK: Goal: Customer can write a review after their booking has passed (end time in the past). Banner + write form on /courts/[id]. "Leave review" button on /customer/bookings. Eligibility: logged in, has past booking for that court, no existing review for that court.
 
 You are the master. Spawn 3 agents, route between them, relay only the final summary.
 
