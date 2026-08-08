@@ -16,6 +16,7 @@ import { Calendar } from '@/components/ui/calendar';
 import { Button } from '@/components/ui/button';
 import { Separator } from '@/components/ui/separator';
 import { format } from 'date-fns';
+import { enUS } from 'date-fns/locale';
 import {
   Dialog,
   DialogContent,
@@ -213,6 +214,7 @@ export function BookingPanelClient({ court }: { court: CourtDTO }) {
           selected={selectedDate}
           onSelect={handleDateSelect}
           disabled={pastDate}
+          locale={enUS}
           className="w-full"
         />
 

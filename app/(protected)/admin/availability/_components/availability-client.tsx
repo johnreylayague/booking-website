@@ -2,6 +2,7 @@
 
 import { useState, useTransition, useEffect } from 'react';
 import { format } from 'date-fns';
+import { enUS } from 'date-fns/locale';
 import { Calendar } from '@/components/ui/calendar';
 import { Button } from '@/components/ui/button';
 import {
@@ -232,6 +233,7 @@ export function AvailabilityClient() {
               onSelect={(date) => {
                 setSelectedDate(date);
               }}
+              locale={enUS}
               className="rounded-md border"
             />
           </CardContent>
