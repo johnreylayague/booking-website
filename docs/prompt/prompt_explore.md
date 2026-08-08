@@ -6,7 +6,7 @@ Change nothing else.
 ---
 
 ```text
-TASK: <1-2 sentences>
+TASK:  Fix venues-search.tsx lint errors — remove setState from useEffect, fix exhaustive-deps warning. Match the courts-search.tsx pattern exactly.
 
 You are the master. Spawn 3 agents, route between them, relay only the final summary.
 

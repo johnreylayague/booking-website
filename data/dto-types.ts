@@ -119,6 +119,23 @@ export interface CourtDTO {
   coordinates?: { lat: number; lng: number };
 }
 
+/**
+ * Result of `data/venue-dto.ts:getVenueDTO` — the venue shape for admin
+ * management pages.
+ */
+export interface VenueDTO {
+  id: string;
+  uuid: string;
+  venueDbId: number;
+  name: string;
+  address: string;
+  location: string;
+  coordinates?: { lat: number; lng: number };
+  createdAt: string;
+  updatedAt: string;
+  courtCount: number;
+}
+
 // ─────────────────────────────────────────────────────────────────────────────
 // Prisma row types
 //

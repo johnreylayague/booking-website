@@ -15,6 +15,7 @@ import {
   Briefcase,
   CreditCard,
   KeyRound,
+  MapPin,
   // Add more lucide icons here as the page table grows.
   // Each key in PAGE_ICONS must match a value the `page.icon` column
   // can hold — see docs/superpowers/plans/page-icon-key-db-column-plan.md
@@ -50,6 +51,7 @@ export const PAGE_ICONS = {
   briefcase: Briefcase,
   'credit-card': CreditCard,
   'key-round': KeyRound,
+  'map-pin': MapPin,
 } as const satisfies Record<string, ComponentType<{ className?: string }>>;
 
 export type PageIconKey = keyof typeof PAGE_ICONS;
