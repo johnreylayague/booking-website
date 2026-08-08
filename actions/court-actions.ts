@@ -9,7 +9,7 @@ import {
   type CourtFormState,
 } from '@/lib/schemas/court-schema';
 import { requireAuth } from '@/actions/auth-actions';
-import { saveFile, validateImage } from '@/lib/storage/upload';
+import { saveFile, validateImage, deleteFile } from '@/lib/storage/upload';
 
 interface AddCourtData {
   name: string;
@@ -233,8 +233,21 @@ export async function updateCourt(
     return { errors: { images: validationErrors } };
   }
 
-  // Removed URLs are NOT deleted from disk — TODO: orphaned-file sweep
   const images = [...existingImages, ...parsedUrls, ...newUrls];
+
+  // Delete removed images from Cloudinary
+  const current = await prisma.court.findUnique({
+    where: { uuid: courtUuid },
+    select: { images: true },
+  });
+  const currentImages = ((current?.images as string[]) ?? []).filter(
+    (u: string) => !images.includes(u),
+  );
+  if (currentImages.length > 0) {
+    await Promise.all(
+      currentImages.map((u: string) => deleteFile(u).catch(() => {})),
+    );
+  }
   if (images.length > 8) {
     return { errors: { images: ['Maximum 8 images per court.'] } };
   }
@@ -268,6 +281,16 @@ export async function deleteCourt(
   courtUuid: string
 ): Promise<{ success: true }> {
   await requireAuth();
+
+  // Fetch images before deleting the court so we can delete them from Cloudinary
+  const court = await prisma.court.findUnique({
+    where: { uuid: courtUuid },
+    select: { images: true },
+  });
+
+  const urls = ((court?.images as string[]) ?? []) as string[];
+  await Promise.all(urls.map((u: string) => deleteFile(u).catch(() => {})));
+
   await prisma.court.delete({
     where: { uuid: courtUuid },
   });

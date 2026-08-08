@@ -1,18 +1,22 @@
 /**
- * Local file storage helper — all file I/O routes through here.
- * Swap the implementation body for S3/R2/etc. without touching call sites.
+ * Cloudinary file storage helper — all file I/O routes through here.
+ * Swap the implementation body for R2/S3/etc. without touching call sites.
  *
  * @module upload
  */
 
 import 'server-only';
 
-import { randomUUID } from 'crypto';
-import { mkdir, writeFile, unlink } from 'fs/promises';
-import { join } from 'path';
-import { existsSync } from 'fs';
+import { v2 as cloudinary } from 'cloudinary';
 
-const UPLOAD_DIR = join(process.cwd(), 'public', 'uploads', 'courts');
+cloudinary.config({
+  cloud_name: process.env.CLOUDINARY_CLOUD_NAME,
+  api_key: process.env.CLOUDINARY_API_KEY,
+  api_secret: process.env.CLOUDINARY_API_SECRET,
+  secure: true,
+});
+
+const FOLDER = 'courts';
 const MAX_FILE_SIZE = 5 * 1024 * 1024; // 5 MB
 
 /**
@@ -30,41 +34,49 @@ export function validateImage(file: File): string | null {
 }
 
 /**
- * Saves a file to `public/uploads/courts/<uuid>.<ext>`.
- * Returns the public URL path, e.g. `/uploads/courts/<uuid>.jpg`.
+ * Uploads a file to Cloudinary under the `courts/` folder.
+ * Returns the secure CDN URL, e.g. `https://res.cloudinary.com/<cloud>/image/upload/v.../courts/<uuid>.jpg`.
  */
 export async function saveFile(file: File): Promise<string> {
-  if (!existsSync(UPLOAD_DIR)) {
-    await mkdir(UPLOAD_DIR, { recursive: true });
-  }
-
-  const uuid = randomUUID();
-  // Derive extension from MIME type (jpeg→jpg, png→png, webp→webp, etc.)
-  const ext = file.type.split('/')[1]?.replace('jpeg', 'jpg') ?? 'bin';
-  const filename = `${uuid}.${ext}`;
-  const filePath = join(UPLOAD_DIR, filename);
-
   const buffer = Buffer.from(await file.arrayBuffer());
-  await writeFile(filePath, buffer);
-
-  return `/uploads/courts/${filename}`;
+  return new Promise<string>((resolve, reject) => {
+    const stream = cloudinary.uploader.upload_stream(
+      { folder: FOLDER, resource_type: 'image' },
+      (err, result) => {
+        if (err || !result) {
+          reject(err ?? new Error('Upload failed'));
+          return;
+        }
+        resolve(result.secure_url);
+      },
+    );
+    stream.end(buffer);
+  });
 }
 
 /**
- * Deletes a file given its public URL path.
- * Swallows ENOENT (file already gone) silently.
+ * Deletes a file from Cloudinary given its CDN URL.
+ * Swallows 404 (already gone) silently.
  */
 export async function deleteFile(url: string): Promise<void> {
-  // url is like `/uploads/courts/uuid.jpg`
-  const relativePath = url.startsWith('/') ? url.slice(1) : url;
-  const filePath = join(process.cwd(), 'public', relativePath);
+  const publicId = extractPublicId(url);
+  if (!publicId) return;
 
   try {
-    await unlink(filePath);
+    await cloudinary.uploader.destroy(publicId, { resource_type: 'image' });
   } catch (err: unknown) {
-    if (err instanceof Error && 'code' in err && err.code !== 'ENOENT') {
-      throw err;
-    }
-    // ENOENT → already gone; swallow silently
+    const httpErr = err as { http_code?: number } | undefined;
+    if (httpErr?.http_code === 404) return;
+    throw err;
   }
+}
+
+/**
+ * Extracts the Cloudinary public_id from a secure_url.
+ * Handles URLs in the form:
+ *   https://res.cloudinary.com/<cloud>/image/upload/v<ver>/courts/<uuid>.<ext>
+ */
+function extractPublicId(url: string): string | null {
+  const m = url.match(/\/image\/upload\/(?:v\d+\/)?(.+?)(?:\.[a-zA-Z0-9]+)?$/);
+  return m ? decodeURIComponent(m[1]) : null;
 }
