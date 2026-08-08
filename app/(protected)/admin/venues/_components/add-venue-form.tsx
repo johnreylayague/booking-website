@@ -3,8 +3,8 @@
 import { useForm, Controller } from 'react-hook-form';
 import { useTransition } from 'react';
 import { zodResolver } from '@hookform/resolvers/zod';
+import { showErrorToast, showSuccessToast } from '@/lib/utils/toast-utils';
 import { addVenue } from '@/actions/venue-actions';
-import { showFormError } from '@/lib/utils/toast-utils';
 import {
   venueFormSchema,
   type VenueFormData,
@@ -32,35 +32,50 @@ export function AddVenueForm({ onSuccess }: AddVenueFormProps) {
   const [isPending, startTransition] = useTransition();
 
   const onSubmit = handleSubmit(async (data: VenueFormData) => {
-    startTransition(async () => {
-      const formData = new FormData();
-      Object.entries(data).forEach(([key, value]) => {
-        if (value !== undefined) formData.set(key, value);
-      });
+    try {
+      startTransition(async () => {
+        const result = await addVenue(data);
 
-      const result = await addVenue(formData);
+        if (result.type === 'success') {
+          showSuccessToast(`Venue ${result.venue.name} created`);
+          onSuccess?.();
+          return;
+        }
 
-      if (result?.errors?.form) {
-        showFormError(result.errors.form.join(' '));
-        return;
-      }
-
-      if (result?.errors) {
-        Object.entries(result.errors).forEach(([field, messages]) => {
-          if (Array.isArray(messages)) {
-            messages.forEach((message) => {
-              setError(field as keyof VenueFormData, {
-                message,
-                type: 'server',
+        if (result.type === 'validation') {
+          Object.entries(result.errors).forEach(([field, messages]) => {
+            if (Array.isArray(messages)) {
+              messages.forEach((message) => {
+                setError(field as keyof VenueFormData, {
+                  message,
+                  type: 'server',
+                });
               });
-            });
-          }
-        });
-        return;
-      }
+            }
+          });
+          return;
+        }
 
-      onSuccess?.();
-    });
+        if (result.type === 'unauthorized') {
+          showErrorToast(result.message);
+          return;
+        }
+
+        if (result.type === 'forbidden') {
+          showErrorToast(result.message);
+          return;
+        }
+
+        if (result.type === 'unexpected') {
+          showErrorToast(result.message);
+          return;
+        }
+      });
+    } catch (error) {
+      showErrorToast(
+        error instanceof Error ? error.message : 'Action failed. Please try again.'
+      );
+    }
   });
 
   return (

@@ -3,7 +3,7 @@
 import { useForm, Controller } from 'react-hook-form';
 import { useTransition } from 'react';
 import { zodResolver } from '@hookform/resolvers/zod';
-import { showFormError, showVenueEditSuccess } from '@/lib/utils/toast-utils';
+import { showErrorToast, showVenueEditSuccess } from '@/lib/utils/toast-utils';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import {
@@ -32,7 +32,7 @@ export function EditVenueDialog({
   open,
   onOpenChange,
 }: EditVenueDialogProps) {
-  const { handleSubmit, control } = useForm<VenueFormData>({
+  const { handleSubmit, control, setError } = useForm<VenueFormData>({
     resolver: zodResolver(venueFormSchema),
     defaultValues: {
       name: venue.name,
@@ -47,22 +47,50 @@ export function EditVenueDialog({
   const [isPending, startTransition] = useTransition();
 
   const onSubmit = handleSubmit(async (data: VenueFormData) => {
-    startTransition(async () => {
-      const formData = new FormData();
-      Object.entries(data).forEach(([key, value]) => {
-        if (value !== undefined) formData.set(key, value);
+    try {
+      startTransition(async () => {
+        const result = await updateVenue(venue.uuid, data);
+
+        if (result.type === 'success') {
+          showVenueEditSuccess(data.name);
+          onOpenChange(false);
+          return;
+        }
+
+        if (result.type === 'validation') {
+          Object.entries(result.errors).forEach(([field, messages]) => {
+            if (Array.isArray(messages)) {
+              messages.forEach((message) => {
+                setError(field as keyof VenueFormData, {
+                  message,
+                  type: 'server',
+                });
+              });
+            }
+          });
+          return;
+        }
+
+        if (result.type === 'unauthorized') {
+          showErrorToast(result.message);
+          return;
+        }
+
+        if (result.type === 'forbidden') {
+          showErrorToast(result.message);
+          return;
+        }
+
+        if (result.type === 'unexpected') {
+          showErrorToast(result.message);
+          return;
+        }
       });
-      const result = await updateVenue(venue.uuid, formData);
-      if (result?.success) {
-        showVenueEditSuccess(data.name);
-        onOpenChange(false);
-        return;
-      }
-      if (result?.errors?.form) {
-        showFormError(result.errors.form.join(' '));
-        return;
-      }
-    });
+    } catch (error) {
+      showErrorToast(
+        error instanceof Error ? error.message : 'Action failed. Please try again.'
+      );
+    }
   });
 
   return (

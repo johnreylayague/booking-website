@@ -19,10 +19,30 @@ export function VenueActionsCell({ venue }: VenueActionsCellProps) {
   const handleDelete = () => {
     startTransition(async () => {
       const result = await deleteVenue(venue.uuid);
-      if (result?.success) {
+
+      if (result.type === 'success') {
         showVenueDeleteSuccess(venue.name);
-      } else if ('error' in result) {
-        showErrorToast(result.error);
+        return;
+      }
+
+      if (result.type === 'validation') {
+        showErrorToast(result.message);
+        return;
+      }
+
+      if (result.type === 'unauthorized') {
+        showErrorToast(result.message);
+        return;
+      }
+
+      if (result.type === 'forbidden') {
+        showErrorToast(result.message);
+        return;
+      }
+
+      if (result.type === 'unexpected') {
+        showErrorToast(result.message);
+        return;
       }
     });
   };
