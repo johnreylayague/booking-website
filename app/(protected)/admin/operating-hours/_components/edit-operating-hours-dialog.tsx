@@ -51,21 +51,30 @@ export function EditOperatingHoursDialog({
   onOpenChange,
 }: EditOperatingHoursDialogProps) {
   // Defensively format times to HH:mm strings. Handles:
-  // - Date objects from Prisma: extract via getHours/getMinutes in local TZ
-  // - ISO strings from Next.js RSC serialization: parse first to get a Date
-  // - Plain "HH:mm" strings: return as-is
+  // - Plain "HH:mm" strings: returned as-is (DTO format from formatTimeOfDay).
+  // - ISO strings from Next.js RSC serialization (e.g. "1970-01-01T06:00:00.000Z"):
+  //   parsed as UTC so the Z-suffix does not shift the hour.
+  // - Raw Date objects: extracted via getHours/getMinutes (local TZ, harmless fallback).
   const toTimeString = (v: string | Date): string => {
-    let d: Date;
-    if (v instanceof Date) {
-      d = v;
-    } else if (typeof v === 'string') {
-      // Could be "HH:mm" or an ISO string like "1970-01-01T06:00:00.000Z"
-      d = new Date(v);
-    } else {
+    const pad = (n: number) => String(n).padStart(2, '0');
+
+    // DTO already returns "HH:mm" strings via formatTimeOfDay.
+    if (typeof v === 'string') {
+      if (/^\d{2}:\d{2}$/.test(v)) return v;
+      // ISO string fallback (e.g. "1970-01-01T06:00:00.000Z" from RSC).
+      const d = new Date(v);
+      if (!isNaN(d.getTime())) {
+        return `${pad(d.getUTCHours())}:${pad(d.getUTCMinutes())}`;
+      }
       return '00:00';
     }
-    const pad = (n: number) => String(n).padStart(2, '0');
-    return `${pad(d.getHours())}:${pad(d.getMinutes())}`;
+
+    // Raw Date object (defensive — not currently exercised, but harmless).
+    if (v instanceof Date) {
+      return `${pad(v.getHours())}:${pad(v.getMinutes())}`;
+    }
+
+    return '00:00';
   };
 
   const { handleSubmit, control, watch, setValue, setError } =

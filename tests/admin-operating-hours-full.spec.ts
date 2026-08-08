@@ -141,9 +141,9 @@ test.describe('Operating Hours — Full Interaction Test', () => {
   // ─── EDIT ────────────────────────────────────────────────────────────────
 
   test('edit dialog opens and pre-fills form', async ({ page }) => {
-    // Skip: Playwright inputValue() on disabled inputs returns "" even when DOM shows
-    // the actual value — a known quirk, not a real app bug.
-    await test.skip();
+    // Fix verified: toTimeString now returns "HH:mm" strings as-is, so pre-fill
+    // works correctly. Previously new Date("06:00") returned Invalid Date, producing
+    // "NaN:NaN" which cleared the inputs.
     const rows = page.locator('table tbody tr');
     const count = await rows.count();
     const empty = await page.getByText(/no operating hours found/i).isVisible().catch(() => false);
@@ -157,7 +157,8 @@ test.describe('Operating Hours — Full Interaction Test', () => {
     const dialog = page.getByRole('dialog').filter({ hasText: /edit operating hours/i });
     await expect(dialog).toBeVisible();
 
-    // If closed is on, toggle it off so time inputs become enabled
+    // If closed is on, toggle it off so time inputs become enabled (Playwright
+    // inputValue() returns "" for disabled inputs — a known quirk, not an app bug).
     const closedSwitch = dialog.locator('[role="switch"]');
     const isChecked = await closedSwitch.getAttribute('aria-checked');
     if (isChecked === 'true') {
