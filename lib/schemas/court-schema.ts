@@ -15,6 +15,8 @@ export const courtFormSchema = z.object({
   amenities: z.string(),
   rules: z.string(),
   location: z.string(),
+  latitude: z.string().optional(),
+  longitude: z.string().optional(),
 });
 
 export type CourtFormData = z.infer<typeof courtFormSchema>;
@@ -24,3 +26,21 @@ export type CourtFormState = {
   message?: string;
   success?: boolean;
 } | null;
+
+/**
+ * Parse `CourtFormData` lat/lng strings into a `Court.coordinates` JSON
+ * value. Returns `undefined` when neither field is set (the form is valid
+ * without coordinates — the seed/parent venue provides the fallback).
+ */
+export function parseCourtCoordinates(
+  data: CourtFormData
+): { lat: number; lng: number } | undefined {
+  const latStr = data.latitude?.trim();
+  const lngStr = data.longitude?.trim();
+  if (!latStr || !lngStr) return undefined;
+  const lat = parseFloat(latStr);
+  const lng = parseFloat(lngStr);
+  if (isNaN(lat) || isNaN(lng)) return undefined;
+  if (lat < -90 || lat > 90 || lng < -180 || lng > 180) return undefined;
+  return { lat, lng };
+}

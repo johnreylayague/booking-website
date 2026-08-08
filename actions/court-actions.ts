@@ -6,6 +6,7 @@ import { revalidatePath } from 'next/cache';
 import { z } from 'zod';
 import {
   courtFormSchema,
+  parseCourtCoordinates,
   type CourtFormState,
 } from '@/lib/schemas/court-schema';
 import { requireAuth } from '@/actions/auth-actions';
@@ -20,12 +21,7 @@ interface AddCourtData {
   amenities: string[];
   rules: string[];
   location: string;
-  operatingHours: {
-    dayOfWeek: number;
-    openTime: string;
-    closeTime: string;
-    closed: boolean;
-  }[];
+  coordinates?: { lat: number; lng: number };
 }
 
 interface UpdateCourtData {
@@ -38,6 +34,7 @@ interface UpdateCourtData {
   amenities: string[];
   rules: string[];
   location: string;
+  coordinates?: { lat: number; lng: number };
 }
 
 export async function addCourt(formData: FormData): Promise<CourtFormState> {
@@ -52,6 +49,8 @@ export async function addCourt(formData: FormData): Promise<CourtFormState> {
     amenities: formData.get('amenities'),
     rules: formData.get('rules'),
     location: formData.get('location'),
+    latitude: formData.get('latitude'),
+    longitude: formData.get('longitude'),
   };
 
   const result = courtFormSchema.safeParse(rawData);
@@ -83,6 +82,7 @@ export async function addCourt(formData: FormData): Promise<CourtFormState> {
       ? data.amenities.split(',').map((s) => s.trim())
       : [];
     const rules = data.rules ? data.rules.split(',').map((s) => s.trim()) : [];
+    const coordinates = parseCourtCoordinates(data);
 
     const operatingHours = [
       { dayOfWeek: 0, openTime: '08:00', closeTime: '20:00', closed: true },
@@ -105,6 +105,7 @@ export async function addCourt(formData: FormData): Promise<CourtFormState> {
         amenities,
         rules,
         location: data.location,
+        ...(coordinates ? { coordinates } : {}),
         operatingHours: {
           create: operatingHours.map((oh) => ({
             dayOfWeek: oh.dayOfWeek,
@@ -140,6 +141,8 @@ export async function updateCourt(
     amenities: formData.get('amenities'),
     rules: formData.get('rules'),
     location: formData.get('location'),
+    latitude: formData.get('latitude'),
+    longitude: formData.get('longitude'),
   };
 
   const result = courtFormSchema.safeParse(rawData);
@@ -168,6 +171,7 @@ export async function updateCourt(
     ? data.amenities.split(',').map((s) => s.trim())
     : [];
   const rules = data.rules ? data.rules.split(',').map((s) => s.trim()) : [];
+  const coordinates = parseCourtCoordinates(data);
 
   await prisma.court.update({
     where: { uuid: courtUuid },
@@ -181,6 +185,7 @@ export async function updateCourt(
       amenities,
       rules,
       location: data.location,
+      ...(coordinates ? { coordinates } : {}),
     },
   });
 

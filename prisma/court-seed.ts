@@ -30,6 +30,7 @@ type CourtDef = {
   description: string;
   pricePerHour: number;
   location: string;
+  coordinates?: { lat: number; lng: number };
   images: string[];
   amenities: string[];
   rules: string[];
@@ -52,8 +53,8 @@ const VENUES: VenueDef[] = [
 const COURTS: CourtDef[] = [
   { key: 'c1', venueKey: 'downtown', sportTypeKey: 'basketball', name: 'Court 1 - Main', description: 'Championship-size basketball court', pricePerHour: 500, location: 'Building A, Floor 1', images: ['https://images.unsplash.com/photo-1544620347-c4fd4a3d5957?w=800'], amenities: ['Locker', 'Shower', 'Water Station'], rules: ['No food on court', 'Clean footwear only'] },
   { key: 'c2', venueKey: 'downtown', sportTypeKey: 'basketball', name: 'Court 2 - Standard', description: 'Standard basketball court', pricePerHour: 400, location: 'Building A, Floor 2', images: ['https://images.unsplash.com/photo-1547347298-4074fc3086f0?w=800'], amenities: ['Water Station'], rules: ['No food on court'] },
-  { key: 'c3', venueKey: 'downtown', sportTypeKey: 'tennis', name: 'Court 3 - Championship', description: 'ITF-standard tennis court', pricePerHour: 600, location: 'Building B, Floor 1', images: ['https://images.unsplash.com/photo-1554068865-24cecd4e34b8?w=800'], amenities: ['Ball machine', 'Viewer seating', 'Pro shop'], rules: ['Proper tennis attire required'] },
-  { key: 'c4', venueKey: 'community', sportTypeKey: 'tennis', name: 'Court 4 - Practice', description: 'Practice tennis court', pricePerHour: 350, location: 'Main Hall', images: ['https://images.unsplash.com/photo-1546519638-68e109498ffc?w=800'], amenities: ['Ball machine'], rules: ['Booking required'] },
+  { key: 'c3', venueKey: 'downtown', sportTypeKey: 'tennis', name: 'Court 3 - Championship', description: 'ITF-standard tennis court', pricePerHour: 600, location: 'Building B, Floor 1', coordinates: { lat: 14.6000, lng: 120.9850 }, images: ['https://images.unsplash.com/photo-1554068865-24cecd4e34b8?w=800'], amenities: ['Ball machine', 'Viewer seating', 'Pro shop'], rules: ['Proper tennis attire required'] },
+  { key: 'c4', venueKey: 'community', sportTypeKey: 'tennis', name: 'Court 4 - Practice', description: 'Practice tennis court', pricePerHour: 350, location: 'Main Hall', coordinates: { lat: 14.5550, lng: 121.0250 }, images: ['https://images.unsplash.com/photo-1546519638-68e109498ffc?w=800'], amenities: ['Ball machine'], rules: ['Booking required'] },
   { key: 'c5', venueKey: 'downtown', sportTypeKey: 'volleyball', name: 'Court 5 - Beach', description: 'Beach volleyball court', pricePerHour: 450, location: 'Outdoor Area', images: ['https://images.unsplash.com/photo-1612872087720-bb8766a5ecf9?w=800'], amenities: ['Sand area', 'Seating'], rules: ['No outside food'] },
   { key: 'c6', venueKey: 'community', sportTypeKey: 'badminton', name: 'Court 6 - Indoor', description: 'Indoor badminton court', pricePerHour: 300, location: 'Sports Hall B', images: ['https://images.unsplash.com/photo-1536076496542-a9b89e8e8de2?w=800'], amenities: ['AC', 'Proper lighting'], rules: ['Non-marking shoes only'] },
 ];
@@ -102,9 +103,16 @@ async function upsertVenue(tx: Prisma.TransactionClient, def: VenueDef) {
   });
 }
 
-async function upsertCourt(tx: Prisma.TransactionClient, def: CourtDef, venueId: number, sportTypeId: number) {
+async function upsertCourt(
+  tx: Prisma.TransactionClient,
+  def: CourtDef,
+  venueId: number,
+  sportTypeId: number,
+  fallbackCoordinates?: { lat: number; lng: number }
+) {
   const existing = await tx.court.findFirst({ where: { name: def.name, venueId } });
-  const data = {
+  const coordinates = def.coordinates ?? fallbackCoordinates;
+  const base = {
     venueId,
     sportTypeId,
     name: def.name,
@@ -115,6 +123,7 @@ async function upsertCourt(tx: Prisma.TransactionClient, def: CourtDef, venueId:
     amenities: def.amenities,
     rules: def.rules,
   };
+  const data = coordinates ? { ...base, coordinates } : base;
   if (existing) {
     return tx.court.update({ where: { id: existing.id }, data });
   }
@@ -180,7 +189,11 @@ async function main() {
         const sportTypeId = sportTypeByKey.get(def.sportTypeKey);
         if (!venueId) throw new Error(`Venue not found: ${def.venueKey}`);
         if (!sportTypeId) throw new Error(`Sport type not found: ${def.sportTypeKey}`);
-        const record = await upsertCourt(tx, def, venueId, sportTypeId);
+        const venue = await tx.venue.findUnique({ where: { id: venueId } });
+        const fallback = venue?.coordinates
+          ? (venue.coordinates as { lat: number; lng: number })
+          : undefined;
+        const record = await upsertCourt(tx, def, venueId, sportTypeId, fallback);
         courtIdByKey.set(def.key, record.id);
       }
 

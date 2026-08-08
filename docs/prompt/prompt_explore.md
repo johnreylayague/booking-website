@@ -6,7 +6,30 @@ Change nothing else.
 ---
 
 ```text
-TASK: <1-2 sentences>
+fix this error ## Error Type
+Console Error
+
+## Error Message
+Encountered a script tag while rendering React component. Scripts inside React components are never executed when rendering on the client. Consider using template tag instead (https://developer.mozilla.org/en-US/docs/Web/HTML/Element/template).
+
+
+    at script (<anonymous>:null:null)
+    at AdminCourtsMap (app/(protected)/admin/courts/_components/admin-courts-map.tsx:78:7)
+    at AdminCourtsPage (app\(protected)\admin\courts\page.tsx:66:7)
+
+## Code Frame
+  76 |       {/* Inline script to bootstrap Leaflet — runs before React hydration */}
+  77 |       {/* eslint-disable-next-line react/no-danger */}
+> 78 |       <script
+     |       ^
+  79 |         dangerouslySetInnerHTML={{
+  80 |           __html: `
+  81 | (function() {
+
+Next.js version: 16.2.10 (Turbopack)
+
+
+That's a single paste-ready paragraph — covers the surface (page + table), the data path (coordinates → schema → actions → seed), the fallback chain (null → geocode → venue), the marker behavior (click → info window), the pagination rule (markers = current page only), the reference pattern to copy, the verification commands, and the error rules.
 
 You are the master. Spawn 3 agents, route between them, relay only the final summary.
 

@@ -6,6 +6,7 @@ export interface VenueOption {
   name: string;
   address: string;
   location: string;
+  coordinates?: { lat: number; lng: number };
 }
 
 export async function getVenues(): Promise<VenueOption[]> {
@@ -13,11 +14,12 @@ export async function getVenues(): Promise<VenueOption[]> {
     orderBy: { name: 'asc' },
   });
 
-  return venues.map(({ uuid, id, name, address, location }) => ({
+  return venues.map(({ uuid, id, name, address, location, coordinates }) => ({
     uuid,
     dbId: id,
     name,
     address,
     location,
+    coordinates: coordinates as { lat: number; lng: number } | undefined,
   }));
 }
