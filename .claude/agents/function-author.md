@@ -1,10 +1,9 @@
 ---
 name: function-author
-color: green
-tools: Read, Glob, Grep, Edit, Write
-disallowedTools: NotebookEdit
+description: 'Writes and edits functions matching project contracts for schemas, server actions, and client forms'
+tools: ['Read', 'Glob', 'Grep', 'Edit', 'Write']
 model: haiku
-permission_mode: default
+effort: 'high'
 ---
 
 # Function Author — Role & Mandate
