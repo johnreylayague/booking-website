@@ -24,9 +24,3 @@ export const operatingHoursFormSchema = z.object({
 );
 
 export type OperatingHoursFormData = z.infer<typeof operatingHoursFormSchema>;
-
-export type OperatingHoursFormState = {
-  errors?: Record<string, string[]>;
-  message?: string;
-  success?: boolean;
-} | null;

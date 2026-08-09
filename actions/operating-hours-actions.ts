@@ -3,16 +3,15 @@
 import { prisma } from '@/lib/prisma';
 import { revalidatePath } from 'next/cache';
 import { z } from 'zod';
-import {
-  operatingHoursFormSchema,
-  type OperatingHoursFormState,
-} from '@/lib/schemas/operating-hours-schema';
+import { operatingHoursFormSchema } from '@/lib/schemas/operating-hours-schema';
 import { requireAuth } from '@/actions/auth-actions';
+import { ActionResult, type BaseActionResult } from '@/lib/utils/action-result';
+import { UnauthorizedError, ForbiddenError } from '@/lib/errors';
 
 export async function updateOperatingHours(
   uuid: string,
   formData: FormData
-): Promise<OperatingHoursFormState> {
+): Promise<BaseActionResult<Record<string, string[]>>> {
   await requireAuth();
 
   const rawData = {
@@ -27,7 +26,11 @@ export async function updateOperatingHours(
   const result = operatingHoursFormSchema.safeParse(rawData);
 
   if (!result.success) {
-    return { errors: z.flattenError(result.error).fieldErrors };
+    return {
+      type: ActionResult.VALIDATION,
+      message: 'Please fix the highlighted fields',
+      errors: z.flattenError(result.error).fieldErrors,
+    };
   }
 
   const data = result.data;
@@ -38,7 +41,11 @@ export async function updateOperatingHours(
   });
 
   if (!court) {
-    return { errors: { courtUuid: ['Court not found'] } };
+    return {
+      type: ActionResult.VALIDATION,
+      message: 'Court not found',
+      errors: { courtUuid: ['Court not found'] },
+    };
   }
 
   try {
@@ -53,13 +60,26 @@ export async function updateOperatingHours(
       },
     });
   } catch (error) {
-    console.error('Update operating hours failed:', error);
+    if (error instanceof UnauthorizedError) {
+      return {
+        type: ActionResult.UNAUTHORIZED,
+        message: 'Please log in to continue',
+      };
+    }
+    if (error instanceof ForbiddenError) {
+      return {
+        type: ActionResult.FORBIDDEN,
+        message: error.message,
+      };
+    }
+    console.error('updateOperatingHours failed:', error);
     return {
-      errors: { form: ['An error occurred. Please try again.'] },
+      type: ActionResult.UNEXPECTED,
+      message: 'An error occurred. Please try again.',
     };
   }
 
   revalidatePath('/admin/operating-hours');
 
-  return { message: 'Operating hours updated successfully', success: true };
+  return { type: ActionResult.SUCCESS };
 }

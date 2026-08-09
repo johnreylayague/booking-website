@@ -1,9 +1,10 @@
 'use client';
 
 import { useForm, Controller } from 'react-hook-form';
-import { useTransition } from 'react';
+import { useState, useTransition } from 'react';
 import { zodResolver } from '@hookform/resolvers/zod';
-import { showFormError, showEditSuccess } from '@/lib/utils/toast-utils';
+import { useRouter } from 'next/navigation';
+import { showErrorToast, showFormError, showEditSuccess } from '@/lib/utils/toast-utils';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Switch } from '@/components/ui/switch';
@@ -13,6 +14,16 @@ import {
   DialogHeader,
   DialogTitle,
 } from '@/components/ui/dialog';
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from '@/components/ui/alert-dialog';
 import { Field, FieldLabel, FieldError } from '@/components/ui/field';
 import { Loader2 } from 'lucide-react';
 import { updateOperatingHours } from '@/actions/operating-hours-actions';
@@ -20,6 +31,7 @@ import {
   operatingHoursFormSchema,
   type OperatingHoursFormData,
 } from '@/lib/schemas/operating-hours-schema';
+import { ActionResult } from '@/lib/utils/action-result';
 import { DAYS } from '@/constants/booking';
 
 interface EditOperatingHoursDialogProps {
@@ -72,6 +84,8 @@ export function EditOperatingHoursDialog({
   const closed = watch('closed');
 
   const [isPending, startTransition] = useTransition();
+  const [loginOpen, setLoginOpen] = useState(false);
+  const router = useRouter();
 
   const onSubmit = handleSubmit(async (data: OperatingHoursFormData) => {
     startTransition(async () => {
@@ -84,19 +98,31 @@ export function EditOperatingHoursDialog({
 
       const result = await updateOperatingHours(operatingHour.uuid, formData);
 
-      if (result?.success) {
+      if (result.type === ActionResult.SUCCESS) {
         showEditSuccess(operatingHour.courtName);
         onOpenChange(false);
         return;
       }
 
-      if (result?.errors?.form) {
-        showFormError(result.errors.form.join(' '));
+      if (result.type === ActionResult.UNAUTHORIZED) {
+        setLoginOpen(true);
         return;
       }
 
-      if (result?.errors) {
+      if (result.type === ActionResult.FORBIDDEN) {
+        showErrorToast(result.message);
+        router.push('/forbidden');
+        return;
+      }
+
+      if (result.type === ActionResult.VALIDATION) {
+        const formError = result.errors?.form;
+        if (formError && formError.length > 0) {
+          showFormError(formError.join(' '));
+          return;
+        }
         Object.entries(result.errors).forEach(([field, messages]) => {
+          if (field === 'form') return;
           if (Array.isArray(messages)) {
             messages.forEach((message) => {
               setError(field as keyof OperatingHoursFormData, {
@@ -106,6 +132,11 @@ export function EditOperatingHoursDialog({
             });
           }
         });
+        return;
+      }
+
+      if (result.type === ActionResult.UNEXPECTED) {
+        showErrorToast(result.message);
       }
     });
   });
@@ -216,6 +247,22 @@ export function EditOperatingHoursDialog({
           </div>
         </form>
       </DialogContent>
+      <AlertDialog open={loginOpen} onOpenChange={setLoginOpen}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Login Required</AlertDialogTitle>
+            <AlertDialogDescription>
+              Please log in to continue.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel>Cancel</AlertDialogCancel>
+            <AlertDialogAction onClick={() => router.push('/login')}>
+              Log In
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </Dialog>
   );
 }

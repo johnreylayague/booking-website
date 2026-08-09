@@ -11,7 +11,7 @@ import {
   type CourtDeleteState,
 } from '@/lib/schemas/court-schema';
 import { requireAuth } from '@/actions/auth-actions';
-import { UnauthorizedError, ForbiddenError } from '@/lib/errors';
+import { UnauthorizedError, ForbiddenError, InvariantError } from '@/lib/errors';
 import { ActionResult } from '@/lib/utils/action-result';
 import { saveFile, validateImage, deleteFile } from '@/lib/storage/upload';
 
@@ -181,7 +181,7 @@ export async function addCourt(formData: FormData): Promise<CourtFormState> {
       include: { operatingHours: true },
     });
 
-    if (court.operatingHours.length !== 7) throw new Error('expected 7 operating hours rows');
+    if (court.operatingHours.length !== 7) throw new InvariantError('expected 7 operating hours rows');
 
     revalidatePath('/admin/courts');
     revalidatePath('/admin/operating-hours');

@@ -239,12 +239,71 @@ status: z.enum(['active', 'inactive'])
 
 **Error flattening:** Use `z.flattenError(result.error).fieldErrors` to convert Zod errors to the `Record<string, string[]>` format.
 
+## Atomic Nested Creation
+
+When a parent entity must always have N required child rows at creation time, create them atomically with nested `create` inside the parent `create` call. Do not use a separate `$transaction`.
+
+```typescript
+const court = await prisma.court.create({
+  data: {
+    name: data.name,
+    // ...other parent fields
+    operatingHours: {
+      create: [
+        { dayOfWeek: 0, openTime: ..., closeTime: ..., closed: false },
+        // ...all N children
+      ],
+    },
+  },
+  include: { operatingHours: true },
+});
+
+// Assert the expected count — fail fast if the DB constraint is wrong
+if (court.operatingHours.length !== 7) throw new Error('expected 7 operating hours rows');
+```
+
+**Rules:**
+- Use nested `create: [...]` inside `prisma.parent.create`, not a separate transaction
+- Assert child count immediately after create with `if (count !== N) throw`
+- Include children in the `include` so the assertion can run without a second query
+
 ## Database (Prisma)
 
 - Queries go in `lib/queries/[feature].ts`
 - Use Prisma client from `lib/prisma.ts`
 - Never expose Prisma models directly — transform to types first
 - Always handle `NotFoundError` / `PrismaClientKnownRequestError`
+
+## In-Code Invariant Backfill
+
+When a parent must always have exactly N children (e.g. 7 operating hours rows per court), use an idempotent backfill function that runs on page load. It fills missing rows with defaults and is a no-op once all invariants are satisfied.
+
+```typescript
+// data/<feature>-invariant.ts
+export async function ensureInvariant(): Promise<void> {
+  const parents = await prisma.parent.findMany({ select: { id: true } });
+  for (const parent of parents) {
+    const existing = await prisma.child.findMany({
+      where: { parentId: parent.id },
+      select: { dayOfWeek: true }, // or relevant discriminator
+    });
+    const existingKeys = new Set(existing.map(e => e.dayOfWeek));
+    const missing = ALL_KEYS.filter(k => !existingKeys.has(k));
+    if (missing.length > 0) {
+      await prisma.child.createMany({
+        data: missing.map(key => ({ parentId: parent.id, key, ...DEFAULTS })),
+      });
+    }
+  }
+}
+```
+
+**Rules:**
+- No try/catch inside the function — errors propagate to the caller
+- The page decides whether to wrap with `withErrorHandling` or call directly
+- Call it `await ensureInvariant()` before fetching the data on the page
+- Keep it in `data/<feature>-invariant.ts`
+- It is idempotent — safe to call on every page load
 
 ## Error Handling
 
