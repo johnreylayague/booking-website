@@ -148,7 +148,7 @@ export async function addCourt(formData: FormData): Promise<CourtFormState> {
     const coordinates = parseCourtCoordinates(data);
 
     const operatingHours = [
-      { dayOfWeek: 0, openTime: '08:00', closeTime: '20:00', closed: true },
+      { dayOfWeek: 0, openTime: '06:00', closeTime: '22:00', closed: false },
       { dayOfWeek: 1, openTime: '06:00', closeTime: '22:00', closed: false },
       { dayOfWeek: 2, openTime: '06:00', closeTime: '22:00', closed: false },
       { dayOfWeek: 3, openTime: '06:00', closeTime: '22:00', closed: false },
@@ -178,9 +178,18 @@ export async function addCourt(formData: FormData): Promise<CourtFormState> {
           })),
         },
       },
+      include: { operatingHours: true },
     });
 
+    if (court.operatingHours.length !== 7) {
+      return {
+        type: ActionResult.UNEXPECTED,
+        message: 'Court created with unexpected operating hours. Please contact support.',
+      };
+    }
+
     revalidatePath('/admin/courts');
+    revalidatePath('/admin/operating-hours');
 
     return {
       type: ActionResult.SUCCESS,

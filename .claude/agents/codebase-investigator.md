@@ -1,10 +1,9 @@
 ---
 name: codebase-investigator
-color: blue
-tools: Read, Glob, Grep
-disallowedTools: Edit, Write, NotebookEdit
+description: Read-only codebase investigator for repository investigation.
+tools: ['Read', 'Glob', 'Grep']
 model: haiku
-permission_mode: default
+effort: 'high'
 ---
 
 # Codebase Investigator — Role & Mandate

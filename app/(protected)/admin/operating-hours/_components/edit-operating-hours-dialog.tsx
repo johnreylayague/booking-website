@@ -1,25 +1,29 @@
-﻿'use client';
+'use client';
 
 import { useForm, Controller } from 'react-hook-form';
-import { useTransition } from 'react';
+import { useState, useTransition } from 'react';
 import { zodResolver } from '@hookform/resolvers/zod';
-import { showFormError, showEditSuccess } from '@/lib/utils/toast-utils';
+import { useRouter } from 'next/navigation';
+import { showErrorToast, showFormError, showEditSuccess } from '@/lib/utils/toast-utils';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Switch } from '@/components/ui/switch';
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from '@/components/ui/select';
 import {
   Dialog,
   DialogContent,
   DialogHeader,
   DialogTitle,
 } from '@/components/ui/dialog';
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from '@/components/ui/alert-dialog';
 import { Field, FieldLabel, FieldError } from '@/components/ui/field';
 import { Loader2 } from 'lucide-react';
 import { updateOperatingHours } from '@/actions/operating-hours-actions';
@@ -27,6 +31,7 @@ import {
   operatingHoursFormSchema,
   type OperatingHoursFormData,
 } from '@/lib/schemas/operating-hours-schema';
+import { ActionResult } from '@/lib/utils/action-result';
 import { DAYS } from '@/constants/booking';
 
 interface EditOperatingHoursDialogProps {
@@ -39,41 +44,28 @@ interface EditOperatingHoursDialogProps {
     closeTime: string;
     closed: boolean;
   };
-  courts: { uuid: string; name: string }[];
   open: boolean;
   onOpenChange: (open: boolean) => void;
 }
 
 export function EditOperatingHoursDialog({
   operatingHour,
-  courts,
   open,
   onOpenChange,
 }: EditOperatingHoursDialogProps) {
-  // Defensively format times to HH:mm strings. Handles:
-  // - Plain "HH:mm" strings: returned as-is (DTO format from formatTimeOfDay).
-  // - ISO strings from Next.js RSC serialization (e.g. "1970-01-01T06:00:00.000Z"):
-  //   parsed as UTC so the Z-suffix does not shift the hour.
-  // - Raw Date objects: extracted via getHours/getMinutes (local TZ, harmless fallback).
   const toTimeString = (v: string | Date): string => {
     const pad = (n: number) => String(n).padStart(2, '0');
-
-    // DTO already returns "HH:mm" strings via formatTimeOfDay.
     if (typeof v === 'string') {
       if (/^\d{2}:\d{2}$/.test(v)) return v;
-      // ISO string fallback (e.g. "1970-01-01T06:00:00.000Z" from RSC).
       const d = new Date(v);
       if (!isNaN(d.getTime())) {
         return `${pad(d.getUTCHours())}:${pad(d.getUTCMinutes())}`;
       }
       return '00:00';
     }
-
-    // Raw Date object (defensive — not currently exercised, but harmless).
     if (v instanceof Date) {
       return `${pad(v.getHours())}:${pad(v.getMinutes())}`;
     }
-
     return '00:00';
   };
 
@@ -92,6 +84,8 @@ export function EditOperatingHoursDialog({
   const closed = watch('closed');
 
   const [isPending, startTransition] = useTransition();
+  const [loginOpen, setLoginOpen] = useState(false);
+  const router = useRouter();
 
   const onSubmit = handleSubmit(async (data: OperatingHoursFormData) => {
     startTransition(async () => {
@@ -104,19 +98,31 @@ export function EditOperatingHoursDialog({
 
       const result = await updateOperatingHours(operatingHour.uuid, formData);
 
-      if (result?.success) {
+      if (result.type === ActionResult.SUCCESS) {
         showEditSuccess(operatingHour.courtName);
         onOpenChange(false);
         return;
       }
 
-      if (result?.errors?.form) {
-        showFormError(result.errors.form.join(' '));
+      if (result.type === ActionResult.UNAUTHORIZED) {
+        setLoginOpen(true);
         return;
       }
 
-      if (result?.errors) {
+      if (result.type === ActionResult.FORBIDDEN) {
+        showErrorToast(result.message);
+        router.push('/forbidden');
+        return;
+      }
+
+      if (result.type === ActionResult.VALIDATION) {
+        const formError = result.errors?.form;
+        if (formError && formError.length > 0) {
+          showFormError(formError.join(' '));
+          return;
+        }
         Object.entries(result.errors).forEach(([field, messages]) => {
+          if (field === 'form') return;
           if (Array.isArray(messages)) {
             messages.forEach((message) => {
               setError(field as keyof OperatingHoursFormData, {
@@ -126,6 +132,11 @@ export function EditOperatingHoursDialog({
             });
           }
         });
+        return;
+      }
+
+      if (result.type === ActionResult.UNEXPECTED) {
+        showErrorToast(result.message);
       }
     });
   });
@@ -134,82 +145,20 @@ export function EditOperatingHoursDialog({
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent>
         <DialogHeader>
-          <DialogTitle>Edit Operating Hours</DialogTitle>
+          <DialogTitle>
+            Edit {operatingHour.courtName} — {DAYS[operatingHour.dayOfWeek]} hours
+          </DialogTitle>
         </DialogHeader>
         <form onSubmit={onSubmit} className="space-y-4">
-          {/* Court */}
-          <Controller
+          <input
+            type="hidden"
             name="courtUuid"
-            control={control}
-            render={({ field, fieldState }) => (
-              <Field orientation="vertical" data-invalid={fieldState.invalid}>
-                <FieldLabel htmlFor={field.name}>Court</FieldLabel>
-                <Select
-                  name={field.name}
-                  value={field.value}
-                  onValueChange={field.onChange}
-                >
-                  <SelectTrigger
-                    id={field.name}
-                    aria-invalid={fieldState.invalid}
-                  >
-                    <SelectValue>
-                      {courts.find((c) => c.uuid === field.value)?.name ||
-                        'Select court'}
-                    </SelectValue>
-                  </SelectTrigger>
-                  <SelectContent>
-                    {courts.map((court) => {
-  return (
-                      <SelectItem key={court.uuid} value={court.uuid}>
-                        {court.name}
-                      </SelectItem>
-                    );
-})}
-                  </SelectContent>
-                </Select>
-                {fieldState.invalid && (
-                  <FieldError errors={[fieldState.error]} />
-                )}
-              </Field>
-            )}
+            value={operatingHour.courtUuid}
           />
-
-          {/* Day of Week */}
-          <Controller
+          <input
+            type="hidden"
             name="dayOfWeek"
-            control={control}
-            render={({ field, fieldState }) => (
-              <Field orientation="vertical" data-invalid={fieldState.invalid}>
-                <FieldLabel htmlFor={field.name}>Day of Week</FieldLabel>
-                <Select
-                  name={field.name}
-                  value={String(field.value)}
-                  onValueChange={(v) => field.onChange(Number(v))}
-                >
-                  <SelectTrigger
-                    id={field.name}
-                    aria-invalid={fieldState.invalid}
-                  >
-                    <SelectValue>
-                      {DAYS[field.value] ?? 'Select day'}
-                    </SelectValue>
-                  </SelectTrigger>
-                  <SelectContent>
-                    {DAYS.map((day, index) => {
-  return (
-                      <SelectItem key={index} value={String(index)}>
-                        {day}
-                      </SelectItem>
-                    );
-})}
-                  </SelectContent>
-                </Select>
-                {fieldState.invalid && (
-                  <FieldError errors={[fieldState.error]} />
-                )}
-              </Field>
-            )}
+            value={String(operatingHour.dayOfWeek)}
           />
 
           {/* Closed */}
@@ -298,6 +247,22 @@ export function EditOperatingHoursDialog({
           </div>
         </form>
       </DialogContent>
+      <AlertDialog open={loginOpen} onOpenChange={setLoginOpen}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Login Required</AlertDialogTitle>
+            <AlertDialogDescription>
+              Please log in to continue.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel>Cancel</AlertDialogCancel>
+            <AlertDialogAction onClick={() => router.push('/login')}>
+              Log In
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </Dialog>
   );
 }

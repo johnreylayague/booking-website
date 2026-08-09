@@ -1,0 +1,1 @@
+spawn a haiku agent

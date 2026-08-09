@@ -1,6 +1,4 @@
 import { prisma } from '@/lib/prisma';
-import { format } from 'date-fns';
-import type { PaginationParams, PaginatedResult } from '@/lib/types';
 import { formatTimeOfDay } from '@/data/dto-helpers';
 
 export interface OperatingHoursDTO {
@@ -14,30 +12,21 @@ export interface OperatingHoursDTO {
   closed: boolean;
 }
 
-export async function getOperatingHours(
-  params: PaginationParams
-): Promise<PaginatedResult<OperatingHoursDTO>> {
-  const { page, pageSize, search } = params;
-  const skip = (page - 1) * pageSize;
+export interface OperatingHoursByCourtDTO {
+  courtUuid: string;
+  courtName: string;
+  hours: OperatingHoursDTO[];
+}
 
-  const where = search
-    ? { court: { name: { contains: search } } }
-    : {};
-
-  const [operatingHours, total] = await Promise.all([
-    prisma.operatingHours.findMany({
-      where,
-      include: {
-        court: {
-          select: { id: true, uuid: true, name: true },
-        },
+export async function getOperatingHoursGroupedByCourt(): Promise<OperatingHoursByCourtDTO[]> {
+  const operatingHours = await prisma.operatingHours.findMany({
+    include: {
+      court: {
+        select: { id: true, uuid: true, name: true },
       },
-      orderBy: [{ court: { name: 'asc' } }, { dayOfWeek: 'asc' }],
-      skip,
-      take: pageSize,
-    }),
-    prisma.operatingHours.count({ where }),
-  ]);
+    },
+    orderBy: [{ court: { name: 'asc' } }, { dayOfWeek: 'asc' }],
+  });
 
   const items: OperatingHoursDTO[] = operatingHours.map((oh) => ({
     uuid: oh.uuid,
@@ -50,11 +39,21 @@ export async function getOperatingHours(
     closed: oh.closed,
   }));
 
-  return {
-    items,
-    total,
-    page,
-    pageSize,
-    totalPages: Math.ceil(total / pageSize),
-  };
+  // Group by courtUuid in-memory
+  const grouped = new Map<string, OperatingHoursByCourtDTO>();
+  for (const item of items) {
+    if (!grouped.has(item.courtUuid)) {
+      grouped.set(item.courtUuid, {
+        courtUuid: item.courtUuid,
+        courtName: item.courtName,
+        hours: [],
+      });
+    }
+    grouped.get(item.courtUuid)!.hours.push(item);
+  }
+
+  // Maintain sort order: courts alphabetically, hours by dayOfWeek ascending
+  return Array.from(grouped.values()).sort((a, b) =>
+    a.courtName.localeCompare(b.courtName)
+  );
 }

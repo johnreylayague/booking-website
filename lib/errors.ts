@@ -76,3 +76,15 @@ export class RbacPolicyError extends Error {
     this.name = 'RbacPolicyError';
   }
 }
+
+/**
+ * Thrown when a database invariant is violated (e.g., a nested create
+ * returned the wrong number of rows, or a required unique row is missing).
+ * Indicates a code/schema mismatch — should be loud, not swallowed.
+ */
+export class InvariantError extends Error {
+  constructor(message: string) {
+    super(message);
+    this.name = 'InvariantError';
+  }
+}
