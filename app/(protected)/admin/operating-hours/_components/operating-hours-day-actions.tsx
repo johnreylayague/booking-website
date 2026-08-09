@@ -9,26 +9,33 @@ import { deleteOperatingHours } from '@/actions/operating-hours-actions';
 import type { OperatingHoursDTO } from '@/lib/queries/operating-hours';
 import { DAYS } from '@/constants/booking';
 
-interface OperatingHoursActionsCellProps {
+interface OperatingHoursDayActionsProps {
   operatingHour: OperatingHoursDTO;
   courts: { uuid: string; name: string }[];
 }
 
-export function OperatingHoursActionsCell({
+export function OperatingHoursDayActions({
   operatingHour,
   courts,
-}: OperatingHoursActionsCellProps) {
+}: OperatingHoursDayActionsProps) {
   const [editOpen, setEditOpen] = useState(false);
 
-  const label = `${operatingHour.courtName} - ${DAYS[operatingHour.dayOfWeek]}`;
+  const dayLabel = DAYS[operatingHour.dayOfWeek];
+  const editLabel = `${operatingHour.courtName} ${dayLabel} hours`;
+  const deleteLabel = `${operatingHour.courtName} - ${dayLabel}`;
 
   return (
-    <div className="flex justify-end gap-2">
-      <Button variant="ghost" size="icon-sm" onClick={() => setEditOpen(true)}>
+    <div className="flex gap-2">
+      <Button
+        variant="ghost"
+        size="icon-sm"
+        onClick={() => setEditOpen(true)}
+        aria-label={`Edit ${editLabel}`}
+      >
         <PencilIcon className="size-4" />
       </Button>
       <ConfirmDeleteDialog
-        label={label}
+        label={deleteLabel}
         entity="operating hours"
         onConfirm={async () => deleteOperatingHours(operatingHour.uuid)}
       />

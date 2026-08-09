@@ -1,4 +1,4 @@
-import { OperatingHoursTableSkeleton } from './_components/operating-hours-table-skeleton';
+import { OperatingHoursCardsSkeleton } from './_components/operating-hours-cards-skeleton';
 
 export default function Loading() {
   return (
@@ -11,7 +11,7 @@ export default function Loading() {
           </p>
         </div>
       </div>
-      <OperatingHoursTableSkeleton />
+      <OperatingHoursCardsSkeleton />
     </div>
   );
 }

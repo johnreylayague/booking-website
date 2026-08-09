@@ -1,7 +1,7 @@
 ---
 name: function-author
 description: 'Writes and edits functions matching project contracts for schemas, server actions, and client forms'
-tools: ['Read', 'Glob', 'Grep', 'Edit', 'Write']
+tools: ['Read', 'Glob', 'Grep', 'Edit', 'Write', 'Delete', 'Bash']
 model: haiku
 effort: 'high'
 ---

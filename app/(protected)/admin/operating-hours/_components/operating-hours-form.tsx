@@ -26,17 +26,21 @@ import { DAYS } from '@/constants/booking';
 interface OperatingHoursFormProps {
   courts: { uuid: string; name: string }[];
   onSuccess?: () => void;
+  defaultCourtUuid?: string;
+  defaultDayOfWeek?: number;
 }
 
 export function OperatingHoursForm({
   courts,
   onSuccess,
+  defaultCourtUuid,
+  defaultDayOfWeek,
 }: OperatingHoursFormProps) {
   const { handleSubmit, control, watch, setValue, setError } = useForm<OperatingHoursFormData>({
     resolver: zodResolver(operatingHoursFormSchema),
     defaultValues: {
-      courtUuid: courts[0]?.uuid ?? '',
-      dayOfWeek: 1,
+      courtUuid: defaultCourtUuid ?? courts[0]?.uuid ?? '',
+      dayOfWeek: defaultDayOfWeek ?? 1,
       openTime: '06:00',
       closeTime: '22:00',
       closed: false,

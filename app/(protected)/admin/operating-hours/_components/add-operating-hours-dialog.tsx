@@ -14,18 +14,30 @@ import { OperatingHoursForm } from './operating-hours-form';
 
 interface AddOperatingHoursDialogProps {
   courts: { uuid: string; name: string }[];
+  defaultCourtUuid?: string;
+  defaultDayOfWeek?: number;
+  triggerLabel?: string;
+  triggerVariant?: 'default' | 'destructive' | 'outline' | 'secondary' | 'ghost' | 'link';
+  size?: 'default' | 'sm' | 'lg' | 'icon' | 'icon-sm';
 }
 
-export function AddOperatingHoursDialog({ courts }: AddOperatingHoursDialogProps) {
+export function AddOperatingHoursDialog({
+  courts,
+  defaultCourtUuid,
+  defaultDayOfWeek,
+  triggerLabel = 'Add Operating Hours',
+  triggerVariant = 'default',
+  size,
+}: AddOperatingHoursDialogProps) {
   const [open, setOpen] = useState(false);
 
   return (
     <Dialog open={open} onOpenChange={setOpen}>
       <DialogTrigger
         render={
-          <Button>
+          <Button variant={triggerVariant} size={size}>
             <PlusIcon className="size-4 mr-2" />
-            Add Operating Hours
+            {triggerLabel}
           </Button>
         }
       />
@@ -35,6 +47,8 @@ export function AddOperatingHoursDialog({ courts }: AddOperatingHoursDialogProps
         </DialogHeader>
         <OperatingHoursForm
           courts={courts}
+          defaultCourtUuid={defaultCourtUuid}
+          defaultDayOfWeek={defaultDayOfWeek}
           onSuccess={() => setOpen(false)}
         />
       </DialogContent>
