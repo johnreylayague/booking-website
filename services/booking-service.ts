@@ -3,6 +3,7 @@ import 'server-only';
 import { Prisma } from '@/prisma/generated/prisma/client';
 import { prisma } from '@/lib/prisma';
 import { requirePermission } from '@/services/permission-service';
+import { ForbiddenError } from '@/lib/errors';
 import {
   aggregateRevenueInRange,
   countAdminBookings,
@@ -12,9 +13,11 @@ import {
   findBlockedSlotsForCourt,
   findBookingByRef,
   findConfirmedBookingsForCourtDate,
+  findCustomerBookingByRef,
   findCustomerBookings,
   findOperatingHoursForDay,
   findRecentBookings,
+  updateBookingStatus,
 } from '@/data/booking-dto';
 import type { BookingConfirmationDTO, BookingDTO, CustomerBookingDTO } from '@/data/dto-types';
 import { getNextReferenceNumber } from '@/data/reference-sequence-dto';
@@ -23,7 +26,7 @@ import type {
   DashboardDataDTO,
 } from '@/lib/dto/booking';
 import type { PermissionString } from '@/lib/auth/permissions-seed';
-import { PaymentMethod } from '@/prisma/generated/prisma/enums';
+import { BookingStatus, PaymentMethod } from '@/prisma/generated/prisma/enums';
 import type { TimeSlot } from '@/lib/types';
 
 /**
@@ -40,6 +43,7 @@ import type { TimeSlot } from '@/lib/types';
 const BOOKING_KEYS = {
   view: 'bookings.view' as PermissionString,
   create: 'bookings.create' as PermissionString,
+  update: 'bookings.update' as PermissionString,
   // Gate contract: the layout at `app/(protected)/layout.tsx` already proves
   // the caller has `admin.access` (exact match) before this service runs, so
   // the service re-checks the same key to keep both gates in sync. The wider
@@ -278,4 +282,46 @@ export async function createBooking(input: CreateBookingInput) {
     }
     throw error;
   }
+}
+
+/**
+ * Customer cancels their own booking. Requires `bookings.update` permission
+ * (granted to the `customer` and `staff` roles via the permission seed).
+ *
+ * Ownership is enforced in two layers:
+ *   1. `findCustomerBookingByRef(referenceNumber, userId)` — returns null for
+ *      references that don't exist OR belong to someone else. We surface this
+ *      as a 404-style forbidden so we don't leak existence.
+ *   2. The status + startTime guard enforces the cancel rule:
+ *        status === CONFIRMED && startTime > now
+ *      Anything else throws `ForbiddenError` with a human-readable message.
+ */
+export async function cancelBookingForUser(input: {
+  userId: string;
+  referenceNumber: string;
+}): Promise<CustomerBookingDTO> {
+  await requirePermission(BOOKING_KEYS.update);
+
+  const booking = await findCustomerBookingByRef(
+    input.referenceNumber,
+    input.userId
+  );
+  if (!booking) {
+    throw new ForbiddenError('Booking not found');
+  }
+
+  if (booking.status !== BookingStatus.CONFIRMED) {
+    throw new ForbiddenError('Only confirmed bookings can be cancelled');
+  }
+
+  const startAt = new Date(`${booking.date}T${booking.startTime}`);
+  if (Number.isNaN(startAt.getTime()) || startAt <= new Date()) {
+    throw new ForbiddenError('Only future bookings can be cancelled');
+  }
+
+  return updateBookingStatus(
+    input.referenceNumber,
+    input.userId,
+    BookingStatus.CANCELLED
+  );
 }

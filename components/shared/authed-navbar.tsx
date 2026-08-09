@@ -40,6 +40,12 @@ export function AuthedNavbar({ user }: AuthedNavbarProps) {
             Courts
           </Link>
           <Link
+            href="/customer"
+            className="text-sm font-medium hover:text-foreground/80"
+          >
+            Dashboard
+          </Link>
+          <Link
             href="/customer/bookings"
             className="text-sm font-medium hover:text-foreground/80"
           >

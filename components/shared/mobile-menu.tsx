@@ -22,6 +22,9 @@ export function MobileMenuToggle({ children }: { children: React.ReactNode }) {
             <Link href="/" onClick={() => setMobileMenuOpen(false)}>
               Courts
             </Link>
+            <Link href="/customer" onClick={() => setMobileMenuOpen(false)}>
+              Dashboard
+            </Link>
             <Link href="/customer/bookings" onClick={() => setMobileMenuOpen(false)}>
               My Bookings
             </Link>

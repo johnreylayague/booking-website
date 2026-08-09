@@ -300,3 +300,63 @@ export async function findCustomerBookingsByStatus(
     createdAt: b.createdAt.toISOString(),
   }));
 }
+
+/**
+ * Find a single booking by reference number AND owner user id. Used by the
+ * cancel flow to enforce ownership in one Prisma round-trip — `null` means
+ * either the reference is unknown or it belongs to another user (deliberately
+ * indistinguishable to avoid leaking existence).
+ */
+export async function findCustomerBookingByRef(
+  referenceNumber: string,
+  userId: string
+): Promise<CustomerBookingDTO | null> {
+  const row = await prisma.booking.findUnique({
+    where: { referenceNumber },
+    include: { court: { select: { id: true, uuid: true, name: true, location: true } } },
+  });
+  if (!row || row.userId !== userId) return null;
+  return {
+    id: row.id,
+    referenceNumber: row.referenceNumber,
+    courtDbId: row.court.id,
+    courtUuid: row.court.uuid,
+    courtName: row.court.name,
+    venue: row.court.location,
+    date: formatDate(row.date),
+    startTime: formatTime(row.startTime),
+    endTime: formatTime(row.endTime),
+    subtotal: Number(row.subtotal),
+    convenienceFee: Number(row.convenienceFee),
+    total: Number(row.total),
+    status: row.status,
+    createdAt: row.createdAt.toISOString(),
+  };
+}
+
+/**
+ * Update a booking's status for a given owner. The compound where on
+ * (referenceNumber, userId) enforces ownership at the DB layer — a caller
+ * without the correct `userId` gets a P2025 "not found" rather than a status
+ * change on someone else's booking.
+ *
+ * Returns the updated `CustomerBookingDTO` so the service layer can hand it
+ * to the action without re-querying.
+ */
+export async function updateBookingStatus(
+  referenceNumber: string,
+  userId: string,
+  nextStatus: BookingStatus
+): Promise<CustomerBookingDTO> {
+  await prisma.booking.update({
+    where: { referenceNumber, userId },
+    data: { status: nextStatus },
+  });
+  const updated = await findCustomerBookingByRef(referenceNumber, userId);
+  if (!updated) {
+    // Defensive: only reachable if the row is deleted between update + select,
+    // which can't happen in a normal flow.
+    throw new Error(`Booking ${referenceNumber} not found after update`);
+  }
+  return updated;
+}
