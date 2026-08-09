@@ -1,24 +1,33 @@
-﻿import { AddOperatingHoursDialog } from './_components/add-operating-hours-dialog';
 import { OperatingHoursCard } from './_components/operating-hours-card';
-import { getCourts } from '@/lib/queries/court';
 import { withErrorHandling } from '@/lib/queries/errors';
 import { getOperatingHoursGroupedByCourt } from '@/lib/queries/operating-hours';
+import { ensureOperatingHoursInvariant } from '@/data/operating-hours-invariant';
+import { OperatingHoursSearch } from './_components/operating-hours-search';
+import Link from 'next/link';
 
-export default async function AdminOperatingHoursPage() {
+interface PageProps {
+  searchParams: Promise<{ search?: string }>;
+}
+
+export default async function AdminOperatingHoursPage({
+  searchParams,
+}: PageProps) {
   // Page access is gated by the parent layout (app/(protected)/layout.tsx)
   // via requirePageAccess('/admin/operating-hours') which checks the Page table row.
 
-  const [groupedResult, courtsResult] = await Promise.all([
-    withErrorHandling(getOperatingHoursGroupedByCourt, 'getOperatingHoursGroupedByCourt'),
-    withErrorHandling(
-      () => getCourts({ page: 1, pageSize: 1000, search: '' }),
-      'getCourts'
-    ),
-  ]);
+  await ensureOperatingHoursInvariant();
 
-  const courts = courtsResult.items.map((c) => {
-  return ({ uuid: c.uuid, name: c.name });
-});
+  const params = await searchParams;
+  const search = (params.search ?? '').trim().toLowerCase();
+
+  const groupedResult = await withErrorHandling(
+    getOperatingHoursGroupedByCourt,
+    'getOperatingHoursGroupedByCourt'
+  );
+
+  const filtered = search
+    ? groupedResult.filter((c) => c.courtName.toLowerCase().includes(search))
+    : groupedResult;
 
   return (
     <div className="space-y-6">
@@ -26,29 +35,36 @@ export default async function AdminOperatingHoursPage() {
         <div>
           <h1 className="text-2xl font-bold">Manage Operating Hours</h1>
           <p className="text-muted-foreground">
-            Add, edit, or remove operating hours for your courts
+            Edit operating hours for your courts
           </p>
         </div>
-
-        <AddOperatingHoursDialog courts={courts} />
+        <OperatingHoursSearch />
       </div>
 
       {groupedResult.length === 0 ? (
-        <div className="flex flex-col items-center justify-center py-16 text-center">
-          <p className="text-muted-foreground mb-4">No operating hours found</p>
-          <AddOperatingHoursDialog courts={courts} triggerLabel="Add first hours" />
+        <p className="text-sm text-muted-foreground">No operating hours yet.</p>
+      ) : filtered.length === 0 ? (
+        <div className="flex flex-col items-center justify-center py-12 text-center gap-2">
+          <p className="text-sm text-muted-foreground">
+            No courts match &quot;{params.search ?? ''}&quot;.
+          </p>
+          <Link
+            href="/admin/operating-hours"
+            className="text-sm text-primary underline underline-offset-4"
+          >
+            Clear search
+          </Link>
         </div>
       ) : (
         <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
-          {groupedResult.map((courtData) => {
-  return (
-            <OperatingHoursCard
-              key={courtData.courtUuid}
-              courtData={courtData}
-              courts={courts}
-            />
-          );
-})}
+          {filtered.map((courtData) => {
+            return (
+              <OperatingHoursCard
+                key={courtData.courtUuid}
+                courtData={courtData}
+              />
+            );
+          })}
         </div>
       )}
     </div>

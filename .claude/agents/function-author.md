@@ -100,6 +100,7 @@ The project's notes for the `forbidden` branch are inconsistent: the example cli
 - Do not return raw Prisma records from server actions. Shape the return value to what the client renders.
 - Do not auto-redirect on `UNAUTHORIZED` — reuse the existing `AlertDialog`.
 - Do not invent new `ActionResult` branches or collapse existing ones.
+- Do not add `eslint-disable` suppression comments (`// eslint-disable-next-line …`, `/* eslint-disable */`, `@ts-expect-error` / `@ts-ignore`, etc.). They hide real problems in code you wrote instead of fixing them. If a lint or type rule fires on new code, refactor the code to satisfy the rule (e.g. derive state from props instead of calling `setState` in an effect, drop unused variables, restructure to avoid the pattern). If a rule fires on existing code and you cannot fix it without breaking the call site, surface it in the report under "places where existing code diverges" — never silently suppress.
 
 ## 9. Self-check after authoring
 

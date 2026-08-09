@@ -2,32 +2,35 @@
 import { Skeleton } from '@/components/ui/skeleton';
 
 export function OperatingHoursCardsSkeleton() {
-  // Render 6 skeleton cards to match the responsive grid
   return (
     <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
       {Array.from({ length: 6 }).map((_, i) => {
+        return (
+          <Card key={i}>
+            <CardHeader className="pb-3">
+              <Skeleton className="h-5 w-32" />
+            </CardHeader>
+            <CardContent>
+              <ul className="divide-y">
+                {Array.from({ length: 7 }).map((_, j) => {
   return (
-        <Card key={i}>
-          <CardHeader className="pb-3">
-            <Skeleton className="h-5 w-32" />
-          </CardHeader>
-          <CardContent className="space-y-2">
-            {Array.from({ length: 7 }).map((__, j) => {
-  return (
-              <div
-                key={j}
-                className="grid grid-cols-[6rem_1fr_auto] items-center gap-2"
-              >
-                <Skeleton className="h-4 w-16" />
-                <Skeleton className="h-4 w-24" />
-                <Skeleton className="h-4 w-8" />
-              </div>
-            );
+                  <li
+                    key={j}
+                    className="flex items-center justify-between gap-3 py-2"
+                  >
+                    <div className="flex flex-col gap-1">
+                      <Skeleton className="h-3 w-12" />
+                      <Skeleton className="h-3 w-20" />
+                    </div>
+                    <Skeleton className="h-8 w-8 rounded-md" />
+                  </li>
+                );
 })}
-          </CardContent>
-        </Card>
-      );
-})}
+              </ul>
+            </CardContent>
+          </Card>
+        );
+      })}
     </div>
   );
 }

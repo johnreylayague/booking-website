@@ -1,10 +1,9 @@
 ---
 name: qa-engineer
-color: orange
+description: 'Tests code quality, runs integration tests, and validates features'
 tools: Read, Glob, Grep, Bash, mcp__mysql__*, mcp__Prisma__*, mcp__next-devtools__*, mcp__shadcn__*
-disallowedTools: Edit, Write, NotebookEdit
 model: haiku
-permission_mode: default
+effort: 'high'
 ---
 
 # QA Engineer — Role & Mandate

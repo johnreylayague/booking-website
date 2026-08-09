@@ -1,4 +1,4 @@
-﻿'use client';
+'use client';
 
 import { useForm, Controller } from 'react-hook-form';
 import { useTransition } from 'react';
@@ -7,13 +7,6 @@ import { showFormError, showEditSuccess } from '@/lib/utils/toast-utils';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Switch } from '@/components/ui/switch';
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from '@/components/ui/select';
 import {
   Dialog,
   DialogContent,
@@ -39,41 +32,28 @@ interface EditOperatingHoursDialogProps {
     closeTime: string;
     closed: boolean;
   };
-  courts: { uuid: string; name: string }[];
   open: boolean;
   onOpenChange: (open: boolean) => void;
 }
 
 export function EditOperatingHoursDialog({
   operatingHour,
-  courts,
   open,
   onOpenChange,
 }: EditOperatingHoursDialogProps) {
-  // Defensively format times to HH:mm strings. Handles:
-  // - Plain "HH:mm" strings: returned as-is (DTO format from formatTimeOfDay).
-  // - ISO strings from Next.js RSC serialization (e.g. "1970-01-01T06:00:00.000Z"):
-  //   parsed as UTC so the Z-suffix does not shift the hour.
-  // - Raw Date objects: extracted via getHours/getMinutes (local TZ, harmless fallback).
   const toTimeString = (v: string | Date): string => {
     const pad = (n: number) => String(n).padStart(2, '0');
-
-    // DTO already returns "HH:mm" strings via formatTimeOfDay.
     if (typeof v === 'string') {
       if (/^\d{2}:\d{2}$/.test(v)) return v;
-      // ISO string fallback (e.g. "1970-01-01T06:00:00.000Z" from RSC).
       const d = new Date(v);
       if (!isNaN(d.getTime())) {
         return `${pad(d.getUTCHours())}:${pad(d.getUTCMinutes())}`;
       }
       return '00:00';
     }
-
-    // Raw Date object (defensive — not currently exercised, but harmless).
     if (v instanceof Date) {
       return `${pad(v.getHours())}:${pad(v.getMinutes())}`;
     }
-
     return '00:00';
   };
 
@@ -134,82 +114,20 @@ export function EditOperatingHoursDialog({
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent>
         <DialogHeader>
-          <DialogTitle>Edit Operating Hours</DialogTitle>
+          <DialogTitle>
+            Edit {operatingHour.courtName} — {DAYS[operatingHour.dayOfWeek]} hours
+          </DialogTitle>
         </DialogHeader>
         <form onSubmit={onSubmit} className="space-y-4">
-          {/* Court */}
-          <Controller
+          <input
+            type="hidden"
             name="courtUuid"
-            control={control}
-            render={({ field, fieldState }) => (
-              <Field orientation="vertical" data-invalid={fieldState.invalid}>
-                <FieldLabel htmlFor={field.name}>Court</FieldLabel>
-                <Select
-                  name={field.name}
-                  value={field.value}
-                  onValueChange={field.onChange}
-                >
-                  <SelectTrigger
-                    id={field.name}
-                    aria-invalid={fieldState.invalid}
-                  >
-                    <SelectValue>
-                      {courts.find((c) => c.uuid === field.value)?.name ||
-                        'Select court'}
-                    </SelectValue>
-                  </SelectTrigger>
-                  <SelectContent>
-                    {courts.map((court) => {
-  return (
-                      <SelectItem key={court.uuid} value={court.uuid}>
-                        {court.name}
-                      </SelectItem>
-                    );
-})}
-                  </SelectContent>
-                </Select>
-                {fieldState.invalid && (
-                  <FieldError errors={[fieldState.error]} />
-                )}
-              </Field>
-            )}
+            value={operatingHour.courtUuid}
           />
-
-          {/* Day of Week */}
-          <Controller
+          <input
+            type="hidden"
             name="dayOfWeek"
-            control={control}
-            render={({ field, fieldState }) => (
-              <Field orientation="vertical" data-invalid={fieldState.invalid}>
-                <FieldLabel htmlFor={field.name}>Day of Week</FieldLabel>
-                <Select
-                  name={field.name}
-                  value={String(field.value)}
-                  onValueChange={(v) => field.onChange(Number(v))}
-                >
-                  <SelectTrigger
-                    id={field.name}
-                    aria-invalid={fieldState.invalid}
-                  >
-                    <SelectValue>
-                      {DAYS[field.value] ?? 'Select day'}
-                    </SelectValue>
-                  </SelectTrigger>
-                  <SelectContent>
-                    {DAYS.map((day, index) => {
-  return (
-                      <SelectItem key={index} value={String(index)}>
-                        {day}
-                      </SelectItem>
-                    );
-})}
-                  </SelectContent>
-                </Select>
-                {fieldState.invalid && (
-                  <FieldError errors={[fieldState.error]} />
-                )}
-              </Field>
-            )}
+            value={String(operatingHour.dayOfWeek)}
           />
 
           {/* Closed */}
