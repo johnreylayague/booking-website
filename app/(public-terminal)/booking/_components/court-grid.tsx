@@ -68,6 +68,7 @@ type CourtGridProps = {
     sportType: { name: string };
     operatingHours: { openTime: Date; closeTime: Date; closed: boolean }[];
     pricePerHour: unknown;
+    [key: string]: unknown;
   }[];
   existingBookings: { startTime: Date; endTime: Date; courtId: number }[];
   blockedSlots: { time: Date; courtId: number }[];
