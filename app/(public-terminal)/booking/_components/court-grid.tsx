@@ -63,12 +63,12 @@ const maintenanceReason = 'Court is not available today.';
 
 type CourtGridProps = {
   courts: {
+    id: number;
     uuid: string;
     name: string;
     sportType: { name: string };
     operatingHours: { openTime: Date; closeTime: Date; closed: boolean }[];
     pricePerHour: unknown;
-    [key: string]: unknown;
   }[];
   existingBookings: { startTime: Date; endTime: Date; courtId: number }[];
   blockedSlots: { time: Date; courtId: number }[];
@@ -89,8 +89,8 @@ export function CourtGrid({
     <TooltipProvider delay={0}>
       <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
         {courts.map((court) => {
-          const courtBookings = existingBookings.filter((b) => b.courtId === Number(court.uuid));
-          const courtBlocked = blockedSlots.filter((b) => b.courtId === Number(court.uuid));
+          const courtBookings = existingBookings.filter((b) => b.courtId === court.id);
+          const courtBlocked = blockedSlots.filter((b) => b.courtId === court.id);
 
           const status = deriveStatus({
             operatingHours: court.operatingHours,
