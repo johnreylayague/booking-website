@@ -90,6 +90,12 @@ async function main() {
       create: { slug: 'customers', name: 'Customers', description: 'Customer users' },
     });
 
+    const walkinsGroup = await tx.group.upsert({
+      where: { slug: 'walkins' },
+      update: {},
+      create: { slug: 'walkins', name: 'Walk-ins', description: 'Walk-in customers' },
+    });
+
     // 0d. Seed RBAC — GroupRoles
     for (const [group, role] of [
       [adminGroup, adminRole],
@@ -159,6 +165,7 @@ async function main() {
       { pathPattern: '/admin/courts/*',     displayName: 'Court Detail',      requiredPermissionId: permissionIdByKey.get('pages.courts') ?? null,    routeType: 'UI', sortOrder: 21,  icon: 'settings' },
       { pathPattern: '/admin/venues',       displayName: 'Manage Venues',      requiredPermissionId: permissionIdByKey.get('pages.venues') ?? null,    routeType: 'UI', sortOrder: 22,  icon: 'map-pin' },
       { pathPattern: '/admin/availability', displayName: 'Availability',      requiredPermissionId: permissionIdByKey.get('pages.availability') ?? null, routeType: 'UI', sortOrder: 30,  icon: 'calendar' },
+      { pathPattern: '/admin/operating-hours', displayName: 'Operating Hours', requiredPermissionId: permissionIdByKey.get('pages.availability') ?? null, routeType: 'UI', sortOrder: 31,  icon: 'clock' },
       { pathPattern: '/admin/bookings',     displayName: 'Bookings',          requiredPermissionId: permissionIdByKey.get('pages.bookings') ?? null,  routeType: 'UI', sortOrder: 40,  icon: 'list-ordered' },
       { pathPattern: '/admin/rbac',         displayName: 'Roles & Permissions', requiredPermissionId: permissionIdByKey.get('pages.rbac') ?? null,    routeType: 'UI', sortOrder: 50,  icon: 'shield' },
       { pathPattern: '/admin/pages',        displayName: 'Pages',             requiredPermissionId: permissionIdByKey.get('pages.rbac') ?? null,    routeType: 'UI', sortOrder: 60,  icon: 'file-text' },

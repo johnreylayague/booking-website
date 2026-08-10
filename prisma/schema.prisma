@@ -126,9 +126,10 @@ model Review {
 model Profile {
   id            Int           @id @default(autoincrement())
   uuid          String        @unique @default(uuid())
-  userId        String        @unique
+  userId        String?       @unique
+  groupId       Int?
   fullName      String
-  email         String        @unique
+  email         String?       @unique
   phoneNumber   String?
   password      String?
   emailVerified DateTime?
@@ -137,7 +138,9 @@ model Profile {
   updatedAt     DateTime      @updatedAt
   image         String?       @db.Text
 
-  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+  user     User?    @relation(fields: [userId], references: [id], onDelete: Cascade)
+  group    Group?   @relation(fields: [groupId], references: [id], onDelete: SetNull)
+  bookings Booking[]
 
   @@map("profile")
 }
@@ -155,7 +158,6 @@ model User {
   accounts      Account[]
   profile       Profile?
   reviews       Review[]
-  bookings      Booking[]
 
   // RBAC
   userGroups    UserGroup[]
@@ -176,6 +178,7 @@ model Group {
 
   userGroups  UserGroup[]
   groupRoles  GroupRole[]
+  profiles    Profile[]
 
   @@map("auth_group")
 }
@@ -328,7 +331,7 @@ model Booking {
   id              String         @id @default(uuid())
   referenceNumber String         @unique
   idempotencyKey  String         @unique
-  userId          String?
+  profileId       String
   courtId         Int
   date            DateTime       @db.Date
   startTime       DateTime       @db.Time
@@ -339,33 +342,17 @@ model Booking {
   total           Decimal        @db.Decimal(12, 2)
   status          BookingStatus  @default(CONFIRMED)
   paymentMethod   PaymentMethod?
-  walkInCustomerId Int?
   cashTendered     Decimal?      @db.Decimal(12, 2)
   cashChange       Decimal?      @db.Decimal(12, 2)
   paymentReference String?       @db.VarChar(64)
   createdAt       DateTime       @default(now())
 
-  court          Court          @relation(fields: [courtId], references: [id])
-  user           User?          @relation(fields: [userId], references: [id])
-  walkInCustomer WalkInCustomer? @relation(fields: [walkInCustomerId], references: [id], onDelete: Restrict)
+  court   Court   @relation(fields: [courtId], references: [id])
+  profile Profile @relation(fields: [profileId], references: [uuid], onDelete: Restrict)
 
   @@index([courtId, date])
-  @@index([walkInCustomerId])
+  @@index([profileId])
   @@map("booking")
-}
-
-model WalkInCustomer {
-  id          Int      @id @default(autoincrement())
-  uuid        String   @unique @default(uuid())
-  fullName    String
-  phoneNumber String?
-  capturedAt  DateTime @default(now())
-
-  bookings Booking[]
-
-  @@index([fullName])
-  @@index([phoneNumber])
-  @@map("walk_in_customer")
 }
 
 model ReferenceSequence {
