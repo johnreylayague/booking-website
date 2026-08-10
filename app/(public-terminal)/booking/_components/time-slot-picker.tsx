@@ -11,6 +11,7 @@ function pad(n: number): string {
 
 type Props = {
   courtUuid: string;
+  courtName: string;
   openHour: number;
   closeHour: number;
   bookedHours: Set<number>;
@@ -127,6 +128,7 @@ function SlotButton({
 
 export function TimeSlotPicker({
   courtUuid,
+  courtName,
   openHour,
   closeHour,
   bookedHours,
@@ -172,7 +174,7 @@ export function TimeSlotPicker({
       <Card>
         <CardHeader className="flex flex-row items-center justify-between gap-3 space-y-0 pb-3">
           <div>
-            <CardTitle className="text-base">Select time slots</CardTitle>
+            <CardTitle className="text-base">{courtName}</CardTitle>
             <p className="mt-1 text-xs text-muted-foreground">
               Click consecutive hours to build a booking range.
             </p>
