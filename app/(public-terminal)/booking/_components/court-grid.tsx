@@ -99,7 +99,18 @@ export function CourtGrid({
             now,
           });
 
-          const isAvailable = status === 'available';
+          const open = court.operatingHours[0]?.openTime.getUTCHours() ?? 0;
+          const close = court.operatingHours[0]?.closeTime.getUTCHours() ?? 0;
+          const totalSlots = Math.max(0, close - open);
+          const bookedCount = courtBookings.reduce((acc, b) => {
+            const s = b.startTime.getUTCHours();
+            const e = b.endTime.getUTCHours();
+            return acc + (e - s);
+          }, 0);
+          const blockedCount = courtBlocked.length;
+          const freeHours = Math.max(0, totalSlots - bookedCount - blockedCount);
+          const hasFreeHours = freeHours > 0;
+
           const isSelected = selectedCourtUuid === court.uuid;
 
           const card = (
@@ -108,12 +119,12 @@ export function CourtGrid({
               className={
                 isSelected
                   ? 'ring-2 ring-primary'
-                  : isAvailable
+                  : hasFreeHours
                     ? 'cursor-pointer hover:ring-1 hover:ring-primary/50'
                     : ''
               }
-              aria-disabled={!isAvailable}
-              onClick={() => isAvailable && onSelectCourt(court.uuid)}
+              aria-disabled={!hasFreeHours}
+              onClick={() => hasFreeHours && onSelectCourt(court.uuid)}
             >
               <CardHeader className="pb-2">
                 <div className="flex items-start justify-between gap-2">
@@ -133,6 +144,14 @@ export function CourtGrid({
                 >
                   {statusLabel[status]}
                 </Badge>
+                {(status === 'in-use' || status === 'booked') && (
+                  <p
+                    data-testid="cashier-court-free-hours-hint"
+                    className="text-xs text-muted-foreground"
+                  >
+                    {freeHours} hrs free today
+                  </p>
+                )}
                 <p className="text-sm text-muted-foreground">
                   ₱{Number(court.pricePerHour).toFixed(2)} / hour
                 </p>
@@ -140,7 +159,7 @@ export function CourtGrid({
             </Card>
           );
 
-          if (!isAvailable) {
+          if (status === 'maintenance' || !hasFreeHours) {
             return (
               <Tooltip key={court.uuid}>
                 <TooltipTrigger render={<div className="contents">{card}</div>} />

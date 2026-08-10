@@ -104,8 +104,7 @@ export function CashierDashboardClient({ snapshot }: Props) {
           endTime: `${String(latest + 1).padStart(2, '0')}:00`,
           duration: selectedHours.length,
           idempotencyKey,
-          userUuid: customer?.kind === 'user' ? customer.data.uuid : undefined,
-          walkInCustomerUuid: customer?.kind === 'walkIn' ? customer.data.uuid : undefined,
+          profileId: customer!.data.uuid,
           paymentMethod: payment!.method,
           cashTendered: payment?.method === 'CASH' ? Number(payment?.cashTendered) : undefined,
           paymentReference: payment?.method !== 'CASH' ? payment?.paymentReference : undefined,
@@ -211,6 +210,7 @@ export function CashierDashboardClient({ snapshot }: Props) {
         open={dialogOpen === 'walkIn'}
         onOpenChange={(open) => setDialogOpen(open ? 'walkIn' : null)}
         onCreated={handleWalkInCreated}
+        onCancel={() => setDialogOpen('customer')}
       />
 
       <PaymentDialog

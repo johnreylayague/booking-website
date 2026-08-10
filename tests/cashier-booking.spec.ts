@@ -559,4 +559,49 @@ test.describe('Cashier booking flow', () => {
 
     expect(errors()).toEqual([]);
   });
+
+  // ─── Case A: walk-in created via dialog appears in search with badge ────────
+
+  test('walk-in created via dialog appears in search with [Walk-in] badge', async ({ page }) => {
+    const fullName = `Cashier SEARCH ${Date.now()}`;
+    const walkinPhone = '+639170000999';
+
+    // Step 1: create the walk-in via the dialog.
+    await page.getByTestId('cashier-customer-cta').click();
+    await page.getByTestId('cashier-add-walk-in-btn').click();
+    await page.getByTestId('cashier-walk-in-fullname-input').fill(fullName);
+    await page.getByTestId('cashier-walk-in-phone-input').fill(walkinPhone);
+    await page.getByRole('button', { name: 'Create Customer' }).click();
+    await expect(
+      page.getByRole('dialog', { name: 'Add Walk-in Customer' }),
+    ).toBeHidden();
+
+    // Step 2: open the search dialog and search for the walk-in's name.
+    await page.getByTestId('cashier-change-customer-btn').click();
+    await expect(page.getByRole('dialog', { name: 'Search Customer' })).toBeVisible();
+    await page.getByTestId('cashier-customer-search-input').fill(fullName);
+
+    // Step 3: assert the walk-in appears with the [Walk-in] badge.
+    const option = page.getByRole('option').first();
+    await expect(option).toBeVisible({ timeout: 5_000 });
+    await expect(option.getByTestId('cashier-customer-walkin-badge')).toBeVisible();
+  });
+
+  // ─── Case B: walk-in dialog Cancel returns to the search dialog ────────────
+
+  test('walk-in dialog Cancel returns to the search dialog', async ({ page }) => {
+    await page.getByTestId('cashier-customer-cta').click();
+    await expect(page.getByRole('dialog', { name: 'Search Customer' })).toBeVisible();
+
+    await page.getByTestId('cashier-add-walk-in-btn').click();
+    await expect(page.getByRole('dialog', { name: 'Add Walk-in Customer' })).toBeVisible();
+
+    await page.getByRole('button', { name: 'Cancel' }).click();
+
+    // Walk-in dialog hides; search dialog is still visible.
+    await expect(
+      page.getByRole('dialog', { name: 'Add Walk-in Customer' }),
+    ).toBeHidden();
+    await expect(page.getByRole('dialog', { name: 'Search Customer' })).toBeVisible();
+  });
 });

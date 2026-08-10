@@ -9,40 +9,59 @@ import { prisma } from '@/lib/prisma';
 import {
   createCashierBookingInputSchema,
   searchCustomerInputSchema,
-  createWalkInInputSchema,
+  createWalkInProfileSchema,
   type CreateCashierBookingInput,
   type CreateCashierBookingResult,
 } from '@/lib/schemas/cashier-booking-schema';
 
 export async function searchCustomersForCashier(
   input: unknown
-): Promise<{ items: { uuid: string; fullName: string; phoneNumber: string | null; email: string }[] }> {
+): Promise<{
+  items: {
+    uuid: string;
+    fullName: string;
+    phoneNumber: string | null;
+    email: string | null;
+    groupSlug: 'customers' | 'walkins';
+  }[];
+}> {
   const parsed = searchCustomerInputSchema.safeParse(input);
   if (!parsed.success) return { items: [] };
 
   const rows = await prisma.profile.findMany({
     where: {
+      group: { slug: { in: ['customers', 'walkins'] } },
       OR: [
         { fullName: { contains: parsed.data.q } },
         { phoneNumber: { contains: parsed.data.q } },
       ],
     },
-    select: { uuid: true, fullName: true, phoneNumber: true, email: true },
+    include: { group: { select: { slug: true } } },
     take: 10,
     orderBy: { fullName: 'asc' },
   });
 
-  return { items: rows };
+  return {
+    items: rows
+      .filter((r) => r.group !== null)
+      .map((r) => ({
+        uuid: r.uuid,
+        fullName: r.fullName,
+        phoneNumber: r.phoneNumber,
+        email: r.email,
+        groupSlug: r.group!.slug as 'customers' | 'walkins',
+      })),
+  };
 }
 
-export async function createWalkInCustomer(
+export async function createWalkInProfile(
   input: unknown
 ): Promise<
-  | { type: 'SUCCESS'; customer: { uuid: string; fullName: string; phoneNumber: string | null } }
+  | { type: 'SUCCESS'; profile: { uuid: string; fullName: string; phoneNumber: string | null } }
   | { type: 'VALIDATION'; message: string; errors: Record<string, string[]> }
   | { type: 'UNEXPECTED'; message: string }
 > {
-  const parsed = createWalkInInputSchema.safeParse(input);
+  const parsed = createWalkInProfileSchema.safeParse(input);
   if (!parsed.success) {
     return {
       type: 'VALIDATION',
@@ -52,16 +71,26 @@ export async function createWalkInCustomer(
   }
 
   try {
-    const created = await prisma.walkInCustomer.create({
+    const walkinsGroup = await prisma.group.findUnique({
+      where: { slug: 'walkins' },
+      select: { id: true },
+    });
+    if (!walkinsGroup) {
+      console.error('createWalkInProfile failed: walkins group not seeded');
+      return { type: 'UNEXPECTED', message: 'Walk-in group is not configured.' };
+    }
+
+    const created = await prisma.profile.create({
       data: {
         fullName: parsed.data.fullName,
         phoneNumber: parsed.data.phoneNumber || null,
+        groupId: walkinsGroup.id,
       },
       select: { uuid: true, fullName: true, phoneNumber: true },
     });
-    return { type: 'SUCCESS', customer: created };
+    return { type: 'SUCCESS', profile: created };
   } catch (error) {
-    console.error('createWalkInCustomer failed:', error);
+    console.error('createWalkInProfile failed:', error);
     return { type: 'UNEXPECTED', message: 'An error occurred. Please try again.' };
   }
 }
@@ -95,6 +124,14 @@ export async function createCashierBooking(
         select: { id: true, pricePerHour: true },
       });
       if (!court) {
+        return { kind: 'NOT_FOUND' as const };
+      }
+
+      const profile = await tx.profile.findUnique({
+        where: { uuid: parsed.data.profileId },
+        select: { uuid: true },
+      });
+      if (!profile) {
         return { kind: 'NOT_FOUND' as const };
       }
 
@@ -134,25 +171,6 @@ export async function createCashierBooking(
       });
       const referenceNumber = `BK-${year}-${String(seq.lastSeq).padStart(6, '0')}`;
 
-      // Resolve customer
-      let userId: string | null = null;
-      let walkInCustomerId: number | null = null;
-      if (parsed.data.userUuid) {
-        const profile = await tx.profile.findUnique({
-          where: { uuid: parsed.data.userUuid },
-          select: { userId: true },
-        });
-        if (!profile) return { kind: 'NOT_FOUND' as const };
-        userId = profile.userId;
-      } else if (parsed.data.walkInCustomerUuid) {
-        const walkIn = await tx.walkInCustomer.findUnique({
-          where: { uuid: parsed.data.walkInCustomerUuid },
-          select: { id: true },
-        });
-        if (!walkIn) return { kind: 'NOT_FOUND' as const };
-        walkInCustomerId = walkIn.id;
-      }
-
       const subtotal = Number(court.pricePerHour) * parsed.data.duration;
       const convenienceFee = 0;     // cashier flow: no online convenience fee
       const total = subtotal + convenienceFee;
@@ -166,8 +184,7 @@ export async function createCashierBooking(
         data: {
           referenceNumber,
           idempotencyKey: parsed.data.idempotencyKey,
-          userId,
-          walkInCustomerId,
+          profileId: profile.uuid,
           courtId: court.id,
           date,
           startTime,

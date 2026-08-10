@@ -65,7 +65,7 @@ export async function signup(formData: FormData): Promise<SignupState> {
     }
 
     // Create Profile after successful sign-up
-    await createProfile(user.id, {
+    const profile = await createProfile(user.id, {
       fullName: name,
       email,
       phoneNumber: phone || '',
@@ -90,6 +90,13 @@ export async function signup(formData: FormData): Promise<SignupState> {
           userId: user.id,
           groupId: customersGroup.id,
         },
+      });
+
+      // Mirror the group on Profile so search-by-group-filter works for the
+      // cashier flow. Profile.groupId is the new single source of truth.
+      await prisma.profile.update({
+        where: { uuid: profile.uuid },
+        data: { groupId: customersGroup.id },
       });
     }
 

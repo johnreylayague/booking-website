@@ -15,7 +15,13 @@ interface CustomerSearchDialogProps {
   onAddWalkIn: () => void;
 }
 
-type CustomerItem = { uuid: string; fullName: string; phoneNumber: string | null; email: string };
+type CustomerItem = {
+  uuid: string;
+  fullName: string;
+  phoneNumber: string | null;
+  email: string | null;
+  groupSlug: 'customers' | 'walkins';
+};
 
 export function CustomerSearchDialog({
   open,
@@ -117,7 +123,17 @@ export function CustomerSearchDialog({
                       className="w-full cursor-pointer px-4 py-3 text-left transition-colors hover:bg-accent focus-visible:bg-accent focus-visible:outline-none"
                     >
                       <div className="flex flex-col gap-0.5">
-                        <span className="font-medium">{customer.fullName}</span>
+                        <div className="flex items-center gap-1.5">
+                          <span className="font-medium">{customer.fullName}</span>
+                          {customer.groupSlug === 'walkins' && (
+                            <span
+                              data-testid="cashier-customer-walkin-badge"
+                              className="inline-flex rounded-full bg-muted px-1.5 py-0.5 text-[10px] font-medium uppercase tracking-wider text-muted-foreground"
+                            >
+                              Walk-in
+                            </span>
+                          )}
+                        </div>
                         <span className="text-xs text-muted-foreground">
                           {customer.phoneNumber ?? customer.email}
                         </span>

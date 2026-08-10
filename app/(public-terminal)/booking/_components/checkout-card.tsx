@@ -62,16 +62,39 @@ function BookingDetails({ selection, date }: { selection: Selection; date: strin
   // and `end` is `NaN`, rendering `undefined:00–NaN:00` in the time range.
   const hasHours = hours.length > 0 && Number.isFinite(start) && Number.isFinite(end);
   const timeRange = hasHours ? `${pad(start!)}:00–${pad(end!)}:00` : '—';
+  const durationLabel = hasHours ? `${duration} ${duration === 1 ? 'hour' : 'hours'}` : '—';
+  const rateLabel = `₱${Number(ratePerHour).toFixed(2)}`;
+  const totalLabel = `₱${total.toFixed(2)}`;
+  const dateLabel = hasHours
+    ? new Date(`${date}T00:00:00Z`).toLocaleDateString('en-US', {
+        weekday: 'short',
+        month: 'short',
+        day: 'numeric',
+        year: 'numeric',
+        timeZone: 'UTC',
+      })
+    : '—';
 
   return (
-    <div className="space-y-1">
-      <p className="text-sm">
-        {courtName} · {timeRange}
-      </p>
-      <p className="text-sm text-muted-foreground">
-        {duration}h · ₱{total.toFixed(2)}
-      </p>
-    </div>
+    <dl className="grid grid-cols-[auto_1fr] gap-x-3 gap-y-1 text-sm">
+      <dt className="text-muted-foreground">Court</dt>
+      <dd className="font-medium">{courtName || '—'}</dd>
+
+      <dt className="text-muted-foreground">Date</dt>
+      <dd className="font-medium tabular-nums">{dateLabel}</dd>
+
+      <dt className="text-muted-foreground">Time</dt>
+      <dd className="font-medium tabular-nums">{timeRange}</dd>
+
+      <dt className="text-muted-foreground">Duration</dt>
+      <dd className="font-medium tabular-nums">{durationLabel}</dd>
+
+      <dt className="text-muted-foreground">Rate/hr</dt>
+      <dd className="font-medium tabular-nums">{rateLabel}</dd>
+
+      <dt className="text-muted-foreground">Total</dt>
+      <dd className="font-medium tabular-nums">{totalLabel}</dd>
+    </dl>
   );
 }
 

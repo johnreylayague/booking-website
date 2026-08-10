@@ -10,21 +10,23 @@ import { Input } from '@/components/ui/input';
 import { Field, FieldLabel, FieldError } from '@/components/ui/field';
 import { showErrorToast } from '@/lib/utils/toast-utils';
 import {
-  walkInFormSchema,
-  type WalkInFormData,
+  createWalkInProfileSchema,
+  type CreateWalkInProfileInput,
 } from '@/lib/schemas/cashier-booking-schema';
-import { createWalkInCustomer } from '@/actions/cashier-booking-actions';
+import { createWalkInProfile } from '@/actions/cashier-booking-actions';
 
 interface WalkInDialogProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   onCreated: (customer: { uuid: string; fullName: string; phoneNumber: string | null }) => void;
+  onCancel?: () => void;
 }
 
 export function WalkInDialog({
   open,
   onOpenChange,
   onCreated,
+  onCancel,
 }: WalkInDialogProps) {
   const {
     handleSubmit,
@@ -32,8 +34,8 @@ export function WalkInDialog({
     reset,
     setError,
     formState: { errors },
-  } = useForm<WalkInFormData>({
-    resolver: zodResolver(walkInFormSchema),
+  } = useForm<CreateWalkInProfileInput>({
+    resolver: zodResolver(createWalkInProfileSchema),
     defaultValues: {
       fullName: '',
       phoneNumber: '',
@@ -42,18 +44,18 @@ export function WalkInDialog({
 
   const [isPending, startTransition] = useTransition();
 
-  const onSubmit = handleSubmit(async (data: WalkInFormData) => {
+  const onSubmit = handleSubmit(async (data: CreateWalkInProfileInput) => {
     startTransition(async () => {
       try {
-        const result = await createWalkInCustomer(data);
+        const result = await createWalkInProfile(data);
         if (result.type === 'SUCCESS') {
           reset();
-          onCreated(result.customer);
+          onCreated(result.profile);
         } else if (result.type === 'VALIDATION') {
           Object.entries(result.errors).forEach(([field, msgs]) => {
             if (Array.isArray(msgs)) {
               msgs.forEach((m) =>
-                setError(field as keyof WalkInFormData, { message: m, type: 'server' })
+                setError(field as keyof CreateWalkInProfileInput, { message: m, type: 'server' })
               );
             }
           });
@@ -130,7 +132,7 @@ export function WalkInDialog({
             <Button
               type="button"
               variant="outline"
-              onClick={() => handleOpenChange(false)}
+              onClick={() => (onCancel ? onCancel() : handleOpenChange(false))}
               disabled={isPending}
             >
               Cancel
