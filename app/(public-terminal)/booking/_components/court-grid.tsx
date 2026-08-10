@@ -67,10 +67,10 @@ type CourtGridProps = {
     name: string;
     sportType: { name: string };
     operatingHours: { openTime: Date; closeTime: Date; closed: boolean }[];
-    ratePerHour: number;
+    pricePerHour: unknown;
   }[];
-  existingBookings: { startTime: Date; endTime: Date; courtId: string }[];
-  blockedSlots: { time: Date; courtId: string }[];
+  existingBookings: { startTime: Date; endTime: Date; courtId: number }[];
+  blockedSlots: { time: Date; courtId: number }[];
   selectedCourtUuid: string | null;
   onSelectCourt: (uuid: string) => void;
 };
@@ -85,11 +85,11 @@ export function CourtGrid({
   const now = new Date();
 
   return (
-    <TooltipProvider>
+    <TooltipProvider delay={0}>
       <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
         {courts.map((court) => {
-          const courtBookings = existingBookings.filter((b) => b.courtId === court.uuid);
-          const courtBlocked = blockedSlots.filter((b) => b.courtId === court.uuid);
+          const courtBookings = existingBookings.filter((b) => b.courtId === Number(court.uuid));
+          const courtBlocked = blockedSlots.filter((b) => b.courtId === Number(court.uuid));
 
           const status = deriveStatus({
             operatingHours: court.operatingHours,
@@ -133,7 +133,7 @@ export function CourtGrid({
                   {statusLabel[status]}
                 </Badge>
                 <p className="text-sm text-muted-foreground">
-                  ₱{court.ratePerHour.toFixed(2)} / hour
+                  ₱{Number(court.pricePerHour).toFixed(2)} / hour
                 </p>
               </CardContent>
             </Card>
@@ -141,8 +141,8 @@ export function CourtGrid({
 
           if (!isAvailable) {
             return (
-              <Tooltip key={court.uuid} delay={0}>
-                <TooltipTrigger asChild>{card}</TooltipTrigger>
+              <Tooltip key={court.uuid}>
+                <TooltipTrigger render={<div className="contents">{card}</div>} />
                 <TooltipContent>
                   <p>{maintenanceReason}</p>
                 </TooltipContent>
