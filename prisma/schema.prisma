@@ -328,7 +328,7 @@ model Booking {
   id              String         @id @default(uuid())
   referenceNumber String         @unique
   idempotencyKey  String         @unique
-  userId          String
+  userId          String?
   courtId         Int
   date            DateTime       @db.Date
   startTime       DateTime       @db.Time
@@ -339,13 +339,33 @@ model Booking {
   total           Decimal        @db.Decimal(12, 2)
   status          BookingStatus  @default(CONFIRMED)
   paymentMethod   PaymentMethod?
+  walkInCustomerId Int?
+  cashTendered     Decimal?      @db.Decimal(12, 2)
+  cashChange       Decimal?      @db.Decimal(12, 2)
+  paymentReference String?       @db.VarChar(64)
   createdAt       DateTime       @default(now())
 
-  court Court @relation(fields: [courtId], references: [id])
-  user  User  @relation(fields: [userId], references: [id])
+  court          Court          @relation(fields: [courtId], references: [id])
+  user           User?          @relation(fields: [userId], references: [id])
+  walkInCustomer WalkInCustomer? @relation(fields: [walkInCustomerId], references: [id], onDelete: Restrict)
 
   @@index([courtId, date])
+  @@index([walkInCustomerId])
   @@map("booking")
+}
+
+model WalkInCustomer {
+  id          Int      @id @default(autoincrement())
+  uuid        String   @unique @default(uuid())
+  fullName    String
+  phoneNumber String?
+  capturedAt  DateTime @default(now())
+
+  bookings Booking[]
+
+  @@index([fullName])
+  @@index([phoneNumber])
+  @@map("walk_in_customer")
 }
 
 model ReferenceSequence {
@@ -366,6 +386,7 @@ enum PaymentMethod {
   GCASH
   MAYA
   CARD
+  CASH
 }
 
 enum PageRouteType {

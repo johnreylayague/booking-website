@@ -13,6 +13,7 @@ export const ActionResult = {
   VALIDATION: 'validation',
   UNAUTHORIZED: 'unauthorized',
   FORBIDDEN: 'forbidden',
+  CONFLICT: 'conflict',
   UNEXPECTED: 'unexpected',
 } as const;
 
@@ -25,4 +26,5 @@ export type BaseActionResult<TValidation extends object = object> =
   | { type: typeof ActionResult.VALIDATION; message: string; errors: TValidation }
   | { type: typeof ActionResult.UNAUTHORIZED; message: string }
   | { type: typeof ActionResult.FORBIDDEN; message: string }
+  | { type: typeof ActionResult.CONFLICT; message: string }
   | { type: typeof ActionResult.UNEXPECTED; message: string };
