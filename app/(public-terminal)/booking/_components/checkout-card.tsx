@@ -58,7 +58,10 @@ function BookingDetails({ selection, date }: { selection: Selection; date: strin
   const end = sorted[sorted.length - 1] + 1; // exclusive
   const duration = hours.length;
   const total = Number(ratePerHour) * duration;
-  const timeRange = `${pad(start)}:00–${pad(end)}:00`;
+  // Guard against the empty-hours case: without this, `start` is `undefined`
+  // and `end` is `NaN`, rendering `undefined:00–NaN:00` in the time range.
+  const hasHours = hours.length > 0 && Number.isFinite(start) && Number.isFinite(end);
+  const timeRange = hasHours ? `${pad(start!)}:00–${pad(end!)}:00` : '—';
 
   return (
     <div className="space-y-1">
