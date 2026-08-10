@@ -50,7 +50,8 @@ export function CustomerSearchDialog({
 
   useEffect(() => {
     if (!debouncedQuery.trim()) {
-      setResults([]);
+      // Empty query: keep the top-5 list populated by the mount effect.
+      setIsLoading(false);
       return;
     }
 
