@@ -1,4 +1,4 @@
-'use client';
+﻿'use client';
 
 import { useState } from 'react';
 import { useForm, Controller } from 'react-hook-form';
@@ -36,6 +36,7 @@ export function PaymentDialog({
     control,
     watch,
     reset,
+    setValue,
     formState: { errors, isValid },
   } = useForm<PaymentFormData>({
     resolver: zodResolver(paymentFormSchema),
@@ -73,6 +74,11 @@ export function PaymentDialog({
 
   const handleMethodChange = (method: PaymentMethod) => {
     setSelectedMethod(method);
+    // Keep RHF's `method` field in sync so the schema's refine rules
+    // (cashTendered required for CASH, paymentReference required for non-CASH)
+    // re-evaluate against the newly-picked method. Without this, the form
+    // stays invalid for the previously-required field after switching methods.
+    setValue('method', method, { shouldValidate: true, shouldDirty: true });
   };
 
   const methods: PaymentMethod[] = ['CASH', 'GCASH', 'MAYA'];
@@ -86,7 +92,8 @@ export function PaymentDialog({
         <form onSubmit={onFormSubmit} className="space-y-4">
           {/* Payment Method Buttons */}
           <div className="flex gap-2">
-            {methods.map((method) => (
+            {methods.map((method) => {
+  return (
               <Button
                 key={method}
                 type="button"
@@ -98,7 +105,8 @@ export function PaymentDialog({
               >
                 {method}
               </Button>
-            ))}
+            );
+})}
           </div>
 
           {/* CASH: Cash Tendered + Change Display */}

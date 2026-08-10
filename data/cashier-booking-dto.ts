@@ -29,5 +29,22 @@ export async function getCashierTodaySnapshot() {
     }),
   ]);
 
-  return { date: dateStr, dayOfWeek, courts, blockedSlots, existingBookings };
+  // Prisma `Decimal` columns cannot cross the Server → Client component
+  // boundary in Next.js (React serialises props via the structured-clone
+  // algorithm, which throws on Prisma's `Decimal` class). Coerce all
+  // Decimal fields to primitive numbers so the client tree only sees
+  // plain values.
+  const courtsForClient = courts.map((c) => ({
+    ...c,
+    pricePerHour: Number(c.pricePerHour),
+    rating: Number(c.rating),
+  }));
+
+  return {
+    date: dateStr,
+    dayOfWeek,
+    courts: courtsForClient,
+    blockedSlots,
+    existingBookings,
+  };
 }
