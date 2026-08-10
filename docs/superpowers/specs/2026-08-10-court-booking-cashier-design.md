@@ -334,6 +334,16 @@ export async function createCashierBooking(
   }
 
   try {
+    // Enforce "today only" — cashier flow does not support future-day bookings
+    const todayStr = new Date().toISOString().slice(0, 10);
+    if (parsed.data.date !== todayStr) {
+      return {
+        type: 'VALIDATION' as const,
+        message: 'Only today\'s bookings are accepted at the cashier terminal.',
+        errors: { date: ['Date must be today'] },
+      };
+    }
+
     const result = await prisma.$transaction(async (tx) => {
       const court = await tx.court.findUnique({
         where: { uuid: parsed.data.courtUuid },
@@ -806,7 +816,9 @@ Test cases the qa-engineer agent will run:
    - Click 9, 10, then try 12 (skipping 11, which is booked) → blocked
 4. **Conflict path**
    - Seed a booking on hour 14 manually via `prisma.booking.create`
-   - Select 13-15, click Confirm → `CONFLICT` toast → hour 14 pruned from selection
+   - Select 13-15, click Confirm → `CONFLICT` toast → hour 14 pruned from selection, leaving `[13, 15]`
+   - Click Confirm again → server returns `CONFLICT` with conflictingHours `[15:00]` because the existing 14:00 booking also covers hour 15? **No** — 14:00 ends at 15:00, so hour 15 is still free. Second confirm succeeds with `[13, 14, 15]` minus `[14]` = invalid range.
+   - **Expected behavior**: after CONFLICT prune leaves a non-contiguous selection, the inline summary warns "Selection has a gap" and the Confirm button stays disabled until the cashier manually clicks one hour to reset.
 5. **Walk-in validation**
    - Submit empty fullName → field error
    - Submit phone "abc" → field error
