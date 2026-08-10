@@ -174,7 +174,7 @@ export function TimeSlotPicker({
       <Card>
         <CardHeader className="flex flex-row items-center justify-between gap-3 space-y-0 pb-3">
           <div>
-            <CardTitle className="text-base">{courtName}</CardTitle>
+            <CardTitle className="text-base" data-testid="cashier-picker-card-title">{courtName}</CardTitle>
             <p className="mt-1 text-xs text-muted-foreground">
               Click consecutive hours to build a booking range.
             </p>
