@@ -1,17 +1,9 @@
-'use client';
+﻿'use client';
 
 import { useEffect, useState } from 'react';
 import { SearchIcon } from 'lucide-react';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
-import {
-  Command,
-  CommandEmpty,
-  CommandGroup,
-  CommandInput,
-  CommandItem,
-  CommandList,
-} from '@/components/ui/command';
 import { Button } from '@/components/ui/button';
 import { useDebounce } from '@/lib/hooks';
 import { searchCustomersForCashier } from '@/actions/cashier-booking-actions';
@@ -93,24 +85,36 @@ export function CustomerSearchDialog({
             />
           </div>
 
-          <Command className="rounded-lg">
-            <CommandList>
-              {isLoading && (
-                <div className="py-6 text-center text-sm text-muted-foreground">
-                  Searching...
-                </div>
-              )}
-              {!isLoading && query.trim() && results.length === 0 && (
-                <CommandEmpty>No customers found.</CommandEmpty>
-              )}
-              {!isLoading && results.length > 0 && (
-                <CommandGroup>
-                  {results.map((customer) => (
-                    <CommandItem
-                      key={customer.uuid}
-                      value={customer.uuid}
-                      onSelect={() => handleSelect(customer)}
-                      className="cursor-pointer"
+          {/* Plain result list — was a shadcn <Command> (cmdk) whose
+              `size-full bg-popover p-1` styling leaked outside the dialog
+              when there were zero results. A simple list fits this search-
+              then-click UX better than a command-palette primitive. */}
+          <div
+            role="listbox"
+            aria-label="Customer results"
+            className="max-h-72 overflow-y-auto rounded-lg border border-input"
+          >
+            {isLoading && (
+              <div className="px-4 py-6 text-center text-sm text-muted-foreground">
+                Searching...
+              </div>
+            )}
+            {!isLoading && query.trim() && results.length === 0 && (
+              <div className="px-4 py-6 text-center text-sm text-muted-foreground">
+                No customers found.
+              </div>
+            )}
+            {!isLoading && results.length > 0 && (
+              <ul className="divide-y divide-border">
+                {results.map((customer) => {
+  return (
+                  <li key={customer.uuid}>
+                    <button
+                      type="button"
+                      role="option"
+                      aria-selected="false"
+                      onClick={() => handleSelect(customer)}
+                      className="w-full cursor-pointer px-4 py-3 text-left transition-colors hover:bg-accent focus-visible:bg-accent focus-visible:outline-none"
                     >
                       <div className="flex flex-col gap-0.5">
                         <span className="font-medium">{customer.fullName}</span>
@@ -118,12 +122,13 @@ export function CustomerSearchDialog({
                           {customer.phoneNumber ?? customer.email}
                         </span>
                       </div>
-                    </CommandItem>
-                  ))}
-                </CommandGroup>
-              )}
-            </CommandList>
-          </Command>
+                    </button>
+                  </li>
+                );
+})}
+              </ul>
+            )}
+          </div>
 
           <div className="flex justify-center">
             <Button
