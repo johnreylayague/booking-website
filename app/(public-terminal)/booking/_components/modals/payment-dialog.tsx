@@ -56,6 +56,10 @@ export function PaymentDialog({
   const cashTenderedNum = Number(cashTendered) || 0;
   const change = cashTenderedNum - total;
 
+  const insufficientCash =
+    selectedMethod === 'CASH' && cashTenderedNum < total;
+  const submitDisabled = !isValid || insufficientCash;
+
   const onFormSubmit = handleSubmit((data: PaymentFormData) => {
     try {
       onSubmit(data);
@@ -92,6 +96,33 @@ export function PaymentDialog({
           <DialogTitle>Take Payment</DialogTitle>
         </DialogHeader>
         <form onSubmit={onFormSubmit} className="space-y-4">
+          {booking && (
+            <dl className="grid grid-cols-[auto_1fr] gap-x-3 gap-y-1 text-sm rounded-md border border-input/50 bg-muted/30 px-3 py-2">
+              <dt className="text-muted-foreground">Court</dt>
+              <dd className="font-medium">{booking.courtName}</dd>
+
+              <dt className="text-muted-foreground">Date</dt>
+              <dd className="font-medium tabular-nums">{booking.date}</dd>
+
+              <dt className="text-muted-foreground">Time</dt>
+              <dd className="font-medium tabular-nums">
+                {booking.startTime}–{booking.endTime}
+              </dd>
+
+              <dt className="text-muted-foreground">Duration</dt>
+              <dd className="font-medium tabular-nums">
+                {booking.duration} {booking.duration === 1 ? 'hour' : 'hours'}
+              </dd>
+
+              <dt className="text-muted-foreground">Rate/hr</dt>
+              <dd className="font-medium tabular-nums">
+                ₱{booking.ratePerHour.toFixed(2)}
+              </dd>
+
+              <dt className="text-muted-foreground">Total</dt>
+              <dd className="font-medium tabular-nums">₱{total.toFixed(2)}</dd>
+            </dl>
+          )}
           {/* Payment Method Buttons */}
           <div className="flex gap-2">
             {methods.map((method) => {
@@ -148,6 +179,15 @@ export function PaymentDialog({
                   &#8369;{change >= 0 ? change.toFixed(2) : '0.00'}
                 </span>
               </div>
+
+              {insufficientCash && (
+                <p
+                  data-testid="cashier-cash-tendered-insufficient"
+                  className="text-xs text-destructive"
+                >
+                  Cash tendered must be at least ₱{total.toFixed(2)}.
+                </p>
+              )}
             </>
           )}
 
@@ -185,7 +225,7 @@ export function PaymentDialog({
             >
               Cancel
             </Button>
-            <Button type="submit" disabled={!isValid}>
+            <Button type="submit" disabled={submitDisabled}>
               {false ? (
                 <>
                   <Loader2 className="mr-2 size-4 animate-spin" />
