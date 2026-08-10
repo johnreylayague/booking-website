@@ -1,0 +1,232 @@
+'use server';
+// NOTE: explicit divergence from function-author §4 — no requireAuth() because the
+// cashier page is public by spec. UNAUTHORIZED / FORBIDDEN branches are not returned
+// by any cashier action. Client handlers simplify to SUCCESS / VALIDATION / CONFLICT / UNEXPECTED.
+
+import { z } from 'zod';
+import { revalidatePath } from 'next/cache';
+import { prisma } from '@/lib/prisma';
+import {
+  createCashierBookingInputSchema,
+  searchCustomerInputSchema,
+  createWalkInInputSchema,
+  type CreateCashierBookingInput,
+  type CreateCashierBookingResult,
+} from '@/lib/schemas/cashier-booking-schema';
+
+export async function searchCustomersForCashier(
+  input: unknown
+): Promise<{ items: { uuid: string; fullName: string; phoneNumber: string | null; email: string }[] }> {
+  const parsed = searchCustomerInputSchema.safeParse(input);
+  if (!parsed.success) return { items: [] };
+
+  const rows = await prisma.profile.findMany({
+    where: {
+      OR: [
+        { fullName: { contains: parsed.data.q } },
+        { phoneNumber: { contains: parsed.data.q } },
+      ],
+    },
+    select: { uuid: true, fullName: true, phoneNumber: true, email: true },
+    take: 10,
+    orderBy: { fullName: 'asc' },
+  });
+
+  return { items: rows };
+}
+
+export async function createWalkInCustomer(
+  input: unknown
+): Promise<
+  | { type: 'SUCCESS'; customer: { uuid: string; fullName: string; phoneNumber: string | null } }
+  | { type: 'VALIDATION'; message: string; errors: Record<string, string[]> }
+  | { type: 'UNEXPECTED'; message: string }
+> {
+  const parsed = createWalkInInputSchema.safeParse(input);
+  if (!parsed.success) {
+    return {
+      type: 'VALIDATION',
+      message: 'Please fix the highlighted fields',
+      errors: z.flattenError(parsed.error).fieldErrors,
+    };
+  }
+
+  try {
+    const created = await prisma.walkInCustomer.create({
+      data: {
+        fullName: parsed.data.fullName,
+        phoneNumber: parsed.data.phoneNumber || null,
+      },
+      select: { uuid: true, fullName: true, phoneNumber: true },
+    });
+    return { type: 'SUCCESS', customer: created };
+  } catch (error) {
+    console.error('createWalkInCustomer failed:', error);
+    return { type: 'UNEXPECTED', message: 'An error occurred. Please try again.' };
+  }
+}
+
+export async function createCashierBooking(
+  input: CreateCashierBookingInput
+): Promise<CreateCashierBookingResult> {
+  const parsed = createCashierBookingInputSchema.safeParse(input);
+  if (!parsed.success) {
+    return {
+      type: 'VALIDATION',
+      message: 'Please fix the highlighted fields',
+      errors: z.flattenError(parsed.error).fieldErrors,
+    };
+  }
+
+  try {
+    // Enforce "today only" — cashier flow does not support future-day bookings
+    const todayStr = new Date().toISOString().slice(0, 10);
+    if (parsed.data.date !== todayStr) {
+      return {
+        type: 'VALIDATION',
+        message: "Only today's bookings are accepted at the cashier terminal.",
+        errors: { date: ['Date must be today'] },
+      };
+    }
+
+    const result = await prisma.$transaction(async (tx) => {
+      const court = await tx.court.findUnique({
+        where: { uuid: parsed.data.courtUuid },
+        select: { id: true, pricePerHour: true },
+      });
+      if (!court) {
+        return { kind: 'NOT_FOUND' as const };
+      }
+
+      // Re-validate availability
+      const date = new Date(`${parsed.data.date}T00:00:00Z`);
+      const [startH, startM] = parsed.data.startTime.split(':').map(Number);
+      const [endH, endM] = parsed.data.endTime.split(':').map(Number);
+      const startTime = new Date(Date.UTC(1970, 0, 1, startH, startM));
+      const endTime = new Date(Date.UTC(1970, 0, 1, endH, endM));
+
+      const overlaps = await tx.booking.findMany({
+        where: {
+          courtId: court.id,
+          date,
+          status: { in: ['CONFIRMED', 'COMPLETED'] },
+          startTime: { lt: endTime },
+          endTime: { gt: startTime },
+        },
+        select: { startTime: true, endTime: true },
+      });
+
+      if (overlaps.length > 0) {
+        const conflictingHours = overlaps.flatMap((o) => {
+          const s = o.startTime.getUTCHours();
+          const e = o.endTime.getUTCHours();
+          return Array.from({ length: e - s }, (_, i) => `${s + i}:00`);
+        });
+        return { kind: 'CONFLICT' as const, conflictingHours };
+      }
+
+      // Generate reference number
+      const year = date.getUTCFullYear();
+      const seq = await tx.referenceSequence.upsert({
+        where: { year },
+        create: { year, lastSeq: BigInt(1) },
+        update: { lastSeq: { increment: BigInt(1) } },
+      });
+      const referenceNumber = `BK-${year}-${String(seq.lastSeq).padStart(6, '0')}`;
+
+      // Resolve customer
+      let userId: string | null = null;
+      let walkInCustomerId: number | null = null;
+      if (parsed.data.userUuid) {
+        const profile = await tx.profile.findUnique({
+          where: { uuid: parsed.data.userUuid },
+          select: { userId: true },
+        });
+        if (!profile) return { kind: 'NOT_FOUND' as const };
+        userId = profile.userId;
+      } else if (parsed.data.walkInCustomerUuid) {
+        const walkIn = await tx.walkInCustomer.findUnique({
+          where: { uuid: parsed.data.walkInCustomerUuid },
+          select: { id: true },
+        });
+        if (!walkIn) return { kind: 'NOT_FOUND' as const };
+        walkInCustomerId = walkIn.id;
+      }
+
+      const subtotal = Number(court.pricePerHour) * parsed.data.duration;
+      const convenienceFee = 0;     // cashier flow: no online convenience fee
+      const total = subtotal + convenienceFee;
+
+      const cashChange =
+        parsed.data.paymentMethod === 'CASH' && parsed.data.cashTendered !== undefined
+          ? parsed.data.cashTendered - total
+          : null;
+
+      const booking = await tx.booking.create({
+        data: {
+          referenceNumber,
+          idempotencyKey: parsed.data.idempotencyKey,
+          userId,
+          walkInCustomerId,
+          courtId: court.id,
+          date,
+          startTime,
+          endTime,
+          duration: parsed.data.duration,
+          subtotal,
+          convenienceFee,
+          total,
+          status: 'CONFIRMED',
+          paymentMethod: parsed.data.paymentMethod,
+          cashTendered: parsed.data.cashTendered ?? null,
+          cashChange,
+          paymentReference: parsed.data.paymentReference ?? null,
+        },
+        select: { id: true, referenceNumber: true, total: true },
+      });
+
+      return { kind: 'OK' as const, booking };
+    });
+
+    if (result.kind === 'NOT_FOUND') {
+      return { type: 'UNEXPECTED', message: 'Court or customer not found.' };
+    }
+    if (result.kind === 'CONFLICT') {
+      return {
+        type: 'CONFLICT',
+        message: 'Some hours were just booked. Please pick again.',
+        conflictingHours: result.conflictingHours,
+      };
+    }
+
+    revalidatePath('/booking');
+    return {
+      type: 'SUCCESS',
+      booking: {
+        referenceNumber: result.booking.referenceNumber,
+        uuid: result.booking.id,
+        total: Number(result.booking.total),
+      },
+    };
+  } catch (error) {
+    // Idempotency replay — unique constraint on idempotencyKey
+    if (error instanceof Error && 'code' in error && error.code === 'P2002') {
+      const existing = await prisma.booking.findUnique({
+        where: { idempotencyKey: parsed.data.idempotencyKey },
+        select: { id: true, referenceNumber: true, total: true },
+      });
+      if (existing) {
+        return {
+          type: 'SUCCESS',
+          booking: {
+            referenceNumber: existing.referenceNumber,
+            uuid: existing.id,
+            total: Number(existing.total),
+          },
+        };
+      }
+    }
+    console.error('createCashierBooking failed:', error);
+    return { type: 'UNEXPECTED', message: 'An error occurred. Please try again.' };
+  }
+}
