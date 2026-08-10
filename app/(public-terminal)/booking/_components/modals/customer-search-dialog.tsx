@@ -6,7 +6,10 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/u
 import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
 import { useDebounce } from '@/lib/hooks';
-import { searchCustomersForCashier } from '@/actions/cashier-booking-actions';
+import {
+  listTopCustomersForCashier,
+  searchCustomersForCashier,
+} from '@/actions/cashier-booking-actions';
 
 interface CustomerSearchDialogProps {
   open: boolean;
@@ -34,6 +37,16 @@ export function CustomerSearchDialog({
   const [isLoading, setIsLoading] = useState(false);
 
   const debouncedQuery = useDebounce(query, 250);
+
+  useEffect(() => {
+    listTopCustomersForCashier()
+      .then((res) => {
+        setResults(res.items);
+      })
+      .catch(() => {
+        setResults([]);
+      });
+  }, []);
 
   useEffect(() => {
     if (!debouncedQuery.trim()) {
