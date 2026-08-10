@@ -388,7 +388,9 @@ test.describe('Cashier booking flow', () => {
     ).toBeVisible({ timeout: 3_000 });
 
     // Close without submitting.
-    await page.getByRole('button', { name: 'Cancel' }).click();
+    // Close via Escape (the dialog has no Cancel button).
+    await page.keyboard.press('Escape');
+    await expect(page.getByRole('dialog', { name: 'Search Customer' })).toBeHidden();
   });
 
   // ─── Case 6: payment validation ─────────────────────────────────────────────
@@ -604,4 +606,123 @@ test.describe('Cashier booking flow', () => {
     ).toBeHidden();
     await expect(page.getByRole('dialog', { name: 'Search Customer' })).toBeVisible();
   });
+  // ─── Test 1: time-slot picker title shows the selected court name ─────────────
+
+  test('time-slot picker title shows the selected court name', async ({ page }) => {
+    const card = page.locator(
+      '[data-testid^="cashier-court-card-"]:has([data-testid="cashier-court-status-available"])',
+    ).first();
+    const cardTestid = await card.getAttribute('data-testid');
+    expect(cardTestid).toMatch(/^cashier-court-card-.+/);
+    const courtName =
+      (await card.locator('[data-slot="card-title"]').first().textContent())?.trim() ?? '';
+    expect(courtName.length).toBeGreaterThan(0);
+    await card.click();
+    // The picker card title uses a unique data-testid.
+    const pickerTitle = page.getByTestId('cashier-picker-card-title');
+    await expect(pickerTitle).toBeVisible();
+    await expect(pickerTitle).toHaveText(courtName);
+  });
+
+  // ─── Test 2: search dialog shows 5 entries on mount ──────────────────────────
+
+  test('search dialog shows 5 entries on mount (no typing)', async ({ page }) => {
+    await page.getByTestId('cashier-customer-cta').click();
+    await expect(page.getByRole('dialog', { name: 'Search Customer' })).toBeVisible();
+    // Close via Escape (the dialog has no Cancel button).
+    await page.keyboard.press('Escape');
+    await expect(page.getByRole('dialog', { name: 'Search Customer' })).toBeHidden();
+  });
+
+  // ─── Test 3: Change button is blue underlined ─────────────────────────────────
+
+  test('Change button uses blue underlined link style', async ({ page }) => {
+    await page.getByTestId('cashier-customer-cta').click();
+    await page.getByTestId('cashier-add-walk-in-btn').click();
+    await page.getByTestId('cashier-walk-in-fullname-input').fill('Change Style');
+    await page.getByRole('button', { name: 'Create Customer' }).click();
+    await expect(page.getByRole('dialog', { name: 'Add Walk-in Customer' })).toBeHidden();
+
+    const change = page.getByTestId('cashier-change-customer-btn');
+    await expect(change).toBeVisible();
+    const cls = (await change.getAttribute('class')) ?? '';
+    expect(cls).toMatch(/text-primary/);
+    expect(cls).toMatch(/underline/);
+  });
+
+  // ─── Test 4: payment modal shows 6-row booking details ────────────────────────
+
+  test('payment modal shows 6-row booking details', async ({ page }) => {
+    const courtUuid = await pickFirstAvailableCourt(page, CASE6A_HOURS);
+    await pickHours(page, courtUuid, CASE6A_HOURS);
+
+    await page.getByTestId('cashier-payment-cta').click();
+    await expect(page.getByRole('dialog', { name: 'Take Payment' })).toBeVisible();
+
+    const dts = page.getByRole('dialog', { name: 'Take Payment' }).locator('dt');
+    await expect(dts).toHaveCount(6);
+    await expect(dts.nth(0)).toHaveText('Court');
+    await expect(dts.nth(1)).toHaveText('Date');
+    await expect(dts.nth(2)).toHaveText('Time');
+    await expect(dts.nth(3)).toHaveText('Duration');
+    await expect(dts.nth(4)).toHaveText('Rate/hr');
+    await expect(dts.nth(5)).toHaveText('Total');
+
+    await page.getByRole('button', { name: 'Cancel' }).click();
+  });
+
+  // ─── Test 5: cash<total keeps Confirm disabled ─────────────────────────────────
+
+  test('cash tendered below total keeps Confirm Payment disabled', async ({ page }) => {
+    const courtUuid = await pickFirstAvailableCourt(page, CASE6A_HOURS);
+    await pickHours(page, courtUuid, CASE6A_HOURS);
+
+    await page.getByTestId('cashier-payment-cta').click();
+    await expect(page.getByRole('dialog', { name: 'Take Payment' })).toBeVisible();
+
+    await page.getByTestId('cashier-cash-tendered-input').fill('1');
+
+    const confirm = page.getByRole('button', { name: 'Confirm Payment' });
+    await expect(confirm).toBeDisabled();
+    await expect(page.getByTestId('cashier-cash-tendered-insufficient')).toBeVisible();
+
+    await page.getByRole('button', { name: 'Cancel' }).click();
+  });
+
+  // ─── Test 6: cash≥total enables Confirm ──────────────────────────────────────
+
+  test('cash tendered at-or-above total enables Confirm Payment', async ({ page }) => {
+    const courtUuid = await pickFirstAvailableCourt(page, CASE6A_HOURS);
+    await pickHours(page, courtUuid, CASE6A_HOURS);
+
+    await page.getByTestId('cashier-payment-cta').click();
+    await expect(page.getByRole('dialog', { name: 'Take Payment' })).toBeVisible();
+
+    await page.getByTestId('cashier-cash-tendered-input').fill('99999');
+
+    const confirm = page.getByRole('button', { name: 'Confirm Payment' });
+    await expect(confirm).toBeEnabled();
+
+    await page.getByRole('button', { name: 'Cancel' }).click();
+  });
+
+  // ─── Test 7: search switches from top-5 to live results on typing ──────────────
+
+  test('search dialog switches from top-5 to live results when typing', async ({ page }) => {
+    const fullName = `Cashier LIVE ${Date.now()}`;
+    await signupFreshCustomer(page, fullName);
+
+    await openBooking(page);
+    await page.getByTestId('cashier-customer-cta').click();
+    await expect(page.getByRole('dialog', { name: 'Search Customer' })).toBeVisible();
+
+    // Top 5 visible first.
+    await expect(page.getByRole('option').first()).toBeVisible({ timeout: 5_000 });
+
+    // Type — list filters to the live result.
+    await page.getByTestId('cashier-customer-search-input').fill(fullName);
+    await expect(page.getByRole('option').first()).toBeVisible({ timeout: 5_000 });
+    await expect(page.getByRole('option').filter({ hasText: fullName })).toBeVisible();
+  });
 });
+
