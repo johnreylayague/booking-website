@@ -54,8 +54,11 @@ export async function updateOperatingHours(
       data: {
         courtId: court.id,
         dayOfWeek: data.dayOfWeek,
-        openTime: new Date(`1970-01-01T${data.openTime}:00`),
-        closeTime: new Date(`1970-01-01T${data.closeTime}:00`),
+        // Parse as UTC (trailing "Z"). @db.Time values are read back with
+        // getUTCHours() in data/dto-helpers.ts:28, so a local-time parse would
+        // store every edit shifted by the machine's UTC offset.
+        openTime: new Date(`1970-01-01T${data.openTime}:00Z`),
+        closeTime: new Date(`1970-01-01T${data.closeTime}:00Z`),
         closed: data.closed,
       },
     });

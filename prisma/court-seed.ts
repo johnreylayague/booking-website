@@ -20,6 +20,16 @@ if (missing.length > 0) throw new Error(`Missing required env vars: ${missing.jo
 const adapter = new PrismaMariaDb({ host, port, user, password, database, connectionLimit: 5 });
 const prisma = new PrismaClient({ adapter });
 
+/**
+ * Operating hours are operator-owned after the first seed — admins edit them via
+ * /admin/operating-hours. The seed therefore fills gaps only and never overwrites,
+ * matching the create-only (`update: {}`) convention used throughout prisma/seed.ts.
+ *
+ * Set SEED_OPERATING_HOURS_FORCE=1 to deliberately reset every court back to the
+ * definitions in this file. That path is destructive — it discards admin edits.
+ */
+const FORCE_OPERATING_HOURS = process.env.SEED_OPERATING_HOURS_FORCE === '1';
+
 type SportTypeDef = { key: string; name: string; description: string };
 type VenueDef = { key: string; name: string; address: string; location: string; coordinates: { lat: number; lng: number } };
 type CourtDef = {
@@ -60,7 +70,7 @@ const COURTS: CourtDef[] = [
 ];
 
 const OPERATING_HOURS: OperatingHoursDef[] = COURTS.flatMap((court) => [
-  { courtKey: court.key, dayOfWeek: 0, openTime: '08:00', closeTime: '20:00', closed: true },
+  { courtKey: court.key, dayOfWeek: 0, openTime: '00:00', closeTime: '12:00', closed: true },
   { courtKey: court.key, dayOfWeek: 1, openTime: '06:00', closeTime: '22:00', closed: false },
   { courtKey: court.key, dayOfWeek: 2, openTime: '06:00', closeTime: '22:00', closed: false },
   { courtKey: court.key, dayOfWeek: 3, openTime: '06:00', closeTime: '22:00', closed: false },
@@ -131,20 +141,19 @@ async function upsertCourt(
 }
 
 async function upsertOperatingHour(tx: Prisma.TransactionClient, courtId: number, def: OperatingHoursDef) {
+  const values = {
+    // Parse as UTC (trailing "Z"). @db.Time values are read back with
+    // getUTCHours() in data/dto-helpers.ts:28, so a local-time parse would
+    // shift every value by the machine's UTC offset.
+    openTime: new Date(`1970-01-01T${def.openTime}:00Z`),
+    closeTime: new Date(`1970-01-01T${def.closeTime}:00Z`),
+    closed: def.closed,
+  };
   return tx.operatingHours.upsert({
     where: { courtId_dayOfWeek: { courtId, dayOfWeek: def.dayOfWeek } },
-    update: {
-      openTime: new Date(`1970-01-01T${def.openTime}:00`),
-      closeTime: new Date(`1970-01-01T${def.closeTime}:00`),
-      closed: def.closed,
-    },
-    create: {
-      courtId,
-      dayOfWeek: def.dayOfWeek,
-      openTime: new Date(`1970-01-01T${def.openTime}:00`),
-      closeTime: new Date(`1970-01-01T${def.closeTime}:00`),
-      closed: def.closed,
-    },
+    // Create-only by default: preserves admin edits across re-runs.
+    update: FORCE_OPERATING_HOURS ? values : {},
+    create: { courtId, dayOfWeek: def.dayOfWeek, ...values },
   });
 }
 
@@ -221,7 +230,10 @@ async function main() {
   );
 
   console.log(
-    `Catalog seed completed: ${SPORT_TYPES.length} sport types, ${VENUES.length} venues, ${COURTS.length} courts, ${result.operatingHoursCount} operating hours, ${result.reviewCount} reviews, 1 test user.`
+    `Catalog seed completed: ${SPORT_TYPES.length} sport types, ${VENUES.length} venues, ${COURTS.length} courts, ${result.operatingHoursCount} operating hours, ${result.reviewCount} reviews, 1 test user.` +
+      (FORCE_OPERATING_HOURS
+        ? ' (operating hours FORCE-RESET to seed defaults)'
+        : ' (operating hours preserved where already present)')
   );
 }
 

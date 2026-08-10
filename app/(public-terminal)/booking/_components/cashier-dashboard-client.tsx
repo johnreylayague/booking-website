@@ -22,6 +22,10 @@ type Customer =
   | { kind: 'user'; data: { uuid: string; fullName: string; phoneNumber: string | null } }
   | { kind: 'walkIn'; data: { uuid: string; fullName: string; phoneNumber: string | null } };
 
+function pad(n: number): string {
+  return String(n).padStart(2, '0');
+}
+
 export function CashierDashboardClient({ snapshot }: Props) {
   const router = useRouter();
   const [isPending, startTransition] = useTransition();
@@ -66,6 +70,23 @@ export function CashierDashboardClient({ snapshot }: Props) {
   const operatingHours = selectedCourt?.operatingHours[0];
 
   const canConfirm = Boolean(selectedCourt && selectedHours.length && customer && payment);
+
+  const bookingForPayment =
+    selectedCourt && selectedHours.length > 0
+      ? (() => {
+          const sorted = [...selectedHours].sort((a, b) => a - b);
+          const earliest = sorted[0];
+          const latest = sorted[sorted.length - 1];
+          return {
+            courtName: selectedCourt.name,
+            date: snapshot.date,
+            startTime: `${pad(earliest)}:00`,
+            endTime: `${pad(latest + 1)}:00`,
+            duration: selectedHours.length,
+            ratePerHour: Number(selectedCourt.pricePerHour),
+          };
+        })()
+      : null;
 
   // ── Modal handlers ──────────────────────────────────────────────────────────
 
@@ -218,6 +239,7 @@ export function CashierDashboardClient({ snapshot }: Props) {
         open={dialogOpen === 'payment'}
         onOpenChange={(open) => setDialogOpen(open ? 'payment' : null)}
         total={Number(selectedCourt?.pricePerHour ?? 0) * selectedHours.length}
+        booking={bookingForPayment}
         onSubmit={handlePaymentSubmit}
       />
     </div>

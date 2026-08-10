@@ -17,12 +17,18 @@ export async function ensureOperatingHoursInvariant(): Promise<void> {
     );
 
     if (missingDays.length > 0) {
+      // Surface the backfill. Without this the invariant heals silently, so a
+      // court that lost rows looks identical to one that was configured with
+      // these exact defaults — masking data loss on every page render.
+      console.warn(
+        `ensureOperatingHoursInvariant: court ${court.id} was missing days [${missingDays.join(', ')}] — backfilled with 06:00-22:00 open.`
+      );
       await prisma.operatingHours.createMany({
         data: missingDays.map((dayOfWeek) => ({
           courtId: court.id,
           dayOfWeek,
-          openTime: new Date('1970-01-01T06:00:00'),
-          closeTime: new Date('1970-01-01T22:00:00'),
+          openTime: new Date('1970-01-01T06:00:00Z'),
+          closeTime: new Date('1970-01-01T22:00:00Z'),
           closed: false,
         })),
       });

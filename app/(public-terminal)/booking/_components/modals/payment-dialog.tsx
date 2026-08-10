@@ -20,6 +20,7 @@ interface PaymentDialogProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   total: number;
+  booking?: { courtName: string; date: string; startTime: string; endTime: string; duration: number; ratePerHour: number } | null;
   onSubmit: (payment: PaymentFormData) => void;
 }
 
@@ -27,6 +28,7 @@ export function PaymentDialog({
   open,
   onOpenChange,
   total,
+  booking,
   onSubmit,
 }: PaymentDialogProps) {
   const [selectedMethod, setSelectedMethod] = useState<PaymentMethod>('CASH');

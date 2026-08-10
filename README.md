@@ -33,15 +33,16 @@ npx prisma generate
 # 4. Run database migrations
 npx prisma migrate dev
 
-# 5. Seed the database (run both, in order)
-npx prisma db seed              # RBAC: permissions, roles, groups, users
-npx tsx prisma/court-seed.ts    # Catalog: sport types, venues, courts, hours, reviews
+# 5. Seed the database (RBAC + catalog, in order)
+npm run db:seed
 
 # 6. Start development server
 npm run dev
 ```
 
-The two seed scripts are idempotent and safe to re-run on a populated database.
+Both seed scripts are idempotent and safe to re-run on a populated database.
+Operating hours are **create-only** — re-seeding never overwrites hours edited
+via `/admin/operating-hours`. See [Seeds](#seeds-fresh-database).
 
 ## Environment Variables
 
@@ -79,8 +80,13 @@ npx playwright test tests/<file> # Run specific test file
 
 ## Seeds (fresh database)
 
-After running migrations on a fresh database, run these seeds in order.
-Both are idempotent — safe to re-run on a populated database.
+After running migrations on a fresh database, seed it with:
+
+```bash
+npm run db:seed                 # runs both seeds below, in order
+```
+
+That expands to:
 
 ```bash
 npx prisma db seed              # prisma/seed.ts — RBAC (permissions,
@@ -89,11 +95,29 @@ npx tsx prisma/court-seed.ts    # Catalog (sport types, venues,
                                 # courts, operating hours, reviews)
 ```
 
+Both are idempotent — safe to re-run on a populated database.
+
+### Operating hours are preserved on re-seed
+
+Operating hours are operator-owned once seeded: admins edit them through
+`/admin/operating-hours`. The catalog seed is therefore **create-only** for
+`operating_hours` — it fills in missing court/day rows and never overwrites
+existing ones, so re-seeding cannot silently revert an admin's edits.
+
+To deliberately reset every court back to the defaults in `prisma/court-seed.ts`:
+
+```bash
+SEED_OPERATING_HOURS_FORCE=1 npm run db:seed:catalog
+```
+
+This is destructive — it discards admin edits. The seed prints which mode it
+ran in (`preserved` vs `FORCE-RESET`) so the destructive path is never silent.
+
 What each seed creates:
 
 | Seed | Creates |
 | --- | --- |
-| `prisma/seed.ts` | `auth_permission` rows (incl. `pages.<route>` per-page keys), `auth_role`, `auth_group`, `auth_role_permission`, `auth_group_role`, `auth_user_group`, the admin/staff/customer user accounts (gated by `ADMIN_EMAIL`/`ADMIN_PASSWORD`/`STAFF_EMAIL`/`STAFF_PASSWORD` env vars), and every row in the `page` table — including the `icon` column for the admin sidebar. Run with `npx prisma db seed`. Pages seeded: `/` (Home), `/auth/customer` (Customer Login), `/admin` (Dashboard), `/admin/courts` (Manage Courts), `/admin/courts/*` (Court Detail), `/admin/availability` (Availability), `/admin/bookings` (Bookings), `/admin/rbac` (Roles & Permissions), `/admin/pages` (Pages), `/staff` (Staff Home), `/customer` (Account), `/customer/bookings` (My Bookings), `/customer/profile` (Profile), `/api/auth/**` (Better Auth Routes) |
+| `prisma/seed.ts` | `auth_permission` rows (incl. `pages.<route>` per-page keys), `auth_role`, `auth_group`, `auth_role_permission`, `auth_group_role`, `auth_user_group`, the admin/staff/customer user accounts (gated by `ADMIN_EMAIL`/`ADMIN_PASSWORD`/`STAFF_EMAIL`/`STAFF_PASSWORD` env vars), and every row in the `page` table — including the `icon` column for the admin sidebar. Run with `npx prisma db seed`. Pages seeded: `/` (Home), `/auth/customer` (Customer Login), `/admin` (Dashboard), `/admin/courts` (Manage Courts), `/admin/courts/*` (Court Detail), `/admin/availability` (Availability), `/admin/operating-hours` (Operating Hours), `/admin/bookings` (Bookings), `/admin/rbac` (Roles & Permissions), `/admin/pages` (Pages), `/staff` (Staff Home), `/customer` (Account), `/customer/bookings` (My Bookings), `/customer/profile` (Profile), `/api/auth/**` (Better Auth Routes) |
 | `prisma/court-seed.ts` | Demo catalog: sport types (Tennis, Basketball, etc.), venues, courts, operating hours, sample reviews |
 
 If you only run one, run `prisma/seed.ts` first — the court seed depends
