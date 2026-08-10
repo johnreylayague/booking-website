@@ -30,6 +30,7 @@ type Props = {
   selection: Selection;
   date: string;
   canConfirm: boolean;
+  isPending?: boolean;
   onOpenCustomer: () => void;
   onOpenPayment: () => void;
   onConfirm: () => void;
@@ -79,6 +80,7 @@ export function CheckoutCard({
   selection,
   date,
   canConfirm,
+  isPending,
   onOpenCustomer,
   onOpenPayment,
   onConfirm,
@@ -135,7 +137,7 @@ export function CheckoutCard({
       <CardFooter>
         <Button
           className="w-full"
-          disabled={!canConfirm}
+          disabled={isPending || !canConfirm}
           onClick={onConfirm}
           data-testid="cashier-confirm-booking-btn"
         >

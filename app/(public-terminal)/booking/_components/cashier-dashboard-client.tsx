@@ -1,20 +1,36 @@
 'use client';
 
-import { useMemo, useState } from 'react';
+import { useMemo, useState, useTransition } from 'react';
+import { useRouter } from 'next/navigation';
 import { CourtGrid } from './court-grid';
 import { TimeSlotPicker } from './time-slot-picker';
 import { InlineSelectionSummary } from './inline-selection-summary';
 import { CheckoutCard } from './checkout-card';
+import { CustomerSearchDialog } from './modals/customer-search-dialog';
+import { WalkInDialog } from './modals/walk-in-dialog';
+import { PaymentDialog } from './modals/payment-dialog';
+import { createCashierBooking } from '@/actions/cashier-booking-actions';
+import { showSuccessToast, showErrorToast } from '@/lib/utils/toast-utils';
+import type { PaymentFormData } from '@/lib/schemas/cashier-booking-schema';
 
 type Props = {
   snapshot: Awaited<ReturnType<typeof import('@/data/cashier-booking-dto').getCashierTodaySnapshot>>;
 };
 
+// Discriminated union matching spec §5.4
+type Customer =
+  | { kind: 'user'; data: { uuid: string; fullName: string; phoneNumber: string | null } }
+  | { kind: 'walkIn'; data: { uuid: string; fullName: string; phoneNumber: string | null } };
+
 export function CashierDashboardClient({ snapshot }: Props) {
+  const router = useRouter();
+  const [isPending, startTransition] = useTransition();
+
   const [selectedCourtUuid, setSelectedCourtUuid] = useState<string | null>(null);
   const [selectedHours, setSelectedHours] = useState<number[]>([]);
-  const [customer, setCustomer] = useState<{ type: 'registered' | 'walkin'; fullName: string; phoneNumber?: string | null } | null>(null);
-  const [payment, setPayment] = useState<{ method: 'CASH'; cashTendered: number; cashChange: number } | { method: 'GCASH' | 'MAYA' | 'CARD'; paymentReference: string } | null>(null);
+  const [customer, setCustomer] = useState<Customer | null>(null);
+  const [payment, setPayment] = useState<PaymentFormData | null>(null);
+  const [dialogOpen, setDialogOpen] = useState<'customer' | 'walkIn' | 'payment' | null>(null);
 
   const selectedCourt = useMemo(
     () => snapshot.courts.find((c) => c.uuid === selectedCourtUuid) ?? null,
@@ -51,14 +67,72 @@ export function CashierDashboardClient({ snapshot }: Props) {
 
   const canConfirm = Boolean(selectedCourt && selectedHours.length && customer && payment);
 
-  const handleOpenCustomer = () => {
-    // TODO: wire to customer-search-dialog (Task 9)
+  // ── Modal handlers ──────────────────────────────────────────────────────────
+
+  const handleOpenCustomer = () => setDialogOpen('customer');
+  const handleOpenPayment = () => setDialogOpen('payment');
+
+  const handleCustomerSelect = (result: { kind: 'user'; data: { uuid: string; fullName: string; phoneNumber: string | null } }) => {
+    setCustomer(result);
+    setDialogOpen(null);
   };
-  const handleOpenPayment = () => {
-    // TODO: wire to payment-dialog (Task 9)
+
+  const handleWalkInCreated = (data: { uuid: string; fullName: string; phoneNumber: string | null }) => {
+    setCustomer({ kind: 'walkIn', data });
+    setDialogOpen(null);
   };
+
+  const handlePaymentSubmit = (data: PaymentFormData) => {
+    setPayment(data);
+    setDialogOpen(null);
+  };
+
+  // ── Confirm handler (spec §5.8) ─────────────────────────────────────────────
+
   const handleConfirm = () => {
-    // TODO: wire to createCashierBooking action (Task 9)
+    if (!canConfirm) return;
+    startTransition(async () => {
+      try {
+        const idempotencyKey = crypto.randomUUID();
+        const earliest = selectedHours.sort((a, b) => a - b)[0];
+        const latest = selectedHours.sort((a, b) => a - b)[selectedHours.length - 1];
+
+        const result = await createCashierBooking({
+          courtUuid: selectedCourt!.uuid,
+          date: snapshot.date,
+          startTime: `${String(earliest).padStart(2, '0')}:00`,
+          endTime: `${String(latest + 1).padStart(2, '0')}:00`,
+          duration: selectedHours.length,
+          idempotencyKey,
+          userUuid: customer?.kind === 'user' ? customer.data.uuid : undefined,
+          walkInCustomerUuid: customer?.kind === 'walkIn' ? customer.data.uuid : undefined,
+          paymentMethod: payment!.method,
+          cashTendered: payment?.method === 'CASH' ? Number(payment?.cashTendered) : undefined,
+          paymentReference: payment?.method !== 'CASH' ? payment?.paymentReference : undefined,
+        });
+
+        if (result.type === 'SUCCESS') {
+          showSuccessToast(`Booking ${result.booking.referenceNumber} confirmed`);
+          setSelectedCourtUuid(null);
+          setSelectedHours([]);
+          setCustomer(null);
+          setPayment(null);
+          router.refresh();
+        } else if (result.type === 'VALIDATION' || result.type === 'UNEXPECTED') {
+          showErrorToast(result.message);
+        } else if (result.type === 'CONFLICT') {
+          showErrorToast(result.message);
+          const conflicting = new Set(
+            (result.conflictingHours ?? []).map((h) => Number(h.split(':')[0]))
+          );
+          setSelectedHours((prev) => prev.filter((h) => !conflicting.has(h)));
+          router.refresh();
+        }
+      } catch (error) {
+        console.error('Confirm failed:', error);
+        showErrorToast('An error occurred. Please try again.');
+      }
+    });
   };
 
   return (
@@ -97,8 +171,20 @@ export function CashierDashboardClient({ snapshot }: Props) {
         </div>
         <aside className="lg:sticky lg:top-20 lg:self-start">
           <CheckoutCard
-            customer={customer}
-            payment={payment}
+            customer={
+              customer
+                ? customer.kind === 'user'
+                  ? { type: 'registered' as const, fullName: customer.data.fullName, phoneNumber: customer.data.phoneNumber }
+                  : { type: 'walkin' as const, fullName: customer.data.fullName, phoneNumber: customer.data.phoneNumber }
+                : null
+            }
+            payment={
+              payment
+                ? payment.method === 'CASH'
+                  ? { method: 'CASH', cashTendered: Number(payment.cashTendered), cashChange: Number(payment.cashTendered) - (Number(selectedCourt?.pricePerHour ?? 0) * selectedHours.length) }
+                  : { method: payment.method, paymentReference: payment.paymentReference ?? '' }
+                : null
+            }
             selection={{
               courtName: selectedCourt?.name ?? '',
               hours: selectedHours,
@@ -106,12 +192,33 @@ export function CashierDashboardClient({ snapshot }: Props) {
             }}
             date={snapshot.date}
             canConfirm={canConfirm}
+            isPending={isPending}
             onOpenCustomer={handleOpenCustomer}
             onOpenPayment={handleOpenPayment}
             onConfirm={handleConfirm}
           />
         </aside>
       </div>
+
+      <CustomerSearchDialog
+        open={dialogOpen === 'customer'}
+        onOpenChange={(open) => setDialogOpen(open ? 'customer' : null)}
+        onSelect={handleCustomerSelect}
+        onAddWalkIn={() => setDialogOpen('walkIn')}
+      />
+
+      <WalkInDialog
+        open={dialogOpen === 'walkIn'}
+        onOpenChange={(open) => setDialogOpen(open ? 'walkIn' : null)}
+        onCreated={handleWalkInCreated}
+      />
+
+      <PaymentDialog
+        open={dialogOpen === 'payment'}
+        onOpenChange={(open) => setDialogOpen(open ? 'payment' : null)}
+        total={Number(selectedCourt?.pricePerHour ?? 0) * selectedHours.length}
+        onSubmit={handlePaymentSubmit}
+      />
     </div>
   );
 }
