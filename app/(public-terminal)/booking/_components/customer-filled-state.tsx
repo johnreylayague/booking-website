@@ -1,7 +1,5 @@
 'use client';
 
-import { Button } from '@/components/ui/button';
-
 type Props = {
   fullName: string;
   phoneNumber?: string | null;
@@ -13,9 +11,14 @@ export function CustomerFilledState({ fullName, phoneNumber, onOpenCustomer }: P
     <div className="flex flex-col gap-1">
       <p className="font-medium">{fullName}</p>
       {phoneNumber && <p className="text-sm text-muted-foreground">{phoneNumber}</p>}
-      <Button variant="link" onClick={onOpenCustomer} data-testid="cashier-change-customer-btn" className="self-start p-0 h-auto">
+      <button
+        type="button"
+        onClick={onOpenCustomer}
+        data-testid="cashier-change-customer-btn"
+        className="self-start p-0 h-auto text-sm font-medium text-primary underline underline-offset-2 hover:text-primary/80"
+      >
         Change
-      </Button>
+      </button>
     </div>
   );
 }
