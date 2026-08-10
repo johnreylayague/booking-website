@@ -54,6 +54,51 @@ export async function searchCustomersForCashier(
   };
 }
 
+export async function listTopCustomersForCashier(): Promise<{
+  items: {
+    uuid: string;
+    fullName: string;
+    phoneNumber: string | null;
+    email: string | null;
+    groupSlug: 'customers' | 'walkins';
+  }[];
+}> {
+  try {
+    const rows = await prisma.profile.findMany({
+      where: { group: { slug: { in: ['customers', 'walkins'] } } },
+      include: {
+        group: { select: { slug: true } },
+        bookings: {
+          orderBy: { createdAt: 'desc' },
+          take: 1,
+          select: { createdAt: true },
+        },
+      },
+      orderBy: { fullName: 'asc' },
+      take: 25,
+    });
+
+    rows.sort((a, b) => {
+      const at = a.bookings[0]?.createdAt?.getTime() ?? 0;
+      const bt = b.bookings[0]?.createdAt?.getTime() ?? 0;
+      return bt - at || a.fullName.localeCompare(b.fullName);
+    });
+
+    return {
+      items: rows.slice(0, 5).map((r) => ({
+        uuid: r.uuid,
+        fullName: r.fullName,
+        phoneNumber: r.phoneNumber,
+        email: r.email,
+        groupSlug: r.group!.slug as 'customers' | 'walkins',
+      })),
+    };
+  } catch (error) {
+    console.error('listTopCustomersForCashier failed:', error);
+    return { items: [] };
+  }
+}
+
 export async function createWalkInProfile(
   input: unknown
 ): Promise<
@@ -180,6 +225,13 @@ export async function createCashierBooking(
           ? parsed.data.cashTendered - total
           : null;
 
+      if (
+        parsed.data.paymentMethod === 'CASH' &&
+        (parsed.data.cashTendered ?? 0) < total
+      ) {
+        return { kind: 'INSUFFICIENT_CASH' as const, total };
+      }
+
       const booking = await tx.booking.create({
         data: {
           referenceNumber,
@@ -213,6 +265,17 @@ export async function createCashierBooking(
         type: 'CONFLICT',
         message: 'Some hours were just booked. Please pick again.',
         conflictingHours: result.conflictingHours,
+      };
+    }
+    if (result.kind === 'INSUFFICIENT_CASH') {
+      return {
+        type: 'VALIDATION',
+        message: 'Cash tendered is less than the booking total.',
+        errors: {
+          cashTendered: [
+            `Must be at least ₱${result.total.toFixed(2)}`,
+          ],
+        },
       };
     }
 
