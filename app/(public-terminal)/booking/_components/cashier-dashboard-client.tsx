@@ -151,6 +151,7 @@ export function CashierDashboardClient({ snapshot }: Props) {
           />
           {selectedCourt && operatingHours && (
             <TimeSlotPicker
+              courtName={selectedCourt.name}
               courtUuid={selectedCourt.uuid}
               openHour={operatingHours.openTime.getUTCHours()}
               closeHour={operatingHours.closeTime.getUTCHours()}
