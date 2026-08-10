@@ -10,6 +10,20 @@
 
 **Spec:** `docs/superpowers/specs/2026-08-10-cashier-flow-polish-v2-design.md`
 
+## Agent Assignments
+
+| Task | Agent | Why |
+|---|---|---|
+| 1 | `function-author` | Server-action code: Zod refine, action signature, transaction logic |
+| 2 | `function-author` | Component prop + JSX edit |
+| 3 | `function-author` | Component useEffect + state wiring |
+| 4 | `function-author` | Dashboard JSX prop wire-up |
+| 5 | `function-author` | Dashboard derived value + JSX prop wire-up |
+| 6 | `function-author` | Component JSX swap (Button → native button) |
+| 7 | `function-author` | Component prop + JSX + validation logic |
+| 8 | `qa-engineer` | Playwright spec file (all 7 new tests) |
+| 9 | `function-author` | Verification + lint (no code change expected) |
+
 ---
 
 ## Global Constraints
