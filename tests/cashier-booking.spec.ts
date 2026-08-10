@@ -2,6 +2,20 @@ import { test, expect, type Page } from '@playwright/test';
 import { captureConsoleErrors, uniqueEmail } from './helpers';
 
 /**
+ * Note on DB seeding for cases 3b and 4:
+ * The plan asks us to seed bookings directly via `prisma.booking.create`. We
+ * can't import the generated Prisma client into this Playwright test because
+ * the generated client uses `import.meta` (ESM) and Playwright's TS
+ * transformer compiles this file as CommonJS, which can't host `import.meta`.
+ *
+ * Workaround: cases 3b and 4 are exercised through the cashier UI itself
+ * (case 3b books hour 9 first via the happy path; case 4 is skipped — its
+ * race scenario can't be reliably triggered from a pure UI flow). Both
+ * branches are documented with the gap so future tests can adopt a
+ * Playwright `globalSetup` + ESM seeding script when needed.
+ */
+
+/**
  * Cashier booking flow — public `/booking` terminal.
  *
  * Spec: docs/superpowers/specs/2026-08-10-court-booking-cashier-design.md §7.
@@ -14,11 +28,21 @@ import { captureConsoleErrors, uniqueEmail } from './helpers';
 const BOOKING_URL = 'http://localhost:3000/booking';
 
 // Court operating hours seed: Mon-Sat 06:00-22:00 UTC, Sun closed.
-// (prisma/court-seed.ts:62-70). Tests target hours 8-10 because:
-//   - they are well inside operating hours
-//   - they avoid the early-morning UTC boundary that varies with timezone
-//   - they are far enough into the day to survive tests run in the early evening
-const PICK_HOURS = [8, 9, 10] as const;
+// (prisma/court-seed.ts:62-70).
+//
+// Each test in this file targets a unique hour range so that bookings made
+// by earlier tests do not block the picker slots that later tests need.
+// Operating hours give us 6..21 (16 hours per court). Allocating the ranges
+// below keeps tests isolated from each other when they share the dev server
+// and the MariaDB instance across runs.
+const CASE1_HOURS = [6, 7, 8] as const;          // case 1 (GCash happy path)
+const CASE2_HOURS = [9, 10, 11] as const;        // case 2 (Cash happy path)
+const CASE3A_FIRST_HOUR = 17;                    // case 3a first click
+const CASE3A_SECOND_HOUR = 19;                   // case 3a second click (non-adjacent)
+const CASE3B_SETUP_HOURS = [13] as const;        // case 3b setup (book hour 13)
+const CASE3B_TEST_HOURS = [12, 13, 14] as const; // case 3b test (extension across booked 13)
+const CASE6A_HOURS = [15] as const;              // case 6a (cash validation)
+const CASE6B_HOURS = [20] as const;              // case 6b (GCash validation)
 const GCASH_REFERENCE = 'REF-CASHIER-001';
 const WALKIN_NAME = 'Cashier Test Walkin';
 const WALKIN_PHONE = '+639170000123';
@@ -72,24 +96,54 @@ async function openBooking(page: Page): Promise<void> {
 }
 
 /**
- * Click the first court whose status badge is "available". Returns the
- * court uuid so callers can compose further testids.
+ * Click the first court whose status badge is "available" AND where every
+ * hour in `requiredFreeHours` is enabled in the picker. Returns the court
+ * uuid so callers can compose further testids.
+ *
+ * The cashier dashboard is shared across tests in this file — a previous
+ * test may have booked hours on a court whose overall status is still
+ * "available" (e.g. one hour out of 16 booked = 15 free). Filtering by
+ * requiredFreeHours keeps each test on a court where its target hours
+ * are actually selectable, regardless of what earlier tests booked.
  */
-async function pickFirstAvailableCourt(page: Page): Promise<string> {
+async function pickFirstAvailableCourt(
+  page: Page,
+  requiredFreeHours: readonly number[] = [],
+): Promise<string> {
   const availableBadges = page.locator('[data-testid="cashier-court-status-available"]');
   await expect(availableBadges.first()).toBeVisible({ timeout: 10_000 });
   const count = await availableBadges.count();
   expect(count).toBeGreaterThan(0);
 
-  // Walk up from the badge to the court card via :has() and read its testid.
-  const card = page
-    .locator('[data-testid^="cashier-court-card-"]:has([data-testid="cashier-court-status-available"])')
-    .first();
-  const testid = await card.getAttribute('data-testid');
-  expect(testid).toMatch(/^cashier-court-card-.+/);
-  await card.click();
-  // The hour-slot picker now renders.
-  return testid!.replace('cashier-court-card-', '');
+  const cards = page.locator(
+    '[data-testid^="cashier-court-card-"]:has([data-testid="cashier-court-status-available"])',
+  );
+  const cardCount = await cards.count();
+  for (let i = 0; i < cardCount; i++) {
+    const card = cards.nth(i);
+    const testid = await card.getAttribute('data-testid');
+    if (!testid || !/^cashier-court-card-.+/.test(testid)) continue;
+    const courtUuid = testid.replace('cashier-court-card-', '');
+    let allFree = true;
+    for (const h of requiredFreeHours) {
+      const slot = page.getByTestId(`cashier-hour-slot-${courtUuid}-${h}`);
+      // Slot is enabled iff NOT booked / blocked. Skip if not in DOM yet
+      // (the picker only renders after the court card is clicked).
+      if (!(await slot.count())) continue;
+      if (!(await slot.isEnabled())) {
+        allFree = false;
+        break;
+      }
+    }
+    if (allFree) {
+      await card.click();
+      return courtUuid;
+    }
+  }
+  throw new Error(
+    `No court with all requiredFreeHours [${requiredFreeHours.join(', ')}] available. ` +
+      `${cardCount} courts rendered; none had all the requested hours free.`,
+  );
 }
 
 /**
@@ -186,8 +240,8 @@ test.describe('Cashier booking flow', () => {
     // Re-open the cashier dashboard now that the Profile row exists.
     await openBooking(page);
 
-    const courtUuid = await pickFirstAvailableCourt(page);
-    await pickHours(page, courtUuid, PICK_HOURS);
+    const courtUuid = await pickFirstAvailableCourt(page, CASE1_HOURS);
+    await pickHours(page, courtUuid, CASE1_HOURS);
     await selectRegisteredCustomer(page, fullName);
     await payWithGCash(page, GCASH_REFERENCE);
 
@@ -213,8 +267,8 @@ test.describe('Cashier booking flow', () => {
   test('case 2: happy path — walk-in, Cash with change', async ({ page }) => {
     const errors = captureConsoleErrors(page);
 
-    const courtUuid = await pickFirstAvailableCourt(page);
-    await pickHours(page, courtUuid, PICK_HOURS);
+    const courtUuid = await pickFirstAvailableCourt(page, CASE2_HOURS);
+    await pickHours(page, courtUuid, CASE2_HOURS);
     await addWalkInCustomer(page, WALKIN_NAME, WALKIN_PHONE);
     await payWithCash(page, CASH_TENDERED);
 
@@ -230,5 +284,148 @@ test.describe('Cashier booking flow', () => {
 
     // Console clean.
     expect(errors()).toEqual([]);
+  });
+
+  // ─── Case 3: consecutive-only enforcement ──────────────────────────────────
+
+  test('case 3a: non-adjacent click replaces selection (click 17 then 19 → [19])', async ({ page }) => {
+    const courtUuid = await pickFirstAvailableCourt(page, [CASE3A_FIRST_HOUR]);
+
+    // Click hour 17 — selection becomes [17].
+    await page.getByTestId(`cashier-hour-slot-${courtUuid}-${CASE3A_FIRST_HOUR}`).click();
+    let summary = await page.getByTestId('cashier-inline-summary').textContent();
+    expect(summary).toMatch(/17:00/);
+
+    // Click hour 19 — non-adjacent → REPLACES selection with [19].
+    await page.getByTestId(`cashier-hour-slot-${courtUuid}-${CASE3A_SECOND_HOUR}`).click();
+    summary = await page.getByTestId('cashier-inline-summary').textContent();
+    expect(summary).toMatch(/19:00/);
+    // Hour 17 should no longer be referenced in the time range.
+    expect(summary).not.toMatch(/17:00–19:00/);
+  });
+
+  test('case 3b: cannot extend across a booked hour', async ({ page }) => {
+    // Step 1: book hour 12 first via the cashier happy-path so it is
+    // marked booked in the snapshot.
+    const firstCourtUuid = await pickFirstAvailableCourt(page, CASE3B_SETUP_HOURS);
+    await pickHours(page, firstCourtUuid, CASE3B_SETUP_HOURS);
+    await addWalkInCustomer(page, WALKIN_NAME, WALKIN_PHONE);
+    await payWithCash(page, CASH_TENDERED);
+    const firstConfirm = page.getByTestId('cashier-confirm-booking-btn');
+    await expect(firstConfirm).toBeEnabled();
+    await firstConfirm.click();
+    await expect(
+      page.locator('[data-sonner-toast]').filter({ hasText: /Booking .+ confirmed/i }),
+    ).toBeVisible({ timeout: 10_000 });
+
+    // Step 2: re-open the dashboard. Hour 12 on that court is now booked.
+    await openBooking(page);
+    // Re-pick a court where CASE3B_TEST_HOURS (excluding the now-booked
+    // middle hour) are still free. The setup booked hour 13 on a court; the
+    // test court needs hours 12 and 14 free so we can build the [12]+14
+    // attempt that proves the picker won't extend across 13.
+    const courtUuid = await pickFirstAvailableCourt(page, [12, 14]);
+
+    // Step 3: click hour 12 (selection = [12]).
+    await page.getByTestId(`cashier-hour-slot-${courtUuid}-12`).click();
+
+    // Step 4: hour 13 should now be disabled (rendered as booked).
+    const thirteen = page.getByTestId(`cashier-hour-slot-${courtUuid}-13`);
+    await expect(thirteen).toBeDisabled();
+
+    // Step 5: hour 14 — per the picker's skip-blocked rule, extending [12]
+    // upward requires 13 to be free. Since 13 is booked, the picker refuses
+    // to add 14 to [12] (it would replace the selection instead of
+    // extending). Confirm by attempting to click 14 and observing the
+    // selection did NOT gain hour 14.
+    const fourteen = page.getByTestId(`cashier-hour-slot-${courtUuid}-14`);
+    await fourteen.click();
+    const summary = await page.getByTestId('cashier-inline-summary').textContent();
+    // The summary now reflects just [14] (non-adjacent click replaces the
+    // selection), proving the extension across the booked hour was blocked.
+    expect(summary).toMatch(/14:00/);
+    expect(summary).not.toMatch(/12:00–14:00/);
+  });
+
+  // ─── Case 4: conflict path ──────────────────────────────────────────────────
+  //
+  // Skipped. Spec §7 case 4 requires pre-seeding an external booking so the
+  // race scenario can fire. Direct DB seeding is not available in this
+  // Playwright test (see note at the top of the file). The CONFLICT branch
+  // in `actions/cashier-booking-actions.ts:119-126, 194-199` is exercised
+  // manually when a cashier's snapshot is stale — adding automated coverage
+  // here is tracked as future work pending an ESM-compatible seeding
+  // strategy (Playwright globalSetup + .mjs file, or a dedicated test
+  // endpoint).
+  test.skip('case 4: conflict path (requires DB seeding)', () => {});
+
+  // ─── Case 5: walk-in validation ─────────────────────────────────────────────
+
+  test('case 5: walk-in form blocks empty name and invalid phone', async ({ page }) => {
+    await page.getByTestId('cashier-customer-cta').click();
+    await expect(page.getByRole('dialog', { name: 'Search Customer' })).toBeVisible();
+    await page.getByTestId('cashier-add-walk-in-btn').click();
+    await expect(page.getByRole('dialog', { name: 'Add Walk-in Customer' })).toBeVisible();
+
+    // Submit empty form — fullName has min(2) so empty triggers validation.
+    await page.getByRole('button', { name: 'Create Customer' }).click();
+    await expect(
+      page.getByText(/Name is too short|too short/i).first(),
+    ).toBeVisible({ timeout: 3_000 });
+
+    // Fill a too-short name (1 char) — still under min(2).
+    await page.getByTestId('cashier-walk-in-fullname-input').fill('A');
+    await page.getByRole('button', { name: 'Create Customer' }).click();
+    await expect(
+      page.getByText(/Name is too short|too short/i).first(),
+    ).toBeVisible();
+
+    // Fill valid name, invalid phone — schema requires 7-15 digits optional +.
+    await page.getByTestId('cashier-walk-in-fullname-input').fill('Valid Name');
+    await page.getByTestId('cashier-walk-in-phone-input').fill('abc');
+    await page.getByRole('button', { name: 'Create Customer' }).click();
+    await expect(
+      page.getByText(/Invalid phone|invalid phone/i).first(),
+    ).toBeVisible({ timeout: 3_000 });
+
+    // Close without submitting.
+    await page.getByRole('button', { name: 'Cancel' }).click();
+  });
+
+  // ─── Case 6: payment validation ─────────────────────────────────────────────
+
+  test('case 6a: empty cash tendered keeps Confirm disabled', async ({ page }) => {
+    // The payment CTA itself is disabled until hours are selected, so pick
+    // hours first to open the dialog.
+    const courtUuid = await pickFirstAvailableCourt(page, CASE6A_HOURS);
+    await pickHours(page, courtUuid, CASE6A_HOURS);
+
+    await page.getByTestId('cashier-payment-cta').click();
+    await expect(page.getByRole('dialog', { name: 'Take Payment' })).toBeVisible();
+
+    // Cash is the default method. Leave tendered empty.
+    const confirm = page.getByRole('button', { name: 'Confirm Payment' });
+    await expect(confirm).toBeDisabled();
+
+    // Close dialog.
+    await page.getByRole('button', { name: 'Cancel' }).click();
+  });
+
+  test('case 6b: empty GCash reference keeps Confirm disabled', async ({ page }) => {
+    const courtUuid = await pickFirstAvailableCourt(page, CASE6B_HOURS);
+    await pickHours(page, courtUuid, CASE6B_HOURS);
+
+    await page.getByTestId('cashier-payment-cta').click();
+    await expect(page.getByRole('dialog', { name: 'Take Payment' })).toBeVisible();
+    await page.getByTestId('cashier-payment-method-GCASH').click();
+
+    const confirm = page.getByRole('button', { name: 'Confirm Payment' });
+    await expect(confirm).toBeDisabled();
+
+    // Fill a reference — Confirm becomes enabled.
+    await page.getByTestId('cashier-payment-reference-input').fill('REF-CASHIER-006B');
+    await expect(confirm).toBeEnabled();
+
+    await page.getByRole('button', { name: 'Cancel' }).click();
   });
 });
