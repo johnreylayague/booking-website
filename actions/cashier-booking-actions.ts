@@ -228,14 +228,17 @@ export async function createCashierBooking(
 
       // Re-validate availability. Pass date as 'YYYY-MM-DD' string so MySQL
       // DATE stores it verbatim — no TZ conversion that can shift by a day.
+      // Prisma's where.date filter still requires a JS Date, so we build one
+      // anchored to UTC midnight for the literal YYYY-MM-DD.
       const date = parsed.data.date;
+      const dateForWhere = new Date(`${parsed.data.date}T00:00:00Z`);
       const startTime = st;
       const endTime = et;
 
       const overlaps = await tx.booking.findMany({
         where: {
           courtId: court.id,
-          date: parsed.data.date,
+          date: dateForWhere,
           status: { in: ['CONFIRMED', 'COMPLETED'] },
           startTime: { lt: endTime },
           endTime: { gt: startTime },
