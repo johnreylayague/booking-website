@@ -339,6 +339,7 @@ model Booking {
   total           Decimal        @db.Decimal(12, 2)
   status          BookingStatus  @default(CONFIRMED)
   paymentMethod   PaymentMethod?
+  checkedInAt     DateTime?
   createdAt       DateTime       @default(now())
 
   court Court @relation(fields: [courtId], references: [id])
@@ -357,6 +358,8 @@ model ReferenceSequence {
 
 enum BookingStatus {
   CONFIRMED
+  CHECKED_IN
+  NO_SHOW
   CANCELLED
   COMPLETED
   REFUNDED
