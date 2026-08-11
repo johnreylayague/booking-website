@@ -52,24 +52,24 @@ test.describe('Cashier booking list', () => {
   });
 
   test('check-in button disabled before startAt', async ({ page }) => {
-    // Seed a CONFIRMED booking with startTime 4 hours in the future.
+    // Seed a CONFIRMED booking with startTime 2 hours in the future.
     // Visit /booking/list and locate the row by reference number.
     await page.goto('/booking/list');
-    const futureRow = page.locator('tbody tr', { hasText: 'TEST-FUTURE' });
+    const futureRow = page.locator('tbody tr', { hasText: 'TEST-1' });
     const button = futureRow.getByRole('button', { name: /Check-in/ });
     await expect(button).toBeDisabled();
   });
 
   test('check-in success starts the countdown', async ({ page }) => {
     await page.goto('/booking/list');
-    const row = page.locator('tbody tr', { hasText: 'TEST-ACTIVE' });
+    const row = page.locator('tbody tr', { hasText: 'TEST-2' });
     await row.getByRole('button', { name: 'Check-in' }).click();
     await expect(row.getByText(/^\d+:\d{2}$/)).toBeVisible({ timeout: 5000 });
   });
 
   test('no-show confirm flow locks the row', async ({ page }) => {
     await page.goto('/booking/list');
-    const row = page.locator('tbody tr', { hasText: 'TEST-ACTIVE2' });
+    const row = page.locator('tbody tr', { hasText: 'TEST-3' });
     await row.getByRole('button', { name: 'No Show' }).click();
     await page.getByRole('button', { name: 'Mark as No Show' }).click();
     await expect(row).toContainText('No Show · Locked');
@@ -77,7 +77,7 @@ test.describe('Cashier booking list', () => {
 
   test('page reflects new state without manual reload after check-in', async ({ page }) => {
     await page.goto('/booking/list');
-    const row = page.locator('tbody tr', { hasText: 'TEST-ACTIVE3' });
+    const row = page.locator('tbody tr', { hasText: 'TEST-9' });
     await row.getByRole('button', { name: 'Check-in' }).click();
     // After revalidatePath, the row should re-render with the Checked In badge.
     await expect(row).toContainText('Checked In', { timeout: 5000 });
