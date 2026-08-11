@@ -15,7 +15,7 @@ export function CustomerFilledState({ fullName, phoneNumber, onClearCustomer }: 
         type="button"
         onClick={onClearCustomer}
         data-testid="cashier-change-customer-btn"
-        className="self-start p-0 h-auto text-sm font-medium text-primary underline underline-offset-2 hover:text-primary/80"
+        className="self-start p-0 h-auto text-sm font-medium text-blue-600 underline underline-offset-2 hover:text-blue-700"
       >
         Change
       </button>

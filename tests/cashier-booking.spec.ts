@@ -639,7 +639,7 @@ test.describe('Cashier booking flow', () => {
     const change = page.getByTestId('cashier-change-customer-btn');
     await expect(change).toBeVisible();
     const cls = (await change.getAttribute('class')) ?? '';
-    expect(cls).toMatch(/text-primary/);
+    expect(cls).toMatch(/text-blue-/);
     expect(cls).toMatch(/underline/);
   });
 
