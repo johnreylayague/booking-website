@@ -164,15 +164,16 @@ async function pickHours(page: Page, courtUuid: string, hours: readonly number[]
  * the dialog closes and the checkout card switches to filled state.
  */
 async function selectRegisteredCustomer(page: Page, query: string): Promise<void> {
-  await page.getByTestId('cashier-customer-cta').click();
-  await expect(page.getByRole('dialog', { name: 'Search Customer' })).toBeVisible();
-  await page.getByTestId('cashier-customer-search-input').fill(query);
-  // Wait for debounced search to populate CommandGroup items.
-  // The CommandItem role is `option`.
+  // Inline pattern: the search input is always visible — no modal to open.
+  const input = page.getByTestId('cashier-customer-search-input');
+  await expect(input).toBeVisible({ timeout: 5_000 });
+  await input.fill(query);
+  // Wait for debounced search to populate list options.
   const firstOption = page.getByRole('option').first();
   await expect(firstOption).toBeVisible({ timeout: 5_000 });
   await firstOption.click();
-  await expect(page.getByRole('dialog', { name: 'Search Customer' })).toBeHidden();
+  // The filled state replaces the search panel — the input should disappear.
+  await expect(input).toBeHidden();
 }
 
 /**
@@ -184,8 +185,8 @@ async function addWalkInCustomer(
   fullName: string,
   phone: string,
 ): Promise<void> {
-  await page.getByTestId('cashier-customer-cta').click();
-  await expect(page.getByRole('dialog', { name: 'Search Customer' })).toBeVisible();
+  // Inline pattern: the Add Walk-in button is always visible alongside the search.
+  await expect(page.getByTestId('cashier-add-walk-in-btn')).toBeVisible();
   await page.getByTestId('cashier-add-walk-in-btn').click();
   await expect(page.getByRole('dialog', { name: 'Add Walk-in Customer' })).toBeVisible();
   await page.getByTestId('cashier-walk-in-fullname-input').fill(fullName);
@@ -361,8 +362,6 @@ test.describe('Cashier booking flow', () => {
   // ─── Case 5: walk-in validation ─────────────────────────────────────────────
 
   test('case 5: walk-in form blocks empty name and invalid phone', async ({ page }) => {
-    await page.getByTestId('cashier-customer-cta').click();
-    await expect(page.getByRole('dialog', { name: 'Search Customer' })).toBeVisible();
     await page.getByTestId('cashier-add-walk-in-btn').click();
     await expect(page.getByRole('dialog', { name: 'Add Walk-in Customer' })).toBeVisible();
 
@@ -440,7 +439,6 @@ test.describe('Cashier booking flow', () => {
   // fills the forms without `force: true`.
 
   test('case 7a: form inputs in the walk-in dialog have associated labels', async ({ page }) => {
-    await page.getByTestId('cashier-customer-cta').click();
     await page.getByTestId('cashier-add-walk-in-btn').click();
     await expect(page.getByRole('dialog', { name: 'Add Walk-in Customer' })).toBeVisible();
 
@@ -568,8 +566,7 @@ test.describe('Cashier booking flow', () => {
     const fullName = `Cashier SEARCH ${Date.now()}`;
     const walkinPhone = '+639170000999';
 
-    // Step 1: create the walk-in via the dialog.
-    await page.getByTestId('cashier-customer-cta').click();
+    // Step 1: create the walk-in via the inline panel.
     await page.getByTestId('cashier-add-walk-in-btn').click();
     await page.getByTestId('cashier-walk-in-fullname-input').fill(fullName);
     await page.getByTestId('cashier-walk-in-phone-input').fill(walkinPhone);
@@ -578,33 +575,32 @@ test.describe('Cashier booking flow', () => {
       page.getByRole('dialog', { name: 'Add Walk-in Customer' }),
     ).toBeHidden();
 
-    // Step 2: open the search dialog and search for the walk-in's name.
+    // Step 2: click Change to clear the selection and reveal the search input.
     await page.getByTestId('cashier-change-customer-btn').click();
-    await expect(page.getByRole('dialog', { name: 'Search Customer' })).toBeVisible();
+    await expect(page.getByTestId('cashier-customer-search-input')).toBeVisible();
+
+    // Step 3: search for the walk-in's name.
     await page.getByTestId('cashier-customer-search-input').fill(fullName);
 
-    // Step 3: assert the walk-in appears with the [Walk-in] badge.
+    // Step 4: assert the walk-in appears with the [Walk-in] badge.
     const option = page.getByRole('option').first();
     await expect(option).toBeVisible({ timeout: 5_000 });
     await expect(option.getByTestId('cashier-customer-walkin-badge')).toBeVisible();
   });
 
-  // ─── Case B: walk-in dialog Cancel returns to the search dialog ────────────
+  // ─── Case B: walk-in dialog Cancel returns to the search panel ────────────
 
-  test('walk-in dialog Cancel returns to the search dialog', async ({ page }) => {
-    await page.getByTestId('cashier-customer-cta').click();
-    await expect(page.getByRole('dialog', { name: 'Search Customer' })).toBeVisible();
-
+  test('walk-in dialog Cancel returns to the search panel', async ({ page }) => {
     await page.getByTestId('cashier-add-walk-in-btn').click();
     await expect(page.getByRole('dialog', { name: 'Add Walk-in Customer' })).toBeVisible();
 
     await page.getByRole('button', { name: 'Cancel' }).click();
 
-    // Walk-in dialog hides; search dialog is still visible.
+    // Walk-in dialog hides; search input is still visible inline.
     await expect(
       page.getByRole('dialog', { name: 'Add Walk-in Customer' }),
     ).toBeHidden();
-    await expect(page.getByRole('dialog', { name: 'Search Customer' })).toBeVisible();
+    await expect(page.getByTestId('cashier-customer-search-input')).toBeVisible();
   });
   // ─── Test 1: time-slot picker title shows the selected court name ─────────────
 
@@ -626,18 +622,16 @@ test.describe('Cashier booking flow', () => {
 
   // ─── Test 2: search dialog shows 5 entries on mount ──────────────────────────
 
-  test('search dialog shows 5 entries on mount (no typing)', async ({ page }) => {
-    await page.getByTestId('cashier-customer-cta').click();
-    await expect(page.getByRole('dialog', { name: 'Search Customer' })).toBeVisible();
-    // Close via Escape (the dialog has no Cancel button).
+  test('search panel shows 5 entries on mount (no typing)', async ({ page }) => {
+    // Search panel is always visible — just verify the input is present.
+    await expect(page.getByTestId('cashier-customer-search-input')).toBeVisible();
+    // Close via Escape.
     await page.keyboard.press('Escape');
-    await expect(page.getByRole('dialog', { name: 'Search Customer' })).toBeHidden();
   });
 
   // ─── Test 3: Change button is blue underlined ─────────────────────────────────
 
   test('Change button uses blue underlined link style', async ({ page }) => {
-    await page.getByTestId('cashier-customer-cta').click();
     await page.getByTestId('cashier-add-walk-in-btn').click();
     await page.getByTestId('cashier-walk-in-fullname-input').fill('Change Style');
     await page.getByRole('button', { name: 'Create Customer' }).click();
@@ -708,14 +702,11 @@ test.describe('Cashier booking flow', () => {
 
   // ─── Test 7: search switches from top-5 to live results on typing ──────────────
 
-  test('search dialog switches from top-5 to live results when typing', async ({ page }) => {
+  test('search panel switches from top-5 to live results when typing', async ({ page }) => {
     const fullName = `Cashier LIVE ${Date.now()}`;
     await signupFreshCustomer(page, fullName);
 
     await openBooking(page);
-    await page.getByTestId('cashier-customer-cta').click();
-    await expect(page.getByRole('dialog', { name: 'Search Customer' })).toBeVisible();
-
     // Top 5 visible first.
     await expect(page.getByRole('option').first()).toBeVisible({ timeout: 5_000 });
 
