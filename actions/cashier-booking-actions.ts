@@ -222,9 +222,8 @@ export async function createCashierBooking(
       const isOhMissing = !oh;
       const isOhClosed = oh?.closed ?? false;
       const isOutsideRange = oh ? !isWithinOperatingHours(oh, startH, endH) : false;
-      const isPast = new Date(`${parsed.data.date}T${parsed.data.startTime}:00+08:00`).getTime() < Date.now();
-      if (isOhMissing || isOhClosed || isOutsideRange || isPast) {
-        return { kind: 'OUT_OF_HOURS' as const, isOhMissing, isOhClosed, isPast, oh };
+      if (isOhMissing || isOhClosed || isOutsideRange) {
+        return { kind: 'OUT_OF_HOURS' as const, isOhMissing, isOhClosed, oh };
       }
 
       // Re-validate availability
@@ -329,9 +328,7 @@ export async function createCashierBooking(
         ? 'No operating hours are configured for this court today.'
         : result.isOhClosed
           ? 'This court is closed today.'
-          : result.isPast
-            ? 'Cannot book hours that have already passed.'
-            : `Bookings must be within operating hours (${pad2(result.oh!.openHour)}:00–${pad2(result.oh!.closeHour)}:00).`;
+          : `Bookings must be within operating hours (${pad2(result.oh!.openHour)}:00–${pad2(result.oh!.closeHour)}:00).`;
       return { type: ActionResult.OUT_OF_HOURS, message };
     }
 
