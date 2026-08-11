@@ -10,6 +10,7 @@ import { WalkInDialog } from './modals/walk-in-dialog';
 import { PaymentDialog } from './modals/payment-dialog';
 import { createCashierBooking } from '@/actions/cashier-booking-actions';
 import { showSuccessToast, showErrorToast } from '@/lib/utils/toast-utils';
+import { ActionResult } from '@/lib/utils/action-result';
 import type { PaymentFormData } from '@/lib/schemas/cashier-booking-schema';
 
 type Props = {
@@ -133,16 +134,16 @@ export function CashierDashboardClient({ snapshot }: Props) {
           paymentReference: payment?.method !== 'CASH' ? payment?.paymentReference : undefined,
         });
 
-        if (result.type === 'SUCCESS') {
+        if (result.type === ActionResult.SUCCESS) {
           showSuccessToast(`Booking ${result.booking.referenceNumber} confirmed`);
           setSelectedCourtUuid(null);
           setSelectedHours([]);
           setCustomer(null);
           setPayment(null);
           router.refresh();
-        } else if (result.type === 'VALIDATION' || result.type === 'UNEXPECTED') {
+        } else if (result.type === ActionResult.VALIDATION || result.type === ActionResult.UNEXPECTED) {
           showErrorToast(result.message);
-        } else if (result.type === 'CONFLICT') {
+        } else if (result.type === ActionResult.CONFLICT) {
           showErrorToast(result.message);
           const conflicting = new Set(
             (result.conflictingHours ?? []).map((h) => Number(h.split(':')[0]))

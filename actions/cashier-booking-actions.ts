@@ -6,12 +6,14 @@
 import { z } from 'zod';
 import { revalidatePath } from 'next/cache';
 import { prisma } from '@/lib/prisma';
+import { ActionResult } from '@/lib/utils/action-result';
 import {
   createCashierBookingInputSchema,
   searchCustomerInputSchema,
   createWalkInProfileSchema,
   type CreateCashierBookingInput,
   type CreateCashierBookingResult,
+  type CreateWalkInProfileResult,
 } from '@/lib/schemas/cashier-booking-schema';
 
 export async function searchCustomersForCashier(
@@ -101,15 +103,11 @@ export async function listTopCustomersForCashier(): Promise<{
 
 export async function createWalkInProfile(
   input: unknown
-): Promise<
-  | { type: 'SUCCESS'; profile: { uuid: string; fullName: string; phoneNumber: string | null } }
-  | { type: 'VALIDATION'; message: string; errors: Record<string, string[]> }
-  | { type: 'UNEXPECTED'; message: string }
-> {
+): Promise<CreateWalkInProfileResult> {
   const parsed = createWalkInProfileSchema.safeParse(input);
   if (!parsed.success) {
     return {
-      type: 'VALIDATION',
+      type: ActionResult.VALIDATION,
       message: 'Please fix the highlighted fields',
       errors: z.flattenError(parsed.error).fieldErrors,
     };
@@ -122,7 +120,7 @@ export async function createWalkInProfile(
     });
     if (!walkinsGroup) {
       console.error('createWalkInProfile failed: walkins group not seeded');
-      return { type: 'UNEXPECTED', message: 'Walk-in group is not configured.' };
+      return { type: ActionResult.UNEXPECTED, message: 'Walk-in group is not configured.' };
     }
 
     const created = await prisma.profile.create({
@@ -133,10 +131,10 @@ export async function createWalkInProfile(
       },
       select: { uuid: true, fullName: true, phoneNumber: true },
     });
-    return { type: 'SUCCESS', profile: created };
+    return { type: ActionResult.SUCCESS, profile: created };
   } catch (error) {
     console.error('createWalkInProfile failed:', error);
-    return { type: 'UNEXPECTED', message: 'An error occurred. Please try again.' };
+    return { type: ActionResult.UNEXPECTED, message: 'An error occurred. Please try again.' };
   }
 }
 
@@ -146,7 +144,7 @@ export async function createCashierBooking(
   const parsed = createCashierBookingInputSchema.safeParse(input);
   if (!parsed.success) {
     return {
-      type: 'VALIDATION',
+      type: ActionResult.VALIDATION,
       message: 'Please fix the highlighted fields',
       errors: z.flattenError(parsed.error).fieldErrors,
     };
@@ -157,7 +155,7 @@ export async function createCashierBooking(
     const todayStr = new Date().toISOString().slice(0, 10);
     if (parsed.data.date !== todayStr) {
       return {
-        type: 'VALIDATION',
+        type: ActionResult.VALIDATION,
         message: "Only today's bookings are accepted at the cashier terminal.",
         errors: { date: ['Date must be today'] },
       };
@@ -258,18 +256,18 @@ export async function createCashierBooking(
     });
 
     if (result.kind === 'NOT_FOUND') {
-      return { type: 'UNEXPECTED', message: 'Court or customer not found.' };
+      return { type: ActionResult.UNEXPECTED, message: 'Court or customer not found.' };
     }
     if (result.kind === 'CONFLICT') {
       return {
-        type: 'CONFLICT',
+        type: ActionResult.CONFLICT,
         message: 'Some hours were just booked. Please pick again.',
         conflictingHours: result.conflictingHours,
       };
     }
     if (result.kind === 'INSUFFICIENT_CASH') {
       return {
-        type: 'VALIDATION',
+        type: ActionResult.VALIDATION,
         message: 'Cash tendered is less than the booking total.',
         errors: {
           cashTendered: [
@@ -281,7 +279,7 @@ export async function createCashierBooking(
 
     revalidatePath('/booking');
     return {
-      type: 'SUCCESS',
+      type: ActionResult.SUCCESS,
       booking: {
         referenceNumber: result.booking.referenceNumber,
         uuid: result.booking.id,
@@ -297,7 +295,7 @@ export async function createCashierBooking(
       });
       if (existing) {
         return {
-          type: 'SUCCESS',
+          type: ActionResult.SUCCESS,
           booking: {
             referenceNumber: existing.referenceNumber,
             uuid: existing.id,
@@ -307,6 +305,6 @@ export async function createCashierBooking(
       }
     }
     console.error('createCashierBooking failed:', error);
-    return { type: 'UNEXPECTED', message: 'An error occurred. Please try again.' };
+    return { type: ActionResult.UNEXPECTED, message: 'An error occurred. Please try again.' };
   }
 }

@@ -9,6 +9,7 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Field, FieldLabel, FieldError } from '@/components/ui/field';
 import { showErrorToast } from '@/lib/utils/toast-utils';
+import { ActionResult } from '@/lib/utils/action-result';
 import {
   createWalkInProfileSchema,
   type CreateWalkInProfileInput,
@@ -48,10 +49,10 @@ export function WalkInDialog({
     startTransition(async () => {
       try {
         const result = await createWalkInProfile(data);
-        if (result.type === 'SUCCESS') {
+        if (result.type === ActionResult.SUCCESS) {
           reset();
           onCreated(result.profile);
-        } else if (result.type === 'VALIDATION') {
+        } else if (result.type === ActionResult.VALIDATION) {
           Object.entries(result.errors).forEach(([field, msgs]) => {
             if (Array.isArray(msgs)) {
               msgs.forEach((m) =>

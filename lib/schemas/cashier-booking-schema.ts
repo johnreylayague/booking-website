@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { ActionResult } from '@/lib/utils/action-result';
 
 export const createWalkInProfileSchema = z.object({
   fullName: z.string().min(2, 'Name is too short'),
@@ -58,7 +59,17 @@ export type CreateCashierBookingErrors = {
 };
 
 export type CreateCashierBookingResult =
-  | { type: 'SUCCESS'; booking: { referenceNumber: string; uuid: string; total: number } }
-  | { type: 'VALIDATION'; message: string; errors: CreateCashierBookingErrors }
-  | { type: 'CONFLICT'; message: string; conflictingHours?: string[] }
-  | { type: 'UNEXPECTED'; message: string };
+  | { type: typeof ActionResult.SUCCESS; booking: { referenceNumber: string; uuid: string; total: number } }
+  | { type: typeof ActionResult.VALIDATION; message: string; errors: CreateCashierBookingErrors }
+  | { type: typeof ActionResult.CONFLICT; message: string; conflictingHours?: string[] }
+  | { type: typeof ActionResult.UNEXPECTED; message: string };
+
+export type CreateWalkInProfileErrors = {
+  fullName?: string[];
+  phoneNumber?: string[];
+};
+
+export type CreateWalkInProfileResult =
+  | { type: typeof ActionResult.SUCCESS; profile: { uuid: string; fullName: string; phoneNumber: string | null } }
+  | { type: typeof ActionResult.VALIDATION; message: string; errors: CreateWalkInProfileErrors }
+  | { type: typeof ActionResult.UNEXPECTED; message: string };
