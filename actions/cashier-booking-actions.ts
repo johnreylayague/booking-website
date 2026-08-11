@@ -222,7 +222,7 @@ export async function createCashierBooking(
       const isOhMissing = !oh;
       const isOhClosed = oh?.closed ?? false;
       const isOutsideRange = oh ? !isWithinOperatingHours(oh, startH, endH) : false;
-      const isPast = startH < nowPhtHour;
+      const isPast = new Date(`${parsed.data.date}T${parsed.data.startTime}:00+08:00`).getTime() < Date.now();
       if (isOhMissing || isOhClosed || isOutsideRange || isPast) {
         return { kind: 'OUT_OF_HOURS' as const, isOhMissing, isOhClosed, isPast, oh };
       }
