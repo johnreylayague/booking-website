@@ -194,6 +194,7 @@ export const ROLE_PERMISSION_KEYS = {
   ],
   cashier: [
     'cashier.access',
+    'reports.view',
     'bookings.view', 'bookings.update',
     'profile.view', 'profile.update',
   ],

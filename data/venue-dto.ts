@@ -1,6 +1,7 @@
 import 'server-only';
 import { prisma } from '@/lib/prisma';
 import type { VenueDTO } from './dto-types';
+import { parseJsonCoordinates } from './court-dto';
 
 /**
  * Venue DTO — pure data access.
@@ -27,7 +28,7 @@ export async function getVenueDTO(uuid: string): Promise<VenueDTO | null> {
     name: venue.name,
     address: venue.address,
     location: venue.location,
-    coordinates: venue.coordinates as { lat: number; lng: number } | undefined,
+    coordinates: parseJsonCoordinates(venue.coordinates),
     createdAt: venue.createdAt.toISOString(),
     updatedAt: venue.updatedAt.toISOString(),
     courtCount: venue._count.courts,

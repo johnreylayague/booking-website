@@ -24,7 +24,13 @@ export default async function ProfilePage() {
           </span>
         </div>
         <div className="mt-4">
-          <ProfileForm initialData={profile} />
+          <ProfileForm
+            initialData={
+              profile
+                ? { ...profile, email: profile.email ?? '' }
+                : null
+            }
+          />
         </div>
       </div>
     </div>

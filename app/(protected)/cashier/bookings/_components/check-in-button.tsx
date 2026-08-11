@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useTransition } from 'react';
+import { useTransition } from 'react';
 import { LogInIcon } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { checkInBookingAction } from '@/actions/cashier-booking-actions';
@@ -17,10 +17,8 @@ export function CheckInButton({
   endAt: string;
 }) {
   const [pending, startTransition] = useTransition();
-  // eslint-disable-next-line @typescript-eslint/no-unused-vars
-  const [localError, setLocalError] = useState<string | null>(null);
 
-  // eslint-disable-next-line react-hooks/purity
+  // Captured at render time to determine if button should be disabled
   const now = Date.now();
   const beforeStart = now < new Date(startAt).getTime();
   const afterEnd = now >= new Date(endAt).getTime();
@@ -33,7 +31,6 @@ export function CheckInButton({
       : null;
 
   function onClick() {
-    setLocalError(null);
     startTransition(async () => {
       const result = await checkInBookingAction({
         referenceNumber,
@@ -46,7 +43,6 @@ export function CheckInButton({
         case ActionResult.FORBIDDEN:
         case ActionResult.UNAUTHORIZED:
         case ActionResult.UNEXPECTED:
-          setLocalError(result.message);
           showFormError(result.message);
           break;
       }

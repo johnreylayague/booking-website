@@ -58,7 +58,7 @@ export async function getCourtDTO(uuid: string): Promise<CourtDTO | null> {
   };
 }
 
-function parseJsonStringArray(value: unknown): string[] {
+export function parseJsonStringArray(value: unknown): string[] {
   if (Array.isArray(value)) {
     return value.filter((v): v is string => typeof v === 'string');
   }
@@ -75,7 +75,7 @@ function parseJsonStringArray(value: unknown): string[] {
   return [];
 }
 
-function parseJsonCoordinates(
+export function parseJsonCoordinates(
   value: unknown
 ): { lat: number; lng: number } | undefined {
   if (value == null) return undefined;

@@ -1,5 +1,6 @@
 import { prisma } from '@/lib/prisma';
 import { Court, PaginationParams, PaginatedResult } from '@/lib/types';
+import { parseJsonStringArray, parseJsonCoordinates } from '@/data/court-dto';
 
 export async function getSportTypeByUuid(uuid: string) {
   return prisma.sportType.findUnique({ where: { uuid } });
@@ -50,10 +51,10 @@ export async function getCourts(
     venueUuid: court.venue.uuid,
     venueDbId: court.venueId,
     description: court.description || '',
-    images: court.images as string[],
+    images: parseJsonStringArray(court.images),
     pricePerHour: Number(court.pricePerHour),
-    amenities: court.amenities as string[],
-    rules: court.rules as string[],
+    amenities: parseJsonStringArray(court.amenities),
+    rules: parseJsonStringArray(court.rules),
     rating: Number(court.rating),
     reviewCount: court.reviewCount,
     location: court.location,
@@ -63,7 +64,7 @@ export async function getCourts(
       closeTime: oh.closeTime.toString().slice(0, 5),
       closed: oh.closed,
     })),
-    coordinates: court.coordinates as { lat: number; lng: number } | undefined,
+    coordinates: parseJsonCoordinates(court.coordinates),
   }));
 
   return {

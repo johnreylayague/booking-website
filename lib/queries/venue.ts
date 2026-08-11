@@ -32,7 +32,7 @@ export async function getVenues(): Promise<VenueOption[]> {
     name,
     address,
     location,
-    coordinates: coordinates as { lat: number; lng: number } | undefined,
+    coordinates: (coordinates == null ? undefined : coordinates) as { lat: number; lng: number } | undefined,
   }));
 }
 
@@ -71,7 +71,7 @@ export async function getVenuesPaginated(
     name: venue.name,
     address: venue.address,
     location: venue.location,
-    coordinates: venue.coordinates as { lat: number; lng: number } | undefined,
+    coordinates: (venue.coordinates == null ? undefined : venue.coordinates) as { lat: number; lng: number } | undefined,
     createdAt: venue.createdAt,
     updatedAt: venue.updatedAt,
     courtCount: venue._count.courts,

@@ -102,6 +102,7 @@ export async function findAdminBookings(params: {
     orderBy: { createdAt: 'desc' },
     include: {
       court: { select: { name: true, location: true } },
+      profile: { select: { fullName: true, phoneNumber: true } },
       user: {
         include: { profile: { select: { fullName: true, phoneNumber: true } } },
       },
@@ -110,8 +111,8 @@ export async function findAdminBookings(params: {
   return rows.map((b) => ({
     id: b.id,
     referenceNumber: b.referenceNumber,
-    userName: b.user?.profile?.fullName ?? 'Unknown',
-    userPhone: b.user?.profile?.phoneNumber ?? null,
+    userName: b.profile?.fullName ?? b.user?.profile?.fullName ?? 'Unknown',
+    userPhone: b.profile?.phoneNumber ?? b.user?.profile?.phoneNumber ?? null,
     courtName: b.court.name,
     courtVenue: b.court.location,
     date: formatDate(b.date),
@@ -411,6 +412,7 @@ function toCashierRowDTO(b: {
   status: BookingStatus;
   checkedInAt: Date | null;
   court: { name: string; location: string };
+  profile: { fullName: string; phoneNumber: string | null } | null;
   user: {
     email: string;
     profile: { fullName: string; phoneNumber: string | null } | null;
@@ -434,8 +436,8 @@ function toCashierRowDTO(b: {
     startTime: startHHmm,
     endTime: endHHmm,
     duration: b.duration,
-    customerName: b.user?.profile?.fullName ?? 'Unknown',
-    customerPhone: b.user?.profile?.phoneNumber ?? null,
+    customerName: b.profile?.fullName ?? 'Unknown',
+    customerPhone: b.profile?.phoneNumber ?? null,
     customerEmail: b.user?.email ?? null,
     courtName: b.court.name,
     courtVenue: b.court.location,
@@ -486,6 +488,7 @@ export async function findCashierBookingsForDate(params: {
     orderBy: [{ startTime: 'asc' }, { createdAt: 'desc' }],
     include: {
       court: { select: { name: true, location: true } },
+      profile: { select: { fullName: true, phoneNumber: true } },
       user: {
         select: {
           email: true,
@@ -536,6 +539,7 @@ export async function findCashierBookingByRef(
     where: { referenceNumber },
     include: {
       court: { select: { name: true, location: true } },
+      profile: { select: { fullName: true, phoneNumber: true } },
       user: {
         select: {
           email: true,

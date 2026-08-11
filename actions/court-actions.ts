@@ -1,6 +1,7 @@
 'use server';
 
 import { getSportTypeByUuid, getVenueByUuid } from '@/lib/queries/court';
+import { parseJsonStringArray } from '@/data/court-dto';
 import { prisma } from '@/lib/prisma';
 import { revalidatePath } from 'next/cache';
 import { z } from 'zod';
@@ -164,11 +165,11 @@ export async function addCourt(formData: FormData): Promise<CourtFormState> {
         venueId,
         description: data.description,
         pricePerHour,
-        images,
-        amenities,
-        rules,
+        images: JSON.stringify(images),
+        amenities: JSON.stringify(amenities),
+        rules: JSON.stringify(rules),
         location: data.location,
-        ...(coordinates ? { coordinates } : {}),
+        ...(coordinates ? { coordinates: JSON.stringify(coordinates) } : {}),
         operatingHours: {
           create: operatingHours.map((oh) => ({
             dayOfWeek: oh.dayOfWeek,
@@ -321,7 +322,7 @@ export async function updateCourt(
       where: { uuid: courtUuid },
       select: { images: true },
     });
-    const currentImages = ((current?.images as string[]) ?? []).filter(
+    const currentImages = parseJsonStringArray(current?.images).filter(
       (u: string) => !images.includes(u)
     );
     if (currentImages.length > 0) {
@@ -351,11 +352,11 @@ export async function updateCourt(
         venueId,
         description: data.description,
         pricePerHour,
-        images,
-        amenities,
-        rules,
+        images: JSON.stringify(images),
+        amenities: JSON.stringify(amenities),
+        rules: JSON.stringify(rules),
         location: data.location,
-        ...(coordinates ? { coordinates } : {}),
+        ...(coordinates ? { coordinates: JSON.stringify(coordinates) } : {}),
       },
     });
 
@@ -398,7 +399,7 @@ export async function deleteCourt(
       select: { images: true },
     });
 
-    const urls = ((court?.images as string[]) ?? []) as string[];
+    const urls = parseJsonStringArray(court?.images);
     await Promise.all(urls.map((u: string) => deleteFile(u).catch(() => {})));
 
     await prisma.court.delete({

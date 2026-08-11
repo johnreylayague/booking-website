@@ -180,11 +180,9 @@ async function main() {
       // Staff
       { pathPattern: '/staff',              displayName: 'Staff Home',        requiredPermissionId: permissionIdByKey.get('staff.access') ?? null,   routeType: 'UI', sortOrder: 70,  icon: 'briefcase' },
       // Cashier
-      { pathPattern: '/cashier',              displayName: 'Cashier Home',       requiredPermissionId: permissionIdByKey.get('cashier.access') ?? null,  routeType: 'UI', sortOrder: 71, icon: 'briefcase' },
-      { pathPattern: '/cashier/pos',    displayName: 'POS',        requiredPermissionId: permissionIdByKey.get('cashier.access') ?? null,  routeType: 'UI', sortOrder: 72, icon: 'plus-circle' },
-      { pathPattern: '/cashier/booking-list', displayName: 'Bookings',         requiredPermissionId: permissionIdByKey.get('cashier.access') ?? null,  routeType: 'UI', sortOrder: 73, icon: 'list-ordered' },
-      { pathPattern: '/cashier/today',        displayName: "Today's Arrivals",   requiredPermissionId: permissionIdByKey.get('cashier.access') ?? null,  routeType: 'UI', sortOrder: 74, icon: 'calendar-check' },
-      { pathPattern: '/cashier/history',      displayName: 'History',            requiredPermissionId: permissionIdByKey.get('cashier.access') ?? null,  routeType: 'UI', sortOrder: 75, icon: 'history' },
+      { pathPattern: '/cashier/pos',         displayName: 'POS',              requiredPermissionId: permissionIdByKey.get('cashier.access') ?? null,  routeType: 'UI', sortOrder: 72, icon: 'plus-circle' },
+      { pathPattern: '/cashier/bookings',     displayName: 'Bookings',          requiredPermissionId: permissionIdByKey.get('cashier.access') ?? null,  routeType: 'UI', sortOrder: 73, icon: 'list-ordered' },
+      { pathPattern: '/cashier/reports',      displayName: 'Reports',           requiredPermissionId: permissionIdByKey.get('reports.view')  ?? null,  routeType: 'UI', sortOrder: 74, icon: 'bar-chart' },
       // Customer
       { pathPattern: '/customer',           displayName: 'Account',           requiredPermissionId: permissionIdByKey.get('customers.access') ?? null, routeType: 'UI', sortOrder: 80,  icon: 'user' },
       { pathPattern: '/customer/bookings',  displayName: 'My Bookings',       requiredPermissionId: permissionIdByKey.get('customers.access') ?? null, routeType: 'UI', sortOrder: 81,  icon: 'calendar' },
@@ -214,9 +212,20 @@ async function main() {
       });
     }
 
+    // Remove the old /cashier "Cashier Home" row — replaced by direct entry to POS.
+    await tx.page.deleteMany({
+      where: { pathPattern: '/cashier' },
+    });
+
     // Deactivate the old /cashier/booking page row — it was renamed to /cashier/pos above.
     await tx.page.updateMany({
       where: { pathPattern: '/cashier/booking' },
+      data: { isActive: false },
+    });
+
+    // Deactivate old booking sub-routes — replaced by /cashier/bookings tabbed page.
+    await tx.page.updateMany({
+      where: { pathPattern: { in: ['/cashier/booking-list', '/cashier/today', '/cashier/history'] } },
       data: { isActive: false },
     });
 

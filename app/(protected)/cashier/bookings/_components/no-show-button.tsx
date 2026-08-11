@@ -20,8 +20,10 @@ import { showSuccessToast, showFormError } from '@/lib/utils/toast-utils';
 
 export function NoShowButton({
   referenceNumber,
+  className,
 }: {
   referenceNumber: string;
+  className?: string;
 }) {
   const [open, setOpen] = useState(false);
   const [pending, startTransition] = useTransition();
@@ -50,7 +52,7 @@ export function NoShowButton({
     <AlertDialog open={open} onOpenChange={setOpen}>
       <AlertDialogTrigger
         render={
-          <Button variant="destructive" size="sm">
+          <Button variant="destructive" size="sm" className={className}>
             <UserXIcon className="size-3.5 mr-1" />
             No Show
           </Button>

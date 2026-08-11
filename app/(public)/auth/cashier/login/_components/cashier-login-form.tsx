@@ -55,7 +55,7 @@ export function CashierLoginForm() {
         return;
       }
 
-      router.push('/cashier');
+      router.push('/cashier/pos');
       router.refresh();
     });
   });

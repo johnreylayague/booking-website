@@ -98,7 +98,7 @@ export async function addVenue(
         name: parsed.data.name,
         address: parsed.data.address,
         location: parsed.data.location,
-        coordinates,
+        coordinates: coordinates ? JSON.stringify(coordinates) : null,
       },
     });
 
@@ -157,7 +157,7 @@ export async function updateVenue(
         name: parsed.data.name,
         address: parsed.data.address,
         location: parsed.data.location,
-        coordinates,
+        coordinates: coordinates ? JSON.stringify(coordinates) : null,
       },
     });
 

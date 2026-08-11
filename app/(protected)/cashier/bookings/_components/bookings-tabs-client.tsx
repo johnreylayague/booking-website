@@ -1,0 +1,172 @@
+﻿'use client';
+
+import { useState, useTransition } from 'react';
+import { useRouter, usePathname, useSearchParams } from 'next/navigation';
+import { format } from 'date-fns';
+import { Badge } from '@/components/ui/badge';
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from '@/components/ui/table';
+import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs';
+import { BookingStatus } from '@/prisma/generated/prisma/enums';
+import type { CashierBookingRowDTO } from '@/lib/dto/booking';
+import { CheckInButton } from './check-in-button';
+import { NoShowButton } from './no-show-button';
+import { TimeLeftCell } from './time-left-cell';
+import { PaymentStatusCell } from './payment-status-cell';
+
+type Tab = 'online' | 'upcoming' | 'today';
+
+const TAB_LABELS: Record<Tab, string> = {
+  online: 'Online',
+  upcoming: 'Upcoming',
+  today: "Today's",
+};
+
+function StatusBadge({ status }: { status: BookingStatus }) {
+  switch (status) {
+    case BookingStatus.CONFIRMED:
+      return <Badge variant="default">Confirmed</Badge>;
+    case BookingStatus.CHECKED_IN:
+      return <Badge variant="default">Checked In</Badge>;
+    case BookingStatus.NO_SHOW:
+      return <Badge variant="destructive">No Show</Badge>;
+    case BookingStatus.CANCELLED:
+      return <Badge variant="secondary">Cancelled</Badge>;
+    case BookingStatus.REFUNDED:
+      return <Badge variant="secondary">Refunded</Badge>;
+    case BookingStatus.COMPLETED:
+      return <Badge variant="secondary">Completed</Badge>;
+  }
+}
+
+function BookingRow({ b }: { b: CashierBookingRowDTO }) {
+  return (
+    <TableRow>
+      <TableCell className="font-mono text-xs">{b.referenceNumber}</TableCell>
+      <TableCell>{format(new Date(b.date), 'MMM d')}</TableCell>
+      <TableCell>
+        {b.startTime} – {b.endTime}
+      </TableCell>
+      <TableCell>{b.customerName}</TableCell>
+      <TableCell className="text-xs">{b.customerPhone ?? '—'}</TableCell>
+      <TableCell>
+        {b.courtName}
+        <div className="text-xs text-muted-foreground">{b.courtVenue}</div>
+      </TableCell>
+      <TableCell>{b.duration}h</TableCell>
+      <TableCell>₱{b.total.toLocaleString()}</TableCell>
+      <TableCell>
+        <PaymentStatusCell status={b.status} paymentMethod={b.paymentMethod} />
+      </TableCell>
+      <TableCell>
+        <StatusBadge status={b.status} />
+      </TableCell>
+      <TableCell>
+        <TimeLeftCell startAt={b.startAt} endAt={b.endAt} status={b.status} />
+      </TableCell>
+      <TableCell className="text-right">
+        {b.status === BookingStatus.CONFIRMED && (
+          <>
+            <CheckInButton
+              referenceNumber={b.referenceNumber}
+              startAt={b.startAt}
+              endAt={b.endAt}
+            />
+            <NoShowButton
+              referenceNumber={b.referenceNumber}
+              className="ml-2"
+            />
+          </>
+        )}
+      </TableCell>
+    </TableRow>
+  );
+}
+
+export function BookingsTabsClient({
+  defaultTab,
+  rows,
+}: {
+  defaultTab: Tab;
+  rows: CashierBookingRowDTO[];
+}) {
+  const router = useRouter();
+  const pathname = usePathname();
+  const searchParams = useSearchParams();
+  const [, startTransition] = useTransition();
+
+  const [activeTab, setActiveTab] = useState<Tab>(defaultTab);
+
+  function switchTab(tab: Tab) {
+    setActiveTab(tab);
+    startTransition(() => {
+      const params = new URLSearchParams(searchParams.toString());
+      params.set('tab', tab);
+      router.push(`${pathname}?${params.toString()}`);
+    });
+  }
+
+  return (
+    <div className="space-y-6">
+      <div>
+        <h1 className="text-2xl font-bold">Bookings</h1>
+        <p className="text-muted-foreground">
+          Monitor arrivals and on-site status
+        </p>
+      </div>
+
+      <Tabs
+        value={activeTab}
+        onValueChange={(v) => switchTab(v as Tab)}
+      >
+        <TabsList>
+          {(Object.keys(TAB_LABELS) as Tab[]).map((tab) => {
+  return (
+            <TabsTrigger key={tab} value={tab}>
+              {TAB_LABELS[tab]}
+            </TabsTrigger>
+          );
+})}
+        </TabsList>
+      </Tabs>
+
+      <div className="border rounded-md">
+        <Table>
+          <TableHeader>
+            <TableRow>
+              <TableHead>Ref</TableHead>
+              <TableHead>Date</TableHead>
+              <TableHead>Time</TableHead>
+              <TableHead>Customer</TableHead>
+              <TableHead>Phone</TableHead>
+              <TableHead>Court</TableHead>
+              <TableHead>Hr</TableHead>
+              <TableHead>Total</TableHead>
+              <TableHead>Paid</TableHead>
+              <TableHead>Status</TableHead>
+              <TableHead>Countdown</TableHead>
+              <TableHead className="text-right">Actions</TableHead>
+            </TableRow>
+          </TableHeader>
+          <TableBody>
+            {rows.length === 0 ? (
+              <TableRow>
+                <TableCell colSpan={12} className="text-center py-8 text-muted-foreground">
+                  No bookings found.
+                </TableCell>
+              </TableRow>
+            ) : (
+              rows.map((b) => <BookingRow key={b.id} b={b} />)
+            )}
+          </TableBody>
+        </Table>
+      </div>
+    </div>
+  );
+}
