@@ -6,7 +6,6 @@ import { CourtGrid } from './court-grid';
 import { TimeSlotPicker } from './time-slot-picker';
 import { InlineSelectionSummary } from './inline-selection-summary';
 import { CheckoutCard } from './checkout-card';
-import { CustomerSearchDialog } from './modals/customer-search-dialog';
 import { WalkInDialog } from './modals/walk-in-dialog';
 import { PaymentDialog } from './modals/payment-dialog';
 import { createCashierBooking } from '@/actions/cashier-booking-actions';
@@ -34,7 +33,7 @@ export function CashierDashboardClient({ snapshot }: Props) {
   const [selectedHours, setSelectedHours] = useState<number[]>([]);
   const [customer, setCustomer] = useState<Customer | null>(null);
   const [payment, setPayment] = useState<PaymentFormData | null>(null);
-  const [dialogOpen, setDialogOpen] = useState<'customer' | 'walkIn' | 'payment' | null>(null);
+  const [dialogOpen, setDialogOpen] = useState<'walkIn' | 'payment' | null>(null);
 
   const selectedCourt = useMemo(
     () => snapshot.courts.find((c) => c.uuid === selectedCourtUuid) ?? null,
@@ -90,13 +89,16 @@ export function CashierDashboardClient({ snapshot }: Props) {
 
   // ── Modal handlers ──────────────────────────────────────────────────────────
 
-  const handleOpenCustomer = () => setDialogOpen('customer');
   const handleOpenPayment = () => setDialogOpen('payment');
 
-  const handleCustomerSelect = (result: { kind: 'user'; data: { uuid: string; fullName: string; phoneNumber: string | null } }) => {
-    setCustomer(result);
-    setDialogOpen(null);
+  const handleSelectCustomer = (result: { uuid: string; fullName: string; phoneNumber: string | null; groupSlug: 'customers' | 'walkins' }) => {
+    setCustomer({
+      kind: result.groupSlug === 'walkins' ? 'walkIn' : 'user',
+      data: { uuid: result.uuid, fullName: result.fullName, phoneNumber: result.phoneNumber },
+    });
   };
+
+  const handleClearCustomer = () => setCustomer(null);
 
   const handleWalkInCreated = (data: { uuid: string; fullName: string; phoneNumber: string | null }) => {
     setCustomer({ kind: 'walkIn', data });
@@ -214,25 +216,19 @@ export function CashierDashboardClient({ snapshot }: Props) {
             date={snapshot.date}
             canConfirm={canConfirm}
             isPending={isPending}
-            onOpenCustomer={handleOpenCustomer}
+            onSelectCustomer={handleSelectCustomer}
+            onAddWalkIn={() => setDialogOpen('walkIn')}
+            onClearCustomer={handleClearCustomer}
             onOpenPayment={handleOpenPayment}
             onConfirm={handleConfirm}
           />
         </aside>
       </div>
 
-      <CustomerSearchDialog
-        open={dialogOpen === 'customer'}
-        onOpenChange={(open) => setDialogOpen(open ? 'customer' : null)}
-        onSelect={handleCustomerSelect}
-        onAddWalkIn={() => setDialogOpen('walkIn')}
-      />
-
       <WalkInDialog
         open={dialogOpen === 'walkIn'}
         onOpenChange={(open) => setDialogOpen(open ? 'walkIn' : null)}
         onCreated={handleWalkInCreated}
-        onCancel={() => setDialogOpen('customer')}
       />
 
       <PaymentDialog
