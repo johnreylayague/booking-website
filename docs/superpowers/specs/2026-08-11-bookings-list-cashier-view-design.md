@@ -168,6 +168,20 @@ Validation gates (throw `ForbiddenError` on failure):
 | `checkInBooking` | `status === CONFIRMED`, `now >= startAt`, `now < endAt` |
 | `markNoShow`    | `status === CONFIRMED` (only confirmed bookings can be marked no-show) |
 
+Status filter translation (UI → DTO where clause):
+
+| `CashierRowStatus \| 'all'` | `statuses` arg | extra where clause |
+|---|---|---|
+| `'all'` | (omit) | — |
+| `'upcoming'` | `[BookingStatus.CONFIRMED]` | `startAt > now` |
+| `BookingStatus.CHECKED_IN` | `[BookingStatus.CHECKED_IN]` | — |
+| `BookingStatus.NO_SHOW` | `[BookingStatus.NO_SHOW]` | — |
+| `BookingStatus.CANCELLED` | `[BookingStatus.CANCELLED]` | — |
+| `BookingStatus.COMPLETED` | `[BookingStatus.COMPLETED]` | — |
+| `BookingStatus.REFUNDED` | `[BookingStatus.REFUNDED]` | — |
+
+`startAt` / `endAt` ISO strings are constructed from `date + startTime/endTime` interpreted in the venue TZ (PHT, UTC+8). Stored on the row as plain ISO strings; the countdown component and gate logic operate on `Date.getTime()` differences.
+
 ## Server actions (`actions/cashier-booking-actions.ts`)
 
 Three actions, all returning `ActionResult` discriminated union (matches the recent court-actions refactor):
@@ -175,6 +189,8 @@ Three actions, all returning `ActionResult` discriminated union (matches the rec
 - `getCashierBookingsAction(params)` — read; returns paginated `CashierBookingRowDTO[]`.
 - `checkInBookingAction({ referenceNumber })` — write; success triggers `revalidatePath('/booking/list')`.
 - `markBookingNoShowAction({ referenceNumber })` — write; success triggers `revalidatePath('/booking/list')`.
+
+Action names match the service-layer counterparts (`checkInBooking` / `markNoShow`) with the `Action` suffix to distinguish the boundary.
 
 Error mapping inside each write action:
 
@@ -233,8 +249,12 @@ Renders the 11 task-brief columns: reference, date, time, slot(s) occupied, cust
 |---|---|
 | `CONFIRMED` | `<CheckInButton>` + `<NoShowButton>` |
 | `CHECKED_IN` | `<TimeLeftCell>` |
-| `NO_SHOW` / `CANCELLED` / `REFUNDED` | `<Badge variant="destructive">Locked</Badge>` |
+| `NO_SHOW` | `<Badge variant="destructive">No Show · Locked</Badge>` (terminal + non-refundable) |
+| `CANCELLED` | `<Badge variant="secondary">Cancelled</Badge>` (customer's prior action) |
+| `REFUNDED` | `<Badge variant="secondary">Refunded</Badge>` (terminal) |
 | `COMPLETED` | `<Badge variant="secondary">Completed</Badge>` |
+
+None of the terminal-state rows expose buttons — the cashier cannot re-open or re-act on them. The badge text is the actual status; "Locked" only appends to NO_SHOW per the task brief's wording.
 
 ### `check-in-button.tsx` (client)
 
