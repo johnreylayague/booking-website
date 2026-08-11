@@ -1,6 +1,8 @@
 import 'server-only';
 import { prisma } from '@/lib/prisma';
 
+export type CashierTodaySnapshot = Awaited<ReturnType<typeof getCashierTodaySnapshot>>;
+
 export async function getCashierTodaySnapshot() {
   const today = new Date();
   const dateStr = today.toISOString().slice(0, 10);
