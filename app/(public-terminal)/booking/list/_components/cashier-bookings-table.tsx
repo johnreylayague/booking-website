@@ -65,52 +65,51 @@ export function CashierBookingsTable({
       </TableHeader>
       <TableBody>
         {bookings.map((b) => {
-  return (
-          <TableRow key={b.id}>
-            <TableCell className="font-mono text-xs">
-              {b.referenceNumber}
-            </TableCell>
-            <TableCell>{format(new Date(b.date), 'MMM d, yyyy')}</TableCell>
-            <TableCell>
-              {b.startTime} – {b.endTime}
-            </TableCell>
-            <TableCell>
-              {b.startTime}–{b.endTime}
-            </TableCell>
-            <TableCell>{b.customerName}</TableCell>
-            <TableCell>{b.customerPhone ?? 'N/A'}</TableCell>
-            <TableCell className="text-xs">{b.customerEmail}</TableCell>
-            <TableCell>
-              {b.courtName}
-              <div className="text-xs text-muted-foreground">{b.courtVenue}</div>
-            </TableCell>
-            <TableCell>{b.duration}</TableCell>
-            <TableCell>₱{b.total.toLocaleString()}</TableCell>
-            <TableCell>{b.paymentMethod ?? 'N/A'}</TableCell>
-            <TableCell>
-              <StatusBadge status={b.status} />
-            </TableCell>
-            <TableCell className="text-right">
-              {b.status === BookingStatus.CONFIRMED && (
-                <div className="flex justify-end gap-2">
-                  <CheckInButton
-                    referenceNumber={b.referenceNumber}
-                    startAt={b.startAt}
-                    endAt={b.endAt}
-                  />
-                  <NoShowButton referenceNumber={b.referenceNumber} />
+          return (
+            <TableRow key={b.id}>
+              <TableCell className="font-mono text-xs">
+                {b.referenceNumber}
+              </TableCell>
+              <TableCell>{format(new Date(b.date), 'MMM d, yyyy')}</TableCell>
+              <TableCell>
+                {b.startTime} – {b.endTime}
+              </TableCell>
+              <TableCell>
+                {b.startTime}–{b.endTime}
+              </TableCell>
+              <TableCell>{b.customerName}</TableCell>
+              <TableCell>{b.customerPhone ?? 'N/A'}</TableCell>
+              <TableCell className="text-xs">{b.customerEmail}</TableCell>
+              <TableCell>
+                {b.courtName}
+                <div className="text-xs text-muted-foreground">
+                  {b.courtVenue}
                 </div>
-              )}
-              {b.status === BookingStatus.CHECKED_IN && b.checkedInAt && (
-                <TimeLeftCell
-                  endAt={b.endAt}
-                  checkedInAt={b.checkedInAt}
-                />
-              )}
-            </TableCell>
-          </TableRow>
-        );
-})}
+              </TableCell>
+              <TableCell>{b.duration}</TableCell>
+              <TableCell>₱{b.total.toLocaleString()}</TableCell>
+              <TableCell>{b.paymentMethod ?? 'N/A'}</TableCell>
+              <TableCell>
+                <StatusBadge status={b.status} />
+              </TableCell>
+              <TableCell className="text-right">
+                {b.status === BookingStatus.CONFIRMED && (
+                  <div className="flex justify-end gap-2">
+                    <CheckInButton
+                      referenceNumber={b.referenceNumber}
+                      startAt={b.startAt}
+                      endAt={b.endAt}
+                    />
+                    <NoShowButton referenceNumber={b.referenceNumber} />
+                  </div>
+                )}
+                {b.status === BookingStatus.CHECKED_IN && b.checkedInAt && (
+                  <TimeLeftCell endAt={b.endAt} checkedInAt={b.checkedInAt} />
+                )}
+              </TableCell>
+            </TableRow>
+          );
+        })}
       </TableBody>
     </Table>
   );
