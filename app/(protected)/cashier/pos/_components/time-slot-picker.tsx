@@ -16,6 +16,7 @@ type Props = {
   closeHour: number;
   bookedHours: Set<number>;
   blockedHours: Set<number>;
+  pastHours?: Set<number>;
   selectedHours: number[];
   onChange: (hours: number[]) => void;
 };
@@ -55,7 +56,7 @@ type Period = {
   key: 'morning' | 'afternoon' | 'evening';
   label: string;
   icon: React.ComponentType<{ className?: string }>;
-  // Inclusive UTC hours belonging to this period.
+  // PHT hour ranges belonging to each period. Bands align with the default operating window of 06:00–22:00 PHT.
   hours: readonly number[];
 };
 
@@ -70,6 +71,7 @@ function SlotButton({
   isSelected,
   isBooked,
   isBlocked,
+  isPast,
   onClick,
   testId,
 }: {
@@ -77,10 +79,11 @@ function SlotButton({
   isSelected: boolean;
   isBooked: boolean;
   isBlocked: boolean;
+  isPast: boolean;
   onClick: () => void;
   testId: string;
 }) {
-  const isDisabled = isBooked || isBlocked;
+  const isDisabled = isBooked || isBlocked || isPast;
 
   const button = (
     <button
@@ -100,6 +103,10 @@ function SlotButton({
         isBooked &&
           'cursor-not-allowed border-border/50 bg-muted/50 text-muted-foreground line-through',
         isBlocked &&
+          'cursor-not-allowed border-border/50 bg-muted/30 text-muted-foreground/70',
+        isPast &&
+          !isBooked &&
+          !isBlocked &&
           'cursor-not-allowed border-border/50 bg-muted/30 text-muted-foreground/70',
       )}
     >
@@ -123,6 +130,16 @@ function SlotButton({
       </Tooltip>
     );
   }
+  if (isPast && !isBooked && !isBlocked) {
+    return (
+      <Tooltip>
+        <TooltipTrigger render={<span className="block">{button}</span>} />
+        <TooltipContent>
+          <p>Past</p>
+        </TooltipContent>
+      </Tooltip>
+    );
+  }
   return button;
 }
 
@@ -133,6 +150,7 @@ export function TimeSlotPicker({
   closeHour,
   bookedHours,
   blockedHours,
+  pastHours,
   selectedHours,
   onChange,
 }: Props) {
@@ -149,6 +167,7 @@ export function TimeSlotPicker({
         const isSelected = selectedHours.includes(hour);
         const isBooked = bookedHours.has(hour);
         const isBlocked = blockedHours.has(hour);
+        const isPast = (pastHours ?? new Set()).has(hour);
         return (
           <SlotButton
             key={hour}
@@ -156,6 +175,7 @@ export function TimeSlotPicker({
             isSelected={isSelected}
             isBooked={isBooked}
             isBlocked={isBlocked}
+            isPast={isPast}
             testId={`cashier-hour-slot-${courtUuid}-${hour}`}
             onClick={() => handleClick(hour)}
           />
@@ -176,7 +196,7 @@ export function TimeSlotPicker({
           <div>
             <CardTitle className="text-base" data-testid="cashier-picker-card-title">{courtName}</CardTitle>
             <p className="mt-1 text-xs text-muted-foreground">
-              Click consecutive hours to build a booking range.
+              Open today {pad(openHour)}:00 – {pad(closeHour)}:00 · click consecutive hours to build a booking range.
             </p>
           </div>
           <div className="flex items-center gap-1.5 text-xs">

@@ -10,6 +10,7 @@ import { WalkInDialog } from './modals/walk-in-dialog';
 import { PaymentDialog } from './modals/payment-dialog';
 import { createCashierBooking } from '@/actions/cashier-booking-actions';
 import { showSuccessToast, showErrorToast } from '@/lib/utils/toast-utils';
+import { getHourPht } from '@/lib/operating-hours';
 import { ActionResult } from '@/lib/utils/action-result';
 import type { PaymentFormData } from '@/lib/schemas/cashier-booking-schema';
 import type { CashierTodaySnapshot } from '@/data/cashier-booking-dto';
@@ -67,8 +68,8 @@ export function CashierDashboardClient({ snapshot }: Props) {
     const set = new Set<number>();
     courtBookings.forEach((b) => {
       for (
-        let h = b.startTime.getUTCHours();
-        h < b.endTime.getUTCHours();
+        let h = getHourPht(b.startTime);
+        h < getHourPht(b.endTime);
         h++
       ) {
         set.add(h);
@@ -79,9 +80,27 @@ export function CashierDashboardClient({ snapshot }: Props) {
 
   const blockedHours = useMemo(() => {
     const set = new Set<number>();
-    courtBlocked.forEach((b) => set.add(b.time.getUTCHours()));
+    courtBlocked.forEach((b) => set.add(getHourPht(b.time)));
     return set;
   }, [courtBlocked]);
+
+  const nowPhtHour = getHourPht();
+  const pastHours = useMemo(() => {
+    const set = new Set<number>();
+    for (let h = 0; h < nowPhtHour; h++) set.add(h);
+    return set;
+  }, [nowPhtHour]);
+
+  const allClosedNow = useMemo(() => {
+    if (snapshot.courts.length === 0) return false;
+    return snapshot.courts.every((c) => {
+      const oh = c.operatingHours[0];
+      if (!oh || oh.closed) return true;
+      const open = getHourPht(oh.openTime);
+      const close = getHourPht(oh.closeTime);
+      return nowPhtHour < open || nowPhtHour >= close;
+    });
+  }, [snapshot.courts, nowPhtHour]);
 
   const operatingHours = selectedCourt?.operatingHours[0];
 
@@ -206,6 +225,10 @@ export function CashierDashboardClient({ snapshot }: Props) {
           );
           setSelectedHours((prev) => prev.filter((h) => !conflicting.has(h)));
           router.refresh();
+        } else if (result.type === ActionResult.OUT_OF_HOURS) {
+          showErrorToast(result.message);
+          setSelectedHours([]);
+          router.refresh();
         }
       } catch (error) {
         console.error('Confirm failed:', error);
@@ -221,6 +244,15 @@ export function CashierDashboardClient({ snapshot }: Props) {
           <h2 className="font-heading text-xl font-semibold">
             Today · {snapshot.date}
           </h2>
+          {allClosedNow && (
+            <div
+              data-testid="cashier-all-closed-banner"
+              className="rounded-md border border-dashed border-border bg-muted/30 px-4 py-3 text-sm text-muted-foreground"
+            >
+              All courts are currently outside operating hours. New bookings will
+              be rejected until the venue opens.
+            </div>
+          )}
           <CourtGrid
             courts={snapshot.courts}
             blockedSlots={snapshot.blockedSlots}
@@ -232,10 +264,11 @@ export function CashierDashboardClient({ snapshot }: Props) {
             <TimeSlotPicker
               courtName={selectedCourt.name}
               courtUuid={selectedCourt.uuid}
-              openHour={operatingHours.openTime.getUTCHours()}
-              closeHour={operatingHours.closeTime.getUTCHours()}
+              openHour={getHourPht(operatingHours.openTime)}
+              closeHour={getHourPht(operatingHours.closeTime)}
               bookedHours={bookedHours}
               blockedHours={blockedHours}
+              pastHours={pastHours}
               selectedHours={selectedHours}
               onChange={setSelectedHours}
             />

@@ -3,6 +3,7 @@
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip';
+import { getHourPht } from '@/lib/operating-hours';
 
 type CourtStatus = 'available' | 'booked' | 'in-use' | 'maintenance';
 
@@ -16,14 +17,17 @@ function deriveStatus(args: {
   const oh = operatingHours[0];
   if (!oh || oh.closed) return 'maintenance';
 
-  const open = oh.openTime.getUTCHours();
-  const close = oh.closeTime.getUTCHours();
+  const nowHour = getHourPht(now);
+  const open = getHourPht(oh.openTime);
+  const close = getHourPht(oh.closeTime);
+
+  // Outside operating hours
+  if (!oh.closed && (nowHour < open || nowHour >= close)) return 'maintenance';
 
   // In-use check: now is inside any booking range
-  const nowHour = now.getUTCHours();
   const isInUse = existingBookings.some((b) => {
-    const s = b.startTime.getUTCHours();
-    const e = b.endTime.getUTCHours();
+    const s = getHourPht(b.startTime);
+    const e = getHourPht(b.endTime);
     return nowHour >= s && nowHour < e;
   });
   if (isInUse) return 'in-use';
@@ -31,12 +35,12 @@ function deriveStatus(args: {
   // Count free hours
   const bookedHours = new Set<number>();
   existingBookings.forEach((b) => {
-    for (let h = b.startTime.getUTCHours(); h < b.endTime.getUTCHours(); h++) {
+    for (let h = getHourPht(b.startTime); h < getHourPht(b.endTime); h++) {
       bookedHours.add(h);
     }
   });
   const blockedHours = new Set<number>();
-  blockedSlots.forEach((b) => blockedHours.add(b.time.getUTCHours()));
+  blockedSlots.forEach((b) => blockedHours.add(getHourPht(b.time)));
   let free = 0;
   for (let h = open; h < close; h++) {
     if (!bookedHours.has(h) && !blockedHours.has(h)) free++;
@@ -99,12 +103,12 @@ export function CourtGrid({
             now,
           });
 
-          const open = court.operatingHours[0]?.openTime.getUTCHours() ?? 0;
-          const close = court.operatingHours[0]?.closeTime.getUTCHours() ?? 0;
+          const open = getHourPht(court.operatingHours[0]?.openTime) ?? 0;
+          const close = getHourPht(court.operatingHours[0]?.closeTime) ?? 0;
           const totalSlots = Math.max(0, close - open);
           const bookedCount = courtBookings.reduce((acc, b) => {
-            const s = b.startTime.getUTCHours();
-            const e = b.endTime.getUTCHours();
+            const s = getHourPht(b.startTime);
+            const e = getHourPht(b.endTime);
             return acc + (e - s);
           }, 0);
           const blockedCount = courtBlocked.length;
