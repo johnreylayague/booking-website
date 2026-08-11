@@ -1,7 +1,5 @@
 'use client';
 
-import { Button } from '@/components/ui/button';
-
 type Props = {
   method: 'CASH' | 'GCASH' | 'MAYA' | 'CARD';
   cashTendered?: number | null;
@@ -41,9 +39,14 @@ export function PaymentFilledState({
           <span className="font-medium">Ref:</span> {paymentReference}
         </p>
       )}
-      <Button variant="link" onClick={onOpenPayment} className="self-start p-0 h-auto text-sm">
+      <button
+        type="button"
+        onClick={onOpenPayment}
+        data-testid="cashier-edit-payment-btn"
+        className="self-start p-0 h-auto text-sm font-medium text-blue-600 underline underline-offset-2 hover:text-blue-700"
+      >
         Edit
-      </Button>
+      </button>
     </div>
   );
 }
