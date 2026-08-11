@@ -387,9 +387,9 @@ test.describe('Cashier booking flow', () => {
     ).toBeVisible({ timeout: 3_000 });
 
     // Close without submitting.
-    // Close via Escape (the dialog has no Cancel button).
+    // Close via Escape (WalkInDialog respects onOpenChange(false) on Escape).
     await page.keyboard.press('Escape');
-    await expect(page.getByRole('dialog', { name: 'Search Customer' })).toBeHidden();
+    await expect(page.getByRole('dialog', { name: 'Add Walk-in Customer' })).toBeHidden();
   });
 
   // ─── Case 6: payment validation ─────────────────────────────────────────────
