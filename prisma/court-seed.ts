@@ -87,10 +87,13 @@ async function upsertSportType(tx: Prisma.TransactionClient, def: SportTypeDef) 
 
 async function upsertVenue(tx: Prisma.TransactionClient, def: VenueDef) {
   const existing = await tx.venue.findFirst({ where: { name: def.name, address: def.address } });
+  // Prisma 7's `client` generator types Json columns as `string | null`
+  // at runtime, so we JSON.stringify the object values before insert.
+  const coordinatesJson = def.coordinates ? JSON.stringify(def.coordinates) : null;
   if (existing) {
     return tx.venue.update({
       where: { id: existing.id },
-      data: { location: def.location, coordinates: def.coordinates },
+      data: { location: def.location, coordinates: coordinatesJson },
     });
   }
   return tx.venue.create({
@@ -98,7 +101,7 @@ async function upsertVenue(tx: Prisma.TransactionClient, def: VenueDef) {
       name: def.name,
       address: def.address,
       location: def.location,
-      coordinates: def.coordinates,
+      coordinates: coordinatesJson,
     },
   });
 }
@@ -111,7 +114,10 @@ async function upsertCourt(
   fallbackCoordinates?: { lat: number; lng: number }
 ) {
   const existing = await tx.court.findFirst({ where: { name: def.name, venueId } });
-  const coordinates = def.coordinates ?? fallbackCoordinates;
+  const coordinatesObj = def.coordinates ?? fallbackCoordinates;
+  // Prisma 7's `client` generator types Json columns as `string | null`
+  // at runtime, so we JSON.stringify all object-valued columns.
+  const coordinatesJson = coordinatesObj ? JSON.stringify(coordinatesObj) : null;
   const base = {
     venueId,
     sportTypeId,
@@ -119,11 +125,11 @@ async function upsertCourt(
     description: def.description,
     pricePerHour: def.pricePerHour,
     location: def.location,
-    images: def.images,
-    amenities: def.amenities,
-    rules: def.rules,
+    images: JSON.stringify(def.images),
+    amenities: JSON.stringify(def.amenities),
+    rules: JSON.stringify(def.rules),
   };
-  const data = coordinates ? { ...base, coordinates } : base;
+  const data = coordinatesJson ? { ...base, coordinates: coordinatesJson } : base;
   if (existing) {
     return tx.court.update({ where: { id: existing.id }, data });
   }
@@ -190,8 +196,10 @@ async function main() {
         if (!venueId) throw new Error(`Venue not found: ${def.venueKey}`);
         if (!sportTypeId) throw new Error(`Sport type not found: ${def.sportTypeKey}`);
         const venue = await tx.venue.findUnique({ where: { id: venueId } });
+        // venue.coordinates is stored as a JSON string (Prisma 7 client
+        // generator); parse it before using as a fallback.
         const fallback = venue?.coordinates
-          ? (venue.coordinates as { lat: number; lng: number })
+          ? (JSON.parse(venue.coordinates) as { lat: number; lng: number })
           : undefined;
         const record = await upsertCourt(tx, def, venueId, sportTypeId, fallback);
         courtIdByKey.set(def.key, record.id);
