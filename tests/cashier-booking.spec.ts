@@ -623,10 +623,9 @@ test.describe('Cashier booking flow', () => {
   // ─── Test 2: search dialog shows 5 entries on mount ──────────────────────────
 
   test('search panel shows 5 entries on mount (no typing)', async ({ page }) => {
-    // Search panel is always visible — just verify the input is present.
+    // Search panel is always visible — verify the input and top-5 entries.
     await expect(page.getByTestId('cashier-customer-search-input')).toBeVisible();
-    // Close via Escape.
-    await page.keyboard.press('Escape');
+    await expect(page.getByRole('option')).toHaveCount(5);
   });
 
   // ─── Test 3: Change button is blue underlined ─────────────────────────────────
