@@ -3,6 +3,7 @@ import { prisma } from '@/lib/prisma';
 import { BookingStatus, PaymentMethod } from '@/prisma/generated/prisma/enums';
 import type { Prisma } from '@/prisma/generated/prisma/client';
 import { formatDate, formatTime,  } from './dto-helpers';
+import { getYmdPht } from '@/lib/operating-hours';
 import type {
   BookingConfirmationDTO,
   BookingDTO,
@@ -422,7 +423,7 @@ function toCashierRowDTO(b: {
   total: Decimalish;
   paymentMethod: PaymentMethod | null;
 }): CashierBookingRowDTO {
-  const dateYmd = formatDate(b.date);
+  const dateYmd = getYmdPht(b.date);
   const startHHmm = formatTime(b.startTime);
   const endHHmm = formatTime(b.endTime);
 
