@@ -27,8 +27,8 @@ export async function ensureOperatingHoursInvariant(): Promise<void> {
         data: missingDays.map((dayOfWeek) => ({
           courtId: court.id,
           dayOfWeek,
-          openTime: new Date('1970-01-01T06:00:00Z'),
-          closeTime: new Date('1970-01-01T22:00:00Z'),
+          openTime: new Date('1970-01-01T06:00:00+08:00'),
+          closeTime: new Date('1970-01-01T22:00:00+08:00'),
           closed: false,
         })),
       });

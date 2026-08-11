@@ -54,11 +54,11 @@ export async function updateOperatingHours(
       data: {
         courtId: court.id,
         dayOfWeek: data.dayOfWeek,
-        // Parse as UTC (trailing "Z"). @db.Time values are read back with
-        // getUTCHours() in data/dto-helpers.ts:28, so a local-time parse would
+        // Parse as PHT (trailing "+08:00"). @db.Time values are read back with
+        // getHourPht() in data/dto-helpers.ts:28, so a local-time parse would
         // store every edit shifted by the machine's UTC offset.
-        openTime: new Date(`1970-01-01T${data.openTime}:00Z`),
-        closeTime: new Date(`1970-01-01T${data.closeTime}:00Z`),
+        openTime: new Date(`1970-01-01T${data.openTime}:00+08:00`),
+        closeTime: new Date(`1970-01-01T${data.closeTime}:00+08:00`),
         closed: data.closed,
       },
     });
@@ -83,6 +83,8 @@ export async function updateOperatingHours(
   }
 
   revalidatePath('/admin/operating-hours');
+  revalidatePath('/cashier/pos');
+  revalidatePath('/cashier/bookings');
 
   return { type: ActionResult.SUCCESS };
 }

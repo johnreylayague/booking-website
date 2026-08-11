@@ -173,10 +173,10 @@ export async function addCourt(formData: FormData): Promise<CourtFormState> {
         operatingHours: {
           create: operatingHours.map((oh) => ({
             dayOfWeek: oh.dayOfWeek,
-            // Parse as UTC (trailing "Z") — @db.Time is read back with
-            // getUTCHours() in data/dto-helpers.ts:28.
-            openTime: new Date(`1970-01-01T${oh.openTime}:00Z`),
-            closeTime: new Date(`1970-01-01T${oh.closeTime}:00Z`),
+            // Parse as PHT (trailing "+08:00") — @db.Time is read back with
+            // getHourPht() in data/dto-helpers.ts:28.
+            openTime: new Date(`1970-01-01T${oh.openTime}:00+08:00`),
+            closeTime: new Date(`1970-01-01T${oh.closeTime}:00+08:00`),
             closed: oh.closed,
           })),
         },
@@ -193,6 +193,8 @@ export async function addCourt(formData: FormData): Promise<CourtFormState> {
 
     revalidatePath('/admin/courts');
     revalidatePath('/admin/operating-hours');
+    revalidatePath('/cashier/pos');
+    revalidatePath('/cashier/bookings');
 
     return {
       type: ActionResult.SUCCESS,

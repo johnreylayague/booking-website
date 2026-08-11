@@ -148,11 +148,11 @@ async function upsertCourt(
 
 async function upsertOperatingHour(tx: Prisma.TransactionClient, courtId: number, def: OperatingHoursDef) {
   const values = {
-    // Parse as UTC (trailing "Z"). @db.Time values are read back with
-    // getUTCHours() in data/dto-helpers.ts:28, so a local-time parse would
+    // Parse as PHT (trailing "+08:00"). @db.Time values are read back with
+    // getHourPht() in data/dto-helpers.ts:28, so a local-time parse would
     // shift every value by the machine's UTC offset.
-    openTime: new Date(`1970-01-01T${def.openTime}:00Z`),
-    closeTime: new Date(`1970-01-01T${def.closeTime}:00Z`),
+    openTime: new Date(`1970-01-01T${def.openTime}:00+08:00`),
+    closeTime: new Date(`1970-01-01T${def.closeTime}:00+08:00`),
     closed: def.closed,
   };
   return tx.operatingHours.upsert({
