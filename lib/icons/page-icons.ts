@@ -2,6 +2,8 @@ import type { ComponentType } from 'react';
 import {
   LayoutDashboard,
   Calendar,
+  CalendarCheck,
+  History,
   ListOrdered,
   Settings,
   Shield,
@@ -38,6 +40,8 @@ import {
 export const PAGE_ICONS = {
   dashboard: LayoutDashboard,
   calendar: Calendar,
+  'calendar-check': CalendarCheck,
+  history: History,
   'list-ordered': ListOrdered,
   settings: Settings,
   shield: Shield,

@@ -8,7 +8,6 @@ import {
 } from '@/services/booking-service';
 import { ForbiddenError, UnauthorizedError } from '@/lib/errors';
 import { ActionResult } from '@/lib/utils/action-result';
-import { requireAuth } from '@/actions/auth-actions';
 import type {
   CashierBookingRowDTO,
   CashierRowStatus,
@@ -31,7 +30,7 @@ export async function getCashierBookingsAction(params: {
   total: number;
   totalPages: number;
 }> {
-  await requireAuth();
+  // requireAuth() removed — shared (protected)/layout.tsx handles it
   try {
     return await getCashierBookingsPage(params);
   } catch (error) {

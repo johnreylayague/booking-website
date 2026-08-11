@@ -12,11 +12,11 @@ Cashiers need an online bookings view to monitor arrivals and on-site status for
 - **If the customer is a no-show** — after marking no-show, the payment is non-refundable and the row is locked.
 - **Time remaining after check-in** — once a customer is checked in, the cashier needs a live countdown of how much play time is left so they can prompt wrap-up before the court slot expires.
 
-The page must also support **filtering by previous or next date** and a **search input** so the cashier can quickly jump to a specific customer, plus a **status filter** so they can isolate, for example, only "checked in" rows during a busy hour.
+The page must also support **filtering by a specific date** (date picker — any past or future date) and a **search input** so the cashier can quickly jump to a specific customer, plus a **status filter** so they can isolate, for example, only "checked in" rows during a busy hour.
 
 ## User Flow
-1. Cashier navigates to the Bookings page (cashier-side route, e.g. `/cashier/bookings` or whatever the cashier section resolves to).
-2. Cashier uses the date picker to move between previous and next days, narrows the list with the search input (customer name or booking reference number), and/or filters by status.
+1. Cashier navigates to the Bookings page at `/bookings/list`.
+2. Cashier picks a date with the date filter, narrows the list with the search input (customer name or booking reference number), and/or filters by status.
 3. For each row, the cashier either:
    - Clicks **Check-in** if the customer has arrived and is on time, **or**
    - Clicks **No Show** if the customer has not arrived and the slot has lapsed (cancels their refund eligibility).
@@ -34,7 +34,13 @@ The page must also support **filtering by previous or next date** and a **search
 - **Prevent checking in a customer before their booked start time** — the Check-in button must be disabled (or the action rejected) until the booked play time has been reached.
 - **Do not check in after the booking has ended** — once the booked end time has passed, check-in is no longer allowed (the booking should be treated as completed/no-show according to policy).
 
-## Out of Scope
-- Refund processing (handled elsewhere — only the cashier's no-show tagging marks payment as non-refundable).
-- Editing or cancelling bookings from this page.
-- Creating new bookings from this page.
+## Acceptance Criteria
+- [ ] Cashier role can navigate to the cashier bookings page; non-cashier roles are redirected/blocked.
+- [ ] List renders with the columns: reference, date, time, slot(s), customer name, contact, email, court, hours, amount, payment, status.
+- [ ] Date filter selects a single date (any past or future date); defaults to today. Selecting a date refilters the list to bookings on that day only.
+- [ ] Search input filters by customer name **or** reference number (case-insensitive, debounced).
+- [ ] Status filter exposes: All, Upcoming, Checked In, No Show, Cancelled, Completed, Refunded.
+- [ ] Check-in button is disabled before `startAt` and after `endAt`.
+- [ ] Successful check-in shows `Checked In` badge and starts the time-left countdown.
+- [ ] No-show action sets the booking to `No Show`; row locks and payment is marked non-refundable.
+- [ ] Page auto-refreshes after every action so newly-created bookings appear.

@@ -33,8 +33,10 @@ function StatusBadge({ status }: { status: BookingStatus }) {
 
 export function CashierBookingsTable({
   bookings,
+  readOnly,
 }: {
   bookings: CashierBookingRowDTO[];
+  readOnly?: boolean;
 }) {
   if (bookings.length === 0) {
     return (
@@ -93,7 +95,9 @@ export function CashierBookingsTable({
                 <StatusBadge status={b.status} />
               </TableCell>
               <TableCell className="text-right">
-                {b.status === BookingStatus.CONFIRMED && (
+                {readOnly ? (
+                  <StatusBadge status={b.status} />
+                ) : b.status === BookingStatus.CONFIRMED ? (
                   <div className="flex justify-end gap-2">
                     <CheckInButton
                       referenceNumber={b.referenceNumber}
@@ -102,10 +106,9 @@ export function CashierBookingsTable({
                     />
                     <NoShowButton referenceNumber={b.referenceNumber} />
                   </div>
-                )}
-                {b.status === BookingStatus.CHECKED_IN && b.checkedInAt && (
+                ) : b.status === BookingStatus.CHECKED_IN && b.checkedInAt ? (
                   <TimeLeftCell endAt={b.endAt} checkedInAt={b.checkedInAt} />
-                )}
+                ) : null}
               </TableCell>
             </TableRow>
           );

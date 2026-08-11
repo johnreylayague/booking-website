@@ -32,5 +32,5 @@ export const config = {
   // NOTE: Next.js requires matcher strings to be statically parseable — do not
   // interpolate `LOGIN_ROUTES` here. Keep the values in sync manually with
   // `constants/routes.ts`.
-  matcher: ["/admin/:path*", "/staff/:path*", "/customer/:path*", "/auth/:path*"],
+  matcher: ["/admin/:path*", "/staff/:path*", "/cashier/:path*", "/cashier", "/customer/:path*", "/auth/:path*"],
 };

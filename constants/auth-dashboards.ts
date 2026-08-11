@@ -5,5 +5,6 @@
 export const AUTH_DASHBOARDS = {
   ADMIN: '/admin',
   STAFF: '/staff',
+  CASHIER: '/cashier',
   CUSTOMER: '/',
 } as const;

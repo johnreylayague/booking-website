@@ -38,6 +38,7 @@ export const PERMISSION_DEFINITIONS = [
   { resource: 'admin', action: 'access', key: 'admin.access' },
   { resource: 'staff', action: 'access', key: 'staff.access' },
   { resource: 'customers', action: 'access', key: 'customers.access' },
+  { resource: 'cashier', action: 'access', key: 'cashier.access' },
   // rbac (managing roles/permissions/groups/users)
   { resource: 'rbac', action: 'view', key: 'rbac.view' },
   { resource: 'rbac', action: 'create', key: 'rbac.create' },
@@ -133,6 +134,7 @@ export const PERMISSIONS = {
 
   ADMIN_ACCESS: 'admin.access' as PermissionString,
   STAFF_ACCESS: 'staff.access' as PermissionString,
+  CASHIER_ACCESS: 'cashier.access' as PermissionString,
   CUSTOMER_ACCESS: 'customers.access' as PermissionString,
 
   RBAC_VIEW: 'rbac.view' as PermissionString,
@@ -189,6 +191,11 @@ export const ROLE_PERMISSION_KEYS = {
     'profile.view', 'profile.update',
     'staff.access',
     'pages.staff',
+  ],
+  cashier: [
+    'cashier.access',
+    'bookings.view', 'bookings.update',
+    'profile.view', 'profile.update',
   ],
   customer: [
     'profile.view', 'profile.update',
