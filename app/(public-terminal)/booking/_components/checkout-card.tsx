@@ -3,8 +3,8 @@
 import { Card, CardContent, CardFooter, CardHeader, CardTitle } from '@/components/ui/card';
 import { Separator } from '@/components/ui/separator';
 import { Button } from '@/components/ui/button';
-import { CustomerEmptyState } from './customer-empty-state';
 import { CustomerFilledState } from './customer-filled-state';
+import { CustomerSearchPanel } from './customer-search-panel';
 import { PaymentEmptyState } from './payment-empty-state';
 import { PaymentFilledState } from './payment-filled-state';
 
@@ -31,7 +31,9 @@ type Props = {
   date: string;
   canConfirm: boolean;
   isPending?: boolean;
-  onOpenCustomer: () => void;
+  onSelectCustomer: (customer: { uuid: string; fullName: string; phoneNumber: string | null; groupSlug: 'customers' | 'walkins' }) => void;
+  onAddWalkIn: () => void;
+  onClearCustomer: () => void;
   onOpenPayment: () => void;
   onConfirm: () => void;
 };
@@ -107,7 +109,9 @@ export function CheckoutCard({
   date,
   canConfirm,
   isPending,
-  onOpenCustomer,
+  onSelectCustomer,
+  onAddWalkIn,
+  onClearCustomer,
   onOpenPayment,
   onConfirm,
 }: Props) {
@@ -124,10 +128,13 @@ export function CheckoutCard({
             <CustomerFilledState
               fullName={customer.fullName}
               phoneNumber={customer.phoneNumber}
-              onOpenCustomer={onOpenCustomer}
+              onClearCustomer={onClearCustomer}
             />
           ) : (
-            <CustomerEmptyState onOpenCustomer={onOpenCustomer} />
+            <CustomerSearchPanel
+              onSelect={onSelectCustomer}
+              onAddWalkIn={onAddWalkIn}
+            />
           )}
         </Section>
 
