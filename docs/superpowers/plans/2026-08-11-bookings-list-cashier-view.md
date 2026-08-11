@@ -247,7 +247,7 @@ function toCashierRowDTO(b: {
   referenceNumber: string;
   date: Date;
   startTime: Date;
-  endTime: string;
+  endTime: Date;
   duration: number;
   status: BookingStatus;
   checkedInAt: Date | null;
@@ -261,21 +261,19 @@ function toCashierRowDTO(b: {
   total: { toNumber: () => number };
   paymentMethod: PaymentMethod | null;
 }): CashierBookingRowDTO {
-  const startAt = buildStartAt(
-    b.date.toISOString().split('T')[0],
-    b.startTime.toString().slice(0, 5)
-  );
-  const endAt = buildStartAt(
-    b.date.toISOString().split('T')[0],
-    b.endTime
-  );
+  const dateYmd = b.date.toISOString().split('T')[0];
+  const startHHmm = b.startTime.toString().slice(0, 5);
+  const endHHmm = b.endTime.toString().slice(0, 5);
+
+  const startAt = buildStartAt(dateYmd, startHHmm);
+  const endAt = buildStartAt(dateYmd, endHHmm);
 
   return {
     id: b.id,
     referenceNumber: b.referenceNumber,
-    date: b.date.toISOString().split('T')[0],
-    startTime: b.startTime.toString().slice(0, 5),
-    endTime: b.endTime,
+    date: dateYmd,
+    startTime: startHHmm,
+    endTime: endHHmm,
     duration: b.duration,
     customerName: b.user.profile?.fullName ?? 'Unknown',
     customerPhone: b.user.profile?.phoneNumber ?? null,
@@ -426,13 +424,9 @@ export async function findCashierBookingByRef(
     },
   });
   if (!row) return null;
-  return toCashierRowDTO({
-    ...row,
-    endTime: row.endTime.toString().slice(0, 5),
-    subtotal: row.subtotal as unknown as { toNumber: () => number },
-    convenienceFee: row.convenienceFee as unknown as { toNumber: () => number },
-    total: row.total as unknown as { toNumber: () => number },
-  });
+  // The Prisma row already matches the mapper's shape: `endTime` is a Date,
+  // `subtotal`/`convenienceFee`/`total` are Decimal (which expose toNumber()).
+  return toCashierRowDTO(row);
 }
 
 export async function markBookingCheckedIn(
@@ -1817,7 +1811,7 @@ git commit -m "chore(cashier): post-verification fixes"
 
 - **The `userId: 'self'` placeholder** in the action call sites is a deliberate stand-in. The action invokes `requireAuth()` which redirects when there is no session, so by the time we reach the service we know there is a session — but the action signature needs `userId`. A future change should pass the real session user id (e.g. via `headers()` lookup or a server-only helper) so audit logging can record which cashier performed the action.
 - **The `(public-terminal)` route group** is intentionally outside `(protected)`. The page's auth/permission checks live in the service layer (`requirePermission`). When the route graduates to `(protected)/staff/booking/list`, the shared layout's `requirePageAccess` gate replaces the inline check.
-- **The `findCashierBookingsForDate` DTO returns `endTime` as `string` in some call paths** because the Prisma `Time` type is already a string after `toString().slice(0, 5)`. The mapper in `toCashierRowDTO` accepts either; the field type in `CashierBookingRowDTO` is `string`.
+- **Prisma `Time` columns return `Date` objects** (e.g. `row.startTime.getHours()` is used in `services/booking-service.ts:183`). The `toCashierRowDTO` mapper accepts `Date` for `startTime` and `endTime` and converts to `HH:mm` strings via `.toString().slice(0, 5)` for the DTO. Prisma `Decimal` columns (`subtotal`, `convenienceFee`, `total`) expose `.toNumber()` directly.
 - **The `startAt` / `endAt` ISO strings are in UTC** (with a `Z` suffix). The countdown component and validation gates use `Date.getTime()` so the TZ is irrelevant on the client. The date-picker value, however, is in PHT and is converted to UTC bounds inside the DTO via `new Date('${date}T00:00:00+08:00')`.
 - **Schema migration is reversible** — Prisma will generate a down migration. The two new enum values are inserted between `CONFIRMED` and `CANCELLED`; downstream code should reference them by symbolic name (`BookingStatus.CHECKED_IN`), not by ordinal.
 - **The Playwright `signInAsStaff` helper** does not exist yet. Either:
