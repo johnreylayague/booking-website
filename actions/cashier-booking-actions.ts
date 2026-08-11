@@ -3,6 +3,10 @@
 // cashier page is public by spec. UNAUTHORIZED / FORBIDDEN branches are not returned
 // by any cashier action. Client handlers simplify to SUCCESS / VALIDATION / CONFLICT / UNEXPECTED.
 
+function pad2(n: number): string {
+  return String(n).padStart(2, '0');
+}
+
 import { z } from 'zod';
 import { revalidatePath } from 'next/cache';
 import { prisma } from '@/lib/prisma';
@@ -25,6 +29,14 @@ import {
   type CreateCashierBookingResult,
   type CreateWalkInProfileResult,
 } from '@/lib/schemas/cashier-booking-schema';
+import {
+  isWithinOperatingHours,
+  isPastHour,
+  getHourPht,
+  getDayOfWeekPht,
+  parsePhtTimeOfDay,
+} from '@/lib/operating-hours';
+import { getOperatingHoursForPhtDay } from '@/lib/operating-hours-server';
 
 export async function searchCustomersForCashier(
   input: unknown
@@ -197,12 +209,27 @@ export async function createCashierBooking(
         return { kind: 'NOT_FOUND' as const };
       }
 
+      // Operating-hours guard (PHT day/hour).
+      const st = parsePhtTimeOfDay(parsed.data.startTime);
+      const et = parsePhtTimeOfDay(parsed.data.endTime);
+      const dateObj = new Date(`${parsed.data.date}T00:00:00+08:00`);
+      const phtDayOfWeek = getDayOfWeekPht(dateObj);
+      const oh = await getOperatingHoursForPhtDay(court.id, phtDayOfWeek);
+      const startH = getHourPht(st);
+      const endH = getHourPht(et);
+      const nowPhtHour = getHourPht();
+      const isOhMissing = !oh;
+      const isOhClosed = oh?.closed ?? false;
+      const isOutsideRange = oh ? !isWithinOperatingHours(oh, startH, endH) : false;
+      const isPast = startH < nowPhtHour;
+      if (isOhMissing || isOhClosed || isOutsideRange || isPast) {
+        return { kind: 'OUT_OF_HOURS' as const, isOhMissing, isOhClosed, isPast, oh };
+      }
+
       // Re-validate availability
-      const date = new Date(`${parsed.data.date}T00:00:00Z`);
-      const [startH, startM] = parsed.data.startTime.split(':').map(Number);
-      const [endH, endM] = parsed.data.endTime.split(':').map(Number);
-      const startTime = new Date(Date.UTC(1970, 0, 1, startH, startM));
-      const endTime = new Date(Date.UTC(1970, 0, 1, endH, endM));
+      const date = new Date(`${parsed.data.date}T00:00:00+08:00`);
+      const startTime = st;
+      const endTime = et;
 
       const overlaps = await tx.booking.findMany({
         where: {
@@ -216,6 +243,7 @@ export async function createCashierBooking(
       });
 
       if (overlaps.length > 0) {
+        // PHT-anchored hours (stored values; embedded hour is the PHT hour).
         const conflictingHours = overlaps.flatMap((o) => {
           const s = o.startTime.getUTCHours();
           const e = o.endTime.getUTCHours();
@@ -225,7 +253,7 @@ export async function createCashierBooking(
       }
 
       // Generate reference number
-      const year = date.getUTCFullYear();
+      const year = Number(parsed.data.date.slice(0, 4));
       const seq = await tx.referenceSequence.upsert({
         where: { year },
         create: { year, lastSeq: BigInt(1) },
@@ -295,14 +323,28 @@ export async function createCashierBooking(
         },
       };
     }
+    if (result.kind === 'OUT_OF_HOURS') {
+      const message = result.isOhMissing
+        ? 'No operating hours are configured for this court today.'
+        : result.isOhClosed
+          ? 'This court is closed today.'
+          : result.isPast
+            ? 'Cannot book hours that have already passed.'
+            : `Bookings must be within operating hours (${pad2(result.oh!.openHour)}:00–${pad2(result.oh!.closeHour)}:00).`;
+      return { type: ActionResult.OUT_OF_HOURS, message };
+    }
 
     revalidatePath('/booking');
+    const booking = result.kind === 'OK' ? result.booking : null;
+    if (!booking) {
+      return { type: ActionResult.UNEXPECTED, message: 'Booking creation failed unexpectedly.' };
+    }
     return {
       type: ActionResult.SUCCESS,
       booking: {
-        referenceNumber: result.booking.referenceNumber,
-        uuid: result.booking.id,
-        total: Number(result.booking.total),
+        referenceNumber: booking.referenceNumber,
+        uuid: booking.id,
+        total: Number(booking.total),
       },
     };
   } catch (error) {
