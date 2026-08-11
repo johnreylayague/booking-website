@@ -62,6 +62,7 @@ export type CreateCashierBookingResult =
   | { type: typeof ActionResult.SUCCESS; booking: { referenceNumber: string; uuid: string; total: number } }
   | { type: typeof ActionResult.VALIDATION; message: string; errors: CreateCashierBookingErrors }
   | { type: typeof ActionResult.CONFLICT; message: string; conflictingHours?: string[] }
+  | { type: typeof ActionResult.OUT_OF_HOURS; message: string }
   | { type: typeof ActionResult.UNEXPECTED; message: string };
 
 export type CreateWalkInProfileErrors = {

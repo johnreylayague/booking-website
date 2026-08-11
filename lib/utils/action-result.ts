@@ -14,6 +14,7 @@ export const ActionResult = {
   UNAUTHORIZED: 'unauthorized',
   FORBIDDEN: 'forbidden',
   CONFLICT: 'conflict',
+  OUT_OF_HOURS: 'out_of_hours',
   UNEXPECTED: 'unexpected',
 } as const;
 
