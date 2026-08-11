@@ -56,8 +56,8 @@ export async function findBookingByRef(
     courtName: row.court.name,
     venue: row.court.location,
     date: row.date.toISOString().split('T')[0],
-    startTime: row.startTime.toString().slice(0, 5),
-    endTime: row.endTime.toString().slice(0, 5),
+    startTime: formatTime(row.startTime),
+    endTime: formatTime(row.endTime),
     total: Number(row.total),
   };
 }

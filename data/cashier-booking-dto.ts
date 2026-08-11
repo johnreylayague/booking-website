@@ -1,5 +1,6 @@
 import 'server-only';
 import { prisma } from '@/lib/prisma';
+import { getDayOfWeekPht, getYmdPht } from '@/lib/operating-hours';
 
 export type CourtForClient = {
   id: number;
@@ -51,9 +52,9 @@ export type CashierTodaySnapshot = {
 };
 
 export async function getCashierTodaySnapshot(): Promise<CashierTodaySnapshot> {
-  const today = new Date();
-  const dateStr = today.toISOString().slice(0, 10);
-  const dayOfWeek = today.getUTCDay();
+  const now = new Date();
+  const dateStr = getYmdPht(now);
+  const dayOfWeek = getDayOfWeekPht(now);
 
   const [courts, blockedSlots, existingBookings] = await Promise.all([
     prisma.court.findMany({
@@ -66,12 +67,12 @@ export async function getCashierTodaySnapshot(): Promise<CashierTodaySnapshot> {
       orderBy: { name: 'asc' },
     }),
     prisma.blockedSlot.findMany({
-      where: { date: new Date(`${dateStr}T00:00:00Z`) },
+      where: { date: new Date(`${dateStr}T00:00:00+08:00`) },
       select: { courtId: true, time: true },
     }),
     prisma.booking.findMany({
       where: {
-        date: new Date(`${dateStr}T00:00:00Z`),
+        date: new Date(`${dateStr}T00:00:00+08:00`),
         status: { in: ['CONFIRMED', 'COMPLETED'] },
       },
       select: { courtId: true, startTime: true, endTime: true },

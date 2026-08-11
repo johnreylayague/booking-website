@@ -21,18 +21,19 @@ export function formatDate(date: Date): string {
 }
 
 export function formatTimeOfDay(time: Date): string {
-  // Prisma @db.Time columns return a JS Date with the date portion set to
-  // "1970-01-01". Using getUTCHours/getUTCMinutes gives a timezone-independent
-  // "HH:mm" — the same value the server stored regardless of machine locale.
+  // PHT-anchored. Prisma stores @db.Time as `1970-01-01THH:mm:00.000Z`
+  // where HH is the UTC hour; writers store PHT via `+08:00` so this
+  // maps back to PHT by adding 8.
   const pad = (n: number) => String(n).padStart(2, '0');
-  return `${pad(time.getUTCHours())}:${pad(time.getUTCMinutes())}`;
+  const hours = (time.getUTCHours() + 8) % 24;
+  return `${pad(hours)}:${pad(time.getUTCMinutes())}`;
 }
 
 export function formatTime(time: Date): string {
-  // Works for both @db.Time (date="1970-01-01") and @db.DateTime (full timestamp).
-  // Uses UTC so the extracted HH:mm is timezone-independent.
+  // PHT-anchored. See formatTimeOfDay.
   const pad = (n: number) => String(n).padStart(2, '0');
-  return `${pad(time.getUTCHours())}:${pad(time.getUTCMinutes())}`;
+  const hours = (time.getUTCHours() + 8) % 24;
+  return `${pad(hours)}:${pad(time.getUTCMinutes())}`;
 }
 
 // ─────────────────────────────────────────────────────────────────────────────

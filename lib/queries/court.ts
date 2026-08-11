@@ -1,6 +1,7 @@
 import { prisma } from '@/lib/prisma';
 import { Court, PaginationParams, PaginatedResult } from '@/lib/types';
 import { parseJsonStringArray, parseJsonCoordinates } from '@/data/court-dto';
+import { formatTimeOfDay } from '@/data/dto-helpers';
 
 export async function getSportTypeByUuid(uuid: string) {
   return prisma.sportType.findUnique({ where: { uuid } });
@@ -60,8 +61,8 @@ export async function getCourts(
     location: court.location,
     operatingHours: court.operatingHours.map((oh) => ({
       dayOfWeek: oh.dayOfWeek,
-      openTime: oh.openTime.toString().slice(0, 5),
-      closeTime: oh.closeTime.toString().slice(0, 5),
+      openTime: formatTimeOfDay(oh.openTime),
+      closeTime: formatTimeOfDay(oh.closeTime),
       closed: oh.closed,
     })),
     coordinates: parseJsonCoordinates(court.coordinates),
@@ -121,8 +122,8 @@ export async function getCourtById(uuid: string): Promise<Court | null> {
     location: court.location,
     operatingHours: court.operatingHours.map((oh) => ({
       dayOfWeek: oh.dayOfWeek,
-      openTime: oh.openTime.toString().slice(0, 5),
-      closeTime: oh.closeTime.toString().slice(0, 5),
+      openTime: formatTimeOfDay(oh.openTime),
+      closeTime: formatTimeOfDay(oh.closeTime),
       closed: oh.closed,
     })),
     coordinates: court.coordinates

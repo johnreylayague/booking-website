@@ -1,6 +1,8 @@
 import 'server-only';
 import { prisma } from '@/lib/prisma';
 import { BookingStatus } from '@/prisma/generated/prisma/enums';
+import { formatTimeOfDay } from './dto-helpers';
+import { getYmdPht } from '@/lib/operating-hours';
 
 export async function getReviewsDTO(courtDbId: number) {
   const reviews = await prisma.review.findMany({
@@ -69,17 +71,15 @@ export async function findUserPastBookingsForCourt(
   });
   return rows
     .filter((b) => {
-      const dateStr = b.date.toISOString().split('T')[0];
-      // endTime comes back from Prisma as a Date object with epoch date.
-      // Extract HH:MM:SS via toISOString then slice.
-      const timeStr = b.endTime.toISOString().slice(11, 19);
-      const bookingEnd = new Date(`${dateStr}T${timeStr}Z`);
+      const dateStr = getYmdPht(b.date);
+      const timeStr = formatTimeOfDay(b.endTime);
+      const bookingEnd = new Date(`${dateStr}T${timeStr}:00+08:00`);
       return bookingEnd < now;
     })
     .map((b) => ({
       id: b.id,
-      date: b.date.toISOString().split('T')[0],
-      endTime: b.endTime.toISOString().slice(11, 16),
+      date: getYmdPht(b.date),
+      endTime: formatTimeOfDay(b.endTime),
     }));
 }
 
