@@ -226,19 +226,17 @@ export async function createCashierBooking(
         return { kind: 'OUT_OF_HOURS' as const, isOhMissing, isOhClosed, oh };
       }
 
-      // Re-validate availability. Pass date as 'YYYY-MM-DD' string so MySQL
-      // DATE stores it verbatim — no TZ conversion that can shift by a day.
-      // Prisma's where.date filter still requires a JS Date, so we build one
-      // anchored to UTC midnight for the literal YYYY-MM-DD.
-      const date = parsed.data.date;
-      const dateForWhere = new Date(`${parsed.data.date}T00:00:00Z`);
+      // Re-validate availability. Prisma 7.8 with @db.Date requires a full
+      // ISO-8601 DateTime — build one at UTC midnight of the literal day so
+      // MySQL DATE stores '2026-08-12' verbatim (no host-TZ shift).
+      const date = new Date(`${parsed.data.date}T00:00:00.000Z`);
       const startTime = st;
       const endTime = et;
 
       const overlaps = await tx.booking.findMany({
         where: {
           courtId: court.id,
-          date: dateForWhere,
+          date,
           status: { in: ['CONFIRMED', 'COMPLETED'] },
           startTime: { lt: endTime },
           endTime: { gt: startTime },
