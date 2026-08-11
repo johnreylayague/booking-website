@@ -1,3 +1,5 @@
+import { BookingStatus, PaymentMethod } from '@/prisma/generated/prisma/enums';
+
 export type BookingStatusDTO = 'upcoming' | 'pending' | 'completed' | 'cancelled' | 'refunded';
 
 export interface AdminBookingDTO {
@@ -69,4 +71,47 @@ export interface ConfirmedBookingSlotDTO {
 export interface BlockedTimeDTO {
   date: Date;
   time: Date;
+}
+
+/**
+ * Venue timezone offset from UTC, in minutes.
+ * PHT = UTC+8 → 480 minutes.
+ * Used to construct the inclusive [date 00:00, date+1 00:00) bounds
+ * for date-filter queries and for the startAt / endAt ISO computation.
+ */
+export const VENUE_TZ_OFFSET_MINUTES = 8 * 60;
+
+/**
+ * UI-level row status. Mirrors BookingStatus 1:1 except for `upcoming`,
+ * which is a derived state (status === CONFIRMED && startAt > now).
+ * Stored as BookingStatus.CONFIRMED in the DB; resolved at the DTO layer.
+ */
+export type CashierRowStatus = BookingStatus | 'upcoming';
+
+/**
+ * One row of the cashier bookings table.
+ * startAt / endAt are precomputed ISO strings (UTC) so the client
+ * never has to parse date + time strings itself.
+ */
+export interface CashierBookingRowDTO {
+  id: string;
+  referenceNumber: string;
+  date: string;            // yyyy-MM-dd (venue TZ)
+  startTime: string;       // HH:mm
+  endTime: string;         // HH:mm
+  duration: number;        // hours
+  customerName: string;
+  customerPhone: string | null;
+  customerEmail: string;
+  courtName: string;
+  courtVenue: string;
+  subtotal: number;
+  convenienceFee: number;
+  total: number;
+  paymentMethod: PaymentMethod | null;
+  status: BookingStatus;
+  rowStatus: CashierRowStatus;
+  checkedInAt: string | null;  // ISO UTC; null if not checked in
+  startAt: string;             // ISO UTC — date+T+startTime in venue TZ
+  endAt: string;               // ISO UTC — date+T+endTime in venue TZ
 }
