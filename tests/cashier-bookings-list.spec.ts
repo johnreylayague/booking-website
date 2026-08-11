@@ -1,7 +1,29 @@
-import { test, expect } from './fixtures';
+import { test, expect, request } from '@playwright/test';
 import { signInAsCashier } from './helpers/auth';
 
+/**
+ * Reset the TEST-* booking rows to their initial statuses between tests
+ * so each action test starts from a known state. Direct SQL via the dev
+ * server's mysql container.
+ */
+async function resetTestBookings() {
+  const { execSync } = await import('node:child_process');
+  execSync(
+    `docker exec -i booking_website_booking_list-mariadb-1 mysql -uroot -pDefault123 court_booking -e "\
+UPDATE booking SET status='CONFIRMED', checkedInAt=NULL WHERE referenceNumber IN ('TEST-1','TEST-2','TEST-3');\
+UPDATE booking SET status='CHECKED_IN', checkedInAt=NOW() - INTERVAL 30 MINUTE WHERE referenceNumber='TEST-4';\
+UPDATE booking SET status='NO_SHOW', checkedInAt=NULL WHERE referenceNumber='TEST-5';\
+UPDATE booking SET status='CANCELLED' WHERE referenceNumber='TEST-6';\
+UPDATE booking SET status='COMPLETED' WHERE referenceNumber='TEST-7';\
+UPDATE booking SET status='CONFIRMED', checkedInAt=NULL WHERE referenceNumber IN ('TEST-8','TEST-9');"`,
+    { stdio: 'ignore' }
+  );
+}
+
 test.describe('Cashier booking list', () => {
+  test.beforeEach(async () => {
+    await resetTestBookings();
+  });
   test.beforeEach(async ({ page }) => {
     await signInAsCashier(page);
   });
@@ -29,17 +51,20 @@ test.describe('Cashier booking list', () => {
       .toISOString()
       .split('T')[0];
     await page.getByLabel('Booking date').fill(tomorrow);
-    await page.waitForURL(`**?date=${tomorrow}**`);
+    // URL may have other params (page=1, search=, status=). Match the date param only.
+    await page.waitForURL((url) => url.searchParams.get('date') === tomorrow, {
+      timeout: 15_000,
+    });
     const tomorrowCount = await page.locator('tbody tr').count();
     expect(tomorrowCount).toBeLessThan(todayCount);
   });
 
   test('search by reference number', async ({ page }) => {
     await page.goto('/cashier/booking');
-    await page.getByLabel('Search bookings').fill('TEST-1-');
+    await page.getByLabel('Search bookings').fill('TEST-1');
     await page.waitForTimeout(500);
     const rows = page.locator('tbody tr');
-    await expect(rows.first()).toContainText('TEST-1-');
+    await expect(rows.first()).toContainText('TEST-1');
     await expect(await rows.count()).toBeGreaterThan(0);
   });
 
@@ -56,21 +81,22 @@ test.describe('Cashier booking list', () => {
     // Visit /cashier/booking and locate the row by reference number.
     await page.goto('/cashier/booking');
     const futureRow = page.locator('tbody tr', { hasText: 'TEST-1' });
-    const button = futureRow.getByRole('button', { name: /Check-in/ });
+    // Use locator with :has-text to include disabled buttons (getByRole excludes them by default).
+    const button = futureRow.locator('button:has-text("Check-in")');
     await expect(button).toBeDisabled();
   });
 
   test('check-in success starts the countdown', async ({ page }) => {
     await page.goto('/cashier/booking');
     const row = page.locator('tbody tr', { hasText: 'TEST-2' });
-    await row.getByRole('button', { name: 'Check-in' }).click();
+    await row.locator('button:has-text("Check-in")').click();
     await expect(row.getByText(/^\d+:\d{2}$/)).toBeVisible({ timeout: 5000 });
   });
 
   test('no-show confirm flow locks the row', async ({ page }) => {
     await page.goto('/cashier/booking');
     const row = page.locator('tbody tr', { hasText: 'TEST-3' });
-    await row.getByRole('button', { name: 'No Show' }).click();
+    await row.locator('button:has-text("No Show")').click();
     await page.getByRole('button', { name: 'Mark as No Show' }).click();
     await expect(row).toContainText('No Show · Locked');
   });
@@ -78,7 +104,7 @@ test.describe('Cashier booking list', () => {
   test('page reflects new state without manual reload after check-in', async ({ page }) => {
     await page.goto('/cashier/booking');
     const row = page.locator('tbody tr', { hasText: 'TEST-9' });
-    await row.getByRole('button', { name: 'Check-in' }).click();
+    await row.locator('button:has-text("Check-in")').click();
     // After revalidatePath, the row should re-render with the Checked In badge.
     await expect(row).toContainText('Checked In', { timeout: 5000 });
   });
