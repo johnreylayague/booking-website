@@ -31,7 +31,7 @@ type Props = {
   date: string;
   canConfirm: boolean;
   isPending?: boolean;
-  onSelectCustomer: (customer: { uuid: string; fullName: string; phoneNumber: string | null; groupSlug: 'customers' | 'walkins' }) => void;
+  onSelectCustomer: (customer: { id: number; uuid: string; fullName: string; phoneNumber: string | null; groupSlug: 'customers' | 'walkins' }) => void;
   onAddWalkIn: () => void;
   onClearCustomer: () => void;
   onOpenPayment: () => void;

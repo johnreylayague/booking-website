@@ -22,11 +22,11 @@ type Props = {
 type Customer =
   | {
       kind: 'user';
-      data: { uuid: string; fullName: string; phoneNumber: string | null };
+      data: { id: number; uuid: string; fullName: string; phoneNumber: string | null };
     }
   | {
       kind: 'walkIn';
-      data: { uuid: string; fullName: string; phoneNumber: string | null };
+      data: { id: number; uuid: string; fullName: string; phoneNumber: string | null };
     };
 
 function pad(n: number): string {
@@ -122,6 +122,7 @@ export function CashierDashboardClient({ snapshot }: Props) {
     setDialogOpen(open ? 'payment' : null);
 
   const handleSelectCustomer = (result: {
+    id: number;
     uuid: string;
     fullName: string;
     phoneNumber: string | null;
@@ -130,6 +131,7 @@ export function CashierDashboardClient({ snapshot }: Props) {
     setCustomer({
       kind: result.groupSlug === 'walkins' ? 'walkIn' : 'user',
       data: {
+        id: result.id,
         uuid: result.uuid,
         fullName: result.fullName,
         phoneNumber: result.phoneNumber,
@@ -140,6 +142,7 @@ export function CashierDashboardClient({ snapshot }: Props) {
   const handleClearCustomer = () => setCustomer(null);
 
   const handleWalkInCreated = (data: {
+    id: number;
     uuid: string;
     fullName: string;
     phoneNumber: string | null;
@@ -174,7 +177,7 @@ export function CashierDashboardClient({ snapshot }: Props) {
           endTime: `${String(latest + 1).padStart(2, '0')}:00`,
           duration: selectedHours.length,
           idempotencyKey,
-          profileId: profile.data.uuid,
+          profileId: profile.data.id,
           paymentMethod: pay.method,
           cashTendered:
             pay.method === 'CASH' ? Number(pay.cashTendered) : undefined,

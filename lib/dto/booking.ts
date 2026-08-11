@@ -102,7 +102,7 @@ export interface CashierBookingRowDTO {
   duration: number;        // hours
   customerName: string;
   customerPhone: string | null;
-  customerEmail: string;
+  customerEmail: string | null;
   courtName: string;
   courtVenue: string;
   subtotal: number;

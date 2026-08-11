@@ -8,6 +8,7 @@ import { useDebounce } from '@/lib/hooks';
 import { searchCustomersForCashier } from '@/actions/cashier-booking-actions';
 
 type CustomerItem = {
+  id: number;
   uuid: string;
   fullName: string;
   phoneNumber: string | null;

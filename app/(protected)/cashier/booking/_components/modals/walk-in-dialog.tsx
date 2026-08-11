@@ -19,7 +19,7 @@ import { createWalkInProfile } from '@/actions/cashier-booking-actions';
 interface WalkInDialogProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
-  onCreated: (customer: { uuid: string; fullName: string; phoneNumber: string | null }) => void;
+  onCreated: (customer: { id: number; uuid: string; fullName: string; phoneNumber: string | null }) => void;
   onCancel?: () => void;
 }
 

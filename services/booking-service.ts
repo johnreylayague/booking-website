@@ -301,8 +301,19 @@ export async function createBookingForUser(data: {
 }): Promise<BookingDTO> {
   const user = await requirePermission(BOOKING_KEYS.create);
 
+  // Resolve the customer's profile id (Int) from the authenticated user.
+  // Every booking is FK-linked to Profile, even for registered users.
+  const profile = await prisma.profile.findUnique({
+    where: { userId: user.id },
+    select: { id: true },
+  });
+  if (!profile) {
+    throw new Error('No profile linked to the current user.');
+  }
+
   const booking = await createBooking({
     userId: user.id,
+    profileId: profile.id,
     idempotencyKey: data.idempotencyKey,
     courtId: data.courtDbId,
     date: new Date(data.date),
@@ -319,6 +330,7 @@ export async function createBookingForUser(data: {
 
 type CreateBookingInput = {
   userId: string;
+  profileId: number;
   idempotencyKey: string;
   courtId: number;
   date: Date;
@@ -348,6 +360,7 @@ export async function createBooking(input: CreateBookingInput) {
       return tx.booking.create({
         data: {
           userId: input.userId,
+          profileId: input.profileId,
           idempotencyKey: input.idempotencyKey,
           courtId: input.courtId,
           date: input.date,

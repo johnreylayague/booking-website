@@ -30,6 +30,7 @@ export async function searchCustomersForCashier(
   input: unknown
 ): Promise<{
   items: {
+    id: number;
     uuid: string;
     fullName: string;
     phoneNumber: string | null;
@@ -58,6 +59,7 @@ export async function searchCustomersForCashier(
       items: rows
         .filter((r) => r.group !== null)
         .map((r) => ({
+          id: r.id,
           uuid: r.uuid,
           fullName: r.fullName,
           phoneNumber: r.phoneNumber,
@@ -73,6 +75,7 @@ export async function searchCustomersForCashier(
 
 export async function listTopCustomersForCashier(): Promise<{
   items: {
+    id: number;
     uuid: string;
     fullName: string;
     phoneNumber: string | null;
@@ -103,6 +106,7 @@ export async function listTopCustomersForCashier(): Promise<{
 
     return {
       items: rows.slice(0, 5).map((r) => ({
+        id: r.id,
         uuid: r.uuid,
         fullName: r.fullName,
         phoneNumber: r.phoneNumber,
@@ -144,7 +148,7 @@ export async function createWalkInProfile(
         phoneNumber: parsed.data.phoneNumber || null,
         groupId: walkinsGroup.id,
       },
-      select: { uuid: true, fullName: true, phoneNumber: true },
+      select: { id: true, uuid: true, fullName: true, phoneNumber: true },
     });
     return { type: ActionResult.SUCCESS, profile: created };
   } catch (error) {
@@ -186,8 +190,8 @@ export async function createCashierBooking(
       }
 
       const profile = await tx.profile.findUnique({
-        where: { uuid: parsed.data.profileId },
-        select: { uuid: true },
+        where: { id: parsed.data.profileId },
+        select: { id: true },
       });
       if (!profile) {
         return { kind: 'NOT_FOUND' as const };
@@ -249,7 +253,7 @@ export async function createCashierBooking(
         data: {
           referenceNumber,
           idempotencyKey: parsed.data.idempotencyKey,
-          profileId: profile.uuid,
+          profileId: profile.id,
           courtId: court.id,
           date,
           startTime,

@@ -16,6 +16,10 @@ import { showFormError } from '@/lib/utils/toast-utils';
 export function CashierLoginForm() {
   const { handleSubmit, control, setError } = useForm<LoginFormData>({
     resolver: zodResolver(loginSchema),
+    defaultValues: {
+      email: process.env.NEXT_PUBLIC_CASHIER_EMAIL ?? '',
+      password: process.env.NEXT_PUBLIC_CASHIER_PASSWORD ?? '',
+    },
   });
 
   const [isPending, startTransition] = useTransition();

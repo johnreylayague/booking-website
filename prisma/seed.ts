@@ -277,6 +277,40 @@ async function main() {
       });
     }
 
+    // 0g-bis. Seed cashier demo user (used by E2E tests + manual QA at /auth/cashier/login).
+    // Mirrors ADMIN_EMAIL/ADMIN_PASSWORD — both env-driven with safe dev defaults.
+    const cashierEmail = process.env.CASHIER_EMAIL ?? 'cashier@example.com';
+    const cashierPassword = process.env.CASHIER_PASSWORD ?? 'Cashier123!';
+    if (!(await tx.user.findUnique({ where: { email: cashierEmail } }))) {
+      const { hashPassword } = await import('better-auth/crypto');
+      const { generateId } = await import('@better-auth/core/utils/id');
+
+      const cashier = await tx.user.create({
+        data: {
+          id: 'cashier-test-id-001',
+          email: cashierEmail,
+          name: 'Test Cashier',
+          userGroups: {
+            create: {
+              group: { connect: { slug: 'staff-team' } },
+            },
+          },
+        },
+      });
+
+      await tx.account.create({
+        data: {
+          id: generateId(),
+          userId: cashier.id,
+          accountId: cashier.email,
+          providerId: 'credential',
+          password: await hashPassword(cashierPassword),
+        },
+      });
+
+      console.log(`Seeded cashier user: ${cashierEmail} / ${cashierPassword}`);
+    }
+
     // 0h. Seed test user in Customers group
     if (!(await tx.user.findUnique({ where: { id: 'user-1' } }))) {
       await tx.user.create({

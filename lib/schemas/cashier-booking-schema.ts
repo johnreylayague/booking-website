@@ -39,7 +39,7 @@ export const createCashierBookingInputSchema = z
     endTime: z.string().regex(/^\d{2}:\d{2}$/),
     duration: z.number().int().min(1).max(12),
     idempotencyKey: z.string().min(16),
-    profileId: z.string().min(1),
+    profileId: z.number().int().positive(),
     paymentMethod: z.enum(['CASH', 'GCASH', 'MAYA', 'CARD']),
     cashTendered: z.number().nonnegative().optional(),
     paymentReference: z.string().max(64).optional(),
@@ -70,6 +70,6 @@ export type CreateWalkInProfileErrors = {
 };
 
 export type CreateWalkInProfileResult =
-  | { type: typeof ActionResult.SUCCESS; profile: { uuid: string; fullName: string; phoneNumber: string | null } }
+  | { type: typeof ActionResult.SUCCESS; profile: { id: number; uuid: string; fullName: string; phoneNumber: string | null } }
   | { type: typeof ActionResult.VALIDATION; message: string; errors: CreateWalkInProfileErrors }
   | { type: typeof ActionResult.UNEXPECTED; message: string };

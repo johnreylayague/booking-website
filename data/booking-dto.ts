@@ -110,8 +110,8 @@ export async function findAdminBookings(params: {
   return rows.map((b) => ({
     id: b.id,
     referenceNumber: b.referenceNumber,
-    userName: b.user.profile?.fullName ?? 'Unknown',
-    userPhone: b.user.profile?.phoneNumber ?? null,
+    userName: b.user?.profile?.fullName ?? 'Unknown',
+    userPhone: b.user?.profile?.phoneNumber ?? null,
     courtName: b.court.name,
     courtVenue: b.court.location,
     date: formatDate(b.date),
@@ -222,6 +222,7 @@ export async function findBlockedSlotsForCourt(
 export async function createBookingRecord(data: {
   courtId: number;
   userId: string;
+  profileId: number;
   date: Date;
   startTime: Date;
   endTime: Date;
@@ -413,7 +414,7 @@ function toCashierRowDTO(b: {
   user: {
     email: string;
     profile: { fullName: string; phoneNumber: string | null } | null;
-  };
+  } | null;
   subtotal: Decimalish;
   convenienceFee: Decimalish;
   total: Decimalish;
@@ -433,9 +434,9 @@ function toCashierRowDTO(b: {
     startTime: startHHmm,
     endTime: endHHmm,
     duration: b.duration,
-    customerName: b.user.profile?.fullName ?? 'Unknown',
-    customerPhone: b.user.profile?.phoneNumber ?? null,
-    customerEmail: b.user.email,
+    customerName: b.user?.profile?.fullName ?? 'Unknown',
+    customerPhone: b.user?.profile?.phoneNumber ?? null,
+    customerEmail: b.user?.email ?? null,
     courtName: b.court.name,
     courtVenue: b.court.location,
     subtotal: Number(b.subtotal),
