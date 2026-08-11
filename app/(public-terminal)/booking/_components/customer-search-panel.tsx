@@ -5,10 +5,7 @@ import { SearchIcon } from 'lucide-react';
 import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
 import { useDebounce } from '@/lib/hooks';
-import {
-  listTopCustomersForCashier,
-  searchCustomersForCashier,
-} from '@/actions/cashier-booking-actions';
+import { searchCustomersForCashier } from '@/actions/cashier-booking-actions';
 
 type CustomerItem = {
   uuid: string;
@@ -28,12 +25,6 @@ export function CustomerSearchPanel({ onSelect, onAddWalkIn }: Props) {
   const [results, setResults] = useState<CustomerItem[]>([]);
   const [isLoading, setIsLoading] = useState(false);
   const debouncedQuery = useDebounce(query, 250);
-
-  useEffect(() => {
-    listTopCustomersForCashier()
-      .then((res) => setResults(res.items))
-      .catch(() => setResults([]));
-  }, []);
 
   useEffect(() => {
     if (!debouncedQuery.trim()) {

@@ -620,12 +620,12 @@ test.describe('Cashier booking flow', () => {
     await expect(pickerTitle).toHaveText(courtName);
   });
 
-  // ─── Test 2: search dialog shows 5 entries on mount ──────────────────────────
+  // ─── Test 2: search panel starts empty until typing ───────────────────────────
 
-  test('search panel shows 5 entries on mount (no typing)', async ({ page }) => {
-    // Search panel is always visible — verify the input and top-5 entries.
+  test('search panel is empty on load until the cashier types', async ({ page }) => {
+    // The input is visible but no customer list is shown before the cashier types.
     await expect(page.getByTestId('cashier-customer-search-input')).toBeVisible();
-    await expect(page.getByRole('option')).toHaveCount(5);
+    await expect(page.getByRole('option')).toHaveCount(0);
   });
 
   // ─── Test 3: Change button is blue underlined ─────────────────────────────────
@@ -699,17 +699,17 @@ test.describe('Cashier booking flow', () => {
     await page.getByRole('button', { name: 'Cancel' }).click();
   });
 
-  // ─── Test 7: search switches from top-5 to live results on typing ──────────────
+  // ─── Test 7: search panel shows results only after typing ─────────────────────
 
-  test('search panel switches from top-5 to live results when typing', async ({ page }) => {
+  test('search panel shows results only after typing', async ({ page }) => {
     const fullName = `Cashier LIVE ${Date.now()}`;
     await signupFreshCustomer(page, fullName);
 
     await openBooking(page);
-    // Top 5 visible first.
-    await expect(page.getByRole('option').first()).toBeVisible({ timeout: 5_000 });
+    // Empty on load.
+    await expect(page.getByRole('option')).toHaveCount(0);
 
-    // Type — list filters to the live result.
+    // Type — list populates with the live result.
     await page.getByTestId('cashier-customer-search-input').fill(fullName);
     await expect(page.getByRole('option').first()).toBeVisible({ timeout: 5_000 });
     await expect(page.getByRole('option').filter({ hasText: fullName })).toBeVisible();
