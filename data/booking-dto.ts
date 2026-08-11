@@ -14,6 +14,8 @@ import type {
   AdminBookingDetailDTO,
   BookingStatusDTO,
   BlockedTimeDTO,
+  CashierBookingRowDTO,
+  CashierRowStatus,
   ConfirmedBookingSlotDTO,
   OperatingHoursDTO,
 } from '@/lib/dto/booking';
@@ -357,6 +359,224 @@ export async function updateBookingStatus(
     // Defensive: only reachable if the row is deleted between update + select,
     // which can't happen in a normal flow.
     throw new Error(`Booking ${referenceNumber} not found after update`);
+  }
+  return updated;
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// Cashier Booking List (Task 3)
+// ─────────────────────────────────────────────────────────────────────────────
+
+/**
+ * Faithful model of Prisma's Decimal interface — only the method we call at runtime.
+ */
+interface Decimalish {
+  toNumber: () => number;
+}
+
+/**
+ * Build a UTC Date for the given venue-local date + HH:mm time.
+ * E.g. date='2026-08-11', time='09:00' → 2026-08-11T01:00:00.000Z (PHT = UTC+8).
+ */
+function buildStartAt(date: string, time: string): Date {
+  const shifted = new Date(`${date}T${time}:00+08:00`);
+  return shifted;
+}
+
+/**
+ * Map a booking row to its UI row status.
+ * "upcoming" is a derived state for CONFIRMED bookings whose startAt is still in the future.
+ */
+export function toRowStatus(
+  status: BookingStatus,
+  startAt: Date
+): CashierRowStatus {
+  if (status === BookingStatus.CONFIRMED && startAt > new Date()) {
+    return 'upcoming';
+  }
+  return status as CashierRowStatus;
+}
+
+/**
+ * Map a Prisma booking row to a CashierBookingRowDTO.
+ */
+function toCashierRowDTO(b: {
+  id: string;
+  referenceNumber: string;
+  date: Date;
+  startTime: Date;
+  endTime: Date;
+  duration: number;
+  status: BookingStatus;
+  checkedInAt: Date | null;
+  court: { name: string; location: string };
+  user: {
+    email: string;
+    profile: { fullName: string; phoneNumber: string | null } | null;
+  };
+  subtotal: Decimalish;
+  convenienceFee: Decimalish;
+  total: Decimalish;
+  paymentMethod: PaymentMethod | null;
+}): CashierBookingRowDTO {
+  const dateYmd = formatDate(b.date);
+  const startHHmm = formatTime(b.startTime);
+  const endHHmm = formatTime(b.endTime);
+
+  const startAt = buildStartAt(dateYmd, startHHmm);
+  const endAt = buildStartAt(dateYmd, endHHmm);
+
+  return {
+    id: b.id,
+    referenceNumber: b.referenceNumber,
+    date: dateYmd,
+    startTime: startHHmm,
+    endTime: endHHmm,
+    duration: b.duration,
+    customerName: b.user.profile?.fullName ?? 'Unknown',
+    customerPhone: b.user.profile?.phoneNumber ?? null,
+    customerEmail: b.user.email,
+    courtName: b.court.name,
+    courtVenue: b.court.location,
+    subtotal: Number(b.subtotal),
+    convenienceFee: Number(b.convenienceFee),
+    total: Number(b.total),
+    paymentMethod: b.paymentMethod,
+    status: b.status,
+    rowStatus: toRowStatus(b.status, startAt),
+    checkedInAt: b.checkedInAt?.toISOString() ?? null,
+    startAt: startAt.toISOString(),
+    endAt: endAt.toISOString(),
+  };
+}
+
+export async function findCashierBookingsForDate(params: {
+  date: string;          // yyyy-MM-dd
+  search?: string;
+  statuses: BookingStatus[];   // empty array = no status filter
+  skip: number;
+  take: number;
+}): Promise<CashierBookingRowDTO[]> {
+  const dayStart = new Date(`${params.date}T00:00:00+08:00`);
+  const dayEnd = new Date(dayStart.getTime() + 24 * 60 * 60 * 1000);
+
+  const statusFilter =
+    params.statuses.length > 0 ? { status: { in: params.statuses } } : {};
+
+  const searchFilter = params.search
+    ? {
+        OR: [
+          { referenceNumber: { contains: params.search } },
+          { user: { profile: { fullName: { contains: params.search } } } },
+          { user: { profile: { phoneNumber: { contains: params.search } } } },
+          { user: { email: { contains: params.search } } },
+        ],
+      }
+    : {};
+
+  const rows = await prisma.booking.findMany({
+    where: {
+      date: { gte: dayStart, lt: dayEnd },
+      ...statusFilter,
+      ...searchFilter,
+    },
+    skip: params.skip,
+    take: params.take,
+    orderBy: [{ startTime: 'asc' }, { createdAt: 'desc' }],
+    include: {
+      court: { select: { name: true, location: true } },
+      user: {
+        select: {
+          email: true,
+          profile: { select: { fullName: true, phoneNumber: true } },
+        },
+      },
+    },
+  });
+
+  return rows.map(toCashierRowDTO);
+}
+
+export async function countCashierBookingsForDate(params: {
+  date: string;
+  search?: string;
+  statuses: BookingStatus[];
+}): Promise<number> {
+  const dayStart = new Date(`${params.date}T00:00:00+08:00`);
+  const dayEnd = new Date(dayStart.getTime() + 24 * 60 * 60 * 1000);
+
+  const statusFilter =
+    params.statuses.length > 0 ? { status: { in: params.statuses } } : {};
+
+  const searchFilter = params.search
+    ? {
+        OR: [
+          { referenceNumber: { contains: params.search } },
+          { user: { profile: { fullName: { contains: params.search } } } },
+          { user: { profile: { phoneNumber: { contains: params.search } } } },
+          { user: { email: { contains: params.search } } },
+        ],
+      }
+    : {};
+
+  return prisma.booking.count({
+    where: {
+      date: { gte: dayStart, lt: dayEnd },
+      ...statusFilter,
+      ...searchFilter,
+    },
+  });
+}
+
+export async function findCashierBookingByRef(
+  referenceNumber: string
+): Promise<CashierBookingRowDTO | null> {
+  const row = await prisma.booking.findUnique({
+    where: { referenceNumber },
+    include: {
+      court: { select: { name: true, location: true } },
+      user: {
+        select: {
+          email: true,
+          profile: { select: { fullName: true, phoneNumber: true } },
+        },
+      },
+    },
+  });
+  if (!row) return null;
+  return toCashierRowDTO(row);
+}
+
+export async function markBookingCheckedIn(
+  referenceNumber: string
+): Promise<CashierBookingRowDTO> {
+  await prisma.booking.update({
+    where: { referenceNumber },
+    data: {
+      status: BookingStatus.CHECKED_IN,
+      checkedInAt: new Date(),
+    },
+  });
+  const updated = await findCashierBookingByRef(referenceNumber);
+  if (!updated) {
+    throw new Error(`Booking ${referenceNumber} not found after check-in`);
+  }
+  return updated;
+}
+
+export async function markBookingNoShow(
+  referenceNumber: string
+): Promise<CashierBookingRowDTO> {
+  await prisma.booking.update({
+    where: { referenceNumber },
+    data: {
+      status: BookingStatus.NO_SHOW,
+      checkedInAt: null,
+    },
+  });
+  const updated = await findCashierBookingByRef(referenceNumber);
+  if (!updated) {
+    throw new Error(`Booking ${referenceNumber} not found after no-show`);
   }
   return updated;
 }

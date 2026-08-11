@@ -65,6 +65,12 @@ async function main() {
       create: { slug: 'customer', name: 'Customer' },
     });
 
+    const cashierRole = await tx.role.upsert({
+      where: { slug: 'cashier' },
+      update: {},
+      create: { slug: 'cashier', name: 'Cashier' },
+    });
+
     // 0c. Seed RBAC — Groups (using slugs)
     const adminGroup = await tx.group.upsert({
       where: { slug: 'administrators' },
@@ -101,6 +107,7 @@ async function main() {
       [adminGroup, adminRole],
       [superAdminGroup, superAdminRole],
       [staffGroup, staffRole],
+      [staffGroup, cashierRole],
       [customerGroup, customerRole],
     ]) {
       await tx.groupRole.upsert({
@@ -115,6 +122,7 @@ async function main() {
       ['admin', adminRole.id],
       ['super-admin', superAdminRole.id],
       ['staff', staffRole.id],
+      ['cashier', cashierRole.id],
       ['customer', customerRole.id],
     ];
 
@@ -171,6 +179,11 @@ async function main() {
       { pathPattern: '/admin/pages',        displayName: 'Pages',             requiredPermissionId: permissionIdByKey.get('pages.rbac') ?? null,    routeType: 'UI', sortOrder: 60,  icon: 'file-text' },
       // Staff
       { pathPattern: '/staff',              displayName: 'Staff Home',        requiredPermissionId: permissionIdByKey.get('staff.access') ?? null,   routeType: 'UI', sortOrder: 70,  icon: 'briefcase' },
+      // Cashier
+      { pathPattern: '/cashier',            displayName: 'Cashier Home',      requiredPermissionId: permissionIdByKey.get('cashier.access') ?? null,  routeType: 'UI', sortOrder: 71,  icon: 'briefcase' },
+      { pathPattern: '/cashier/booking',   displayName: 'Bookings',          requiredPermissionId: permissionIdByKey.get('cashier.access') ?? null,  routeType: 'UI', sortOrder: 72,  icon: 'list-ordered' },
+      { pathPattern: '/cashier/today',      displayName: "Today's Arrivals",  requiredPermissionId: permissionIdByKey.get('cashier.access') ?? null,  routeType: 'UI', sortOrder: 73,  icon: 'calendar-check' },
+      { pathPattern: '/cashier/history',   displayName: 'History',            requiredPermissionId: permissionIdByKey.get('cashier.access') ?? null,  routeType: 'UI', sortOrder: 74,  icon: 'history' },
       // Customer
       { pathPattern: '/customer',           displayName: 'Account',           requiredPermissionId: permissionIdByKey.get('customers.access') ?? null, routeType: 'UI', sortOrder: 80,  icon: 'user' },
       { pathPattern: '/customer/bookings',  displayName: 'My Bookings',       requiredPermissionId: permissionIdByKey.get('customers.access') ?? null, routeType: 'UI', sortOrder: 81,  icon: 'calendar' },

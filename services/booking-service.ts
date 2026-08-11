@@ -8,21 +8,28 @@ import {
   aggregateRevenueInRange,
   countAdminBookings,
   countBookingsInRange,
+  countCashierBookingsForDate,
   countTotalCourts,
   findAdminBookings,
   findBlockedSlotsForCourt,
   findBookingByRef,
+  findCashierBookingByRef,
+  findCashierBookingsForDate,
   findConfirmedBookingsForCourtDate,
   findCustomerBookingByRef,
   findCustomerBookings,
   findOperatingHoursForDay,
   findRecentBookings,
+  markBookingCheckedIn,
+  markBookingNoShow,
   updateBookingStatus,
 } from '@/data/booking-dto';
 import type { BookingConfirmationDTO, BookingDTO, CustomerBookingDTO } from '@/data/dto-types';
 import { getNextReferenceNumber } from '@/data/reference-sequence-dto';
 import type {
   AdminBookingDetailDTO,
+  CashierBookingRowDTO,
+  CashierRowStatus,
   DashboardDataDTO,
 } from '@/lib/dto/booking';
 import type { PermissionString } from '@/lib/auth/permissions-seed';
@@ -191,6 +198,92 @@ export async function getAvailableSlotsForDate(
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
+// Cashier read use-case
+// ─────────────────────────────────────────────────────────────────────────────
+
+const CASHIER_KEYS = {
+  view: 'bookings.view' as PermissionString,
+  update: 'bookings.update' as PermissionString,
+} as const;
+
+/**
+ * Translate the UI status filter (which can be the derived 'upcoming'
+ * or any BookingStatus) into the `statuses` array the DTO expects,
+ * plus an optional `startAt > now` filter for the 'upcoming' case.
+ */
+function translateCashierStatusFilter(
+  status: CashierRowStatus | 'all'
+): { statuses: BookingStatus[]; startAtFilter: Date | null } {
+  if (status === 'all') {
+    return { statuses: [], startAtFilter: null };
+  }
+  if (status === 'upcoming') {
+    return { statuses: [BookingStatus.CONFIRMED], startAtFilter: new Date() };
+  }
+  return { statuses: [status as BookingStatus], startAtFilter: null };
+}
+
+/**
+ * Cashier bookings list — paginated by date with search and status filter.
+ * Requires bookings.view permission.
+ */
+export async function getCashierBookingsPage(params: {
+  date: string;
+  search?: string;
+  status: CashierRowStatus | 'all';
+  page: number;
+  pageSize: number;
+}): Promise<{
+  items: Awaited<ReturnType<typeof findCashierBookingsForDate>>;
+  total: number;
+  totalPages: number;
+}> {
+  await requirePermission(CASHIER_KEYS.view);
+
+  const { statuses, startAtFilter } = translateCashierStatusFilter(params.status);
+
+  const whereWithDate = {
+    date: params.date,
+    search: params.search,
+    statuses,
+    skip: (params.page - 1) * params.pageSize,
+    take: params.pageSize,
+  };
+
+  // The 'upcoming' extra filter must be applied after the base query
+  // because it is not expressible via the existing where-clause shape.
+  if (startAtFilter !== null) {
+    const baseItems = await findCashierBookingsForDate(whereWithDate);
+    const filtered = baseItems.filter((row) => {
+      return new Date(row.startAt) > startAtFilter;
+    });
+    // Pagination is post-filter for upcoming; total reflects filtered count.
+    const start = (params.page - 1) * params.pageSize;
+    const paged = filtered.slice(start, start + params.pageSize);
+    return {
+      items: paged,
+      total: filtered.length,
+      totalPages: Math.max(1, Math.ceil(filtered.length / params.pageSize)),
+    };
+  }
+
+  const [items, total] = await Promise.all([
+    findCashierBookingsForDate(whereWithDate),
+    countCashierBookingsForDate({
+      date: params.date,
+      search: params.search,
+      statuses,
+    }),
+  ]);
+
+  return {
+    items,
+    total,
+    totalPages: Math.max(1, Math.ceil(total / params.pageSize)),
+  };
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
 // Write use-cases
 // ─────────────────────────────────────────────────────────────────────────────
 
@@ -324,4 +417,74 @@ export async function cancelBookingForUser(input: {
     input.userId,
     BookingStatus.CANCELLED
   );
+}
+
+/**
+ * Cashier checks a customer in. Validates:
+ *   1. The caller has bookings.update permission.
+ *   2. The booking is currently CONFIRMED.
+ *   3. now >= startAt (the play window has opened).
+ *   4. now < endAt (the play window has not yet closed).
+ * Throws ForbiddenError with a human-readable message on any failure.
+ */
+export async function checkInBooking(input: {
+  userId: string;
+  referenceNumber: string;
+}): Promise<CashierBookingRowDTO> {
+  await requirePermission(CASHIER_KEYS.update);
+
+  const booking = await findCashierBookingByRef(input.referenceNumber);
+  if (!booking) {
+    throw new ForbiddenError(`Booking ${input.referenceNumber} not found`);
+  }
+
+  if (booking.status !== BookingStatus.CONFIRMED) {
+    throw new ForbiddenError(
+      `Cannot check in a booking with status ${booking.status}`
+    );
+  }
+
+  const now = new Date();
+  const startAt = new Date(booking.startAt);
+  const endAt = new Date(booking.endAt);
+
+  if (now < startAt) {
+    throw new ForbiddenError(
+      `Check-in opens at ${booking.startTime}. Please wait.`
+    );
+  }
+  if (now >= endAt) {
+    throw new ForbiddenError(
+      `Booking ended at ${booking.endTime}. Mark as No Show instead.`
+    );
+  }
+
+  return markBookingCheckedIn(input.referenceNumber);
+}
+
+/**
+ * Cashier marks a confirmed booking as no-show.
+ * Validates:
+ *   1. The caller has bookings.update permission.
+ *   2. The booking is currently CONFIRMED.
+ * Throws ForbiddenError with a human-readable message on failure.
+ */
+export async function markNoShow(input: {
+  userId: string;
+  referenceNumber: string;
+}): Promise<CashierBookingRowDTO> {
+  await requirePermission(CASHIER_KEYS.update);
+
+  const booking = await findCashierBookingByRef(input.referenceNumber);
+  if (!booking) {
+    throw new ForbiddenError(`Booking ${input.referenceNumber} not found`);
+  }
+
+  if (booking.status !== BookingStatus.CONFIRMED) {
+    throw new ForbiddenError(
+      `Cannot mark as No Show a booking with status ${booking.status}`
+    );
+  }
+
+  return markBookingNoShow(input.referenceNumber);
 }

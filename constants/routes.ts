@@ -11,12 +11,14 @@
 export const PROTECTED_PREFIXES = {
   ADMIN: '/admin',
   STAFF: '/staff',
+  CASHIER: '/cashier',
   CUSTOMER: '/customer',
 } as const;
 
 export const LOGIN_ROUTES = {
   [PROTECTED_PREFIXES.ADMIN]: '/auth/admin/login',
   [PROTECTED_PREFIXES.STAFF]: '/auth/staff/login',
+  [PROTECTED_PREFIXES.CASHIER]: '/auth/cashier/login',
   [PROTECTED_PREFIXES.CUSTOMER]: '/auth/customer',
 } as const;
 

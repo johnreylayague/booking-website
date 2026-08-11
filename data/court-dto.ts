@@ -39,10 +39,12 @@ export async function getCourtDTO(uuid: string): Promise<CourtDTO | null> {
     sportTypeUuid: court.sportType.uuid,
     sportTypeName: court.sportType.name,
     description: court.description ?? '',
-    images: court.images as string[],
+    // Prisma 7's `client` generator returns Json columns as `string | null`
+    // at runtime; parse before handing to the typed DTO.
+    images: parseJsonStringArray(court.images),
     pricePerHour: Number(court.pricePerHour),
-    amenities: court.amenities as string[],
-    rules: court.rules as string[],
+    amenities: parseJsonStringArray(court.amenities),
+    rules: parseJsonStringArray(court.rules),
     rating: Number(court.rating),
     reviewCount: court.reviewCount,
     location: court.location,
@@ -52,6 +54,54 @@ export async function getCourtDTO(uuid: string): Promise<CourtDTO | null> {
       closeTime: formatTimeOfDay(oh.closeTime),
       closed: oh.closed,
     })),
-    coordinates: court.coordinates as { lat: number; lng: number } | undefined,
+    coordinates: parseJsonCoordinates(court.coordinates),
   };
+}
+
+function parseJsonStringArray(value: unknown): string[] {
+  if (Array.isArray(value)) {
+    return value.filter((v): v is string => typeof v === 'string');
+  }
+  if (typeof value === 'string') {
+    try {
+      const parsed = JSON.parse(value);
+      if (Array.isArray(parsed)) {
+        return parsed.filter((v): v is string => typeof v === 'string');
+      }
+    } catch {
+      // fall through to empty array
+    }
+  }
+  return [];
+}
+
+function parseJsonCoordinates(
+  value: unknown
+): { lat: number; lng: number } | undefined {
+  if (value == null) return undefined;
+  if (typeof value === 'object' && 'lat' in value && 'lng' in value) {
+    const v = value as { lat: number; lng: number };
+    if (typeof v.lat === 'number' && typeof v.lng === 'number') {
+      return v;
+    }
+  }
+  if (typeof value === 'string') {
+    try {
+      const parsed = JSON.parse(value);
+      if (
+        typeof parsed === 'object' &&
+        parsed !== null &&
+        'lat' in parsed &&
+        'lng' in parsed
+      ) {
+        const v = parsed as { lat: number; lng: number };
+        if (typeof v.lat === 'number' && typeof v.lng === 'number') {
+          return v;
+        }
+      }
+    } catch {
+      // fall through to undefined
+    }
+  }
+  return undefined;
 }

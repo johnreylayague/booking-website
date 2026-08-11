@@ -1,4 +1,4 @@
-name: booking_website
+name: booking_website_booking_list
 
 services:
   mariadb:
