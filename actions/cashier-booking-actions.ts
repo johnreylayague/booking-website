@@ -226,15 +226,16 @@ export async function createCashierBooking(
         return { kind: 'OUT_OF_HOURS' as const, isOhMissing, isOhClosed, oh };
       }
 
-      // Re-validate availability
-      const date = new Date(`${parsed.data.date}T00:00:00+08:00`);
+      // Re-validate availability. Pass date as 'YYYY-MM-DD' string so MySQL
+      // DATE stores it verbatim — no TZ conversion that can shift by a day.
+      const date = parsed.data.date;
       const startTime = st;
       const endTime = et;
 
       const overlaps = await tx.booking.findMany({
         where: {
           courtId: court.id,
-          date,
+          date: parsed.data.date,
           status: { in: ['CONFIRMED', 'COMPLETED'] },
           startTime: { lt: endTime },
           endTime: { gt: startTime },
