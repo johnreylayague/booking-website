@@ -11,9 +11,14 @@ export async function getOperatingHoursForPhtDay(
     select: { closed: true, openTime: true, closeTime: true },
   });
   if (!row) return null;
+  // Writers store PHT via +08:00, so the stored Date embeds the UTC hour
+  // (= PHT hour - 8). Apply the inverse shift so openHour/closeHour are
+  // PHT wall-clock hours, matching startH/endH from parsePhtTimeOfDay.
+  const openPhtHour = (row.openTime.getUTCHours() + 8) % 24;
+  const closePhtHour = (row.closeTime.getUTCHours() + 8) % 24;
   return {
     closed: row.closed,
-    openHour: row.openTime.getUTCHours(),
-    closeHour: row.closeTime.getUTCHours(),
+    openHour: openPhtHour,
+    closeHour: closePhtHour,
   };
 }
