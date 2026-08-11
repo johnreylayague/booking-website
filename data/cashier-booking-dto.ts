@@ -1,9 +1,56 @@
 import 'server-only';
 import { prisma } from '@/lib/prisma';
 
-export type CashierTodaySnapshot = Awaited<ReturnType<typeof getCashierTodaySnapshot>>;
+export type CourtForClient = {
+  id: number;
+  uuid: string;
+  venueId: number;
+  name: string;
+  sportTypeId: number;
+  description: string | null;
+  images: unknown;
+  pricePerHour: number;
+  amenities: unknown;
+  rules: unknown;
+  rating: number;
+  reviewCount: number;
+  location: string;
+  coordinates: unknown;
+  createdAt: Date;
+  updatedAt: Date;
+  venue: { name: string };
+  sportType: { name: string };
+  operatingHours: Array<{
+    id: number;
+    uuid: string;
+    courtId: number;
+    dayOfWeek: number;
+    openTime: Date;
+    closeTime: Date;
+    closed: boolean;
+  }>;
+};
 
-export async function getCashierTodaySnapshot() {
+export type BlockedSlotForClient = {
+  courtId: number;
+  time: Date;
+};
+
+export type ExistingBookingForClient = {
+  courtId: number;
+  startTime: Date;
+  endTime: Date;
+};
+
+export type CashierTodaySnapshot = {
+  date: string;
+  dayOfWeek: number;
+  courts: CourtForClient[];
+  blockedSlots: BlockedSlotForClient[];
+  existingBookings: ExistingBookingForClient[];
+};
+
+export async function getCashierTodaySnapshot(): Promise<CashierTodaySnapshot> {
   const today = new Date();
   const dateStr = today.toISOString().slice(0, 10);
   const dayOfWeek = today.getUTCDay();
