@@ -14,6 +14,8 @@ import type {
   AdminBookingDetailDTO,
   BookingStatusDTO,
   BlockedTimeDTO,
+  CashierBookingRowDTO,
+  CashierRowStatus,
   ConfirmedBookingSlotDTO,
   OperatingHoursDTO,
 } from '@/lib/dto/booking';
@@ -365,10 +367,12 @@ export async function updateBookingStatus(
 // Cashier Booking List (Task 3)
 // ─────────────────────────────────────────────────────────────────────────────
 
-import type {
-  CashierBookingRowDTO,
-  CashierRowStatus,
-} from '@/lib/dto/booking';
+/**
+ * Faithful model of Prisma's Decimal interface — only the method we call at runtime.
+ */
+interface Decimalish {
+  toNumber: () => number;
+}
 
 /**
  * Build a UTC Date for the given venue-local date + HH:mm time.
@@ -410,9 +414,9 @@ function toCashierRowDTO(b: {
     email: string;
     profile: { fullName: string; phoneNumber: string | null } | null;
   };
-  subtotal: unknown;
-  convenienceFee: unknown;
-  total: unknown;
+  subtotal: Decimalish;
+  convenienceFee: Decimalish;
+  total: Decimalish;
   paymentMethod: PaymentMethod | null;
 }): CashierBookingRowDTO {
   const dateYmd = formatDate(b.date);
