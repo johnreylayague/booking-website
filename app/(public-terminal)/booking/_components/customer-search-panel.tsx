@@ -64,7 +64,7 @@ export function CustomerSearchPanel({ onSelect, onAddWalkIn }: Props) {
             No customers found.
           </div>
         )}
-        {!isLoading && results.length > 0 && (
+        {!isLoading && query.trim() && results.length > 0 && (
           <ul className="divide-y divide-border">
             {results.map((customer) => {
   return (

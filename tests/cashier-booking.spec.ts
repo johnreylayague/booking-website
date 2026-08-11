@@ -713,6 +713,10 @@ test.describe('Cashier booking flow', () => {
     await page.getByTestId('cashier-customer-search-input').fill(fullName);
     await expect(page.getByRole('option').first()).toBeVisible({ timeout: 5_000 });
     await expect(page.getByRole('option').filter({ hasText: fullName })).toBeVisible();
+
+    // Clear input — list must hide.
+    await page.getByTestId('cashier-customer-search-input').fill('');
+    await expect(page.getByRole('option')).toHaveCount(0);
   });
 
   // ─── Inline search: no click required ────────────────────────────────────────
