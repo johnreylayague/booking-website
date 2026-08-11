@@ -8,22 +8,27 @@ export { adminLogin } from '../helpers';
 
 /**
  * Staff (cashier) sign-in helper.
- * Uses admin credentials as fallback since this worktree's DB has no staff users.
+ * Uses cashier@example.com which has staff.access permission.
  */
 export async function signInAsStaff(page: Page): Promise<void> {
-  const email = process.env.STAFF_EMAIL ?? 'admin@example.com';
-  const password = process.env.STAFF_PASSWORD ?? 'Admin123!';
+  const email = 'cashier@example.com';
+  const password = 'Admin123!';
 
   // Determine base URL — support per-worktree port via env
-  const base = process.env.E2E_BASE_URL ?? 'http://localhost:3002';
+  const base = process.env.E2E_BASE_URL ?? 'http://localhost:3000';
 
-  await page.goto(`${base}/auth/staff/login`);
-  await page.waitForLoadState('networkidle');
+  const loginUrl = `${base}/auth/staff/login`;
+  await page.goto(loginUrl);
+  await page.waitForLoadState('domcontentloaded');
   await page.locator('input[name="email"]').fill(email);
   await page.locator('input[name="password"]').fill(password);
   await page.getByRole('button', { name: /sign in/i }).click();
-  await page.waitForFunction(
-    () => window.location.pathname.startsWith('/staff'),
-    { timeout: 15_000 }
-  );
+  
+  // Wait for navigation to /staff — better-auth router.push may not
+  // trigger Playwright's auto-wait, so we pair waitForURL with a
+  // load-state flush.
+  await Promise.all([
+    page.waitForURL(`${base}/staff/**`, { timeout: 15_000 }),
+    page.waitForLoadState('networkidle'),
+  ]);
 }
