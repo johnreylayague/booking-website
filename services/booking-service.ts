@@ -8,10 +8,12 @@ import {
   aggregateRevenueInRange,
   countAdminBookings,
   countBookingsInRange,
+  countCashierBookingsForDate,
   countTotalCourts,
   findAdminBookings,
   findBlockedSlotsForCourt,
   findBookingByRef,
+  findCashierBookingsForDate,
   findConfirmedBookingsForCourtDate,
   findCustomerBookingByRef,
   findCustomerBookings,
@@ -23,6 +25,7 @@ import type { BookingConfirmationDTO, BookingDTO, CustomerBookingDTO } from '@/d
 import { getNextReferenceNumber } from '@/data/reference-sequence-dto';
 import type {
   AdminBookingDetailDTO,
+  CashierRowStatus,
   DashboardDataDTO,
 } from '@/lib/dto/booking';
 import type { PermissionString } from '@/lib/auth/permissions-seed';
@@ -188,6 +191,92 @@ export async function getAvailableSlotsForDate(
   }
 
   return slots;
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// Cashier read use-case
+// ─────────────────────────────────────────────────────────────────────────────
+
+const CASHIER_KEYS = {
+  view: 'bookings.view' as PermissionString,
+  update: 'bookings.update' as PermissionString,
+} as const;
+
+/**
+ * Translate the UI status filter (which can be the derived 'upcoming'
+ * or any BookingStatus) into the `statuses` array the DTO expects,
+ * plus an optional `startAt > now` filter for the 'upcoming' case.
+ */
+function translateCashierStatusFilter(
+  status: CashierRowStatus | 'all'
+): { statuses: BookingStatus[]; startAtFilter: Date | null } {
+  if (status === 'all') {
+    return { statuses: [], startAtFilter: null };
+  }
+  if (status === 'upcoming') {
+    return { statuses: [BookingStatus.CONFIRMED], startAtFilter: new Date() };
+  }
+  return { statuses: [status as BookingStatus], startAtFilter: null };
+}
+
+/**
+ * Cashier bookings list — paginated by date with search and status filter.
+ * Requires bookings.view permission.
+ */
+export async function getCashierBookingsPage(params: {
+  date: string;
+  search?: string;
+  status: CashierRowStatus | 'all';
+  page: number;
+  pageSize: number;
+}): Promise<{
+  items: Awaited<ReturnType<typeof findCashierBookingsForDate>>;
+  total: number;
+  totalPages: number;
+}> {
+  await requirePermission(CASHIER_KEYS.view);
+
+  const { statuses, startAtFilter } = translateCashierStatusFilter(params.status);
+
+  const whereWithDate = {
+    date: params.date,
+    search: params.search,
+    statuses,
+    skip: (params.page - 1) * params.pageSize,
+    take: params.pageSize,
+  };
+
+  // The 'upcoming' extra filter must be applied after the base query
+  // because it is not expressible via the existing where-clause shape.
+  if (startAtFilter !== null) {
+    const baseItems = await findCashierBookingsForDate(whereWithDate);
+    const filtered = baseItems.filter((row) => {
+      return new Date(row.startAt) > startAtFilter;
+    });
+    // Pagination is post-filter for upcoming; total reflects filtered count.
+    const start = (params.page - 1) * params.pageSize;
+    const paged = filtered.slice(start, start + params.pageSize);
+    return {
+      items: paged,
+      total: filtered.length,
+      totalPages: Math.max(1, Math.ceil(filtered.length / params.pageSize)),
+    };
+  }
+
+  const [items, total] = await Promise.all([
+    findCashierBookingsForDate(whereWithDate),
+    countCashierBookingsForDate({
+      date: params.date,
+      search: params.search,
+      statuses,
+    }),
+  ]);
+
+  return {
+    items,
+    total,
+    totalPages: Math.max(1, Math.ceil(total / params.pageSize)),
+  };
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
