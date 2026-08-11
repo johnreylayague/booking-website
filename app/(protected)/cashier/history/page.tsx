@@ -1,8 +1,8 @@
 import { getCashierBookingsAction } from '@/actions/cashier-booking-actions';
 import { VENUE_TZ_OFFSET_MINUTES } from '@/lib/dto/booking';
-import { CashierBookingsFilters } from '../booking/_components/cashier-bookings-filters';
-import { CashierBookingsTable } from '../booking/_components/cashier-bookings-table';
-import { CashierBookingsPagination } from '../booking/_components/cashier-bookings-pagination';
+import { CashierBookingsFilters } from '../booking-list/_components/cashier-bookings-filters';
+import { CashierBookingsTable } from '../booking-list/_components/cashier-bookings-table';
+import { CashierBookingsPagination } from '../booking-list/_components/cashier-bookings-pagination';
 import type { CashierRowStatus } from '@/lib/dto/booking';
 
 interface PageProps {
