@@ -527,3 +527,56 @@ export async function countCashierBookingsForDate(params: {
     },
   });
 }
+
+export async function findCashierBookingByRef(
+  referenceNumber: string
+): Promise<CashierBookingRowDTO | null> {
+  const row = await prisma.booking.findUnique({
+    where: { referenceNumber },
+    include: {
+      court: { select: { name: true, location: true } },
+      user: {
+        select: {
+          email: true,
+          profile: { select: { fullName: true, phoneNumber: true } },
+        },
+      },
+    },
+  });
+  if (!row) return null;
+  return toCashierRowDTO(row);
+}
+
+export async function markBookingCheckedIn(
+  referenceNumber: string
+): Promise<CashierBookingRowDTO> {
+  await prisma.booking.update({
+    where: { referenceNumber },
+    data: {
+      status: BookingStatus.CHECKED_IN,
+      checkedInAt: new Date(),
+    },
+  });
+  const updated = await findCashierBookingByRef(referenceNumber);
+  if (!updated) {
+    throw new Error(`Booking ${referenceNumber} not found after check-in`);
+  }
+  return updated;
+}
+
+export async function markBookingNoShow(
+  referenceNumber: string
+): Promise<CashierBookingRowDTO> {
+  await prisma.booking.update({
+    where: { referenceNumber },
+    data: {
+      status: BookingStatus.NO_SHOW,
+      checkedInAt: null,
+    },
+  });
+  const updated = await findCashierBookingByRef(referenceNumber);
+  if (!updated) {
+    throw new Error(`Booking ${referenceNumber} not found after no-show`);
+  }
+  return updated;
+}
