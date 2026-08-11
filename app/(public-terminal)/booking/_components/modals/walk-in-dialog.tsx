@@ -76,6 +76,14 @@ export function WalkInDialog({
     onOpenChange(o);
   };
 
+  const handleCancel = () => {
+    if (onCancel) {
+      onCancel();
+    } else {
+      handleOpenChange(false);
+    }
+  };
+
   return (
     <Dialog open={open} onOpenChange={handleOpenChange}>
       <DialogContent className="sm:max-w-sm">
@@ -133,7 +141,7 @@ export function WalkInDialog({
             <Button
               type="button"
               variant="outline"
-              onClick={() => (onCancel ? onCancel() : handleOpenChange(false))}
+              onClick={handleCancel}
               disabled={isPending}
             >
               Cancel

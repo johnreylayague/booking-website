@@ -34,8 +34,18 @@ export function CustomerSearchPanel({ onSelect, onAddWalkIn }: Props) {
     setIsLoading(true);
     searchCustomersForCashier({ q: debouncedQuery })
       .then((res) => setResults(res.items))
+      .catch((err) => {
+        console.error('searchCustomersForCashier failed:', err);
+        setResults([]);
+      })
       .finally(() => setIsLoading(false));
   }, [debouncedQuery]);
+
+  const handleSelect = (customer: CustomerItem) => {
+    onSelect(customer);
+    setQuery('');
+    setResults([]);
+  };
 
   return (
     <div className="space-y-3">
@@ -73,7 +83,7 @@ export function CustomerSearchPanel({ onSelect, onAddWalkIn }: Props) {
                   type="button"
                   role="option"
                   aria-selected="false"
-                  onClick={() => onSelect(customer)}
+                  onClick={() => handleSelect(customer)}
                   className="w-full cursor-pointer px-4 py-3 text-left transition-colors hover:bg-accent focus-visible:bg-accent focus-visible:outline-none"
                 >
                   <div className="flex flex-col gap-0.5">

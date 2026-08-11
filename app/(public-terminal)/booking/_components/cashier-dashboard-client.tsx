@@ -92,6 +92,15 @@ export function CashierDashboardClient({ snapshot }: Props) {
 
   const handleOpenPayment = () => setDialogOpen('payment');
 
+  const handleSelectCourt = (uuid: string) => {
+    setSelectedCourtUuid(uuid);
+    setSelectedHours([]);
+  };
+
+  const handleAddWalkIn = () => setDialogOpen('walkIn');
+  const handleWalkInOpenChange = (open: boolean) => setDialogOpen(open ? 'walkIn' : null);
+  const handlePaymentOpenChange = (open: boolean) => setDialogOpen(open ? 'payment' : null);
+
   const handleSelectCustomer = (result: { uuid: string; fullName: string; phoneNumber: string | null; groupSlug: 'customers' | 'walkins' }) => {
     setCustomer({
       kind: result.groupSlug === 'walkins' ? 'walkIn' : 'user',
@@ -115,23 +124,27 @@ export function CashierDashboardClient({ snapshot }: Props) {
 
   const handleConfirm = () => {
     if (!canConfirm) return;
+    const court = selectedCourt!;
+    const profile = customer!;
+    const pay = payment!;
     startTransition(async () => {
       try {
         const idempotencyKey = crypto.randomUUID();
-        const earliest = selectedHours.sort((a, b) => a - b)[0];
-        const latest = selectedHours.sort((a, b) => a - b)[selectedHours.length - 1];
+        const sortedHours = [...selectedHours].sort((a, b) => a - b);
+        const earliest = sortedHours[0];
+        const latest = sortedHours[sortedHours.length - 1];
 
         const result = await createCashierBooking({
-          courtUuid: selectedCourt!.uuid,
+          courtUuid: court.uuid,
           date: snapshot.date,
           startTime: `${String(earliest).padStart(2, '0')}:00`,
           endTime: `${String(latest + 1).padStart(2, '0')}:00`,
           duration: selectedHours.length,
           idempotencyKey,
-          profileId: customer!.data.uuid,
-          paymentMethod: payment!.method,
-          cashTendered: payment?.method === 'CASH' ? Number(payment?.cashTendered) : undefined,
-          paymentReference: payment?.method !== 'CASH' ? payment?.paymentReference : undefined,
+          profileId: profile.data.uuid,
+          paymentMethod: pay.method,
+          cashTendered: pay.method === 'CASH' ? Number(pay.cashTendered) : undefined,
+          paymentReference: pay.method !== 'CASH' ? pay.paymentReference : undefined,
         });
 
         if (result.type === ActionResult.SUCCESS) {
@@ -168,10 +181,7 @@ export function CashierDashboardClient({ snapshot }: Props) {
             blockedSlots={snapshot.blockedSlots}
             existingBookings={snapshot.existingBookings}
             selectedCourtUuid={selectedCourtUuid}
-            onSelectCourt={(uuid) => {
-              setSelectedCourtUuid(uuid);
-              setSelectedHours([]);
-            }}
+            onSelectCourt={handleSelectCourt}
           />
           {selectedCourt && operatingHours && (
             <TimeSlotPicker
@@ -218,7 +228,7 @@ export function CashierDashboardClient({ snapshot }: Props) {
             canConfirm={canConfirm}
             isPending={isPending}
             onSelectCustomer={handleSelectCustomer}
-            onAddWalkIn={() => setDialogOpen('walkIn')}
+            onAddWalkIn={handleAddWalkIn}
             onClearCustomer={handleClearCustomer}
             onOpenPayment={handleOpenPayment}
             onConfirm={handleConfirm}
@@ -228,16 +238,17 @@ export function CashierDashboardClient({ snapshot }: Props) {
 
       <WalkInDialog
         open={dialogOpen === 'walkIn'}
-        onOpenChange={(open) => setDialogOpen(open ? 'walkIn' : null)}
+        onOpenChange={handleWalkInOpenChange}
         onCreated={handleWalkInCreated}
       />
 
       <PaymentDialog
         open={dialogOpen === 'payment'}
-        onOpenChange={(open) => setDialogOpen(open ? 'payment' : null)}
+        onOpenChange={handlePaymentOpenChange}
         total={Number(selectedCourt?.pricePerHour ?? 0) * selectedHours.length}
         booking={bookingForPayment}
         onSubmit={handlePaymentSubmit}
+        isPending={isPending}
       />
     </div>
   );

@@ -30,30 +30,35 @@ export async function searchCustomersForCashier(
   const parsed = searchCustomerInputSchema.safeParse(input);
   if (!parsed.success) return { items: [] };
 
-  const rows = await prisma.profile.findMany({
-    where: {
-      group: { slug: { in: ['customers', 'walkins'] } },
-      OR: [
-        { fullName: { contains: parsed.data.q } },
-        { phoneNumber: { contains: parsed.data.q } },
-      ],
-    },
-    include: { group: { select: { slug: true } } },
-    take: 10,
-    orderBy: { fullName: 'asc' },
-  });
+  try {
+    const rows = await prisma.profile.findMany({
+      where: {
+        group: { slug: { in: ['customers', 'walkins'] } },
+        OR: [
+          { fullName: { contains: parsed.data.q } },
+          { phoneNumber: { contains: parsed.data.q } },
+        ],
+      },
+      include: { group: { select: { slug: true } } },
+      take: 10,
+      orderBy: { fullName: 'asc' },
+    });
 
-  return {
-    items: rows
-      .filter((r) => r.group !== null)
-      .map((r) => ({
-        uuid: r.uuid,
-        fullName: r.fullName,
-        phoneNumber: r.phoneNumber,
-        email: r.email,
-        groupSlug: r.group!.slug as 'customers' | 'walkins',
-      })),
-  };
+    return {
+      items: rows
+        .filter((r) => r.group !== null)
+        .map((r) => ({
+          uuid: r.uuid,
+          fullName: r.fullName,
+          phoneNumber: r.phoneNumber,
+          email: r.email,
+          groupSlug: r.group!.slug as 'customers' | 'walkins',
+        })),
+    };
+  } catch (error) {
+    console.error('searchCustomersForCashier failed:', error);
+    return { items: [] };
+  }
 }
 
 export async function listTopCustomersForCashier(): Promise<{

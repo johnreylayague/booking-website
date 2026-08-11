@@ -22,6 +22,7 @@ interface PaymentDialogProps {
   total: number;
   booking?: { courtName: string; date: string; startTime: string; endTime: string; duration: number; ratePerHour: number } | null;
   onSubmit: (payment: PaymentFormData) => void;
+  isPending?: boolean;
 }
 
 export function PaymentDialog({
@@ -30,6 +31,7 @@ export function PaymentDialog({
   total,
   booking,
   onSubmit,
+  isPending = false,
 }: PaymentDialogProps) {
   const [selectedMethod, setSelectedMethod] = useState<PaymentMethod>('CASH');
 
@@ -61,13 +63,9 @@ export function PaymentDialog({
   const submitDisabled = !isValid || insufficientCash;
 
   const onFormSubmit = handleSubmit((data: PaymentFormData) => {
-    try {
-      onSubmit(data);
-      reset();
-      setSelectedMethod('CASH');
-    } catch (e) {
-      showErrorToast('An error occurred. Please try again.');
-    }
+    onSubmit(data);
+    reset();
+    setSelectedMethod('CASH');
   });
 
   const handleOpenChange = (o: boolean) => {
@@ -86,6 +84,8 @@ export function PaymentDialog({
     // stays invalid for the previously-required field after switching methods.
     setValue('method', method, { shouldValidate: true, shouldDirty: true });
   };
+
+  const handleCancel = () => handleOpenChange(false);
 
   const methods: PaymentMethod[] = ['CASH', 'GCASH', 'MAYA'];
 
@@ -221,12 +221,12 @@ export function PaymentDialog({
             <Button
               type="button"
               variant="outline"
-              onClick={() => handleOpenChange(false)}
+              onClick={handleCancel}
             >
               Cancel
             </Button>
-            <Button type="submit" disabled={submitDisabled}>
-              {false ? (
+            <Button type="submit" disabled={submitDisabled || isPending}>
+              {isPending ? (
                 <>
                   <Loader2 className="mr-2 size-4 animate-spin" />
                   Confirming...
