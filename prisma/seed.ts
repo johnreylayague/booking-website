@@ -181,7 +181,7 @@ async function main() {
       { pathPattern: '/staff',              displayName: 'Staff Home',        requiredPermissionId: permissionIdByKey.get('staff.access') ?? null,   routeType: 'UI', sortOrder: 70,  icon: 'briefcase' },
       // Cashier
       { pathPattern: '/cashier',              displayName: 'Cashier Home',       requiredPermissionId: permissionIdByKey.get('cashier.access') ?? null,  routeType: 'UI', sortOrder: 71, icon: 'briefcase' },
-      { pathPattern: '/cashier/booking',    displayName: 'New Booking',        requiredPermissionId: permissionIdByKey.get('cashier.access') ?? null,  routeType: 'UI', sortOrder: 72, icon: 'plus-circle' },
+      { pathPattern: '/cashier/pos',    displayName: 'Walk-in',        requiredPermissionId: permissionIdByKey.get('cashier.access') ?? null,  routeType: 'UI', sortOrder: 72, icon: 'plus-circle' },
       { pathPattern: '/cashier/booking-list', displayName: 'Bookings',         requiredPermissionId: permissionIdByKey.get('cashier.access') ?? null,  routeType: 'UI', sortOrder: 73, icon: 'list-ordered' },
       { pathPattern: '/cashier/today',        displayName: "Today's Arrivals",   requiredPermissionId: permissionIdByKey.get('cashier.access') ?? null,  routeType: 'UI', sortOrder: 74, icon: 'calendar-check' },
       { pathPattern: '/cashier/history',      displayName: 'History',            requiredPermissionId: permissionIdByKey.get('cashier.access') ?? null,  routeType: 'UI', sortOrder: 75, icon: 'history' },
@@ -213,6 +213,12 @@ async function main() {
         },
       });
     }
+
+    // Deactivate the old /cashier/booking page row — it was renamed to /cashier/pos above.
+    await tx.page.updateMany({
+      where: { pathPattern: '/cashier/booking' },
+      data: { isActive: false },
+    });
 
     // 0f. Seed admin user
     const adminEmail = process.env.ADMIN_EMAIL;
