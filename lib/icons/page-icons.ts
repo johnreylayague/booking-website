@@ -18,6 +18,7 @@ import {
   CreditCard,
   KeyRound,
   MapPin,
+  PlusCircle,
   Clock,
   // Add more lucide icons here as the page table grows.
   // Each key in PAGE_ICONS must match a value the `page.icon` column
@@ -57,6 +58,7 @@ export const PAGE_ICONS = {
   'credit-card': CreditCard,
   'key-round': KeyRound,
   'map-pin': MapPin,
+  'plus-circle': PlusCircle,
   clock: Clock,
 } as const satisfies Record<string, ComponentType<{ className?: string }>>;
 
