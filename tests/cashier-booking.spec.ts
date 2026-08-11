@@ -16,16 +16,16 @@ import { captureConsoleErrors, uniqueEmail } from './helpers';
  */
 
 /**
- * Cashier booking flow — public `/booking` terminal.
+ * Cashier booking flow — protected `/cashier/booking` terminal.
  *
  * Spec: docs/superpowers/specs/2026-08-10-court-booking-cashier-design.md §7.
  * Selectors: spec §5.9 data-testid namespace.
  *
- * The cashier page is public. There is NO login step.
+ * The cashier page requires cashier login via signInAsCashier().
  * Court availability is computed from today's snapshot (UTC hours, day-of-week).
  */
 
-const BOOKING_URL = 'http://localhost:3000/booking';
+const BOOKING_URL = 'http://localhost:3000/cashier/booking';
 
 // Court operating hours seed: Mon-Sat 06:00-22:00 UTC, Sun closed.
 // (prisma/court-seed.ts:62-70).
@@ -85,7 +85,7 @@ async function signupFreshCustomer(
 }
 
 /**
- * Open `/booking`, wait for the cashier dashboard chrome to mount, and return
+ * Open `/cashier/booking`, wait for the cashier dashboard chrome to mount, and return
  * the page object. Tests run from this stable starting point.
  */
 async function openBooking(page: Page): Promise<void> {
@@ -721,7 +721,7 @@ test.describe('Cashier booking flow', () => {
 
   // ─── Inline search: no click required ────────────────────────────────────────
 
-  test('customer search input is visible inline on /booking without clicking', async ({ page }) => {
+  test('customer search input is visible inline on /cashier/booking without clicking', async ({ page }) => {
     const errors = captureConsoleErrors(page);
     await openBooking(page);
     // Search input must be present immediately — no modal, no extra click.
