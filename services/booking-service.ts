@@ -13,18 +13,22 @@ import {
   findAdminBookings,
   findBlockedSlotsForCourt,
   findBookingByRef,
+  findCashierBookingByRef,
   findCashierBookingsForDate,
   findConfirmedBookingsForCourtDate,
   findCustomerBookingByRef,
   findCustomerBookings,
   findOperatingHoursForDay,
   findRecentBookings,
+  markBookingCheckedIn,
+  markBookingNoShow,
   updateBookingStatus,
 } from '@/data/booking-dto';
 import type { BookingConfirmationDTO, BookingDTO, CustomerBookingDTO } from '@/data/dto-types';
 import { getNextReferenceNumber } from '@/data/reference-sequence-dto';
 import type {
   AdminBookingDetailDTO,
+  CashierBookingRowDTO,
   CashierRowStatus,
   DashboardDataDTO,
 } from '@/lib/dto/booking';
@@ -413,4 +417,74 @@ export async function cancelBookingForUser(input: {
     input.userId,
     BookingStatus.CANCELLED
   );
+}
+
+/**
+ * Cashier checks a customer in. Validates:
+ *   1. The caller has bookings.update permission.
+ *   2. The booking is currently CONFIRMED.
+ *   3. now >= startAt (the play window has opened).
+ *   4. now < endAt (the play window has not yet closed).
+ * Throws ForbiddenError with a human-readable message on any failure.
+ */
+export async function checkInBooking(input: {
+  userId: string;
+  referenceNumber: string;
+}): Promise<CashierBookingRowDTO> {
+  await requirePermission(CASHIER_KEYS.update);
+
+  const booking = await findCashierBookingByRef(input.referenceNumber);
+  if (!booking) {
+    throw new ForbiddenError(`Booking ${input.referenceNumber} not found`);
+  }
+
+  if (booking.status !== BookingStatus.CONFIRMED) {
+    throw new ForbiddenError(
+      `Cannot check in a booking with status ${booking.status}`
+    );
+  }
+
+  const now = new Date();
+  const startAt = new Date(booking.startAt);
+  const endAt = new Date(booking.endAt);
+
+  if (now < startAt) {
+    throw new ForbiddenError(
+      `Check-in opens at ${booking.startTime}. Please wait.`
+    );
+  }
+  if (now >= endAt) {
+    throw new ForbiddenError(
+      `Booking ended at ${booking.endTime}. Mark as No Show instead.`
+    );
+  }
+
+  return markBookingCheckedIn(input.referenceNumber);
+}
+
+/**
+ * Cashier marks a confirmed booking as no-show.
+ * Validates:
+ *   1. The caller has bookings.update permission.
+ *   2. The booking is currently CONFIRMED.
+ * Throws ForbiddenError with a human-readable message on failure.
+ */
+export async function markNoShow(input: {
+  userId: string;
+  referenceNumber: string;
+}): Promise<CashierBookingRowDTO> {
+  await requirePermission(CASHIER_KEYS.update);
+
+  const booking = await findCashierBookingByRef(input.referenceNumber);
+  if (!booking) {
+    throw new ForbiddenError(`Booking ${input.referenceNumber} not found`);
+  }
+
+  if (booking.status !== BookingStatus.CONFIRMED) {
+    throw new ForbiddenError(
+      `Cannot mark as No Show a booking with status ${booking.status}`
+    );
+  }
+
+  return markBookingNoShow(input.referenceNumber);
 }
