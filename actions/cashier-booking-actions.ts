@@ -35,6 +35,7 @@ import {
   getHourPht,
   getDayOfWeekPht,
   parsePhtTimeOfDay,
+  getYmdPht,
 } from '@/lib/operating-hours';
 import { getOperatingHoursForPhtDay } from '@/lib/operating-hours-server';
 
@@ -183,11 +184,11 @@ export async function createCashierBooking(
 
   try {
     // Enforce "today only" — cashier flow does not support future-day bookings
-    const todayStr = new Date().toISOString().slice(0, 10);
+    const todayStr = getYmdPht(new Date());
     if (parsed.data.date !== todayStr) {
       return {
         type: ActionResult.VALIDATION,
-        message: "Only today's bookings are accepted at the cashier terminal.",
+        message: "This booking is for a past or future date. Please select today's hours.",
         errors: { date: ['Date must be today'] },
       };
     }
