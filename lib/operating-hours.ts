@@ -2,9 +2,21 @@ import type { OperatingHoursWindow } from '@/lib/operating-hours-server';
 
 export type { OperatingHoursWindow } from '@/lib/operating-hours-server';
 
-// PHT-aware helpers (safe in client and server)
-export function getHourPht(d: Date = new Date()): number {
-  return (d.getUTCHours() + 8) % 24;
+// PHT-aware helpers (safe in client and server).
+
+// Reads the PHT hour from a `Date` that was returned by Prisma from a
+// `@db.Time` column. Prisma maps `@db.Time(0)` to a Date whose UTC fields
+// carry the PHT hour verbatim (e.g. PHT 22:00 → Date('1970-01-01T22:00:00.000Z')).
+// Do NOT add +8 — the hour is already in PHT.
+export function getHourPhtFromTime(d: Date): number {
+  return d.getUTCHours();
+}
+
+// Returns the current real-world hour in PHT (Asia/Manila). Use this for
+// "now" calculations (past hours, current time comparisons). The host may
+// be in any timezone, so we read UTC and shift +8.
+export function getCurrentPhtHour(): number {
+  return (new Date().getUTCHours() + 8) % 24;
 }
 
 export function getDayOfWeekPht(d: Date = new Date()): number {
@@ -17,7 +29,7 @@ export function getYmdPht(d: Date = new Date()): string {
 
 export function parsePhtTimeOfDay(timeStr: string): Date {
   const [h, m] = timeStr.split(':').map(Number);
-  return new Date(Date.UTC(1970, 0, 1, h - 8, m));
+  return new Date(Date.UTC(1970, 0, 1, h, m));
 }
 
 export function isWithinOperatingHours(
