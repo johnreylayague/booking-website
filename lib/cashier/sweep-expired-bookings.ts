@@ -20,16 +20,25 @@ function buildPhtMidnightUtc(ymd: string): Date {
 }
 
 /**
- * Format the current PHT time as a zero-padded HH:MM:SS string for Prisma
- * TIME comparison (MySQL TIME columns are compared lexicographically against
- * zero-padded strings — this matches the stored format of startTime/endTime).
+ * Mirror of the private buildStartAt in data/booking-dto.ts.
+ * Constructs a UTC Date from a PHT date string (yyyy-MM-dd) and an HH:MM:SS
+ * time string. PHT-anchored: endTime "22:00:00" + date "2026-08-12" =>
+ * 2026-08-12T22:00:00+08:00 (UTC midnight + 22 hours = 06:00 UTC next day).
  */
-function nowPhtTimeStr(): string {
-  const phtMs = Date.now() + VENUE_TZ_OFFSET_MINUTES * 60 * 1000;
-  const p = new Date(phtMs);
-  const h = String(p.getUTCHours()).padStart(2, '0');
-  const m = String(p.getUTCMinutes()).padStart(2, '0');
-  const s = String(p.getUTCSeconds()).padStart(2, '0');
+function buildStartAt(date: string, time: string): Date {
+  return new Date(`${date}T${time}:00+08:00`);
+}
+
+/**
+ * Format a Prisma `@db.Time(0)` JS Date back as an HH:MM:SS string.
+ * Stored TIME rows are read as Date.UTC(1970, 0, 1, hh, mm, ss) — the PHT
+ * hour sits in the UTC slot verbatim (the MariaDB adapter returns the
+ * underlying TIME value as a UTC-interpreted Date with no TZ shift).
+ */
+function formatTimeOfDay(d: Date): string {
+  const h = String(d.getUTCHours()).padStart(2, '0');
+  const m = String(d.getUTCMinutes()).padStart(2, '0');
+  const s = String(d.getUTCSeconds()).padStart(2, '0');
   return `${h}:${m}:${s}`;
 }
 
@@ -39,9 +48,11 @@ function nowPhtTimeStr(): string {
  *
  * Two legs:
  *   1. date < today  → entire day's play window is past, any endTime qualifies
- *   2. date == today AND endTime < now.time → today's slot already expired
+ *   2. date == today AND endAt < now → today's slot already expired
+ *      (filtered in JS using buildStartAt to avoid Prisma rejecting a bare
+ *       "HH:MM:SS" string for a DateTime-typed @db.Time column)
  *
- * Safe to call on every page render — both queries and the updateMany are
+ * Safe to call on every page render — the queries and updateMany are
  * idempotent. No revalidatePath needed because the server component re-renders
  * and reads the updated rows in the same response.
  */
@@ -50,7 +61,7 @@ export async function sweepExpiredBookingsToNoShow(): Promise<{
 }> {
   const todayYmd = todayInVenueTz();
   const todayDate = buildPhtMidnightUtc(todayYmd);
-  const nowTimeStr = nowPhtTimeStr();
+  const nowMs = Date.now();
 
   // Leg 1: all past-dated bookings (date < today) that haven't been swept yet
   const pastExpired = await prisma.booking.findMany({
@@ -61,22 +72,30 @@ export async function sweepExpiredBookingsToNoShow(): Promise<{
     select: { id: true },
   });
 
-  // Leg 2: today's bookings whose end time has already passed
-  const todayExpired = await prisma.booking.findMany({
+  // Leg 2: today's bookings whose endAt has already passed.
+  // Pull today's active bookings (small set) and filter in JS using buildStartAt
+  // to reconstruct the full PHT-anchored endAt datetime — avoids passing a
+  // bare "HH:MM:SS" string to Prisma's DateTime-typed @db.Time column filter.
+  const todayActive = await prisma.booking.findMany({
     where: {
       date: todayDate,
       status: { in: [BookingStatus.CONFIRMED, BookingStatus.CHECKED_IN] },
-      endTime: { lt: nowTimeStr },
     },
-    select: { id: true },
+    select: { id: true, endTime: true },
   });
 
-  const allExpired = [...pastExpired, ...todayExpired];
-  if (allExpired.length === 0) return { sweptCount: 0 };
+  const todayExpiredIds = todayActive
+    .filter((b) => {
+      const endAt = buildStartAt(todayYmd, formatTimeOfDay(b.endTime));
+      return endAt.getTime() < nowMs;
+    })
+    .map((b) => b.id);
 
-  const ids = allExpired.map((r) => r.id);
+  const allIds = [...pastExpired.map((r) => r.id), ...todayExpiredIds];
+  if (allIds.length === 0) return { sweptCount: 0 };
+
   const result = await prisma.booking.updateMany({
-    where: { id: { in: ids } },
+    where: { id: { in: allIds } },
     data: { status: BookingStatus.NO_SHOW },
   });
 
