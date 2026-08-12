@@ -1,8 +1,6 @@
-export type OperatingHoursWindow = {
-  closed: boolean;
-  openHour: number;   // PHT 0..23 (inclusive)
-  closeHour: number;  // PHT 0..23 (exclusive)
-};
+import type { OperatingHoursWindow } from '@/lib/operating-hours-server';
+
+export type { OperatingHoursWindow } from '@/lib/operating-hours-server';
 
 // PHT-aware helpers (safe in client and server)
 export function getHourPht(d: Date = new Date()): number {
@@ -28,7 +26,11 @@ export function isWithinOperatingHours(
   endHour: number
 ): boolean {
   if (oh.closed) return false;
-  return startHour >= oh.openHour && endHour <= oh.closeHour;
+  const allowed = new Set(oh.availableHours);
+  for (let h = startHour; h < endHour; h++) {
+    if (!allowed.has(h)) return false;
+  }
+  return true;
 }
 
 export function isPastHour(hour: number, nowPhtHour: number): boolean {

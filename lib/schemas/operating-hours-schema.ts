@@ -2,19 +2,12 @@ import { z } from 'zod';
 import { ActionResult } from '@/lib/utils/action-result';
 
 // ─── RHF input schema (friendly messages) ─────────────────────────────────────
-const hoursPreprocess = (val: unknown): number[] => {
-  if (Array.isArray(val)) return val.map(Number);
-  if (val == null || val === '') return [];
-  return [Number(val)];
-};
-
+// hours: RHF checkboxes already coerce to numbers; schema validates array shape.
+// Range validation (0..23, max 24) is enforced server-side via InputSchema.
 export const operatingHoursFormSchema = z.object({
   courtUuid: z.string().min(1, 'Court is required'),
-  dayOfWeek: z.number().int().min(0).max(6),
-  hours: z.preprocess(
-    hoursPreprocess,
-    z.array(z.number().int().min(0).max(23)).max(24)
-  ),
+  dayOfWeek: z.coerce.number().int().min(0).max(6),
+  hours: z.array(z.number()).max(24).default([]),
   closed: z.boolean(),
 });
 export type OperatingHoursFormData = z.infer<typeof operatingHoursFormSchema>;
