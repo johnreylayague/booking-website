@@ -3,83 +3,84 @@
 import { prisma } from '@/lib/prisma';
 import { revalidatePath } from 'next/cache';
 import { z } from 'zod';
-import { operatingHoursFormSchema } from '@/lib/schemas/operating-hours-schema';
+import {
+  operatingHoursInputSchema,
+  type OperatingHoursFormState,
+} from '@/lib/schemas/operating-hours-schema';
 import { requireAuth } from '@/actions/auth-actions';
-import { ActionResult, type BaseActionResult } from '@/lib/utils/action-result';
+import { ActionResult } from '@/lib/utils/action-result';
 import { UnauthorizedError, ForbiddenError } from '@/lib/errors';
 
 export async function updateOperatingHours(
   uuid: string,
   formData: FormData
-): Promise<BaseActionResult<Record<string, string[]>>> {
+): Promise<OperatingHoursFormState> {
   await requireAuth();
 
-  const rawData = {
+  const rawInput = {
     courtUuid: formData.get('courtUuid'),
-    // FormData stores all values as strings — coerce to number for Zod validation
-    dayOfWeek: Number(formData.get('dayOfWeek')),
-    openTime: formData.get('openTime'),
-    closeTime: formData.get('closeTime'),
-    closed: formData.get('closed') === 'true',
+    dayOfWeek: formData.get('dayOfWeek'),
+    hours: formData.getAll('hours'),
+    closed: formData.get('closed'),
   };
 
-  const result = operatingHoursFormSchema.safeParse(rawData);
-
-  if (!result.success) {
+  const parsed = operatingHoursInputSchema.safeParse(rawInput);
+  if (!parsed.success) {
     return {
       type: ActionResult.VALIDATION,
       message: 'Please fix the highlighted fields',
-      errors: z.flattenError(result.error).fieldErrors,
+      errors: z.flattenError(parsed.error).fieldErrors,
     };
   }
 
-  const data = result.data;
+  const data = parsed.data;
 
-  const court = await prisma.court.findUnique({
-    where: { uuid: data.courtUuid },
-    select: { id: true },
+  const oh = await prisma.operatingHours.findUnique({
+    where: { uuid },
+    select: { id: true, court: { select: { uuid: true } } },
   });
 
-  if (!court) {
+  if (!oh || oh.court.uuid !== data.courtUuid) {
     return {
       type: ActionResult.VALIDATION,
-      message: 'Court not found',
-      errors: { courtUuid: ['Court not found'] },
+      message: 'Operating hours record not found',
+      errors: { courtUuid: ['Operating hours record not found'] },
     };
   }
 
   try {
-    await prisma.operatingHours.update({
-      where: { uuid },
-      data: {
-        courtId: court.id,
-        dayOfWeek: data.dayOfWeek,
-        // Parse as PHT (trailing "+08:00"). @db.Time values are read back with
-        // getHourPht() in data/dto-helpers.ts:28, so a local-time parse would
-        // store every edit shifted by the machine's UTC offset.
-        openTime: new Date(`1970-01-01T${data.openTime}:00+08:00`),
-        closeTime: new Date(`1970-01-01T${data.closeTime}:00+08:00`),
-        closed: data.closed,
-      },
-    });
+    await prisma.$transaction([
+      prisma.operatingHourSlot.deleteMany({
+        where: {
+          operatingHoursId: oh.id,
+          hour: { notIn: data.hours },
+        },
+      }),
+      ...(data.hours.length > 0
+        ? [
+            prisma.operatingHourSlot.createMany({
+              data: data.hours.map((hour) => ({
+                operatingHoursId: oh.id,
+                hour,
+              })),
+              skipDuplicates: true,
+            }),
+          ]
+        : []),
+      prisma.operatingHours.update({
+        where: { id: oh.id },
+        data: { closed: data.closed },
+      }),
+    ]);
   } catch (error) {
     if (error instanceof UnauthorizedError) {
-      return {
-        type: ActionResult.UNAUTHORIZED,
-        message: 'Please log in to continue',
-      };
+      return { type: ActionResult.UNAUTHORIZED, message: 'Please log in to continue' };
     }
     if (error instanceof ForbiddenError) {
-      return {
-        type: ActionResult.FORBIDDEN,
-        message: error.message,
-      };
+      return { type: ActionResult.FORBIDDEN, message: error.message };
     }
     console.error('updateOperatingHours failed:', error);
-    return {
-      type: ActionResult.UNEXPECTED,
-      message: 'An error occurred. Please try again.',
-    };
+    return { type: ActionResult.UNEXPECTED, message: 'An error occurred. Please try again.' };
   }
 
   revalidatePath('/admin/operating-hours');
