@@ -1,5 +1,4 @@
 import { prisma } from '@/lib/prisma';
-import { formatTimeOfDay } from '@/data/dto-helpers';
 
 export interface OperatingHoursDTO {
   uuid: string;
@@ -7,8 +6,7 @@ export interface OperatingHoursDTO {
   courtUuid: string;
   courtName: string;
   dayOfWeek: number;
-  openTime: string; // "HH:mm"
-  closeTime: string; // "HH:mm"
+  hours: number[]; // 0..23 PHT
   closed: boolean;
 }
 
@@ -18,11 +16,34 @@ export interface OperatingHoursByCourtDTO {
   hours: OperatingHoursDTO[];
 }
 
+export function formatSlotLabel(hours: number[]): string {
+  if (hours.length === 0) return 'Closed all day';
+  const sorted = [...hours].sort((a, b) => a - b);
+  const pad = (n: number) => String(n).padStart(2, '0');
+  const runs: string[] = [];
+  let runStart = sorted[0];
+  let runEnd = sorted[0];
+  for (let i = 1; i < sorted.length; i++) {
+    if (sorted[i] === runEnd + 1) {
+      runEnd = sorted[i];
+    } else {
+      runs.push(`${pad(runStart)}:00 – ${pad(runEnd + 1)}:00`);
+      runStart = sorted[i];
+      runEnd = sorted[i];
+    }
+  }
+  runs.push(`${pad(runStart)}:00 – ${pad(runEnd + 1)}:00`);
+  return runs.join(', ');
+}
+
 export async function getOperatingHoursGroupedByCourt(): Promise<OperatingHoursByCourtDTO[]> {
   const operatingHours = await prisma.operatingHours.findMany({
     include: {
       court: {
         select: { id: true, uuid: true, name: true },
+      },
+      slots: {
+        select: { hour: true },
       },
     },
     orderBy: [{ court: { name: 'asc' } }, { dayOfWeek: 'asc' }],
@@ -34,8 +55,7 @@ export async function getOperatingHoursGroupedByCourt(): Promise<OperatingHoursB
     courtUuid: oh.court.uuid,
     courtName: oh.court.name,
     dayOfWeek: oh.dayOfWeek,
-    openTime: formatTimeOfDay(oh.openTime),
-    closeTime: formatTimeOfDay(oh.closeTime),
+    hours: oh.slots.map((s) => s.hour).sort((a, b) => a - b),
     closed: oh.closed,
   }));
 
