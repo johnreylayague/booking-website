@@ -76,7 +76,7 @@ export async function bookCourt(data: {
     if (error instanceof ForbiddenError) {
       return {
         type: ActionResult.FORBIDDEN,
-        message: 'You do not have permission to perform this action.',
+        message: error.message,
       };
     }
     console.error('bookCourt failed:', error);
