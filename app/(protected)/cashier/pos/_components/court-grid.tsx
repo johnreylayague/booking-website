@@ -3,7 +3,7 @@
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip';
-import { getHourPht } from '@/lib/operating-hours';
+import { getHourPhtFromTime, getCurrentPhtHour } from '@/lib/operating-hours';
 
 type CourtStatus = 'available' | 'booked' | 'in-use' | 'closed' | 'outside-hours';
 
@@ -11,13 +11,12 @@ function deriveStatus(args: {
   operatingHours: { availableHours: number[]; closed: boolean }[];
   existingBookings: { startTime: Date; endTime: Date }[];
   blockedSlots: { time: Date }[];
-  now: Date;
 }): CourtStatus {
-  const { operatingHours, existingBookings, blockedSlots, now } = args;
+  const { operatingHours, existingBookings, blockedSlots } = args;
   const oh = operatingHours[0];
   if (!oh || oh.closed || oh.availableHours.length === 0) return 'closed';
 
-  const nowHour = getHourPht(now);
+  const nowHour = getCurrentPhtHour();
   const available = new Set(oh.availableHours);
 
   // Outside operating hours
@@ -25,8 +24,8 @@ function deriveStatus(args: {
 
   // In-use check: now is inside any booking range
   const isInUse = existingBookings.some((b) => {
-    const s = getHourPht(b.startTime);
-    const e = getHourPht(b.endTime);
+    const s = getHourPhtFromTime(b.startTime);
+    const e = getHourPhtFromTime(b.endTime);
     return nowHour >= s && nowHour < e;
   });
   if (isInUse) return 'in-use';
@@ -34,12 +33,12 @@ function deriveStatus(args: {
   // Count free hours
   const bookedHours = new Set<number>();
   existingBookings.forEach((b) => {
-    for (let h = getHourPht(b.startTime); h < getHourPht(b.endTime); h++) {
+    for (let h = getHourPhtFromTime(b.startTime); h < getHourPhtFromTime(b.endTime); h++) {
       bookedHours.add(h);
     }
   });
   const blockedHours = new Set<number>();
-  blockedSlots.forEach((b) => blockedHours.add(getHourPht(b.time)));
+  blockedSlots.forEach((b) => blockedHours.add(getHourPhtFromTime(b.time)));
   let free = 0;
   for (const h of oh.availableHours) {
     if (!bookedHours.has(h) && !blockedHours.has(h)) free++;
@@ -90,8 +89,6 @@ export function CourtGrid({
   selectedCourtUuid,
   onSelectCourt,
 }: CourtGridProps) {
-  const now = new Date();
-
   return (
     <TooltipProvider delay={0}>
       <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
@@ -103,14 +100,13 @@ export function CourtGrid({
             operatingHours: court.operatingHours,
             existingBookings: courtBookings,
             blockedSlots: courtBlocked,
-            now,
           });
 
           const availableHours = court.operatingHours[0]?.availableHours ?? [];
           const totalSlots = availableHours.length;
           const bookedCount = courtBookings.reduce((acc, b) => {
-            const s = getHourPht(b.startTime);
-            const e = getHourPht(b.endTime);
+            const s = getHourPhtFromTime(b.startTime);
+            const e = getHourPhtFromTime(b.endTime);
             return acc + (e - s);
           }, 0);
           const blockedCount = courtBlocked.length;
