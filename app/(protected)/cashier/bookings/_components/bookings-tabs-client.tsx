@@ -3,7 +3,9 @@
 import { useState, useTransition } from 'react';
 import { useRouter, usePathname, useSearchParams } from 'next/navigation';
 import { format } from 'date-fns';
+import { RefreshCwIcon } from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
+import { Button } from '@/components/ui/button';
 import {
   Table,
   TableBody,
@@ -102,6 +104,15 @@ export function BookingsTabsClient({
   const [, startTransition] = useTransition();
 
   const [activeTab, setActiveTab] = useState<Tab>(defaultTab);
+  const [isRefreshing, setIsRefreshing] = useState(false);
+
+  function handleRefresh() {
+    setIsRefreshing(true);
+    startTransition(() => {
+      router.refresh();
+      setTimeout(() => setIsRefreshing(false), 500);
+    });
+  }
 
   function switchTab(tab: Tab) {
     setActiveTab(tab);
@@ -114,11 +125,25 @@ export function BookingsTabsClient({
 
   return (
     <div className="space-y-6">
-      <div>
-        <h1 className="text-2xl font-bold">Bookings</h1>
-        <p className="text-muted-foreground">
-          Monitor arrivals and on-site status
-        </p>
+      <div className="flex items-start justify-between gap-4">
+        <div>
+          <h1 className="text-2xl font-bold">Bookings</h1>
+          <p className="text-muted-foreground">
+            Monitor arrivals and on-site status
+          </p>
+        </div>
+        <Button
+          variant="outline"
+          size="sm"
+          onClick={handleRefresh}
+          disabled={isRefreshing}
+          aria-label="Refresh bookings data"
+        >
+          <RefreshCwIcon
+            className={`size-3.5 mr-1 ${isRefreshing ? 'animate-spin' : ''}`}
+          />
+          {isRefreshing ? 'Refreshing…' : 'Refresh'}
+        </Button>
       </div>
 
       <Tabs
