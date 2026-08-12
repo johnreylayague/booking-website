@@ -148,15 +148,7 @@ export async function addCourt(formData: FormData): Promise<CourtFormState> {
     const rules = data.rules ? data.rules.split(',').map((s) => s.trim()) : [];
     const coordinates = parseCourtCoordinates(data);
 
-    const operatingHours = [
-      { dayOfWeek: 0, openTime: '06:00', closeTime: '22:00', closed: false },
-      { dayOfWeek: 1, openTime: '06:00', closeTime: '22:00', closed: false },
-      { dayOfWeek: 2, openTime: '06:00', closeTime: '22:00', closed: false },
-      { dayOfWeek: 3, openTime: '06:00', closeTime: '22:00', closed: false },
-      { dayOfWeek: 4, openTime: '06:00', closeTime: '22:00', closed: false },
-      { dayOfWeek: 5, openTime: '06:00', closeTime: '22:00', closed: false },
-      { dayOfWeek: 6, openTime: '06:00', closeTime: '22:00', closed: false },
-    ];
+    const DEFAULT_HOURS = Array.from({ length: 17 }, (_, i) => i + 6); // 6..22
 
     const court = await prisma.court.create({
       data: {
@@ -171,17 +163,16 @@ export async function addCourt(formData: FormData): Promise<CourtFormState> {
         location: data.location,
         ...(coordinates ? { coordinates: JSON.stringify(coordinates) } : {}),
         operatingHours: {
-          create: operatingHours.map((oh) => ({
-            dayOfWeek: oh.dayOfWeek,
-            // Parse as PHT (trailing "+08:00") — @db.Time is read back with
-            // getHourPht() in data/dto-helpers.ts:28.
-            openTime: new Date(`1970-01-01T${oh.openTime}:00+08:00`),
-            closeTime: new Date(`1970-01-01T${oh.closeTime}:00+08:00`),
-            closed: oh.closed,
+          create: [0, 1, 2, 3, 4, 5, 6].map((dayOfWeek) => ({
+            dayOfWeek,
+            closed: false,
+            slots: {
+              create: DEFAULT_HOURS.map((hour) => ({ hour })),
+            },
           })),
         },
       },
-      include: { operatingHours: true },
+      include: { operatingHours: { include: { slots: true } } },
     });
 
     if (court.operatingHours.length !== 7) {

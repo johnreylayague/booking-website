@@ -45,7 +45,7 @@ type CourtDef = {
   amenities: string[];
   rules: string[];
 };
-type OperatingHoursDef = { courtKey: string; dayOfWeek: number; openTime: string; closeTime: string; closed: boolean };
+type OperatingHoursDef = { courtKey: string; dayOfWeek: number; hours: number[]; closed: boolean };
 type ReviewDef = { courtKey: string; rating: number; comment: string };
 
 const SPORT_TYPES: SportTypeDef[] = [
@@ -70,13 +70,13 @@ const COURTS: CourtDef[] = [
 ];
 
 const OPERATING_HOURS: OperatingHoursDef[] = COURTS.flatMap((court) => [
-  { courtKey: court.key, dayOfWeek: 0, openTime: '00:00', closeTime: '12:00', closed: true },
-  { courtKey: court.key, dayOfWeek: 1, openTime: '06:00', closeTime: '22:00', closed: false },
-  { courtKey: court.key, dayOfWeek: 2, openTime: '06:00', closeTime: '22:00', closed: false },
-  { courtKey: court.key, dayOfWeek: 3, openTime: '06:00', closeTime: '22:00', closed: false },
-  { courtKey: court.key, dayOfWeek: 4, openTime: '06:00', closeTime: '22:00', closed: false },
-  { courtKey: court.key, dayOfWeek: 5, openTime: '06:00', closeTime: '22:00', closed: false },
-  { courtKey: court.key, dayOfWeek: 6, openTime: '06:00', closeTime: '22:00', closed: false },
+  { courtKey: court.key, dayOfWeek: 0, hours: [], closed: true },
+  { courtKey: court.key, dayOfWeek: 1, hours: [6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21], closed: false },
+  { courtKey: court.key, dayOfWeek: 2, hours: [6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21], closed: false },
+  { courtKey: court.key, dayOfWeek: 3, hours: [6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21], closed: false },
+  { courtKey: court.key, dayOfWeek: 4, hours: [6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21], closed: false },
+  { courtKey: court.key, dayOfWeek: 5, hours: [6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21], closed: false },
+  { courtKey: court.key, dayOfWeek: 6, hours: [6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21], closed: false },
 ]);
 
 const REVIEWS: ReviewDef[] = [
@@ -147,19 +147,18 @@ async function upsertCourt(
 }
 
 async function upsertOperatingHour(tx: Prisma.TransactionClient, courtId: number, def: OperatingHoursDef) {
-  const values = {
-    // Parse as PHT (trailing "+08:00"). @db.Time values are read back with
-    // getHourPht() in data/dto-helpers.ts:28, so a local-time parse would
-    // shift every value by the machine's UTC offset.
-    openTime: new Date(`1970-01-01T${def.openTime}:00+08:00`),
-    closeTime: new Date(`1970-01-01T${def.closeTime}:00+08:00`),
-    closed: def.closed,
-  };
   return tx.operatingHours.upsert({
     where: { courtId_dayOfWeek: { courtId, dayOfWeek: def.dayOfWeek } },
     // Create-only by default: preserves admin edits across re-runs.
-    update: FORCE_OPERATING_HOURS ? values : {},
-    create: { courtId, dayOfWeek: def.dayOfWeek, ...values },
+    update: FORCE_OPERATING_HOURS ? { closed: def.closed } : {},
+    create: {
+      courtId,
+      dayOfWeek: def.dayOfWeek,
+      closed: def.closed,
+      slots: {
+        create: def.hours.map((hour) => ({ hour })),
+      },
+    },
   });
 }
 
