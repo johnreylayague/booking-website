@@ -145,6 +145,7 @@ export async function findOperatingHoursForDay(
     closed: row.closed,
     openTime: new Date('1970-01-01T' + String(minHour).padStart(2,'0') + ':00:00.000Z'),
     closeTime: new Date('1970-01-01T' + String(maxHour + 1).padStart(2,'0') + ':00:00.000Z'),
+    hours,
   };
 }
 

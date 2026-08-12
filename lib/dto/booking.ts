@@ -49,6 +49,7 @@ export interface OperatingHoursDTO {
   closed: boolean;
   openTime: Date;
   closeTime: Date;
+  hours: number[]; // configured hours for the day, sorted asc
 }
 
 /**
