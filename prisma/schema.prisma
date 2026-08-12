@@ -65,18 +65,28 @@ model Court {
 }
 
 model OperatingHours {
-  id        Int      @id @default(autoincrement())
-  uuid      String   @unique @default(uuid())
+  id        Int                 @id @default(autoincrement())
+  uuid      String              @unique @default(uuid())
   courtId   Int
   dayOfWeek Int
-  openTime  DateTime @db.Time(0)
-  closeTime DateTime @db.Time(0)
-  closed    Boolean  @default(false)
-  court     Court    @relation(fields: [courtId], references: [id], onDelete: Cascade)
+  closed    Boolean             @default(false)
+  court     Court               @relation(fields: [courtId], references: [id], onDelete: Cascade)
+  slots     OperatingHourSlot[]
 
   @@unique([courtId, dayOfWeek])
   @@index([courtId])
   @@map("operating_hours")
+}
+
+model OperatingHourSlot {
+  id               Int            @id @default(autoincrement())
+  operatingHoursId Int
+  hour             Int
+  operatingHours   OperatingHours @relation(fields: [operatingHoursId], references: [id], onDelete: Cascade)
+
+  @@unique([operatingHoursId, hour])
+  @@index([operatingHoursId])
+  @@map("operating_hours_slot")
 }
 
 model BlockedSlot {
