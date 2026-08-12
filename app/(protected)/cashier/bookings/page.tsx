@@ -33,8 +33,14 @@ async function fetchTabRows(tab: Tab) {
   }
 
   if (tab === 'upcoming') {
+    // Upcoming = all future bookings (date >= today, PHT) with status
+    // CONFIRMED and a startAt > now. The DTO's open-ended range filter
+    // (dateFrom: today) covers online reservations made for tomorrow or
+    // later; the startAtFilter applied in the service drops past hours
+    // within today.
     const { items } = await getCashierBookingsAction({
       date: today,
+      dateFrom: today,
       status: 'upcoming',
       page: 1,
       pageSize: 200,
