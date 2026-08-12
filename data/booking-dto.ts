@@ -148,12 +148,27 @@ export async function findOperatingHoursForDay(
   };
 }
 
+/**
+ * Find all *active* bookings (CONFIRMED, CHECKED_IN, COMPLETED) for a court on a
+ * given date — returns just the start/end times. Used by
+ * `getAvailableSlotsForDate` to mark occupied slots as unavailable in the UI.
+ *
+ * Despite the historical name, this is NOT just CONFIRMED: a CHECKED_IN booking
+ * still occupies the slot and must show as unavailable. Matches the cashier
+ * overlap query at `actions/cashier-booking-actions.ts:240`.
+ *
+ * CANCELLED / REFUNDED / NO_SHOW are excluded — those slots are free again.
+ */
 export async function findConfirmedBookingsForCourtDate(
   courtId: number,
   date: Date
 ): Promise<ConfirmedBookingSlotDTO[]> {
   const rows = await prisma.booking.findMany({
-    where: { courtId, date, status: BookingStatus.CONFIRMED },
+    where: {
+      courtId,
+      date,
+      status: { in: ['CONFIRMED', 'CHECKED_IN', 'COMPLETED'] },
+    },
     select: { startTime: true, endTime: true },
   });
   return rows.map((row) => ({ startTime: row.startTime, endTime: row.endTime }));
