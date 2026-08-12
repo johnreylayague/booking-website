@@ -367,7 +367,6 @@ export async function createBooking(input: CreateBookingInput) {
 
       return tx.booking.create({
         data: {
-          userId: input.userId,
           profileId: input.profileId,
           idempotencyKey: input.idempotencyKey,
           courtId: input.courtId,

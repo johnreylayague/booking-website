@@ -57,7 +57,7 @@ export async function findUserPastBookingsForCourt(
   const rows = await prisma.booking.findMany({
     where: {
       courtId: courtDbId,
-      userId,
+      profile: { userId },
       status: { in: [BookingStatus.CONFIRMED, BookingStatus.COMPLETED] },
       AND: [
         { date: { lt: now } },

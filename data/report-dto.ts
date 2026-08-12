@@ -83,8 +83,7 @@ export async function aggregateRevenueByRange(
     prisma.booking.aggregate({
       where: {
         ...where,
-        userId: { not: null },
-        profile: { group: { slug: 'customers' } },
+        profile: { userId: { not: null }, group: { slug: 'customers' } },
       },
       _sum: { total: true },
       _count: true,
@@ -92,8 +91,7 @@ export async function aggregateRevenueByRange(
     prisma.booking.aggregate({
       where: {
         ...where,
-        userId: null,
-        profile: { group: { slug: 'walkins' } },
+        profile: { userId: null, group: { slug: 'walkins' } },
       },
       _sum: { total: true },
       _count: true,
@@ -120,20 +118,20 @@ export async function aggregateOnlineVsWalkin(
 
   const [online, walkin] = await Promise.all([
     prisma.booking.aggregate({
-      where: { ...where, userId: { not: null }, profile: { group: { slug: 'customers' } } },
+      where: { ...where, profile: { userId: { not: null }, group: { slug: 'customers' } } },
       _sum: { total: true },
       _count: true,
     }),
     prisma.booking.aggregate({
-      where: { ...where, userId: null, profile: { group: { slug: 'walkins' } } },
+      where: { ...where, profile: { userId: null, group: { slug: 'walkins' } } },
       _sum: { total: true },
       _count: true,
     }),
   ]);
 
   return [
-    { channel: 'online', count: online._count ?? 0, revenue: Number(online._sum.total ?? 0) },
-    { channel: 'walkin', count: walkin._count ?? 0, revenue: Number(walkin._sum.total ?? 0) },
+    { channel: 'online', count: online._count ?? 0, revenue: Number(online._sum?.total ?? 0) },
+    { channel: 'walkin', count: walkin._count ?? 0, revenue: Number(walkin._sum?.total ?? 0) },
   ];
 }
 
