@@ -1,4 +1,4 @@
-'use client';
+﻿'use client';
 
 import { useForm, Controller } from 'react-hook-form';
 import { useState, useTransition } from 'react';
@@ -6,7 +6,6 @@ import { zodResolver } from '@hookform/resolvers/zod';
 import { useRouter } from 'next/navigation';
 import { showErrorToast, showFormError, showEditSuccess } from '@/lib/utils/toast-utils';
 import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
 import { Switch } from '@/components/ui/switch';
 import {
   Dialog,
@@ -26,6 +25,7 @@ import {
 } from '@/components/ui/alert-dialog';
 import { Field, FieldLabel, FieldError } from '@/components/ui/field';
 import { Loader2 } from 'lucide-react';
+import { cn } from '@/lib/utils';
 import { updateOperatingHours } from '@/actions/operating-hours-actions';
 import {
   operatingHoursFormSchema,
@@ -40,103 +40,86 @@ interface EditOperatingHoursDialogProps {
     courtUuid: string;
     courtName: string;
     dayOfWeek: number;
-    openTime: string;
-    closeTime: string;
+    hours: number[];
     closed: boolean;
   };
   open: boolean;
   onOpenChange: (open: boolean) => void;
 }
 
+const HOURS = Array.from({ length: 24 }, (_, i) => i);
+const pad = (n: number) => String(n).padStart(2, '0');
+
 export function EditOperatingHoursDialog({
   operatingHour,
   open,
   onOpenChange,
 }: EditOperatingHoursDialogProps) {
-  const toTimeString = (v: string | Date): string => {
-    const pad = (n: number) => String(n).padStart(2, '0');
-    if (typeof v === 'string') {
-      if (/^\d{2}:\d{2}$/.test(v)) return v;
-      const d = new Date(v);
-      if (!isNaN(d.getTime())) {
-        return `${pad(d.getUTCHours())}:${pad(d.getUTCMinutes())}`;
-      }
-      return '00:00';
-    }
-    if (v instanceof Date) {
-      return `${pad(v.getHours())}:${pad(v.getMinutes())}`;
-    }
-    return '00:00';
-  };
-
-  const { handleSubmit, control, watch, setValue, setError } =
+  const { handleSubmit, control, watch, setError } =
     useForm<OperatingHoursFormData>({
       resolver: zodResolver(operatingHoursFormSchema),
       defaultValues: {
         courtUuid: operatingHour.courtUuid,
         dayOfWeek: operatingHour.dayOfWeek,
-        openTime: toTimeString(operatingHour.openTime),
-        closeTime: toTimeString(operatingHour.closeTime),
+        hours: operatingHour.hours,
         closed: operatingHour.closed,
       },
     });
 
   const closed = watch('closed');
+  const hours = watch('hours') ?? [];
 
   const [isPending, startTransition] = useTransition();
   const [loginOpen, setLoginOpen] = useState(false);
   const router = useRouter();
 
-  const onSubmit = handleSubmit(async (data: OperatingHoursFormData) => {
+  const onSubmit = handleSubmit(async (data) => {
     startTransition(async () => {
-      const formData = new FormData();
-      formData.set('courtUuid', data.courtUuid);
-      formData.set('dayOfWeek', String(data.dayOfWeek));
-      formData.set('openTime', data.openTime);
-      formData.set('closeTime', data.closeTime);
-      formData.set('closed', String(data.closed));
+      try {
+        const formData = new FormData();
+        formData.set('courtUuid', data.courtUuid);
+        formData.set('dayOfWeek', String(data.dayOfWeek));
+        data.hours.forEach((h) => formData.append('hours', String(h)));
+        formData.set('closed', String(data.closed));
 
-      const result = await updateOperatingHours(operatingHour.uuid, formData);
+        const result = await updateOperatingHours(operatingHour.uuid, formData);
 
-      if (result.type === ActionResult.SUCCESS) {
-        showEditSuccess(operatingHour.courtName);
-        onOpenChange(false);
-        return;
-      }
-
-      if (result.type === ActionResult.UNAUTHORIZED) {
-        setLoginOpen(true);
-        return;
-      }
-
-      if (result.type === ActionResult.FORBIDDEN) {
-        showErrorToast(result.message);
-        router.push('/forbidden');
-        return;
-      }
-
-      if (result.type === ActionResult.VALIDATION) {
-        const formError = result.errors?.form;
-        if (formError && formError.length > 0) {
-          showFormError(formError.join(' '));
+        if (result.type === ActionResult.SUCCESS) {
+          showEditSuccess(operatingHour.courtName);
+          onOpenChange(false);
           return;
         }
-        Object.entries(result.errors).forEach(([field, messages]) => {
-          if (field === 'form') return;
-          if (Array.isArray(messages)) {
-            messages.forEach((message) => {
-              setError(field as keyof OperatingHoursFormData, {
-                message,
-                type: 'server',
-              });
-            });
-          }
-        });
-        return;
-      }
 
-      if (result.type === ActionResult.UNEXPECTED) {
-        showErrorToast(result.message);
+        if (result.type === ActionResult.UNAUTHORIZED) {
+          setLoginOpen(true);
+          return;
+        }
+
+        if (result.type === ActionResult.FORBIDDEN) {
+          showErrorToast(result.message);
+          router.push('/forbidden');
+          return;
+        }
+
+        if (result.type === ActionResult.VALIDATION) {
+          Object.entries(result.errors).forEach(([field, messages]) => {
+            if (Array.isArray(messages)) {
+              messages.forEach((message) => {
+                setError(field as keyof OperatingHoursFormData, {
+                  message,
+                  type: 'server',
+                });
+              });
+            }
+          });
+          return;
+        }
+
+        if (result.type === ActionResult.UNEXPECTED) {
+          showErrorToast(result.message);
+        }
+      } catch (err) {
+        showErrorToast(err instanceof Error ? err.message : 'Network error');
       }
     });
   });
@@ -174,7 +157,7 @@ export function EditOperatingHoursDialog({
                     onCheckedChange={field.onChange}
                   />
                   <FieldLabel htmlFor={field.name} className="!mb-0">
-                    Closed
+                    Closed all day
                   </FieldLabel>
                 </div>
                 {fieldState.invalid && (
@@ -184,46 +167,76 @@ export function EditOperatingHoursDialog({
             )}
           />
 
-          {/* Open Time */}
-          <Controller
-            name="openTime"
-            control={control}
-            render={({ field, fieldState }) => (
-              <Field orientation="vertical" data-invalid={fieldState.invalid}>
-                <FieldLabel htmlFor={field.name}>Open Time</FieldLabel>
-                <Input
-                  {...field}
-                  id={field.name}
-                  type="time"
-                  disabled={closed}
-                  aria-invalid={fieldState.invalid}
-                />
-                {fieldState.invalid && (
-                  <FieldError errors={[fieldState.error]} />
-                )}
-              </Field>
-            )}
-          />
+          {/* Warning banner */}
+          {!closed && hours.length === 0 && (
+            <div
+              role="status"
+              className="rounded-md border border-amber-300 bg-amber-50 px-3 py-2 text-sm text-amber-900 dark:bg-amber-950/30 dark:text-amber-100 dark:border-amber-800"
+            >
+              ⚠ No hours selected — this day will show as &quot;Closed all day&quot;
+              until you pick at least one.
+            </div>
+          )}
 
-          {/* Close Time */}
+          {/* Hour grid */}
           <Controller
-            name="closeTime"
+            name="hours"
             control={control}
-            render={({ field, fieldState }) => (
-              <Field orientation="vertical" data-invalid={fieldState.invalid}>
-                <FieldLabel htmlFor={field.name}>Close Time</FieldLabel>
-                <Input
-                  {...field}
-                  id={field.name}
-                  type="time"
-                  disabled={closed}
-                  aria-invalid={fieldState.invalid}
-                />
-                {fieldState.invalid && (
-                  <FieldError errors={[fieldState.error]} />
-                )}
-              </Field>
-            )}
+            render={({ field, fieldState }) => {
+              const selected = new Set<number>(field.value ?? []);
+              const toggle = (h: number) => {
+                const next = new Set(selected);
+                if (next.has(h)) next.delete(h);
+                else next.add(h);
+                field.onChange([...next].sort((a: number, b: number) => a - b));
+              };
+              return (
+                <Field
+                  orientation="vertical"
+                  data-invalid={fieldState.invalid}
+                >
+                  <FieldLabel>Available hours</FieldLabel>
+                  <div
+                    role="group"
+                    aria-label="Available hours"
+                    className={cn(
+                      'grid grid-cols-6 gap-2',
+                      closed && 'opacity-50 pointer-events-none'
+                    )}
+                  >
+                    {HOURS.map((h) => {
+  return (
+                      <label
+                        key={h}
+                        className={cn(
+                          'flex h-12 cursor-pointer items-center justify-center rounded-md border text-sm tabular-nums select-none transition-colors',
+                          selected.has(h)
+                            ? 'border-primary bg-primary text-primary-foreground hover:bg-primary/90'
+                            : 'border-border bg-background hover:bg-accent'
+                        )}
+                      >
+                        <input
+                          type="checkbox"
+                          className="sr-only"
+                          checked={selected.has(h)}
+                          onChange={() => toggle(h)}
+                          disabled={closed}
+                          aria-label={`${pad(h)}:00`}
+                        />
+                        {pad(h)}:00
+                      </label>
+                    );
+})}
+                  </div>
+                  <p className="text-xs text-muted-foreground">
+                    {hours.length} hour{hours.length === 1 ? '' : 's'} selected
+                  </p>
+                  {fieldState.invalid && (
+                    <FieldError errors={[fieldState.error]} />
+                  )}
+                </Field>
+              );
+            }}
           />
 
           <div className="flex justify-end gap-2 pt-4">

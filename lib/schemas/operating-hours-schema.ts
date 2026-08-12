@@ -6,8 +6,8 @@ import { ActionResult } from '@/lib/utils/action-result';
 // Range validation (0..23, max 24) is enforced server-side via InputSchema.
 export const operatingHoursFormSchema = z.object({
   courtUuid: z.string().min(1, 'Court is required'),
-  dayOfWeek: z.coerce.number().int().min(0).max(6),
-  hours: z.array(z.number()).max(24).default([]),
+  dayOfWeek: z.number().int().min(0).max(6),
+  hours: z.array(z.number()).max(24),
   closed: z.boolean(),
 });
 export type OperatingHoursFormData = z.infer<typeof operatingHoursFormSchema>;
