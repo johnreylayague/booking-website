@@ -1,13 +1,32 @@
 import { headers } from 'next/headers';
 import { redirect } from 'next/navigation';
 import { FORBIDDEN_PATH, loginRouteFor } from '@/constants/routes';
+import { AUTH_DASHBOARDS } from '@/constants/auth-dashboards';
+import { AUTH_PERMISSIONS } from '@/constants/auth-permissions';
 import { requirePageAccess } from '@/services/page-service';
+import { getUserPermissions } from '@/data/permissions-dto';
+import { hasPermission } from '@/data/dto-helpers';
 import { getSessionUserDTO } from '@/data/auth';
 import {
   ForbiddenError,
   NoMatchingPageError,
   UnauthorizedError,
 } from '@/lib/errors';
+
+/**
+ * Pick the right dashboard for a signed-in user based on their permissions.
+ * Priority (first match wins): admin > staff > cashier > customer.
+ * Returns null when the user has none of the four access keys (defensive —
+ * callers should send that case to /forbidden).
+ */
+async function dashboardForUser(userId: string): Promise<string | null> {
+  const perms = await getUserPermissions(userId);
+  if (hasPermission(perms, AUTH_PERMISSIONS.ADMIN_ACCESS)) return AUTH_DASHBOARDS.ADMIN;
+  if (hasPermission(perms, AUTH_PERMISSIONS.STAFF_ACCESS)) return AUTH_DASHBOARDS.STAFF;
+  if (hasPermission(perms, AUTH_PERMISSIONS.CASHIER_ACCESS)) return AUTH_DASHBOARDS.CASHIER;
+  if (hasPermission(perms, AUTH_PERMISSIONS.CUSTOMER_ACCESS)) return AUTH_DASHBOARDS.CUSTOMER;
+  return null;
+}
 
 /**
  * Single shared layout for all protected sections (/admin/**, /staff/**, /customer/**).
@@ -54,13 +73,13 @@ export default async function ProtectedLayout({
       denyRedirect = `${login}?callbackUrl=${encodeURIComponent(pathname)}`;
     } else if (error instanceof NoMatchingPageError) {
       // A known-case path that is not in the page table but should still work
-      // (e.g. /auth/admin/login). If the user is already logged in, send them
-      // to the admin home instead of /forbidden.
-      if (user) {
-        denyRedirect = '/admin';
-      } else {
-        denyRedirect = FORBIDDEN_PATH;
-      }
+      // (e.g. /auth/admin/login — that's in (public) so never reaches this
+      // layout, but the fallback is kept defensive). Send signed-in users to
+      // THEIR role dashboard — not blindly to /admin, which would only deny
+      // non-admin users and land on /forbidden anyway.
+      denyRedirect = user
+        ? ((await dashboardForUser(user.id)) ?? FORBIDDEN_PATH)
+        : FORBIDDEN_PATH;
     } else if (error instanceof ForbiddenError) {
       denyRedirect = FORBIDDEN_PATH;
     } else {
