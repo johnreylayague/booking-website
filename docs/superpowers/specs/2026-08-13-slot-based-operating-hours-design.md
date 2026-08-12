@@ -117,8 +117,12 @@ CREATE TABLE operating_hours_slot (
     FOREIGN KEY (operatingHoursId) REFERENCES operating_hours (id) ON DELETE CASCADE
 );
 
--- 2. Wipe existing data (zero non-default configs to preserve in dev)
+-- 2. Wipe existing data (zero non-default configs to preserve in dev).
+--    FK_CHECKS off because operating_hours_slot.operatingHoursId references
+--    operating_hours.id even though slot rows haven't been seeded yet.
+SET FOREIGN_KEY_CHECKS = 0;
 TRUNCATE TABLE operating_hours;
+SET FOREIGN_KEY_CHECKS = 1;
 
 -- 3. Drop range columns
 ALTER TABLE operating_hours
@@ -330,9 +334,19 @@ if (!oh.closed && !oh.availableHours.includes(nowHour)) return 'maintenance';
 
 ### `actions/cashier-booking-actions.ts` (modify)
 
-Replace range check with membership:
+Replace range check with membership. `expandToHours` returns the half-open range of hour slots the booking spans:
 
 ```ts
+// Given startTime = "06:00:00" and endTime = "09:00:00", returns [6, 7, 8].
+// Hour-aligned cashier bookings span N whole hours; this is N items.
+function expandToHours(startTime: Date, endTime: Date): number[] {
+  const startH = (startTime.getUTCHours() + 8) % 24;
+  const endH = (endTime.getUTCHours() + 8) % 24;
+  const out: number[] = [];
+  for (let h = startH; h < endH; h++) out.push(h);
+  return out;
+}
+
 const allowed = new Set(oh.availableHours);
 const requestedHours = expandToHours(data.startTime, data.endTime);
 if (requestedHours.some((h) => !allowed.has(h))) {
