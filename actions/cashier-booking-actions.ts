@@ -235,7 +235,9 @@ export async function createCashierBooking(
         where: {
           courtId: court.id,
           date,
-          status: { in: ['CONFIRMED', 'COMPLETED'] },
+          // CHECKED_IN bookings still occupy the slot and must reject
+          // overlap — exclude CANCELLED / REFUNDED / NO_SHOW only.
+          status: { in: ['CONFIRMED', 'CHECKED_IN', 'COMPLETED'] },
           startTime: { lt: endTime },
           endTime: { gt: startTime },
         },

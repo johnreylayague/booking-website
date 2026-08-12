@@ -70,13 +70,23 @@ export async function getCashierTodaySnapshot(): Promise<CashierTodaySnapshot> {
       orderBy: { name: 'asc' },
     }),
     prisma.blockedSlot.findMany({
-      where: { date: new Date(`${dateStr}T00:00:00+08:00`) },
+      // Prisma 7.8 with @db.Date requires a full ISO-8601 DateTime. Match
+      // createCashierBooking which writes `2026-08-13` PHT as
+      // `${date}T00:00:00.000Z` so the DATE column stores '2026-08-13'
+      // verbatim (no host-TZ shift).
+      where: { date: new Date(`${dateStr}T00:00:00.000Z`) },
       select: { courtId: true, time: true },
     }),
     prisma.booking.findMany({
       where: {
-        date: new Date(`${dateStr}T00:00:00+08:00`),
-        status: { in: ['CONFIRMED', 'COMPLETED'] },
+        // Same convention as createCashierBooking: write/read UTC midnight so
+        // the @db.Date column stores the literal PHT day. PHT midnight would
+        // shift the stored date by 1 day under non-UTC server timezones and
+        // cause newly-created bookings to be invisible to /cashier/pos.
+        date: new Date(`${dateStr}T00:00:00.000Z`),
+        // CHECKED_IN bookings still occupy their slot and must show as
+        // taken on the POS — exclude CANCELLED / REFUNDED / NO_SHOW only.
+        status: { in: ['CONFIRMED', 'CHECKED_IN', 'COMPLETED'] },
       },
       select: { courtId: true, startTime: true, endTime: true },
     }),
@@ -97,7 +107,12 @@ export async function getCashierTodaySnapshot(): Promise<CashierTodaySnapshot> {
       courtId: oh.courtId,
       dayOfWeek: oh.dayOfWeek,
       closed: oh.closed,
-      availableHours: oh.slots.map((s) => s.hour).sort((a, b) => a - b),
+      // Mirror lib/operating-hours-server.ts: a closed row carries no bookable hours
+      // regardless of which slot rows still exist (slot rows are not auto-cleared
+      // when the admin toggles "Closed all day").
+      availableHours: oh.closed
+        ? []
+        : oh.slots.map((s) => s.hour).sort((a, b) => a - b),
     })),
   }));
 
