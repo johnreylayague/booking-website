@@ -1,6 +1,7 @@
 import { redirect } from 'next/navigation';
 import { getCashierBookingsAction } from '@/actions/cashier-booking-actions';
 import { VENUE_TZ_OFFSET_MINUTES } from '@/lib/dto/booking';
+import { sweepExpiredBookingsToNoShow } from '@/lib/cashier/sweep-expired-bookings';
 import { BookingsTabsClient } from './_components/bookings-tabs-client';
 
 const DEFAULT_PAGE_SIZE = 20;
@@ -14,6 +15,12 @@ type Tab = 'online' | 'upcoming' | 'today';
 const VALID_TABS: Tab[] = ['online', 'upcoming', 'today'];
 
 async function fetchTabRows(tab: Tab) {
+  // Sweep expired bookings (CONFIRMED|CHECKED_IN past endAt) into NO_SHOW
+  // before reading any tab — the same render reads the updated rows, so the
+  // cashier always sees correct status without an extra revalidatePath round
+  // trip. Idempotent and safe to run on every render.
+  await sweepExpiredBookingsToNoShow();
+
   // Online: all bookings where userId IS NOT NULL AND profile.group.slug = 'customers'
   // Upcoming: date >= today, status = CONFIRMED, startTime > now
   // Today: date = today, statuses CONFIRMED/CHECKED_IN/NO_SHOW
