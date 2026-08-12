@@ -1,6 +1,7 @@
 ﻿import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { DAYS } from '@/constants/booking';
 import { OperatingHoursEditButton } from './operating-hours-edit-button';
+import { formatSlotLabel } from '@/lib/queries/operating-hours';
 import type { OperatingHoursByCourtDTO } from '@/lib/queries/operating-hours';
 
 interface OperatingHoursCardProps {
@@ -29,12 +30,12 @@ export function OperatingHoursCard({ courtData }: OperatingHoursCardProps) {
                   </span>
                   <span
                     className={`text-xs tabular-nums ${
-                      h.closed ? 'text-destructive' : 'text-muted-foreground'
+                      h.closed || h.hours.length === 0 ? 'text-destructive' : 'text-muted-foreground'
                     }`}
                   >
-                    {h.closed
+                    {h.closed || h.hours.length === 0
                       ? 'Closed all day'
-                      : `${h.openTime} – ${h.closeTime}`}
+                      : formatSlotLabel(h.hours)}
                   </span>
                 </div>
                 <OperatingHoursEditButton operatingHour={h} />

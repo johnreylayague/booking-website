@@ -1,5 +1,7 @@
 import { prisma } from '@/lib/prisma';
 
+const DEFAULT_HOURS = Array.from({ length: 17 }, (_, i) => i + 6); // 6..22
+
 export async function ensureOperatingHoursInvariant(): Promise<void> {
   const courts = await prisma.court.findMany({
     select: { id: true },
@@ -8,7 +10,7 @@ export async function ensureOperatingHoursInvariant(): Promise<void> {
   for (const court of courts) {
     const existing = await prisma.operatingHours.findMany({
       where: { courtId: court.id },
-      select: { dayOfWeek: true },
+      select: { id: true, dayOfWeek: true },
     });
 
     const existingDays = new Set(existing.map((oh) => oh.dayOfWeek));
@@ -17,20 +19,27 @@ export async function ensureOperatingHoursInvariant(): Promise<void> {
     );
 
     if (missingDays.length > 0) {
-      // Surface the backfill. Without this the invariant heals silently, so a
-      // court that lost rows looks identical to one that was configured with
-      // these exact defaults — masking data loss on every page render.
       console.warn(
-        `ensureOperatingHoursInvariant: court ${court.id} was missing days [${missingDays.join(', ')}] — backfilled with 06:00-22:00 open.`
+        `ensureOperatingHoursInvariant: court ${court.id} was missing days [${missingDays.join(', ')}] — backfilled with hours 6–22.`
       );
       await prisma.operatingHours.createMany({
         data: missingDays.map((dayOfWeek) => ({
           courtId: court.id,
           dayOfWeek,
-          openTime: new Date('1970-01-01T06:00:00+08:00'),
-          closeTime: new Date('1970-01-01T22:00:00+08:00'),
           closed: false,
         })),
+      });
+      const newRows = await prisma.operatingHours.findMany({
+        where: { courtId: court.id, dayOfWeek: { in: missingDays } },
+        select: { id: true, dayOfWeek: true },
+      });
+      await prisma.operatingHourSlot.createMany({
+        data: newRows.flatMap((row) =>
+          DEFAULT_HOURS.map((hour) => ({
+            operatingHoursId: row.id,
+            hour,
+          }))
+        ),
       });
     }
   }

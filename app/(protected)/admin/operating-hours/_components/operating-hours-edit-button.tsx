@@ -26,7 +26,7 @@ export function OperatingHoursEditButton({
         <PencilIcon className="size-4" />
       </Button>
       <EditOperatingHoursDialog
-        key={`${operatingHour.uuid}-${operatingHour.openTime}-${operatingHour.closeTime}-${String(operatingHour.closed)}`}
+        key={`${operatingHour.uuid}-${operatingHour.hours.join(',')}-${String(operatingHour.closed)}`}
         operatingHour={operatingHour}
         open={editOpen}
         onOpenChange={setEditOpen}
