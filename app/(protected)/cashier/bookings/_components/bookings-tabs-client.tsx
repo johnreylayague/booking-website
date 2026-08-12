@@ -9,7 +9,6 @@ import { Button } from '@/components/ui/button';
 import {
   Tooltip,
   TooltipContent,
-  TooltipProvider,
   TooltipTrigger,
 } from '@/components/ui/tooltip';
 import {
@@ -154,29 +153,27 @@ export function BookingsTabsClient({
           </TabsList>
         </Tabs>
 
-        <TooltipProvider>
-          <Tooltip>
-            <TooltipTrigger
-              render={
-                <Button
-                  variant="outline"
-                  size="sm"
-                  onClick={handleRefresh}
-                  disabled={isRefreshing}
-                  aria-label="Refresh bookings data"
-                >
-                  <RefreshCwIcon
-                    className={`size-3.5 mr-1 ${isRefreshing ? 'animate-spin' : ''}`}
-                  />
-                  {isRefreshing ? 'Refreshing…' : 'Refresh'}
-                </Button>
-              }
-            />
-            <TooltipContent>
-              <p>Reload data and auto-mark expired bookings</p>
-            </TooltipContent>
-          </Tooltip>
-        </TooltipProvider>
+        <Tooltip>
+          <TooltipTrigger
+            render={
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={handleRefresh}
+                disabled={isRefreshing}
+                aria-label="Refresh bookings data"
+              >
+                <RefreshCwIcon
+                  className={`size-3.5 mr-1 ${isRefreshing ? 'animate-spin' : ''}`}
+                />
+                {isRefreshing ? 'Refreshing…' : 'Refresh'}
+              </Button>
+            }
+          />
+          <TooltipContent>
+            <p>Reload data and auto-mark expired bookings</p>
+          </TooltipContent>
+        </Tooltip>
       </div>
 
       <div className="border rounded-md">

@@ -1,1 +1,1 @@
-summarize explain minimally
+summarize explain minimally your most recent response
