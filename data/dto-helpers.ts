@@ -21,19 +21,18 @@ export function formatDate(date: Date): string {
 }
 
 export function formatTimeOfDay(time: Date): string {
-  // PHT-anchored. Prisma stores @db.Time as `1970-01-01THH:mm:00.000Z`
-  // where HH is the UTC hour; writers store PHT via `+08:00` so this
-  // maps back to PHT by adding 8.
+  // Prisma maps @db.Time to a Date whose UTC fields carry the PHT hour
+  // verbatim (e.g. PHT 07:00 → Date('1970-01-01T07:00:00.000Z')).
+  // Do NOT add +8 — getUTCHours() already returns the correct PHT hour.
   const pad = (n: number) => String(n).padStart(2, '0');
-  const hours = (time.getUTCHours() + 8) % 24;
-  return `${pad(hours)}:${pad(time.getUTCMinutes())}`;
+  return `${pad(time.getUTCHours())}:${pad(time.getUTCMinutes())}`;
 }
 
 export function formatTime(time: Date): string {
-  // PHT-anchored. See formatTimeOfDay.
+  // Prisma maps @db.Time to a Date whose UTC fields carry the PHT hour
+  // verbatim. Do NOT add +8 — getUTCHours() already returns the PHT hour.
   const pad = (n: number) => String(n).padStart(2, '0');
-  const hours = (time.getUTCHours() + 8) % 24;
-  return `${pad(hours)}:${pad(time.getUTCMinutes())}`;
+  return `${pad(time.getUTCHours())}:${pad(time.getUTCMinutes())}`;
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
