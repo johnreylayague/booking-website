@@ -31,7 +31,6 @@ import {
 } from '@/lib/schemas/cashier-booking-schema';
 import {
   isWithinOperatingHours,
-  isPastHour,
   getHourPht,
   getDayOfWeekPht,
   parsePhtTimeOfDay,
@@ -218,7 +217,6 @@ export async function createCashierBooking(
       const oh = await getAvailableHoursForPhtDay(court.id, phtDayOfWeek);
       const startH = getHourPht(st);
       const endH = getHourPht(et);
-      const nowPhtHour = getHourPht();
       const isOhMissing = !oh;
       const isOhClosed = oh?.closed ?? false;
       const isOutsideRange = oh ? !isWithinOperatingHours(oh, startH, endH) : false;
