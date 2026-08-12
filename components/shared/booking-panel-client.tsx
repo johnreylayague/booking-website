@@ -46,6 +46,7 @@ export function BookingPanelClient({ court }: { court: CourtDTO }) {
   const [referenceNumber, setReferenceNumber] = useState<string | null>(null);
   const [loginRequiredOpen, setLoginRequiredOpen] = useState(false);
   const [slots, setSlots] = useState<TimeSlot[]>([]);
+  const [selectedSlots, setSelectedSlots] = useState<TimeSlot[]>([]);
 
   // ── Refs ─────────────────────────────────────────────────────────────────
   const idempotencyKeyRef = useRef<string>(crypto.randomUUID());
@@ -74,9 +75,28 @@ export function BookingPanelClient({ court }: { court: CourtDTO }) {
 
   // ── Derived values ────────────────────────────────────────────────────────
   const selectedDate = watch('date');
-  const selectedSlot = watch('slot');
   const paymentMethod = watch('paymentMethod');
-  const subtotal = selectedSlot ? court.pricePerHour : 0;
+
+  // Toggle-and-build-range slot selection (mirrors cashier time-slot-picker).
+  // Click adjacent slots to extend the range; non-adjacent clicks reset.
+  const selectedSlotTimes = new Set(selectedSlots.map((s) => s.time));
+
+  // Build startTime/endTime/duration from the selected range. Empty
+  // selection → empty string sent to the action (server rejects).
+  const selectedSorted = [...selectedSlots].sort((a, b) =>
+    a.time.localeCompare(b.time),
+  );
+  const selectedStartTime = selectedSorted[0]?.time ?? '';
+  const selectedEndTime =
+    selectedSorted.length > 0
+      ? (() => {
+          const last = selectedSorted[selectedSorted.length - 1].time;
+          const [h] = last.split(':').map(Number);
+          return `${String(h + 1).padStart(2, '0')}:00`;
+        })()
+      : '';
+  const selectedDuration = selectedSorted.length;
+  const subtotal = selectedDuration * court.pricePerHour;
   const convenienceFee = Math.round(subtotal * CONVENIENCE_FEE_RATE);
   const total = subtotal + convenienceFee;
 
@@ -84,6 +104,7 @@ export function BookingPanelClient({ court }: { court: CourtDTO }) {
   const handleDateSelect = async (date: Date | undefined) => {
     setValue('date', date, { shouldValidate: true });
     setValue('slot', undefined, { shouldValidate: true });
+    setSelectedSlots([]);
     if (date) {
       const dateStr = format(date, 'yyyy-MM-dd');
       const generatedSlots = await getAvailableSlots(court.courtDbId, dateStr);
@@ -93,10 +114,41 @@ export function BookingPanelClient({ court }: { court: CourtDTO }) {
     }
   };
 
-  const handleSlotSelect = (slot: TimeSlot) => {
-    if (slot.available) {
-      setValue('slot', slot, { shouldValidate: true });
-    }
+  // Mirror of cashier time-slot-picker toggleHour: click unselected slot to
+  // start/extend the range (adjacent), non-adjacent click resets to one slot,
+  // clicking a selected slot removes it.
+  const handleSlotToggle = (slot: TimeSlot) => {
+    if (!slot.available) return;
+
+    setSelectedSlots((prev) => {
+      const times = prev.map((s) => s.time);
+      const isSelected = times.includes(slot.time);
+
+      if (isSelected) {
+        return prev.filter((s) => s.time !== slot.time);
+      }
+
+      if (prev.length === 0) return [slot];
+
+      const min = Math.min(
+        ...prev.map((s) => Number(s.time.split(':')[0])),
+      );
+      const max = Math.max(
+        ...prev.map((s) => Number(s.time.split(':')[0])),
+      );
+      const slotHour = Number(slot.time.split(':')[0]);
+
+      // Adjacent downward
+      if (slotHour === min - 1) return [...prev, slot].sort((a, b) =>
+        a.time.localeCompare(b.time),
+      );
+      // Adjacent upward
+      if (slotHour === max + 1) return [...prev, slot].sort((a, b) =>
+        a.time.localeCompare(b.time),
+      );
+      // Non-adjacent → reset to single slot
+      return [slot];
+    });
   };
 
   function handleCancelLoginDialog() {
@@ -110,6 +162,7 @@ export function BookingPanelClient({ court }: { court: CourtDTO }) {
   const resetBookingState = () => {
     reset();
     setSlots([]);
+    setSelectedSlots([]);
     setModalOpen(false);
     setStep('checkout');
     setReferenceNumber(null);
@@ -128,19 +181,18 @@ export function BookingPanelClient({ court }: { court: CourtDTO }) {
   };
 
   const onSubmit = handleSubmit(async (data: BookingFormData) => {
-    if (!data.date || !data.slot || !data.paymentMethod) {
+    if (!data.date || selectedSlots.length === 0 || !data.paymentMethod) {
       if (!data.date) showErrorToast('Date is required');
-      if (!data.slot) showErrorToast('Time slot is required');
+      if (selectedSlots.length === 0) showErrorToast('Time slot is required');
       if (!data.paymentMethod) setError('paymentMethod', { message: 'Payment method is required', type: 'required' });
       return;
     }
-    const endTime = getEndTime(data.slot!.time);
     try {
       const result = await bookCourt({
         courtDbId: court.courtDbId,
         date: format(data.date!, 'yyyy-MM-dd'),
-        startTime: data.slot!.time,
-        endTime,
+        startTime: selectedStartTime,
+        endTime: selectedEndTime,
         subtotal,
         convenienceFee,
         total,
@@ -228,21 +280,24 @@ export function BookingPanelClient({ court }: { court: CourtDTO }) {
                     <Button
                       key={slot.time}
                       variant={
-                        selectedSlot?.time === slot.time ? 'default' : 'outline'
+                        selectedSlotTimes.has(slot.time) ? 'default' : 'outline'
                       }
                       size="sm"
                       disabled={!slot.available}
                       className={!slot.available ? 'opacity-50' : ''}
-                      onClick={handleSlotSelect.bind(null, slot)}
+                      onClick={handleSlotToggle.bind(null, slot)}
                     >
                       {slot.time}
                     </Button>
-                  ); 
-                })} 
-              </div> 
-            </div> 
-            
-            {selectedSlot && (
+                  );
+                })}
+              </div>
+              <p className="text-xs text-muted-foreground">
+                Click consecutive hours to build a booking range.
+              </p>
+            </div>
+
+            {selectedSlots.length > 0 && (
               <>
                 <Separator />
                 <div className="space-y-2 text-sm">
@@ -253,7 +308,15 @@ export function BookingPanelClient({ court }: { court: CourtDTO }) {
                   <div className="flex justify-between">
                     <span className="text-muted-foreground">Time</span>
                     <span>
-                      {selectedSlot.time} - {getEndTime(selectedSlot.time)}
+                      {selectedStartTime} - {selectedEndTime}
+                    </span>
+                  </div>
+                  <div className="flex justify-between">
+                    <span className="text-muted-foreground">
+                      Duration
+                    </span>
+                    <span>
+                      {selectedDuration} hour{selectedDuration === 1 ? '' : 's'}
                     </span>
                   </div>
                   <div className="flex justify-between">
@@ -290,8 +353,8 @@ export function BookingPanelClient({ court }: { court: CourtDTO }) {
                           courtVenue={court.venue}
                           referenceNumber={referenceNumber ?? ''}
                           selectedDate={selectedDate}
-                          startTime={selectedSlot.time}
-                          endTime={getEndTime(selectedSlot.time)}
+                          startTime={selectedStartTime}
+                          endTime={selectedEndTime}
                           paymentMethod={paymentMethod}
                           total={total}
                           onDone={resetBookingState}
@@ -301,8 +364,8 @@ export function BookingPanelClient({ court }: { court: CourtDTO }) {
                           courtName={court.name}
                           courtVenue={court.venue}
                           selectedDate={selectedDate}
-                          startTime={selectedSlot.time}
-                          endTime={getEndTime(selectedSlot.time)}
+                          startTime={selectedStartTime}
+                          endTime={selectedEndTime}
                           subtotal={subtotal}
                           convenienceFee={convenienceFee}
                           total={total}

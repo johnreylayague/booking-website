@@ -178,16 +178,21 @@ export async function getAvailableSlotsForDate(
     .map((slot) => slot.time.toISOString().slice(11, 16));
 
   const slots: TimeSlot[] = [];
-  const openHour = operatingHours.openTime.getHours();
-  const closeHour = operatingHours.closeTime.getHours();
+  // @db.Time(0) values are stored at UTC midnight; on a PHT server
+  // `.getHours()` returns the local hour (UTC + 8), which silently shifts
+  // any slot hour < 8 into the wrong range. Use `.getUTCHours()` so the
+  // value matches the PHT-anchored hour convention used elsewhere
+  // (e.g. `getHourPht` in lib/operating-hours).
+  const openHour = operatingHours.openTime.getUTCHours();
+  const closeHour = operatingHours.closeTime.getUTCHours();
 
   for (let h = openHour; h < closeHour; h++) {
     const timeStr = `${h.toString().padStart(2, '0')}:00`;
 
     const isBlocked = blockedTimes.includes(timeStr);
     const isBooked = bookings.some((booking) => {
-      const bookingStart = booking.startTime.getHours();
-      const bookingEnd = booking.endTime.getHours();
+      const bookingStart = booking.startTime.getUTCHours();
+      const bookingEnd = booking.endTime.getUTCHours();
       return h >= bookingStart && h < bookingEnd;
     });
 
