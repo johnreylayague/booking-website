@@ -320,13 +320,18 @@ export async function createBookingForUser(data: {
   }
 
   // ── Overlap detection: reject if any active booking occupies this interval ──
-  // Standard interval overlap: (startA < endB) AND (endA > startB)
-  const newStart = new Date(`1970-01-01T${data.startTime}:00`);
-  const newEnd   = new Date(`1970-01-01T${data.endTime}:00`);
+  // Standard interval overlap: (startA < endB) AND (endA > startB).
+  // Anchor the date at UTC midnight and the times at UTC `HH:MM:SS.000Z` so
+  // the literal PHT-anchored hour matches the stored `@db.Time(0)` value
+  // (which is stored as `UTC midnight + PHT hour`). This mirrors the cashier
+  // overlap query at `actions/cashier-booking-actions.ts:236`.
+  const newStart = new Date(`1970-01-01T${data.startTime}:00.000Z`);
+  const newEnd   = new Date(`1970-01-01T${data.endTime}:00.000Z`);
+  const date = new Date(`${data.date}T00:00:00.000Z`);
   const overlapping = await prisma.booking.findMany({
     where: {
       courtId: data.courtDbId,
-      date: new Date(data.date),
+      date,
       status: { in: ['CONFIRMED', 'CHECKED_IN', 'COMPLETED'] },
       startTime: { lt: newEnd },
       endTime:   { gt: newStart },
@@ -351,7 +356,7 @@ export async function createBookingForUser(data: {
     profileId: profile.id,
     idempotencyKey: data.idempotencyKey,
     courtId: data.courtDbId,
-    date: new Date(data.date),
+    date,
     startTime: newStart,
     endTime: newEnd,
     subtotal: data.subtotal,
