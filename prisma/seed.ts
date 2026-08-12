@@ -18,8 +18,27 @@ if (!database) missing.push('DB_NAME');
 
 if (missing.length > 0) throw new Error(`Missing required env vars: ${missing.join(', ')}`);
 
-const adapter = new PrismaMariaDb({ host, port, user, password, database, connectionLimit: 5 });
+const adapter = new PrismaMariaDb({ host, port, user, password, database, connectionLimit: 10 });
 const prisma = new PrismaClient({ adapter });
+
+const DEFAULT_SLOT_HOURS = Array.from({ length: 17 }, (_, i) => i + 6); // 6..22
+
+async function seedOperatingHourSlots(db: typeof prisma) {
+  const rows = await db.operatingHours.findMany({ select: { id: true } });
+  for (const row of rows) {
+    const existing = await db.operatingHourSlot.findMany({
+      where: { operatingHoursId: row.id },
+      select: { hour: true },
+    });
+    const existingHours = new Set(existing.map((s: { hour: number }) => s.hour));
+    const missingHours = DEFAULT_SLOT_HOURS.filter((h) => !existingHours.has(h));
+    if (missingHours.length > 0) {
+      await db.operatingHourSlot.createMany({
+        data: missingHours.map((hour) => ({ operatingHoursId: row.id, hour })),
+      });
+    }
+  }
+}
 
 async function main() {
   await prisma.$transaction(async (tx) => {
@@ -375,7 +394,11 @@ async function main() {
 
       console.log(`Seeded reviewer user: ${reviewerEmail} / ${reviewerPassword}`);
     }
-  }, { timeout: 30000 });
+  }, { timeout: 120000 });
+
+  // 0j. Seed default operating hour slots (hours 6–22 per day)
+  await seedOperatingHourSlots(prisma);
+  console.log('Seeded default operating hour slots (hours 6–22).');
 }
 
 main()
