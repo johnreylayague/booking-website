@@ -17,7 +17,10 @@ export const operatingHoursInputSchema = z.object({
   courtUuid: z.string().min(1),
   dayOfWeek: z.coerce.number().int().min(0).max(6),
   hours: z.array(z.coerce.number().int().min(0).max(23)).max(24),
-  closed: z.coerce.boolean(),
+  closed: z.preprocess(
+    (v) => v === 'true' ? true : v === 'false' ? false : Boolean(v),
+    z.boolean(),
+  ),
 });
 export type OperatingHoursInput = z.infer<typeof operatingHoursInputSchema>;
 
