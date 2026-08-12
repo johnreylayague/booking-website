@@ -95,10 +95,9 @@ export function CashierDashboardClient({ snapshot }: Props) {
     if (snapshot.courts.length === 0) return false;
     return snapshot.courts.every((c) => {
       const oh = c.operatingHours[0];
-      if (!oh || oh.closed) return true;
-      const open = getHourPht(oh.openTime);
-      const close = getHourPht(oh.closeTime);
-      return nowPhtHour < open || nowPhtHour >= close;
+      if (!oh || oh.closed || oh.availableHours.length === 0) return true;
+      const available = new Set(oh.availableHours);
+      return !available.has(nowPhtHour);
     });
   }, [snapshot.courts, nowPhtHour]);
 
@@ -264,8 +263,7 @@ export function CashierDashboardClient({ snapshot }: Props) {
             <TimeSlotPicker
               courtName={selectedCourt.name}
               courtUuid={selectedCourt.uuid}
-              openHour={getHourPht(operatingHours.openTime)}
-              closeHour={getHourPht(operatingHours.closeTime)}
+              availableHours={operatingHours.availableHours}
               bookedHours={bookedHours}
               blockedHours={blockedHours}
               pastHours={pastHours}

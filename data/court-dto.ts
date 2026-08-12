@@ -20,7 +20,9 @@ export async function getCourtDTO(uuid: string): Promise<CourtDTO | null> {
     include: {
       venue: true,
       sportType: true,
-      operatingHours: true,
+      operatingHours: {
+        include: { slots: { select: { hour: true }, orderBy: { hour: 'asc' } } },
+      },
     },
   });
 
@@ -48,12 +50,18 @@ export async function getCourtDTO(uuid: string): Promise<CourtDTO | null> {
     rating: Number(court.rating),
     reviewCount: court.reviewCount,
     location: court.location,
-    operatingHours: court.operatingHours.map((oh) => ({
-      dayOfWeek: oh.dayOfWeek,
-      openTime: formatTimeOfDay(oh.openTime),
-      closeTime: formatTimeOfDay(oh.closeTime),
-      closed: oh.closed,
-    })),
+    operatingHours: court.operatingHours.map((oh) => {
+      const hours = oh.slots.map((s) => s.hour);
+      const minHour = hours[0] ?? 0;
+      const maxHour = hours[hours.length - 1] ?? 0;
+      const pad = (n: number) => String(n).padStart(2, '0');
+      return {
+        dayOfWeek: oh.dayOfWeek,
+        openTime: `${pad(minHour)}:00`,
+        closeTime: `${pad(maxHour + 1)}:00`,
+        closed: oh.closed,
+      };
+    }),
     coordinates: parseJsonCoordinates(court.coordinates),
   };
 }

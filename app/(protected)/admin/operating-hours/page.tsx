@@ -1,6 +1,7 @@
 import { OperatingHoursCard } from './_components/operating-hours-card';
 import { withErrorHandling } from '@/lib/queries/errors';
 import { getOperatingHoursGroupedByCourt } from '@/lib/queries/operating-hours';
+import { prisma } from '@/lib/prisma';
 import { ensureOperatingHoursInvariant } from '@/data/operating-hours-invariant';
 import { OperatingHoursSearch } from './_components/operating-hours-search';
 import Link from 'next/link';
@@ -15,7 +16,7 @@ export default async function AdminOperatingHoursPage({
   // Page access is gated by the parent layout (app/(protected)/layout.tsx)
   // via requirePageAccess('/admin/operating-hours') which checks the Page table row.
 
-  await ensureOperatingHoursInvariant();
+  await ensureOperatingHoursInvariant(prisma);
 
   const params = await searchParams;
   const search = (params.search ?? '').trim().toLowerCase();

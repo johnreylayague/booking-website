@@ -171,12 +171,20 @@ export async function findOperatingHoursForDay(
 ): Promise<OperatingHoursDTO | null> {
   const row = await prisma.operatingHours.findFirst({
     where: { courtId, dayOfWeek },
+    include: { slots: { select: { hour: true }, orderBy: { hour: 'asc' } } },
   });
   if (!row) return null;
+  // Derive openTime/closeTime from slot hours for backwards compatibility.
+  // These Date objects represent "time-of-day at UTC midnight"; callers only use
+  // .getHours() which returns the local-TZ hour, matching the old @db.Time(0)
+  // storage convention.
+  const hours = row.slots.map((s) => s.hour);
+  const minHour = hours[0] ?? 0;
+  const maxHour = hours[hours.length - 1] ?? 0;
   return {
     closed: row.closed,
-    openTime: row.openTime,
-    closeTime: row.closeTime,
+    openTime: new Date(`1970-01-01T${String(minHour).padStart(2, '0')}:00:00.000Z`),
+    closeTime: new Date(`1970-01-01T${String(maxHour + 1).padStart(2, '0')}:00:00.000Z`),
   };
 }
 

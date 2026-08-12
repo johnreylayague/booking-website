@@ -2,6 +2,7 @@ import 'dotenv/config';
 import { PrismaClient, type PageRouteType } from '../prisma/generated/prisma/client';
 import { PrismaMariaDb } from '@prisma/adapter-mariadb';
 import { PERMISSION_DEFINITIONS, ROLE_PERMISSION_KEYS } from '../lib/auth/permissions-seed';
+import { ensureOperatingHoursInvariant } from '../data/operating-hours-invariant';
 
 const host = process.env.DB_HOST;
 const port = process.env.DB_PORT ? parseInt(process.env.DB_PORT, 10) : undefined;
@@ -395,6 +396,10 @@ async function main() {
       console.log(`Seeded reviewer user: ${reviewerEmail} / ${reviewerPassword}`);
     }
   }, { timeout: 120000 });
+
+  // 0i. Ensure operating hours rows exist for all courts × days
+  await ensureOperatingHoursInvariant(prisma);
+  console.log('Ensured operating hours invariant (court × day rows).');
 
   // 0j. Seed default operating hour slots (hours 6–22 per day)
   await seedOperatingHourSlots(prisma);

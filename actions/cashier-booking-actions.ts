@@ -37,7 +37,7 @@ import {
   parsePhtTimeOfDay,
   getYmdPht,
 } from '@/lib/operating-hours';
-import { getOperatingHoursForPhtDay } from '@/lib/operating-hours-server';
+import { getAvailableHoursForPhtDay } from '@/lib/operating-hours-server';
 
 export async function searchCustomersForCashier(
   input: unknown
@@ -215,7 +215,7 @@ export async function createCashierBooking(
       const et = parsePhtTimeOfDay(parsed.data.endTime);
       const dateObj = new Date(`${parsed.data.date}T00:00:00+08:00`);
       const phtDayOfWeek = getDayOfWeekPht(dateObj);
-      const oh = await getOperatingHoursForPhtDay(court.id, phtDayOfWeek);
+      const oh = await getAvailableHoursForPhtDay(court.id, phtDayOfWeek);
       const startH = getHourPht(st);
       const endH = getHourPht(et);
       const nowPhtHour = getHourPht();
@@ -330,7 +330,12 @@ export async function createCashierBooking(
         ? 'No operating hours are configured for this court today.'
         : result.isOhClosed
           ? 'This court is closed today.'
-          : `Bookings must be within operating hours (${pad2(result.oh!.openHour)}:00–${pad2(result.oh!.closeHour)}:00).`;
+          : (() => {
+              const hours = result.oh!.availableHours;
+              const first = hours[0] ?? 0;
+              const last = hours[hours.length - 1] ?? 0;
+              return `Bookings must be within operating hours (${pad2(first)}:00–${pad2(last + 1)}:00).`;
+            })();
       return { type: ActionResult.OUT_OF_HOURS, message };
     }
 

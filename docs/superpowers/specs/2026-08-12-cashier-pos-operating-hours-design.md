@@ -202,5 +202,36 @@ Dispatch the implementation to the `function-author` agent. It writes server act
 ### Regression risks
 
 - **TZ split (latent, out of scope):** cashier uses UTC, customer uses local — PHT=UTC+8 means 02:00 PHT Monday reads as Sunday. Don't fix here.
+
+## Implementation Update: Slot-Based Operating Hours (2026-08-13)
+
+On 2026-08-13, the `openTime`/`closeTime` `Date` columns were replaced with a child `OperatingHourSlot` table (`hour INT 0..23`). The following changes were made to align with this spec:
+
+### Schema
+- `operating_hours.openTime` / `closeTime` dropped
+- New `operating_hours_slot(id, operatingHoursId, hour)` table added
+- FK: `operatingHoursId → operating_hours.id` with `ON DELETE CASCADE`
+
+### Data model
+- `OperatingHoursDTO.hours: number[]` replaces `openTime`/`closeTime`
+- `CourtForClient.operatingHours[].availableHours: number[]` — sorted PHT hours
+- `OperatingHoursWindow { closed, availableHours }` in `lib/operating-hours-server.ts`
+
+### Components updated
+| File | Change |
+|------|--------|
+| `time-slot-picker.tsx` | `openHour`/`closeHour` props → `availableHours: number[]` |
+| `court-grid.tsx` | `deriveStatus` uses `Set(availableHours).has(nowHour)` |
+| `cashier-dashboard-client.tsx` | `allClosedNow` uses `Set` membership |
+| `cashier-booking-dto.ts` | Query includes `slots`, maps to `availableHours` |
+| `court-dto.ts`, `lib/queries/court.ts` | Slots included in queries, `openTime`/`closeTime` derived from slot range |
+| `data/booking-dto.ts` | `findOperatingHoursForDay` includes slots, derives `openTime`/`closeTime` for backwards compat |
+
+### Server guard (already aligned)
+- `getAvailableHoursForPhtDay` (server-only) + `isWithinOperatingHours` (Set-based) already use slot arrays.
+
+### Default seed
+- `prisma/seed.ts` calls `ensureOperatingHoursInvariant(prisma)` then `seedOperatingHourSlots(prisma)` (both outside main transaction)
+- 17 default slots (hours 6–22) per `OperatingHours` row
 - **Picker stale `nowUtcHour`:** the picker won't refresh mid-session if the cashier sits on the page past the hour mark. A `router.refresh()` after each booking covers the common case; for a 24h-terminal scenario, a future ticket can add a periodic interval.
 - **Period buckets hard-coded** (`time-slot-picker.tsx:62-66`): venues with non-default hours (e.g. open 04:00) get clipped. Defer until a court has non-default hours.

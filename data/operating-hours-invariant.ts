@@ -1,14 +1,14 @@
-import { prisma } from '@/lib/prisma';
+import type { PrismaClient } from '../prisma/generated/prisma/client';
 
 const DEFAULT_HOURS = Array.from({ length: 17 }, (_, i) => i + 6); // 6..22
 
-export async function ensureOperatingHoursInvariant(): Promise<void> {
-  const courts = await prisma.court.findMany({
+export async function ensureOperatingHoursInvariant(db: PrismaClient): Promise<void> {
+  const courts = await db.court.findMany({
     select: { id: true },
   });
 
   for (const court of courts) {
-    const existing = await prisma.operatingHours.findMany({
+    const existing = await db.operatingHours.findMany({
       where: { courtId: court.id },
       select: { id: true, dayOfWeek: true },
     });
@@ -22,19 +22,19 @@ export async function ensureOperatingHoursInvariant(): Promise<void> {
       console.warn(
         `ensureOperatingHoursInvariant: court ${court.id} was missing days [${missingDays.join(', ')}] — backfilled with hours 6–22.`
       );
-      await prisma.operatingHours.createMany({
+      await db.operatingHours.createMany({
         data: missingDays.map((dayOfWeek) => ({
           courtId: court.id,
           dayOfWeek,
           closed: false,
         })),
       });
-      const newRows = await prisma.operatingHours.findMany({
+      const newRows = await db.operatingHours.findMany({
         where: { courtId: court.id, dayOfWeek: { in: missingDays } },
         select: { id: true, dayOfWeek: true },
       });
-      await prisma.operatingHourSlot.createMany({
-        data: newRows.flatMap((row) =>
+      await db.operatingHourSlot.createMany({
+        data: newRows.flatMap((row: { id: number }) =>
           DEFAULT_HOURS.map((hour) => ({
             operatingHoursId: row.id,
             hour,

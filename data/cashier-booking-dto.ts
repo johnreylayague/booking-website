@@ -26,8 +26,7 @@ export type CourtForClient = {
     uuid: string;
     courtId: number;
     dayOfWeek: number;
-    openTime: Date;
-    closeTime: Date;
+    availableHours: number[];
     closed: boolean;
   }>;
 };
@@ -62,7 +61,11 @@ export async function getCashierTodaySnapshot(): Promise<CashierTodaySnapshot> {
       include: {
         venue: { select: { name: true } },
         sportType: { select: { name: true } },
-        operatingHours: { where: { dayOfWeek }, take: 1 },
+        operatingHours: {
+          where: { dayOfWeek },
+          take: 1,
+          include: { slots: { select: { hour: true } } },
+        },
       },
       orderBy: { name: 'asc' },
     }),
@@ -88,6 +91,14 @@ export async function getCashierTodaySnapshot(): Promise<CashierTodaySnapshot> {
     ...c,
     pricePerHour: Number(c.pricePerHour),
     rating: Number(c.rating),
+    operatingHours: c.operatingHours.map((oh) => ({
+      id: oh.id,
+      uuid: oh.uuid,
+      courtId: oh.courtId,
+      dayOfWeek: oh.dayOfWeek,
+      closed: oh.closed,
+      availableHours: oh.slots.map((s) => s.hour).sort((a, b) => a - b),
+    })),
   }));
 
   return {

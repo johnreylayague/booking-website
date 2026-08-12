@@ -12,8 +12,7 @@ function pad(n: number): string {
 type Props = {
   courtUuid: string;
   courtName: string;
-  openHour: number;
-  closeHour: number;
+  availableHours: number[];
   bookedHours: Set<number>;
   blockedHours: Set<number>;
   pastHours?: Set<number>;
@@ -133,8 +132,7 @@ function SlotButton({
 export function TimeSlotPicker({
   courtUuid,
   courtName,
-  openHour,
-  closeHour,
+  availableHours,
   bookedHours,
   blockedHours,
   pastHours,
@@ -145,9 +143,9 @@ export function TimeSlotPicker({
     onChange(toggleHour(hour, selectedHours, blockedHours));
   };
 
-  // Flat grid of every hour in [openHour, closeHour).
+  // Flat grid of every available hour.
   const slots: React.ReactNode[] = [];
-  for (let hour = openHour; hour < closeHour; hour++) {
+  for (const hour of availableHours) {
     const isSelected = selectedHours.includes(hour);
     const isBooked = bookedHours.has(hour);
     const isBlocked = blockedHours.has(hour);
@@ -167,9 +165,12 @@ export function TimeSlotPicker({
   }
 
   const totalSlots = slots.length;
-  const bookedCount = [...bookedHours].filter((h) => h >= openHour && h < closeHour).length;
-  const blockedCount = [...blockedHours].filter((h) => h >= openHour && h < closeHour).length;
+  const bookedCount = [...bookedHours].filter((h) => availableHours.includes(h)).length;
+  const blockedCount = [...blockedHours].filter((h) => availableHours.includes(h)).length;
   const availableCount = totalSlots - bookedCount - blockedCount;
+
+  const firstHour = availableHours[0] ?? 0;
+  const lastHour = availableHours[availableHours.length - 1] ?? 0;
 
   return (
     <TooltipProvider delay={0}>
@@ -178,7 +179,7 @@ export function TimeSlotPicker({
           <div>
             <CardTitle className="text-base" data-testid="cashier-picker-card-title">{courtName}</CardTitle>
             <p className="mt-1 text-xs text-muted-foreground">
-              Open today {pad(openHour)}:00 – {pad(closeHour)}:00 · click consecutive hours to build a booking range.
+              Open today {pad(firstHour)}:00 – {pad(lastHour + 1)}:00 · click consecutive hours to build a booking range.
             </p>
           </div>
           <div className="flex items-center gap-1.5 text-xs">

@@ -8,21 +8,20 @@ import { getHourPht } from '@/lib/operating-hours';
 type CourtStatus = 'available' | 'booked' | 'in-use' | 'maintenance';
 
 function deriveStatus(args: {
-  operatingHours: { openTime: Date; closeTime: Date; closed: boolean }[];
+  operatingHours: { availableHours: number[]; closed: boolean }[];
   existingBookings: { startTime: Date; endTime: Date }[];
   blockedSlots: { time: Date }[];
   now: Date;
 }): CourtStatus {
   const { operatingHours, existingBookings, blockedSlots, now } = args;
   const oh = operatingHours[0];
-  if (!oh || oh.closed) return 'maintenance';
+  if (!oh || oh.closed || oh.availableHours.length === 0) return 'maintenance';
 
   const nowHour = getHourPht(now);
-  const open = getHourPht(oh.openTime);
-  const close = getHourPht(oh.closeTime);
+  const available = new Set(oh.availableHours);
 
   // Outside operating hours
-  if (!oh.closed && (nowHour < open || nowHour >= close)) return 'maintenance';
+  if (!available.has(nowHour)) return 'maintenance';
 
   // In-use check: now is inside any booking range
   const isInUse = existingBookings.some((b) => {
@@ -42,7 +41,7 @@ function deriveStatus(args: {
   const blockedHours = new Set<number>();
   blockedSlots.forEach((b) => blockedHours.add(getHourPht(b.time)));
   let free = 0;
-  for (let h = open; h < close; h++) {
+  for (const h of oh.availableHours) {
     if (!bookedHours.has(h) && !blockedHours.has(h)) free++;
   }
   if (free === 0) return 'booked';
@@ -71,7 +70,7 @@ type CourtGridProps = {
     uuid: string;
     name: string;
     sportType: { name: string };
-    operatingHours: { openTime: Date; closeTime: Date; closed: boolean }[];
+    operatingHours: { availableHours: number[]; closed: boolean }[];
     pricePerHour: unknown;
   }[];
   existingBookings: { startTime: Date; endTime: Date; courtId: number }[];
@@ -103,9 +102,8 @@ export function CourtGrid({
             now,
           });
 
-          const open = getHourPht(court.operatingHours[0]?.openTime) ?? 0;
-          const close = getHourPht(court.operatingHours[0]?.closeTime) ?? 0;
-          const totalSlots = Math.max(0, close - open);
+          const availableHours = court.operatingHours[0]?.availableHours ?? [];
+          const totalSlots = availableHours.length;
           const bookedCount = courtBookings.reduce((acc, b) => {
             const s = getHourPht(b.startTime);
             const e = getHourPht(b.endTime);
