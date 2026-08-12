@@ -61,7 +61,8 @@ export async function sweepExpiredBookingsToNoShow(): Promise<{
 }> {
   const todayYmd = todayInVenueTz();
   const todayDate = buildPhtMidnightUtc(todayYmd);
-  const nowMs = Date.now();
+  // Use PHT for the time comparison — all operating and booking times are PHT.
+  const nowMs = Date.now() + VENUE_TZ_OFFSET_MINUTES * 60 * 1000;
 
   // Leg 1: all past-dated bookings (date < today) that haven't been swept yet
   const pastExpired = await prisma.booking.findMany({
