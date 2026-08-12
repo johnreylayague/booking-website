@@ -14,6 +14,11 @@ import {
   AlertDialogTitle,
   AlertDialogTrigger,
 } from '@/components/ui/alert-dialog';
+import {
+  Tooltip,
+  TooltipContent,
+  TooltipTrigger,
+} from '@/components/ui/tooltip';
 import { markBookingNoShowAction } from '@/actions/cashier-booking-actions';
 import { ActionResult } from '@/lib/utils/action-result';
 import { showSuccessToast, showFormError } from '@/lib/utils/toast-utils';
@@ -49,29 +54,38 @@ export function NoShowButton({
   }
 
   return (
-    <AlertDialog open={open} onOpenChange={setOpen}>
-      <AlertDialogTrigger
+    <Tooltip>
+      <TooltipTrigger
         render={
-          <Button variant="destructive" size="sm" className={className}>
-            <UserXIcon className="size-3.5 mr-1" />
-            No Show
-          </Button>
+          <AlertDialog open={open} onOpenChange={setOpen}>
+            <AlertDialogTrigger
+              render={
+                <Button variant="destructive" size="sm" className={className}>
+                  <UserXIcon className="size-3.5 mr-1" />
+                  No Show
+                </Button>
+              }
+            />
+            <AlertDialogContent>
+              <AlertDialogHeader>
+                <AlertDialogTitle>Mark as No Show?</AlertDialogTitle>
+                <AlertDialogDescription>
+                  This locks the row and makes the payment non-refundable.
+                </AlertDialogDescription>
+              </AlertDialogHeader>
+              <AlertDialogFooter>
+                <AlertDialogCancel disabled={pending}>Cancel</AlertDialogCancel>
+                <AlertDialogAction onClick={onConfirm} disabled={pending}>
+                  {pending ? 'Marking…' : 'Mark as No Show'}
+                </AlertDialogAction>
+              </AlertDialogFooter>
+            </AlertDialogContent>
+          </AlertDialog>
         }
       />
-      <AlertDialogContent>
-        <AlertDialogHeader>
-          <AlertDialogTitle>Mark as No Show?</AlertDialogTitle>
-          <AlertDialogDescription>
-            This locks the row and makes the payment non-refundable.
-          </AlertDialogDescription>
-        </AlertDialogHeader>
-        <AlertDialogFooter>
-          <AlertDialogCancel disabled={pending}>Cancel</AlertDialogCancel>
-          <AlertDialogAction onClick={onConfirm} disabled={pending}>
-            {pending ? 'Marking…' : 'Mark as No Show'}
-          </AlertDialogAction>
-        </AlertDialogFooter>
-      </AlertDialogContent>
-    </AlertDialog>
+      <TooltipContent>
+        <p>Mark customer as no-show</p>
+      </TooltipContent>
+    </Tooltip>
   );
 }

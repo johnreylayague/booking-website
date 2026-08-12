@@ -72,11 +72,9 @@ export function CheckInButton({
           </Button>
         }
       />
-      {reason && (
-        <TooltipContent>
-          <p>{reason}</p>
-        </TooltipContent>
-      )}
+      <TooltipContent>
+        <p>{reason ?? 'Confirm customer arrival'}</p>
+      </TooltipContent>
     </Tooltip>
   );
 }
