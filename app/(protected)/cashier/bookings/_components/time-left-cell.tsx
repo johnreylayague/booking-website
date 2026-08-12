@@ -39,12 +39,22 @@ export function TimeLeftCell({
   const seconds = totalSeconds % 60;
   const finished = msLeft === 0;
 
+  const formatted =
+    minutes >= 60
+      ? `${Math.floor(minutes / 60)}h ${minutes % 60}m`
+      : `${minutes}:${seconds.toString().padStart(2, '0')}`;
+
+  const ariaLabel =
+    minutes >= 60
+      ? `${Math.floor(minutes / 60)} hours ${minutes % 60} minutes remaining`
+      : `${minutes}m ${seconds}s remaining`;
+
   return (
     <span
       className={`font-mono text-sm ${finished ? 'text-destructive' : ''}`}
-      aria-label={finished ? 'Time up' : `${minutes}m ${seconds}s remaining`}
+      aria-label={finished ? 'Time up' : ariaLabel}
     >
-      {finished ? "Time's up" : `${minutes}:${seconds.toString().padStart(2, '0')}`}
+      {finished ? "Time's up" : formatted}
     </span>
   );
 }

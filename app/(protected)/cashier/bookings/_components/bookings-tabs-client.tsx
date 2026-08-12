@@ -150,7 +150,7 @@ export function BookingsTabsClient({
               <TableHead>Total</TableHead>
               <TableHead>Paid</TableHead>
               <TableHead>Status</TableHead>
-              <TableHead>Countdown</TableHead>
+              <TableHead>Time Remaining</TableHead>
               <TableHead className="text-right">Actions</TableHead>
             </TableRow>
           </TableHeader>
