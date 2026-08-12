@@ -455,14 +455,22 @@ function toCashierRowDTO(b: {
 }
 
 export async function findCashierBookingsForDate(params: {
-  date: string;          // yyyy-MM-dd
+  date: string;          // yyyy-MM-dd (exact day, used when dateFrom absent)
+  dateFrom?: string;     // yyyy-MM-dd (open-ended range start; takes precedence when present)
   search?: string;
   statuses: BookingStatus[];   // empty array = no status filter
   skip: number;
   take: number;
 }): Promise<CashierBookingRowDTO[]> {
-  const dayStart = new Date(`${params.date}T00:00:00.000Z`);
-  const dayEnd = new Date(dayStart.getTime() + 24 * 60 * 60 * 1000);
+  // When dateFrom is provided, use an open-ended range (gte only).
+  // When absent, fall back to the exact-day window for backward compatibility.
+  const dateFilter = params.dateFrom
+    ? { date: { gte: new Date(`${params.dateFrom}T00:00:00.000Z`) } }
+    : (() => {
+        const dayStart = new Date(`${params.date}T00:00:00.000Z`);
+        const dayEnd = new Date(dayStart.getTime() + 24 * 60 * 60 * 1000);
+        return { date: { gte: dayStart, lt: dayEnd } };
+      })();
 
   const statusFilter =
     params.statuses.length > 0 ? { status: { in: params.statuses } } : {};
@@ -480,7 +488,7 @@ export async function findCashierBookingsForDate(params: {
 
   const rows = await prisma.booking.findMany({
     where: {
-      date: { gte: dayStart, lt: dayEnd },
+      ...dateFilter,
       ...statusFilter,
       ...searchFilter,
     },
@@ -504,11 +512,17 @@ export async function findCashierBookingsForDate(params: {
 
 export async function countCashierBookingsForDate(params: {
   date: string;
+  dateFrom?: string;
   search?: string;
   statuses: BookingStatus[];
 }): Promise<number> {
-  const dayStart = new Date(`${params.date}T00:00:00.000Z`);
-  const dayEnd = new Date(dayStart.getTime() + 24 * 60 * 60 * 1000);
+  const dateFilter = params.dateFrom
+    ? { date: { gte: new Date(`${params.dateFrom}T00:00:00.000Z`) } }
+    : (() => {
+        const dayStart = new Date(`${params.date}T00:00:00.000Z`);
+        const dayEnd = new Date(dayStart.getTime() + 24 * 60 * 60 * 1000);
+        return { date: { gte: dayStart, lt: dayEnd } };
+      })();
 
   const statusFilter =
     params.statuses.length > 0 ? { status: { in: params.statuses } } : {};
@@ -526,7 +540,7 @@ export async function countCashierBookingsForDate(params: {
 
   return prisma.booking.count({
     where: {
-      date: { gte: dayStart, lt: dayEnd },
+      ...dateFilter,
       ...statusFilter,
       ...searchFilter,
     },
