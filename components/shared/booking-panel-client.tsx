@@ -284,7 +284,11 @@ export function BookingPanelClient({ court }: { court: CourtDTO }) {
                       }
                       size="sm"
                       disabled={!slot.available}
-                      className={!slot.available ? 'opacity-50' : ''}
+                      className={
+                        !slot.available
+                          ? 'border-border/50 bg-muted/50 text-muted-foreground line-through cursor-not-allowed'
+                          : ''
+                      }
                       onClick={handleSlotToggle.bind(null, slot)}
                     >
                       {slot.time}
