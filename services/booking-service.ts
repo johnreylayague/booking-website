@@ -319,14 +319,41 @@ export async function createBookingForUser(data: {
     throw new Error('No profile linked to the current user.');
   }
 
+  // ── Overlap detection: reject if any active booking occupies this interval ──
+  // Standard interval overlap: (startA < endB) AND (endA > startB)
+  const newStart = new Date(`1970-01-01T${data.startTime}:00`);
+  const newEnd   = new Date(`1970-01-01T${data.endTime}:00`);
+  const overlapping = await prisma.booking.findMany({
+    where: {
+      courtId: data.courtDbId,
+      date: new Date(data.date),
+      status: { in: ['CONFIRMED', 'CHECKED_IN', 'COMPLETED'] },
+      startTime: { lt: newEnd },
+      endTime:   { gt: newStart },
+    },
+    select: { startTime: true, endTime: true },
+  });
+
+  if (overlapping.length > 0) {
+    const conflictHours = overlapping.flatMap((o) => {
+      // Stored hours are PHT-anchored (UTC midnight + PHT hour).
+      const s = o.startTime.getUTCHours();
+      const e = o.endTime.getUTCHours();
+      return Array.from({ length: e - s }, (_, i) => `${s + i}:00`);
+    });
+    throw new ForbiddenError(
+      `Some hours were just booked (${conflictHours.join(', ')}). Please pick a different time.`
+    );
+  }
+  // ───────────────────────────────────────────────────────────────────────────
+
   const booking = await createBooking({
-    userId: user.id,
     profileId: profile.id,
     idempotencyKey: data.idempotencyKey,
     courtId: data.courtDbId,
     date: new Date(data.date),
-    startTime: new Date(`1970-01-01T${data.startTime}:00`),
-    endTime: new Date(`1970-01-01T${data.endTime}:00`),
+    startTime: newStart,
+    endTime: newEnd,
     subtotal: data.subtotal,
     convenienceFee: data.convenienceFee,
     total: data.total,
@@ -337,7 +364,6 @@ export async function createBookingForUser(data: {
 }
 
 type CreateBookingInput = {
-  userId: string;
   profileId: number;
   idempotencyKey: string;
   courtId: number;
