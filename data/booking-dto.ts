@@ -461,7 +461,7 @@ export async function findCashierBookingsForDate(params: {
   skip: number;
   take: number;
 }): Promise<CashierBookingRowDTO[]> {
-  const dayStart = new Date(`${params.date}T00:00:00+08:00`);
+  const dayStart = new Date(`${params.date}T00:00:00.000Z`);
   const dayEnd = new Date(dayStart.getTime() + 24 * 60 * 60 * 1000);
 
   const statusFilter =
@@ -507,7 +507,7 @@ export async function countCashierBookingsForDate(params: {
   search?: string;
   statuses: BookingStatus[];
 }): Promise<number> {
-  const dayStart = new Date(`${params.date}T00:00:00+08:00`);
+  const dayStart = new Date(`${params.date}T00:00:00.000Z`);
   const dayEnd = new Date(dayStart.getTime() + 24 * 60 * 60 * 1000);
 
   const statusFilter =
