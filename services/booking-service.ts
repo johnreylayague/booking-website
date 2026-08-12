@@ -188,9 +188,14 @@ export async function getAvailableSlotsForDate(
     // (e.g. `getHourPht` in lib/operating-hours).
     const isBlocked = blockedTimes.includes(timeStr);
     const isBooked = bookings.some((booking) => {
+      // @db.Time(0) stores HH:MM:SS at UTC midnight. `getUTCHours()` returns
+      // the PHT-anchored hour (UTC hour + 8 wraps to 0-23). A booking that
+      // ends at midnight (00:00) is stored as `endTime = 00:00:00 UTC = 24:00`.
+      // Handle `endH === 0` as 24 so the range check covers hour 23.
       const bookingStart = booking.startTime.getUTCHours();
       const bookingEnd = booking.endTime.getUTCHours();
-      return h >= bookingStart && h < bookingEnd;
+      const endH = bookingEnd === 0 ? 24 : bookingEnd;
+      return h >= bookingStart && h < endH;
     });
 
     return { time: timeStr, available: !isBooked && !isBlocked };
