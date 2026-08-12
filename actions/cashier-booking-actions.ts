@@ -31,7 +31,7 @@ import {
 } from '@/lib/schemas/cashier-booking-schema';
 import {
   isWithinOperatingHours,
-  getHourPht,
+  getHourPhtFromTime,
   getDayOfWeekPht,
   parsePhtTimeOfDay,
   getYmdPht,
@@ -215,8 +215,8 @@ export async function createCashierBooking(
       const dateObj = new Date(`${parsed.data.date}T00:00:00+08:00`);
       const phtDayOfWeek = getDayOfWeekPht(dateObj);
       const oh = await getAvailableHoursForPhtDay(court.id, phtDayOfWeek);
-      const startH = getHourPht(st);
-      const endH = getHourPht(et);
+      const startH = getHourPhtFromTime(st);
+      const endH = getHourPhtFromTime(et);
       const isOhMissing = !oh;
       const isOhClosed = oh?.closed ?? false;
       const isOutsideRange = oh ? !isWithinOperatingHours(oh, startH, endH) : false;
@@ -253,8 +253,8 @@ export async function createCashierBooking(
       if (overlaps.length > 0) {
         // PHT-anchored hours (stored values; embedded hour is the PHT hour).
         const conflictingHours = overlaps.flatMap((o) => {
-          const s = o.startTime.getUTCHours();
-          const e = o.endTime.getUTCHours();
+          const s = getHourPhtFromTime(o.startTime);
+          const e = getHourPhtFromTime(o.endTime);
           return Array.from({ length: e - s }, (_, i) => `${s + i}:00`);
         });
         return { kind: 'CONFLICT' as const, conflictingHours };
