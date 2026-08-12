@@ -1,0 +1,147 @@
+# Edit 1: lines 112-113 — remove b.user fallback (use profile only)
+OLD:
+    userName: b.profile?.fullName ?? b.user?.profile?.fullName ?? 'Unknown',
+    userPhone: b.profile?.phoneNumber ?? b.user?.profile?.phoneNumber ?? null,
+NEW:
+    userName: b.profile?.fullName ?? 'Unknown',
+    userPhone: b.profile?.phoneNumber ?? null,
+
+# Edit 2: lines 229-251 — remove userId from createBookingRecord input type and data
+OLD:
+  courtId: number;
+  userId: string;
+  profileId: number;
+NEW:
+  courtId: number;
+  profileId: number;
+
+# Edit 3: line 261 — findCustomerBookings: route through profile.userId
+OLD:
+    where: { userId },
+NEW:
+    where: { profile: { userId } },
+
+# Also add profile include in findCustomerBookings
+OLD:
+    include: { court: { select: { id: true, uuid: true, name: true, location: true } } },
+NEW:
+    include: { court: { select: { id: true, uuid: true, name: true, location: true } }, profile: { select: { userId: true } } },
+
+# Edit 4: lines 286-312 — DELETE findCustomerBookingsByStatus entirely
+
+# Edit 5: findCustomerBookingByRef — add profile include and fix ownership check
+OLD:
+    include: { court: { select: { id: true, uuid: true, name: true, location: true } } },
+  });
+  if (!row || row.userId !== userId) return null;
+NEW:
+    include: { court: { select: { id: true, uuid: true, name: true, location: true } }, profile: { select: { userId: true } } },
+  });
+  if (!row || row.profile?.userId !== userId) return null;
+
+# Edit 6: updateBookingStatus — remove userId from where (no compound key exists), fetch+verify ownership instead
+OLD:
+export async function updateBookingStatus(
+  referenceNumber: string,
+  userId: string,
+  nextStatus: BookingStatus
+): Promise<CustomerBookingDTO> {
+  await prisma.booking.update({
+    where: { referenceNumber, userId },
+    data: { status: nextStatus },
+  });
+NEW:
+export async function updateBookingStatus(
+  referenceNumber: string,
+  userId: string,
+  nextStatus: BookingStatus
+): Promise<CustomerBookingDTO> {
+  // Verify ownership via profile.userId before updating
+  const existing = await prisma.booking.findUnique({
+    where: { referenceNumber },
+    include: { profile: { select: { userId: true } } },
+  });
+  if (!existing || existing.profile?.userId !== userId) {
+    throw new Error(`Booking ${referenceNumber} not found or access denied`);
+  }
+  await prisma.booking.update({
+    where: { referenceNumber },
+    data: { status: nextStatus },
+  });
+
+# Edit 7: toCashierRowDTO — remove user from param type, use profile.user for email
+OLD:
+  user: {
+    email: string;
+    profile: { fullName: string; phoneNumber: string | null } | null;
+  } | null;
+  subtotal: Decimalish;
+  convenienceFee: Decimalish;
+  total: Decimalish;
+  paymentMethod: PaymentMethod | null;
+}): CashierBookingRowDTO {
+  ...
+  customerEmail: b.user?.email ?? null,
+NEW:
+  profile: { fullName: string; phoneNumber: string | null; user: { email: string } | null } | null;
+  subtotal: Decimalish;
+  convenienceFee: Decimalish;
+  total: Decimalish;
+  paymentMethod: PaymentMethod | null;
+}): CashierBookingRowDTO {
+  ...
+  customerEmail: b.profile?.user?.email ?? null,
+
+# Edit 8: findCashierBookingsForDate — replace user include with profile.user, fix search filter
+OLD:
+      user: {
+        select: {
+          email: true,
+          profile: { select: { fullName: true, phoneNumber: true } },
+        },
+      },
+NEW:
+      profile: {
+        select: {
+          fullName: true,
+          phoneNumber: true,
+          user: { select: { email: true } },
+        },
+      },
+
+AND search filter:
+OLD:
+          { user: { profile: { fullName: { contains: params.search } } } },
+          { user: { profile: { phoneNumber: { contains: params.search } } } },
+          { user: { email: { contains: params.search } } },
+NEW:
+          { profile: { fullName: { contains: params.search } } },
+          { profile: { phoneNumber: { contains: params.search } } },
+          { profile: { user: { email: { contains: params.search } } } },
+
+# Edit 9: countCashierBookingsForDate — same search filter fix
+OLD:
+          { user: { profile: { fullName: { contains: params.search } } } },
+          { user: { profile: { phoneNumber: { contains: params.search } } } },
+          { user: { email: { contains: params.search } } },
+NEW:
+          { profile: { fullName: { contains: params.search } } },
+          { profile: { phoneNumber: { contains: params.search } } },
+          { profile: { user: { email: { contains: params.search } } } },
+
+# Edit 10: findCashierBookingByRef — replace user include with profile.user
+OLD:
+      user: {
+        select: {
+          email: true,
+          profile: { select: { fullName: true, phoneNumber: true } },
+        },
+      },
+NEW:
+      profile: {
+        select: {
+          fullName: true,
+          phoneNumber: true,
+          user: { select: { email: true } },
+        },
+      },
