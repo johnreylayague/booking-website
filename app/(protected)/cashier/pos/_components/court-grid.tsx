@@ -5,7 +5,7 @@ import { Badge } from '@/components/ui/badge';
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip';
 import { getHourPht } from '@/lib/operating-hours';
 
-type CourtStatus = 'available' | 'booked' | 'in-use' | 'maintenance';
+type CourtStatus = 'available' | 'booked' | 'in-use' | 'closed' | 'outside-hours';
 
 function deriveStatus(args: {
   operatingHours: { availableHours: number[]; closed: boolean }[];
@@ -15,13 +15,13 @@ function deriveStatus(args: {
 }): CourtStatus {
   const { operatingHours, existingBookings, blockedSlots, now } = args;
   const oh = operatingHours[0];
-  if (!oh || oh.closed || oh.availableHours.length === 0) return 'maintenance';
+  if (!oh || oh.closed || oh.availableHours.length === 0) return 'closed';
 
   const nowHour = getHourPht(now);
   const available = new Set(oh.availableHours);
 
   // Outside operating hours
-  if (!available.has(nowHour)) return 'maintenance';
+  if (!available.has(nowHour)) return 'outside-hours';
 
   // In-use check: now is inside any booking range
   const isInUse = existingBookings.some((b) => {
@@ -52,17 +52,21 @@ const statusVariant: Record<CourtStatus, 'default' | 'secondary' | 'destructive'
   available: 'default',
   booked: 'outline',
   'in-use': 'secondary',
-  maintenance: 'destructive',
+  closed: 'secondary',
+  'outside-hours': 'outline',
 };
 
 const statusLabel: Record<CourtStatus, string> = {
   available: 'Available',
   booked: 'Fully Booked',
   'in-use': 'In Use',
-  maintenance: 'Maintenance',
+  closed: 'Closed',
+  'outside-hours': 'Outside hours',
 };
 
-const maintenanceReason = 'Court is not available today.';
+const closedReason = 'This court is closed today.';
+const outsideHoursReason = (firstHour: number): string =>
+  `Court opens at ${String(firstHour).padStart(2, '0')}:00.`;
 
 type CourtGridProps = {
   courts: {
@@ -126,7 +130,15 @@ export function CourtGrid({
                     : ''
               }
               aria-disabled={!hasFreeHours}
-              onClick={() => hasFreeHours && onSelectCourt(court.uuid)}
+              onClick={() => {
+                // Allow selection when the court is bookable at all today —
+                // `outside-hours` just means "venue isn't open right now",
+                // but later slots today can still be picked. `closed` and
+                // no-free-hours are genuinely unselectable.
+                if (status === 'closed') return;
+                if (!hasFreeHours) return;
+                onSelectCourt(court.uuid);
+              }}
             >
               <CardHeader className="pb-2">
                 <div className="flex items-start justify-between gap-2">
@@ -161,12 +173,22 @@ export function CourtGrid({
             </Card>
           );
 
-          if (status === 'maintenance' || !hasFreeHours) {
+          if (status === 'closed' || status === 'outside-hours' || !hasFreeHours) {
+            const reason =
+              status === 'closed'
+                ? closedReason
+                : status === 'outside-hours'
+                  ? outsideHoursReason(availableHours[0] ?? 0)
+                  : 'No free hours today.';
+            // Render the Card as the tooltip trigger directly — passing a
+            // `display: contents` wrapper makes its bounding rect collapse to
+            // (0,0), which causes floating-ui to anchor the popup at the
+            // viewport edge instead of the card.
             return (
               <Tooltip key={court.uuid}>
-                <TooltipTrigger render={<div className="contents">{card}</div>} />
+                <TooltipTrigger render={card} />
                 <TooltipContent>
-                  <p>{maintenanceReason}</p>
+                  <p>{reason}</p>
                 </TooltipContent>
               </Tooltip>
             );
