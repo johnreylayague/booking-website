@@ -156,7 +156,6 @@ model User {
   // RBAC
   userGroups UserGroup[]
   userRoles  UserRole[]
-  bookings   Booking[]
   sessions   Session[]
 
   @@map("user")
@@ -317,7 +316,6 @@ model Booking {
   id               String         @id @default(uuid())
   referenceNumber  String         @unique
   idempotencyKey   String         @unique
-  userId           String?
   profileId        Int
   courtId          Int
   date             DateTime       @db.Date
@@ -337,11 +335,8 @@ model Booking {
 
   court   Court   @relation(fields: [courtId], references: [id])
   profile Profile @relation(fields: [profileId], references: [id], onDelete: Restrict)
-  user    User?   @relation(fields: [userId], references: [id])
-
   @@index([courtId, date])
   @@index([profileId])
-  @@index([userId], map: "booking_userId_fkey")
   @@map("booking")
 }
 
