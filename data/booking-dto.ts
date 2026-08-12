@@ -164,10 +164,15 @@ export async function findConfirmedBookingsForCourtDate(
   courtId: number,
   date: Date
 ): Promise<ConfirmedBookingSlotDTO[]> {
+  // Tolerate any TZ drift in stored rows: read the full PHT day using a
+  // range query [date, date+24h) instead of exact equality. This catches
+  // both the new UTC-midnight writes AND any legacy PHT-midnight writes
+  // (date stored as previous-day 16:00:00.000Z) within the same calendar day.
+  const nextDay = new Date(date.getTime() + 24 * 60 * 60 * 1000);
   const rows = await prisma.booking.findMany({
     where: {
       courtId,
-      date,
+      date: { gte: date, lt: nextDay },
       status: { in: ['CONFIRMED', 'CHECKED_IN', 'COMPLETED'] },
     },
     select: { startTime: true, endTime: true },

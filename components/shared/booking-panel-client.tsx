@@ -17,6 +17,7 @@ import { Button } from '@/components/ui/button';
 import { Separator } from '@/components/ui/separator';
 import { format } from 'date-fns';
 import { enUS } from 'date-fns/locale';
+import { getYmdPht } from '@/lib/operating-hours';
 import {
   Dialog,
   DialogContent,
@@ -106,7 +107,10 @@ export function BookingPanelClient({ court }: { court: CourtDTO }) {
     setValue('slot', undefined, { shouldValidate: true });
     setSelectedSlots([]);
     if (date) {
-      const dateStr = format(date, 'yyyy-MM-dd');
+      // Use PHT-anchored date so the slot lookup matches the cashier's
+      // PHT-anchored booking creation (PHT server midnight = UTC 16:00
+      // the previous day for legacy rows).
+      const dateStr = getYmdPht(date);
       const generatedSlots = await getAvailableSlots(court.courtDbId, dateStr);
       setSlots(generatedSlots);
     } else {
