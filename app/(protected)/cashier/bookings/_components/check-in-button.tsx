@@ -39,7 +39,6 @@ export function CheckInButton({
     startTransition(async () => {
       const result = await checkInBookingAction({
         referenceNumber,
-        userId: 'self',
       });
       switch (result.type) {
         case ActionResult.SUCCESS:

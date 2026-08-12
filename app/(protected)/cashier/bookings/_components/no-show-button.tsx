@@ -37,7 +37,6 @@ export function NoShowButton({
     startTransition(async () => {
       const result = await markBookingNoShowAction({
         referenceNumber,
-        userId: 'self',
       });
       switch (result.type) {
         case ActionResult.SUCCESS:

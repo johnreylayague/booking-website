@@ -224,6 +224,12 @@ export async function createCashierBooking(
         return { kind: 'OUT_OF_HOURS' as const, isOhMissing, isOhClosed, oh };
       }
 
+      // Derive duration server-side from startTime/endTime rather than
+      // trusting the client's `duration` field — protects against the
+      // legacy bug where legacy rows stored duration=1 even for multi-hour
+      // bookings.
+      const derivedDuration = endH - startH;
+
       // Re-validate availability. Prisma 7.8 with @db.Date requires a full
       // ISO-8601 DateTime — build one at UTC midnight of the literal day so
       // MySQL DATE stores '2026-08-12' verbatim (no host-TZ shift).
@@ -263,7 +269,7 @@ export async function createCashierBooking(
       });
       const referenceNumber = `BK-${year}-${String(seq.lastSeq).padStart(6, '0')}`;
 
-      const subtotal = Number(court.pricePerHour) * parsed.data.duration;
+      const subtotal = Number(court.pricePerHour) * derivedDuration;
       const convenienceFee = 0;     // cashier flow: no online convenience fee
       const total = subtotal + convenienceFee;
 
@@ -288,7 +294,7 @@ export async function createCashierBooking(
           date,
           startTime,
           endTime,
-          duration: parsed.data.duration,
+          duration: derivedDuration,
           subtotal,
           convenienceFee,
           total,
@@ -412,11 +418,9 @@ type WriteResult =
 
 export async function checkInBookingAction(input: {
   referenceNumber: string;
-  userId: string;
 }): Promise<WriteResult> {
   try {
     const updated = await checkInBooking({
-      userId: input.userId,
       referenceNumber: input.referenceNumber,
     });
     revalidatePath('/booking/list');
@@ -441,11 +445,9 @@ export async function checkInBookingAction(input: {
 
 export async function markBookingNoShowAction(input: {
   referenceNumber: string;
-  userId: string;
 }): Promise<WriteResult> {
   try {
     const updated = await markNoShow({
-      userId: input.userId,
       referenceNumber: input.referenceNumber,
     });
     revalidatePath('/booking/list');

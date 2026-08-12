@@ -448,7 +448,6 @@ export async function cancelBookingForUser(input: {
  * Throws ForbiddenError with a human-readable message on any failure.
  */
 export async function checkInBooking(input: {
-  userId: string;
   referenceNumber: string;
 }): Promise<CashierBookingRowDTO> {
   await requirePermission(CASHIER_KEYS.update);
@@ -490,7 +489,6 @@ export async function checkInBooking(input: {
  * Throws ForbiddenError with a human-readable message on failure.
  */
 export async function markNoShow(input: {
-  userId: string;
   referenceNumber: string;
 }): Promise<CashierBookingRowDTO> {
   await requirePermission(CASHIER_KEYS.update);
