@@ -2,6 +2,7 @@ import 'server-only';
 
 import { Prisma } from '@/prisma/generated/prisma/client';
 import { prisma } from '@/lib/prisma';
+import { getDayOfWeekPht } from '@/lib/operating-hours';
 import { requirePermission } from '@/services/permission-service';
 import { ForbiddenError } from '@/lib/errors';
 import {
@@ -159,8 +160,8 @@ export async function getAvailableSlotsForDate(
   courtDbId: number,
   dateStr: string
 ): Promise<TimeSlot[]> {
-  const date = new Date(dateStr);
-  const dayOfWeek = date.getDay();
+  const date = new Date(`${dateStr}T00:00:00.000Z`);
+  const dayOfWeek = getDayOfWeekPht(date);
 
   const operatingHours = await findOperatingHoursForDay(courtDbId, dayOfWeek);
   if (!operatingHours || operatingHours.closed) {
