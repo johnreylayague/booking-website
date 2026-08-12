@@ -7,6 +7,12 @@ import { RefreshCwIcon } from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import {
+  Tooltip,
+  TooltipContent,
+  TooltipProvider,
+  TooltipTrigger,
+} from '@/components/ui/tooltip';
+import {
   Table,
   TableBody,
   TableCell,
@@ -125,41 +131,53 @@ export function BookingsTabsClient({
 
   return (
     <div className="space-y-6">
-      <div className="flex items-start justify-between gap-4">
-        <div>
-          <h1 className="text-2xl font-bold">Bookings</h1>
-          <p className="text-muted-foreground">
-            Monitor arrivals and on-site status
-          </p>
-        </div>
-        <Button
-          variant="outline"
-          size="sm"
-          onClick={handleRefresh}
-          disabled={isRefreshing}
-          aria-label="Refresh bookings data"
-        >
-          <RefreshCwIcon
-            className={`size-3.5 mr-1 ${isRefreshing ? 'animate-spin' : ''}`}
-          />
-          {isRefreshing ? 'Refreshing…' : 'Refresh'}
-        </Button>
+      <div>
+        <h1 className="text-2xl font-bold">Bookings</h1>
+        <p className="text-muted-foreground">
+          Monitor arrivals and on-site status
+        </p>
       </div>
 
-      <Tabs
-        value={activeTab}
-        onValueChange={(v) => switchTab(v as Tab)}
-      >
-        <TabsList>
-          {(Object.keys(TAB_LABELS) as Tab[]).map((tab) => {
+      <div className="flex items-center justify-between gap-4">
+        <Tabs
+          value={activeTab}
+          onValueChange={(v) => switchTab(v as Tab)}
+        >
+          <TabsList>
+            {(Object.keys(TAB_LABELS) as Tab[]).map((tab) => {
   return (
-            <TabsTrigger key={tab} value={tab}>
-              {TAB_LABELS[tab]}
-            </TabsTrigger>
-          );
+              <TabsTrigger key={tab} value={tab}>
+                {TAB_LABELS[tab]}
+              </TabsTrigger>
+            );
 })}
-        </TabsList>
-      </Tabs>
+          </TabsList>
+        </Tabs>
+
+        <TooltipProvider>
+          <Tooltip>
+            <TooltipTrigger
+              render={
+                <Button
+                  variant="outline"
+                  size="sm"
+                  onClick={handleRefresh}
+                  disabled={isRefreshing}
+                  aria-label="Refresh bookings data"
+                >
+                  <RefreshCwIcon
+                    className={`size-3.5 mr-1 ${isRefreshing ? 'animate-spin' : ''}`}
+                  />
+                  {isRefreshing ? 'Refreshing…' : 'Refresh'}
+                </Button>
+              }
+            />
+            <TooltipContent>
+              <p>Reload data and auto-mark expired bookings</p>
+            </TooltipContent>
+          </Tooltip>
+        </TooltipProvider>
+      </div>
 
       <div className="border rounded-md">
         <Table>

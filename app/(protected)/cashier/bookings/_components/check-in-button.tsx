@@ -3,6 +3,12 @@
 import { useTransition } from 'react';
 import { LogInIcon } from 'lucide-react';
 import { Button } from '@/components/ui/button';
+import {
+  Tooltip,
+  TooltipContent,
+  TooltipProvider,
+  TooltipTrigger,
+} from '@/components/ui/tooltip';
 import { checkInBookingAction } from '@/actions/cashier-booking-actions';
 import { ActionResult } from '@/lib/utils/action-result';
 import { showSuccessToast, showFormError } from '@/lib/utils/toast-utils';
@@ -50,15 +56,30 @@ export function CheckInButton({
   }
 
   return (
-    <Button
-      size="sm"
-      onClick={onClick}
-      disabled={disabled}
-      title={reason ?? undefined}
-      aria-label={reason ? `Check-in disabled: ${reason}` : 'Check in customer'}
-    >
-      <LogInIcon className="size-3.5 mr-1" />
-      Check-in
-    </Button>
+    <TooltipProvider>
+      <Tooltip>
+        <TooltipTrigger
+          render={
+            <Button
+              size="sm"
+              onClick={onClick}
+              disabled={disabled}
+              title={reason ?? undefined}
+              aria-label={
+                reason ? `Check-in disabled: ${reason}` : 'Check in customer'
+              }
+            >
+              <LogInIcon className="size-3.5 mr-1" />
+              Check-in
+            </Button>
+          }
+        />
+        {reason && (
+          <TooltipContent>
+            <p>{reason}</p>
+          </TooltipContent>
+        )}
+      </Tooltip>
+    </TooltipProvider>
   );
 }
