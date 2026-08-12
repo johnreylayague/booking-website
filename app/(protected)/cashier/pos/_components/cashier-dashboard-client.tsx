@@ -10,7 +10,7 @@ import { WalkInDialog } from './modals/walk-in-dialog';
 import { PaymentDialog } from './modals/payment-dialog';
 import { createCashierBooking } from '@/actions/cashier-booking-actions';
 import { showSuccessToast, showErrorToast } from '@/lib/utils/toast-utils';
-import { getHourPht } from '@/lib/operating-hours';
+import { getHourPhtFromTime, getCurrentPhtHour } from '@/lib/operating-hours';
 import { ActionResult } from '@/lib/utils/action-result';
 import type { PaymentFormData } from '@/lib/schemas/cashier-booking-schema';
 import type { CashierTodaySnapshot } from '@/data/cashier-booking-dto';
@@ -68,8 +68,8 @@ export function CashierDashboardClient({ snapshot }: Props) {
     const set = new Set<number>();
     courtBookings.forEach((b) => {
       for (
-        let h = getHourPht(b.startTime);
-        h < getHourPht(b.endTime);
+        let h = getHourPhtFromTime(b.startTime);
+        h < getHourPhtFromTime(b.endTime);
         h++
       ) {
         set.add(h);
@@ -80,11 +80,11 @@ export function CashierDashboardClient({ snapshot }: Props) {
 
   const blockedHours = useMemo(() => {
     const set = new Set<number>();
-    courtBlocked.forEach((b) => set.add(getHourPht(b.time)));
+    courtBlocked.forEach((b) => set.add(getHourPhtFromTime(b.time)));
     return set;
   }, [courtBlocked]);
 
-  const nowPhtHour = getHourPht();
+  const nowPhtHour = getCurrentPhtHour();
   const pastHours = useMemo(() => {
     const set = new Set<number>();
     for (let h = 0; h < nowPhtHour; h++) set.add(h);
