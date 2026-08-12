@@ -229,6 +229,7 @@ function translateCashierStatusFilter(
  */
 export async function getCashierBookingsPage(params: {
   date: string;
+  dateFrom?: string;
   search?: string;
   status: CashierRowStatus | 'all';
   page: number;
@@ -244,6 +245,7 @@ export async function getCashierBookingsPage(params: {
 
   const whereWithDate = {
     date: params.date,
+    dateFrom: params.dateFrom,
     search: params.search,
     statuses,
     skip: (params.page - 1) * params.pageSize,
@@ -271,6 +273,7 @@ export async function getCashierBookingsPage(params: {
     findCashierBookingsForDate(whereWithDate),
     countCashierBookingsForDate({
       date: params.date,
+      dateFrom: params.dateFrom,
       search: params.search,
       statuses,
     }),

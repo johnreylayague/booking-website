@@ -376,6 +376,7 @@ export async function createCashierBooking(
 
 export async function getCashierBookingsAction(params: {
   date: string;
+  dateFrom?: string;
   search?: string;
   status: CashierRowStatus | 'all';
   page: number;
