@@ -498,7 +498,8 @@ export async function countCashierFilterFacets(params: {
       by: ['courtId'],
       where: baseWhere,
       _count: { _all: true },
-      orderBy: { _count: { courtId: 'desc' } },
+      // Stable order — keep the same sort regardless of which filters
+      // are active so court pills don't reshuffle when the user picks one.
     }),
   ]);
 
