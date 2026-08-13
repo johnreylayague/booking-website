@@ -370,9 +370,38 @@ function toCashierRowDTO(b: {
   };
 }
 
+// Build the date filter for cashier booking queries. Accepts one of:
+//   - `date`           → that single calendar day only (legacy cashier-bookings path)
+//   - `dateFrom` only  → from `dateFrom` onwards (cashier-bookings "upcoming" tab)
+//   - `dateFrom`+`dateTo` → inclusive [from, to] day range (cashier-revenue)
+// In all cases the bound is on stored `date` (UTC-midnight DateTime). PHT day
+// shifts are explicit via the `+T00:00:00.000Z` literal — never trust the
+// host TZ.
+function cashierDateWhere(params: {
+  date: string;
+  dateFrom?: string;
+  dateTo?: string;
+}): Prisma.BookingWhereInput['date'] {
+  if (params.dateFrom) {
+    const fromDate = new Date(params.dateFrom + 'T00:00:00.000Z');
+    if (params.dateTo) {
+      // Exclusive upper bound at start of (to+1) so the to-day is included.
+      const toExclusive = new Date(
+        new Date(params.dateTo + 'T00:00:00.000Z').getTime() + 24 * 60 * 60 * 1000
+      );
+      return { gte: fromDate, lt: toExclusive };
+    }
+    return { gte: fromDate };
+  }
+  const dayStart = new Date(params.date + 'T00:00:00.000Z');
+  const dayEnd = new Date(dayStart.getTime() + 24 * 60 * 60 * 1000);
+  return { gte: dayStart, lt: dayEnd };
+}
+
 export async function findCashierBookingsForDate(params: {
   date: string;
   dateFrom?: string;
+  dateTo?: string;
   search?: string;
   statuses: BookingStatus[];
   channel?: 'online' | 'walkin';
@@ -380,13 +409,7 @@ export async function findCashierBookingsForDate(params: {
   skip: number;
   take: number;
 }): Promise<CashierBookingRowDTO[]> {
-  const dateFilter = params.dateFrom
-    ? { date: { gte: new Date(params.dateFrom + 'T00:00:00.000Z') } }
-    : (() => {
-        const dayStart = new Date(params.date + 'T00:00:00.000Z');
-        const dayEnd = new Date(dayStart.getTime() + 24 * 60 * 60 * 1000);
-        return { date: { gte: dayStart, lt: dayEnd } };
-      })();
+  const dateFilter = { date: cashierDateWhere(params) };
   const statusFilter = params.statuses.length > 0 ? { status: { in: params.statuses } } : {};
   const channelFilter =
     params.channel === 'online'
@@ -421,18 +444,13 @@ export async function findCashierBookingsForDate(params: {
 export async function countCashierBookingsForDate(params: {
   date: string;
   dateFrom?: string;
+  dateTo?: string;
   search?: string;
   statuses: BookingStatus[];
   channel?: 'online' | 'walkin';
   courtIds?: number[];
 }): Promise<number> {
-  const dateFilter = params.dateFrom
-    ? { date: { gte: new Date(params.dateFrom + 'T00:00:00.000Z') } }
-    : (() => {
-        const dayStart = new Date(params.date + 'T00:00:00.000Z');
-        const dayEnd = new Date(dayStart.getTime() + 24 * 60 * 60 * 1000);
-        return { date: { gte: dayStart, lt: dayEnd } };
-      })();
+  const dateFilter = { date: cashierDateWhere(params) };
   const statusFilter = params.statuses.length > 0 ? { status: { in: params.statuses } } : {};
   const channelFilter =
     params.channel === 'online'
@@ -472,16 +490,11 @@ export interface CashierFilterFacets {
 export async function countCashierFilterFacets(params: {
   date: string;
   dateFrom?: string;
+  dateTo?: string;
   statuses: BookingStatus[];
 }): Promise<CashierFilterFacets> {
   const baseWhere = (() => {
-    const dateFilter = params.dateFrom
-      ? { date: { gte: new Date(params.dateFrom + 'T00:00:00.000Z') } }
-      : (() => {
-          const dayStart = new Date(params.date + 'T00:00:00.000Z');
-          const dayEnd = new Date(dayStart.getTime() + 24 * 60 * 60 * 1000);
-          return { date: { gte: dayStart, lt: dayEnd } };
-        })();
+    const dateFilter = { date: cashierDateWhere(params) };
     const statusFilter = params.statuses.length > 0 ? { status: { in: params.statuses } } : {};
     return { ...dateFilter, ...statusFilter };
   })();

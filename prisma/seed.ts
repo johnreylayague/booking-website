@@ -200,9 +200,10 @@ async function main() {
       // Staff
       { pathPattern: '/staff',              displayName: 'Staff Home',        requiredPermissionId: permissionIdByKey.get('staff.access') ?? null,   routeType: 'UI', sortOrder: 70,  icon: 'briefcase' },
       // Cashier
+      { pathPattern: '/cashier/dashboard',      displayName: 'Dashboard',         requiredPermissionId: permissionIdByKey.get('reports.view')  ?? null,  routeType: 'UI', sortOrder: 71, icon: 'bar-chart' },
       { pathPattern: '/cashier/pos',         displayName: 'POS',              requiredPermissionId: permissionIdByKey.get('cashier.access') ?? null,  routeType: 'UI', sortOrder: 72, icon: 'plus-circle' },
       { pathPattern: '/cashier/bookings',     displayName: 'Bookings',          requiredPermissionId: permissionIdByKey.get('cashier.access') ?? null,  routeType: 'UI', sortOrder: 73, icon: 'list-ordered' },
-      { pathPattern: '/cashier/reports',      displayName: 'Reports',           requiredPermissionId: permissionIdByKey.get('reports.view')  ?? null,  routeType: 'UI', sortOrder: 74, icon: 'bar-chart' },
+      { pathPattern: '/cashier/revenue',      displayName: 'Revenue',           requiredPermissionId: permissionIdByKey.get('cashier.access') ?? null,  routeType: 'UI', sortOrder: 74, icon: 'credit-card' },
       // Customer
       { pathPattern: '/customer',           displayName: 'Account',           requiredPermissionId: permissionIdByKey.get('customers.access') ?? null, routeType: 'UI', sortOrder: 80,  icon: 'user' },
       { pathPattern: '/customer/bookings',  displayName: 'My Bookings',       requiredPermissionId: permissionIdByKey.get('customers.access') ?? null, routeType: 'UI', sortOrder: 81,  icon: 'calendar' },
@@ -246,6 +247,17 @@ async function main() {
     // Deactivate old booking sub-routes — replaced by /cashier/bookings tabbed page.
     await tx.page.updateMany({
       where: { pathPattern: { in: ['/cashier/booking-list', '/cashier/today', '/cashier/history'] } },
+      data: { isActive: false },
+    });
+
+    // Deactivate the old /cashier/reports route — renamed to /cashier/dashboard
+    // above. The upsert-by-pathPattern loop would CREATE a new dashboard row
+    // on re-seed instead of updating the existing reports row, leaving two
+    // stale rows. Deactivating the old path keeps it out of the sidebar and
+    // out of `requirePageAccess` lookups while we wait for any bookmark to
+    // resolve via the 308 redirect in `next.config.ts`.
+    await tx.page.updateMany({
+      where: { pathPattern: '/cashier/reports' },
       data: { isActive: false },
     });
 
