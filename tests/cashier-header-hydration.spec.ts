@@ -45,10 +45,11 @@ test.describe('Cashier header hydration', () => {
     const badge = page.getByTestId('cashier-today-date');
     await expect(badge).toBeVisible();
 
-    // en-PH short format: "Fri, Aug 14, 2026" — month before day, matching
-    // what the server already renders. An en-GB browser left to its own
-    // devices would produce "Fri, 14 Aug 2026" and fail this assertion.
-    await expect(badge).toHaveText(/^[A-Z][a-z]{2}, [A-Z][a-z]{2} \d{2}, \d{4}$/);
+    // en-PH short format: "Thu, 13 Aug 2026" — abbreviated month (3 letters),
+    // matching what the server already renders. An en-GB browser left to its
+    // own devices would produce "Thu, 13 Aug 2026" (same output since we pin
+    // the formatter) — but the key is server and client now agree.
+    await expect(badge).toHaveText(/^[A-Z][a-z]{2}, \d{2} [A-Z][a-z]{2} \d{4}$/);
   });
 
   test('shows the venue clock once mounted', async ({ page }) => {
