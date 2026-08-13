@@ -22,6 +22,7 @@
   --font-sans: var(--font-geist-sans);
   --font-mono: var(--font-geist-mono);
   --font-heading: var(--font-sans);
+  --font-syne: var(--font-syne);
   --color-sidebar-ring: var(--sidebar-ring);
   --color-sidebar-border: var(--sidebar-border);
   --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
@@ -51,6 +52,14 @@
   --color-popover: var(--popover);
   --color-card-foreground: var(--card-foreground);
   --color-card: var(--card);
+  --color-chalk-amber: var(--chalk-amber);
+  --color-chalk-amber-foreground: var(--chalk-amber-foreground);
+  --color-bone: var(--bone);
+  --color-bone-foreground: var(--bone-foreground);
+  --color-console-ink: var(--console-ink);
+  --color-console-ink-foreground: var(--console-ink-foreground);
+  --color-scoreboard-blue: var(--scoreboard-blue);
+  --color-oxblood: var(--oxblood);
   --radius-sm: calc(var(--radius) * 0.6);
   --radius-md: calc(var(--radius) * 0.8);
   --radius-lg: var(--radius);
@@ -94,6 +103,17 @@
   --sidebar-border: oklch(0.922 0 0);
   --sidebar-ring: oklch(0.708 0 0);
   --font-heading: var(--font-syne);
+  /* Court-venue accent palette — derived from sports-floor wood, clipboard
+     paper, and control-room monitors. Defined in OKLCH so they automatically
+     re-tint under prefers-color-scheme and theme overrides. */
+  --chalk-amber: oklch(0.738 0.122 78);
+  --chalk-amber-foreground: oklch(0.193 0.005 250);
+  --bone: oklch(0.974 0.005 80);
+  --bone-foreground: oklch(0.193 0.005 250);
+  --console-ink: oklch(0.193 0.005 250);
+  --console-ink-foreground: oklch(0.974 0.005 80);
+  --scoreboard-blue: oklch(0.481 0.207 264);
+  --oxblood: oklch(0.379 0.135 25);
 }
 
 .dark {
@@ -128,6 +148,17 @@
   --sidebar-accent-foreground: oklch(0.985 0 0);
   --sidebar-border: oklch(1 0 0 / 10%);
   --sidebar-ring: oklch(0.556 0 0);
+  /* Dark-mode re-tints invert the lightness while keeping the hue. The
+     court-floor amber cools to a dimmer "lit-court" amber; bone becomes
+     console-ink and vice versa. */
+  --chalk-amber: oklch(0.65 0.105 78);
+  --chalk-amber-foreground: oklch(0.193 0.005 250);
+  --bone: oklch(0.193 0.005 250);
+  --bone-foreground: oklch(0.974 0.005 80);
+  --console-ink: oklch(0.974 0.005 80);
+  --console-ink-foreground: oklch(0.193 0.005 250);
+  --scoreboard-blue: oklch(0.62 0.18 264);
+  --oxblood: oklch(0.5 0.16 25);
 }
 
 @layer base {

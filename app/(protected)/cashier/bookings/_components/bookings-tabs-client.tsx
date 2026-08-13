@@ -1,4 +1,4 @@
-﻿'use client';
+'use client';
 
 import { useState, useTransition } from 'react';
 import { useRouter, usePathname, useSearchParams } from 'next/navigation';
@@ -22,11 +22,13 @@ import {
 import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { BookingStatus } from '@/prisma/generated/prisma/enums';
 import type { CashierBookingRowDTO } from '@/lib/dto/booking';
+import type { CashierFilterFacets } from '@/data/booking-dto';
 import { CheckInButton } from './check-in-button';
 import { NoShowButton } from './no-show-button';
 import { TimeLeftCell } from './time-left-cell';
 import { PaymentStatusCell } from './payment-status-cell';
 import { BookingsPaginationClient } from './bookings-pagination-client';
+import { FilterStrip, type ActiveFilters } from './filter-strip';
 
 type Tab = 'upcoming' | 'today';
 
@@ -96,6 +98,17 @@ function BookingRow({ b }: { b: CashierBookingRowDTO }) {
   );
 }
 
+interface BookingsTabsClientProps {
+  defaultTab: Tab;
+  rows: CashierBookingRowDTO[];
+  page: number;
+  pageSize: number;
+  total: number;
+  totalPages: number;
+  activeFilters: ActiveFilters;
+  facets: CashierFilterFacets;
+}
+
 export function BookingsTabsClient({
   defaultTab,
   rows,
@@ -103,14 +116,9 @@ export function BookingsTabsClient({
   pageSize,
   total,
   totalPages,
-}: {
-  defaultTab: Tab;
-  rows: CashierBookingRowDTO[];
-  page: number;
-  pageSize: number;
-  total: number;
-  totalPages: number;
-}) {
+  activeFilters,
+  facets,
+}: BookingsTabsClientProps) {
   const router = useRouter();
   const pathname = usePathname();
   const searchParams = useSearchParams();
@@ -143,7 +151,7 @@ export function BookingsTabsClient({
   return (
     <div className="space-y-6">
       <div>
-        <h1 className="text-2xl font-bold">Bookings</h1>
+        <h1 className="text-2xl font-bold tracking-tight">Bookings</h1>
         <p className="text-muted-foreground">
           Monitor arrivals and on-site status
         </p>
@@ -156,12 +164,12 @@ export function BookingsTabsClient({
         >
           <TabsList>
             {(Object.keys(TAB_LABELS) as Tab[]).map((tab) => {
-  return (
-              <TabsTrigger key={tab} value={tab}>
-                {TAB_LABELS[tab]}
-              </TabsTrigger>
-            );
-})}
+              return (
+                <TabsTrigger key={tab} value={tab}>
+                  {TAB_LABELS[tab]}
+                </TabsTrigger>
+              );
+            })}
           </TabsList>
         </Tabs>
 
@@ -188,6 +196,8 @@ export function BookingsTabsClient({
         </Tooltip>
       </div>
 
+      <FilterStrip active={activeFilters} facets={facets} />
+
       <div className="border rounded-md">
         <Table>
           <TableHeader>
@@ -209,7 +219,10 @@ export function BookingsTabsClient({
           <TableBody>
             {rows.length === 0 ? (
               <TableRow>
-                <TableCell colSpan={12} className="text-center py-8 text-muted-foreground">
+                <TableCell
+                  colSpan={12}
+                  className="text-center py-8 text-muted-foreground"
+                >
                   No bookings found.
                 </TableCell>
               </TableRow>

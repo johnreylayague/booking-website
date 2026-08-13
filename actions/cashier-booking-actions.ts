@@ -10,10 +10,12 @@ function pad2(n: number): string {
 import { z } from 'zod';
 import { revalidatePath } from 'next/cache';
 import { prisma } from '@/lib/prisma';
+import { BookingStatus } from '@/prisma/generated/prisma/enums';
 import {
   checkInBooking,
   markNoShow,
   getCashierBookingsPage,
+  getCashierFilterFacets,
 } from '@/services/booking-service';
 import { ForbiddenError, UnauthorizedError } from '@/lib/errors';
 import { ActionResult } from '@/lib/utils/action-result';
@@ -390,6 +392,9 @@ export async function getCashierBookingsAction(params: {
   dateFrom?: string;
   search?: string;
   status: CashierRowStatus | 'all';
+  statuses?: BookingStatus[];
+  paid?: 'paid' | 'unpaid';
+  courtIds?: number[];
   page: number;
   pageSize: number;
 }): Promise<{
@@ -403,6 +408,31 @@ export async function getCashierBookingsAction(params: {
   } catch (error) {
     console.error('Failed to fetch cashier bookings:', error);
     return { items: [], total: 0, totalPages: 0 };
+  }
+}
+
+export async function getCashierFilterFacetsAction(params: {
+  date: string;
+  dateFrom?: string;
+  status: CashierRowStatus | 'all';
+}): Promise<import('@/data/booking-dto').CashierFilterFacets> {
+  // requireAuth() removed — shared (protected)/layout.tsx handles it
+  try {
+    return await getCashierFilterFacets(params);
+  } catch (error) {
+    console.error('Failed to fetch cashier filter facets:', error);
+    return {
+      paid: { paid: 0, unpaid: 0 },
+      status: {
+        CONFIRMED: 0,
+        CANCELLED: 0,
+        COMPLETED: 0,
+        REFUNDED: 0,
+        CHECKED_IN: 0,
+        NO_SHOW: 0,
+      },
+      courts: [],
+    };
   }
 }
 
