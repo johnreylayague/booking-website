@@ -1,17 +1,22 @@
-name: booking_website_booking_list
+name: booking_website
 
 services:
   mariadb:
-    image: mariadb:10.6.24
+    build: ./docker
     restart: on-failure:2
     environment:
       MARIADB_ROOT_PASSWORD: ${DB_PASSWORD}
     ports:
-      - "${DB_PORT}:3306"
+      - '${DB_PORT}:3306'
     volumes:
       - mariadb_data:/var/lib/mysql
+    mem_limit: 2g
+    memswap_limit: 2g
     healthcheck:
-      test: ["CMD", "healthcheck.sh", "--connect", "--innodb_initialized"]
+      test: ['CMD', 'healthcheck.sh', '--connect', '--innodb_initialized']
+      interval: 10s
+      timeout: 5s
+      retries: 3
 
 volumes:
   mariadb_data:
