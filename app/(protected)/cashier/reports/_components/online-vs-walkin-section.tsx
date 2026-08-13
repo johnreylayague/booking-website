@@ -1,87 +1,67 @@
 ﻿'use client';
 
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
-import {
-  BarChart,
-  Bar,
-  XAxis,
-  YAxis,
-  CartesianGrid,
-  Tooltip,
-  ResponsiveContainer,
-  Cell,
-} from 'recharts';
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import type { OnlineVsWalkinRow } from '@/data/report-dto';
+import { EmptyNote, Figure, Swatch, money } from './report-primitives';
 
-const CHANNEL_COLORS: Record<string, string> = {
-  online: '#2563eb',
-  walkin: '#16a34a',
-};
+const CHANNEL = {
+  online: { label: 'Online', color: 'var(--chart-1)', note: 'App and website' },
+  walkin: { label: 'Walk-in', color: 'var(--chart-2)', note: 'POS terminal' },
+} as const;
 
 export function OnlineVsWalkinSection({ rows }: { rows: OnlineVsWalkinRow[] }) {
-  const fmt = (n: number) => `₱${n.toLocaleString('en-PH', { minimumFractionDigits: 2 })}`;
+  const total = rows.reduce((sum, r) => sum + r.revenue, 0);
 
   return (
-    <div>
-      <h2 className="text-lg font-semibold mb-3">Online vs Walk-in</h2>
-      <Card>
-        <CardHeader>
-          <CardTitle className="text-base">Bookings by Channel</CardTitle>
-        </CardHeader>
-        <CardContent>
-          {rows.length === 0 ? (
-            <p className="text-muted-foreground text-sm py-8 text-center">No data for this period.</p>
-          ) : (
-            <div className="space-y-6">
-              {/* Bar chart */}
-              <div className="h-[200px]">
-                <ResponsiveContainer width="100%" height="100%">
-                  <BarChart data={rows} margin={{ top: 0, right: 0, left: 0, bottom: 0 }}>
-                    <CartesianGrid strokeDasharray="3 3" vertical={false} />
-                    <XAxis dataKey="channel" tickFormatter={(v) => v === 'online' ? 'Online' : 'Walk-in'} />
-                    <YAxis tickFormatter={(v) => `₱${v.toLocaleString()}`} width={80} />
-                    <Tooltip formatter={(v: unknown) => fmt(Number(v))} />
-                    <Bar dataKey="revenue" radius={[4, 4, 0, 0]}>
-                      {rows.map((r) => {
+    <Card className="h-full">
+      <CardHeader>
+        <CardTitle>Channel mix</CardTitle>
+        <CardDescription>Where the money came from</CardDescription>
+      </CardHeader>
+      <CardContent className="space-y-5">
+        {rows.length === 0 || total === 0 ? (
+          <EmptyNote>No bookings in this range.</EmptyNote>
+        ) : (
+          <>
+            <div className="flex h-3 w-full gap-0.5 overflow-hidden rounded-full">
+              {rows.map((r) => {
   return (
-                        <Cell
-                          key={r.channel}
-                          fill={CHANNEL_COLORS[r.channel]}
-                        />
-                      );
+                <div
+                  key={r.channel}
+                  className="h-full first:rounded-l-full last:rounded-r-full"
+                  style={{
+                    width: `${(r.revenue / total) * 100}%`,
+                    backgroundColor: CHANNEL[r.channel].color,
+                  }}
+                />
+              );
 })}
-                    </Bar>
-                  </BarChart>
-                </ResponsiveContainer>
-              </div>
-
-              {/* Table */}
-              <div className="rounded-md border overflow-hidden">
-                <table className="w-full text-sm">
-                  <thead className="bg-muted">
-                    <tr>
-                      <th className="px-4 py-2 text-left font-medium">Channel</th>
-                      <th className="px-4 py-2 text-right font-medium">Bookings</th>
-                      <th className="px-4 py-2 text-right font-medium">Revenue</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {rows.map((r) => {
-  return (
-                      <tr key={r.channel} className="border-t">
-                        <td className="px-4 py-2 capitalize">{r.channel}</td>
-                        <td className="px-4 py-2 text-right">{r.count}</td>
-                        <td className="px-4 py-2 text-right font-medium">{fmt(r.revenue)}</td>
-                      </tr>
-                    );
-})}
-                  </tbody>
-                </table>
-              </div>
             </div>
-          )}
-        </CardContent>
-      </Card>
-    </div>
+
+            <ul className="divide-y">
+              {rows.map((r) => {
+  return (
+                <li key={r.channel} className="flex items-baseline gap-3 py-3 first:pt-0 last:pb-0">
+                  <Swatch color={CHANNEL[r.channel].color} />
+                  <div className="min-w-0 flex-1">
+                    <p className="text-sm font-medium">{CHANNEL[r.channel].label}</p>
+                    <p className="text-xs text-muted-foreground">
+                      {CHANNEL[r.channel].note} · {r.count} booking{r.count === 1 ? '' : 's'}
+                    </p>
+                  </div>
+                  <div className="text-right">
+                    <Figure className="text-sm font-medium">{money(r.revenue)}</Figure>
+                    <p className="text-xs text-muted-foreground">
+                      {((r.revenue / total) * 100).toFixed(1)}%
+                    </p>
+                  </div>
+                </li>
+              );
+})}
+            </ul>
+          </>
+        )}
+      </CardContent>
+    </Card>
   );
 }

@@ -1,40 +1,77 @@
 ﻿'use client';
 
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
-import { Progress } from '@/components/ui/progress';
+import {
+  Card,
+  CardContent,
+  CardDescription,
+  CardHeader,
+  CardTitle,
+} from '@/components/ui/card';
 import type { CourtUtilizationRow } from '@/data/report-dto';
+import { EmptyNote, Figure } from './report-primitives';
+
+/** Utilization reads as a temperature, so the bar color tracks the load. */
+function barColor(pct: number): string {
+  if (pct >= 75) return 'var(--chart-2)';
+  if (pct >= 40) return 'var(--chart-1)';
+  return 'var(--chart-5)';
+}
 
 export function CourtUtilizationSection({ rows }: { rows: CourtUtilizationRow[] }) {
+  const ranked = [...rows].sort((a, b) => b.utilizationPct - a.utilizationPct);
+
   return (
-    <div>
-      <h2 className="text-lg font-semibold mb-3">Court Utilization</h2>
-      <Card>
-        <CardHeader>
-          <CardTitle className="text-base">Hours Booked vs Available Hours</CardTitle>
-        </CardHeader>
-        <CardContent>
-          {rows.length === 0 ? (
-            <p className="text-muted-foreground text-sm py-8 text-center">No court data for this period.</p>
-          ) : (
-            <div className="space-y-4">
-              {rows.map((r) => {
+    <Card>
+      <CardHeader>
+        <CardTitle>Court utilization</CardTitle>
+        <CardDescription>
+          Hours booked against hours available, busiest court first
+        </CardDescription>
+      </CardHeader>
+      <CardContent>
+        {ranked.length === 0 ? (
+          <EmptyNote>No court activity in this range.</EmptyNote>
+        ) : (
+          <ul className="space-y-4">
+            {ranked.map((r) => {
   return (
-                <div key={r.courtId} className="space-y-1">
-                  <div className="flex justify-between text-sm">
-                    <span className="font-medium">{r.courtName}</span>
-                    <span className="text-muted-foreground">
-                      {r.bookedHours}h / {r.totalHours}h ({r.utilizationPct}%)
-                    </span>
+              <li key={r.courtId} className="space-y-2">
+                <div className="flex items-baseline justify-between gap-4">
+                  <div className="min-w-0">
+                    <p className="truncate text-sm font-medium">{r.courtName}</p>
+                    <p className="truncate text-xs text-muted-foreground">{r.venue}</p>
                   </div>
-                  <Progress value={Math.min(r.utilizationPct, 100)} className="h-2" />
-                  <p className="text-xs text-muted-foreground">{r.venue}</p>
+                  <div className="shrink-0 text-right">
+                    <Figure className="text-sm font-medium">{r.utilizationPct}%</Figure>
+                    <p className="text-xs text-muted-foreground">
+                      <Figure>
+                        {r.bookedHours}h / {r.totalHours}h
+                      </Figure>
+                    </p>
+                  </div>
                 </div>
-              );
+                <div
+                  className="h-2 w-full overflow-hidden rounded-full bg-muted"
+                  role="meter"
+                  aria-label={`${r.courtName} utilization`}
+                  aria-valuenow={r.utilizationPct}
+                  aria-valuemin={0}
+                  aria-valuemax={100}
+                >
+                  <div
+                    className="h-full rounded-full transition-[width] duration-500"
+                    style={{
+                      width: `${Math.min(r.utilizationPct, 100)}%`,
+                      backgroundColor: barColor(r.utilizationPct),
+                    }}
+                  />
+                </div>
+              </li>
+            );
 })}
-            </div>
-          )}
-        </CardContent>
-      </Card>
-    </div>
+          </ul>
+        )}
+      </CardContent>
+    </Card>
   );
 }

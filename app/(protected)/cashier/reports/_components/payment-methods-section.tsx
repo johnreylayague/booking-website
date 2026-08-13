@@ -1,106 +1,129 @@
 ﻿'use client';
 
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
-import { PieChart, Pie, Cell, Tooltip, ResponsiveContainer, Legend } from 'recharts';
+import { Cell, Label, Pie, PieChart } from 'recharts';
+import {
+  Card,
+  CardContent,
+  CardDescription,
+  CardHeader,
+  CardTitle,
+} from '@/components/ui/card';
+import {
+  ChartContainer,
+  ChartTooltip,
+  ChartTooltipContent,
+  type ChartConfig,
+} from '@/components/ui/chart';
 import type { PaymentMethodRow } from '@/data/report-dto';
+import { EmptyNote, Figure, Swatch, money } from './report-primitives';
 
-const METHOD_COLORS: Record<string, string> = {
-  CASH: '#16a34a',
-  GCASH: '#2563eb',
-  MAYA: '#d97706',
-  CARD: '#7c3aed',
+const METHODS: Record<string, { label: string; color: string }> = {
+  CASH: { label: 'Cash', color: 'var(--chart-2)' },
+  GCASH: { label: 'GCash', color: 'var(--chart-1)' },
+  MAYA: { label: 'Maya', color: 'var(--chart-3)' },
+  CARD: { label: 'Card', color: 'var(--chart-4)' },
 };
 
-const METHOD_LABELS: Record<string, string> = {
-  CASH: 'Cash',
-  GCASH: 'GCash',
-  MAYA: 'Maya',
-  CARD: 'Card',
-};
+const FALLBACK = { label: 'Other', color: 'var(--chart-5)' };
+
+const chartConfig = {
+  revenue: { label: 'Revenue' },
+  ...Object.fromEntries(
+    Object.entries(METHODS).map(([k, v]) => [k, { label: v.label, color: v.color }])
+  ),
+} satisfies ChartConfig;
 
 export function PaymentMethodsSection({ rows }: { rows: PaymentMethodRow[] }) {
-  const fmt = (n: number) => `₱${n.toLocaleString('en-PH', { minimumFractionDigits: 2 })}`;
-  const totalRevenue = rows.reduce((sum, r) => sum + r.revenue, 0);
+  const total = rows.reduce((sum, r) => sum + r.revenue, 0);
+  const meta = (m: string) => METHODS[m] ?? FALLBACK;
 
   return (
-    <div>
-      <h2 className="text-lg font-semibold mb-3">Payment Methods</h2>
-      <Card>
-        <CardHeader>
-          <CardTitle className="text-base">Revenue by Payment Method</CardTitle>
-        </CardHeader>
-        <CardContent>
-          {rows.length === 0 ? (
-            <p className="text-muted-foreground text-sm py-8 text-center">No payment data for this period.</p>
-          ) : (
-            <div className="space-y-6">
-              <div className="h-[220px]">
-                <ResponsiveContainer width="100%" height="100%">
-                  <PieChart>
-                    <Pie
-                      data={rows}
-                      dataKey="revenue"
+    <Card className="h-full">
+      <CardHeader>
+        <CardTitle>Payment methods</CardTitle>
+        <CardDescription>How customers paid</CardDescription>
+      </CardHeader>
+      <CardContent>
+        {rows.length === 0 || total === 0 ? (
+          <EmptyNote>No payments in this range.</EmptyNote>
+        ) : (
+          <div className="grid items-center gap-6 sm:grid-cols-[minmax(0,180px)_1fr]">
+            <ChartContainer config={chartConfig} className="mx-auto aspect-square w-full max-w-[180px]">
+              <PieChart>
+                <ChartTooltip
+                  cursor={false}
+                  content={
+                    <ChartTooltipContent
                       nameKey="method"
-                      cx="50%"
-                      cy="50%"
-                      outerRadius={80}
-                      label={({ method, percent }: { method?: string; percent?: number }) =>
-                        `${METHOD_LABELS[method ?? ''] ?? method ?? ''} ${((percent ?? 0) * 100).toFixed(0)}%`
-                      }
-                    >
-                      {rows.map((r) => {
+                      formatter={(value) => money(Number(value))}
+                    />
+                  }
+                />
+                <Pie
+                  data={rows}
+                  dataKey="revenue"
+                  nameKey="method"
+                  innerRadius="62%"
+                  outerRadius="95%"
+                  paddingAngle={2}
+                  strokeWidth={0}
+                >
+                  {rows.map((r) => {
   return (
-                        <Cell
-                          key={r.method}
-                          fill={METHOD_COLORS[r.method] ?? '#94a3b8'}
-                        />
+                    <Cell key={r.method} fill={meta(r.method).color} />
+                  );
+})}
+                  <Label
+                    content={({ viewBox }) => {
+                      if (!viewBox || !('cx' in viewBox)) return null;
+                      return (
+                        <text x={viewBox.cx} y={viewBox.cy} textAnchor="middle">
+                          <tspan
+                            x={viewBox.cx}
+                            y={(viewBox.cy ?? 0) - 6}
+                            className="fill-foreground font-mono text-sm font-semibold"
+                          >
+                            {money(total, 0)}
+                          </tspan>
+                          <tspan
+                            x={viewBox.cx}
+                            y={(viewBox.cy ?? 0) + 12}
+                            className="fill-muted-foreground text-[10px]"
+                          >
+                            collected
+                          </tspan>
+                        </text>
                       );
-})}
-                    </Pie>
-                    <Tooltip formatter={(v: unknown) => fmt(Number(v))} />
-                    <Legend />
-                  </PieChart>
-                </ResponsiveContainer>
-              </div>
+                    }}
+                  />
+                </Pie>
+              </PieChart>
+            </ChartContainer>
 
-              <div className="rounded-md border overflow-hidden">
-                <table className="w-full text-sm">
-                  <thead className="bg-muted">
-                    <tr>
-                      <th className="px-4 py-2 text-left font-medium">Method</th>
-                      <th className="px-4 py-2 text-right font-medium">Transactions</th>
-                      <th className="px-4 py-2 text-right font-medium">Revenue</th>
-                      <th className="px-4 py-2 text-right font-medium">% of Total</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {rows.map((r) => {
+            <ul className="divide-y">
+              {rows.map((r) => {
   return (
-                      <tr key={r.method} className="border-t">
-                        <td className="px-4 py-2">
-                          <span
-                            className="inline-block w-3 h-3 rounded-full mr-2"
-                            style={{ backgroundColor: METHOD_COLORS[r.method] ?? '#94a3b8' }}
-                          />
-                          {METHOD_LABELS[r.method] ?? r.method}
-                        </td>
-                        <td className="px-4 py-2 text-right">{r.count}</td>
-                        <td className="px-4 py-2 text-right font-medium">{fmt(r.revenue)}</td>
-                        <td className="px-4 py-2 text-right">
-                          {totalRevenue > 0
-                            ? `${((r.revenue / totalRevenue) * 100).toFixed(1)}%`
-                            : '—'}
-                        </td>
-                      </tr>
-                    );
+                <li key={r.method} className="flex items-baseline gap-3 py-2.5 first:pt-0 last:pb-0">
+                  <Swatch color={meta(r.method).color} />
+                  <div className="min-w-0 flex-1">
+                    <p className="text-sm font-medium">{meta(r.method).label}</p>
+                    <p className="text-xs text-muted-foreground">
+                      {r.count} transaction{r.count === 1 ? '' : 's'}
+                    </p>
+                  </div>
+                  <div className="text-right">
+                    <Figure className="text-sm font-medium">{money(r.revenue)}</Figure>
+                    <p className="text-xs text-muted-foreground">
+                      {((r.revenue / total) * 100).toFixed(1)}%
+                    </p>
+                  </div>
+                </li>
+              );
 })}
-                  </tbody>
-                </table>
-              </div>
-            </div>
-          )}
-        </CardContent>
-      </Card>
-    </div>
+            </ul>
+          </div>
+        )}
+      </CardContent>
+    </Card>
   );
 }

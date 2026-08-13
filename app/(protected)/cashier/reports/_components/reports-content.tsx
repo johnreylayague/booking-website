@@ -1,28 +1,39 @@
 'use client';
 
 import dynamic from 'next/dynamic';
-import type { RevenueSummary, OnlineVsWalkinRow, PaymentMethodRow, CourtUtilizationRow, DailySalesRow } from '@/data/report-dto';
+import { Skeleton } from '@/components/ui/skeleton';
+import type {
+  RevenueSummary,
+  OnlineVsWalkinRow,
+  PaymentMethodRow,
+  CourtUtilizationRow,
+  DailySalesRow,
+} from '@/data/report-dto';
 import { ReportsDateRange } from './reports-date-range';
+
+function PanelSkeleton() {
+  return <Skeleton className="h-64 w-full rounded-xl" />;
+}
 
 const RevenueSection = dynamic(
   () => import('./revenue-section').then((m) => m.RevenueSection),
-  { ssr: false }
+  { ssr: false, loading: () => <Skeleton className="h-32 w-full rounded-xl" /> }
 );
 const OnlineVsWalkinSection = dynamic(
   () => import('./online-vs-walkin-section').then((m) => m.OnlineVsWalkinSection),
-  { ssr: false }
+  { ssr: false, loading: () => <PanelSkeleton /> }
 );
 const PaymentMethodsSection = dynamic(
   () => import('./payment-methods-section').then((m) => m.PaymentMethodsSection),
-  { ssr: false }
+  { ssr: false, loading: () => <PanelSkeleton /> }
 );
 const CourtUtilizationSection = dynamic(
   () => import('./court-utilization-section').then((m) => m.CourtUtilizationSection),
-  { ssr: false }
+  { ssr: false, loading: () => <PanelSkeleton /> }
 );
 const DailySalesSection = dynamic(
   () => import('./daily-monthly-sales-section').then((m) => m.DailySalesSection),
-  { ssr: false }
+  { ssr: false, loading: () => <PanelSkeleton /> }
 );
 
 interface ReportsContentProps {
@@ -35,23 +46,36 @@ interface ReportsContentProps {
   dailySales: DailySalesRow[];
 }
 
-export function ReportsContent({ from, to, revenue, onlineVsWalkin, paymentMethods, courtUtilization, dailySales }: ReportsContentProps) {
+export function ReportsContent({
+  from,
+  to,
+  revenue,
+  onlineVsWalkin,
+  paymentMethods,
+  courtUtilization,
+  dailySales,
+}: ReportsContentProps) {
   return (
-    <div className="space-y-8">
-      <div>
-        <h1 className="text-2xl font-bold">Reports</h1>
-        <p className="text-muted-foreground">
-          Sales and performance overview
+    <div className="mx-auto max-w-6xl space-y-6">
+      <header className="space-y-1">
+        <h1 className="text-2xl font-semibold tracking-tight">Reports</h1>
+        <p className="text-sm text-muted-foreground">
+          Sales and court performance for the selected range
         </p>
-      </div>
+      </header>
 
       <ReportsDateRange from={from} to={to} />
 
       <RevenueSection summary={revenue} />
-      <OnlineVsWalkinSection rows={onlineVsWalkin} />
-      <PaymentMethodsSection rows={paymentMethods} />
-      <CourtUtilizationSection rows={courtUtilization} />
+
+      <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
+        <OnlineVsWalkinSection rows={onlineVsWalkin} />
+        <PaymentMethodsSection rows={paymentMethods} />
+      </div>
+
       <DailySalesSection rows={dailySales} />
+
+      <CourtUtilizationSection rows={courtUtilization} />
     </div>
   );
 }

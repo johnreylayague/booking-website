@@ -1,87 +1,144 @@
 ﻿'use client';
 
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
-import {
-  BarChart,
-  Bar,
-  XAxis,
-  YAxis,
-  CartesianGrid,
-  Tooltip,
-  ResponsiveContainer,
-} from 'recharts';
+import { Bar, BarChart, CartesianGrid, XAxis, YAxis } from 'recharts';
 import { format } from 'date-fns';
+import {
+  Card,
+  CardAction,
+  CardContent,
+  CardDescription,
+  CardHeader,
+  CardTitle,
+} from '@/components/ui/card';
+import {
+  ChartContainer,
+  ChartTooltip,
+  ChartTooltipContent,
+  type ChartConfig,
+} from '@/components/ui/chart';
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from '@/components/ui/table';
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import type { DailySalesRow } from '@/data/report-dto';
+import { EmptyNote, Figure, money, moneyShort } from './report-primitives';
+
+const chartConfig = {
+  revenue: { label: 'Revenue', color: 'var(--chart-1)' },
+} satisfies ChartConfig;
 
 export function DailySalesSection({ rows }: { rows: DailySalesRow[] }) {
-  const fmt = (n: number) => `₱${n.toLocaleString('en-PH', { minimumFractionDigits: 0 })}`;
-
-  const chartData = rows.map((r) => {
+  const data = rows.map((r) => {
   return ({
-    date: format(new Date(r.date), 'MMM d'),
-    revenue: r.revenue,
-    count: r.count,
+    ...r,
+    label: format(new Date(r.date), 'MMM d'),
   });
 });
 
+  const best = data.reduce<(typeof data)[number] | null>(
+    (top, r) => (top === null || r.revenue > top.revenue ? r : top),
+    null
+  );
+
   return (
-    <div>
-      <h2 className="text-lg font-semibold mb-3">Daily Sales</h2>
+    <Tabs defaultValue="chart">
       <Card>
         <CardHeader>
-          <CardTitle className="text-base">Revenue per Day</CardTitle>
+          <CardTitle>Daily sales</CardTitle>
+          <CardDescription>
+            {best
+              ? `Best day was ${best.label} at ${money(best.revenue, 0)}`
+              : 'Revenue per day across the selected range'}
+          </CardDescription>
+          {data.length > 0 && (
+            <CardAction>
+              <TabsList>
+                <TabsTrigger value="chart">Chart</TabsTrigger>
+                <TabsTrigger value="table">Table</TabsTrigger>
+              </TabsList>
+            </CardAction>
+          )}
         </CardHeader>
         <CardContent>
-          {rows.length === 0 ? (
-            <p className="text-muted-foreground text-sm py-8 text-center">No daily data for this period.</p>
+          {data.length === 0 ? (
+            <EmptyNote>No sales in this range.</EmptyNote>
           ) : (
-            <div>
-              <div className="h-[240px]">
-                <ResponsiveContainer width="100%" height="100%">
-                  <BarChart data={chartData} margin={{ top: 0, right: 0, left: 0, bottom: 0 }}>
-                    <CartesianGrid strokeDasharray="3 3" vertical={false} />
+            <>
+              <TabsContent value="chart">
+                <ChartContainer
+                  config={chartConfig}
+                  className="aspect-auto h-[260px] w-full"
+                >
+                  <BarChart data={data} margin={{ left: 4, right: 4, top: 8 }}>
+                    <CartesianGrid vertical={false} strokeDasharray="3 3" />
                     <XAxis
-                      dataKey="date"
-                      tick={{ fontSize: 11 }}
-                      interval="preserveStartEnd"
+                      dataKey="label"
+                      tickLine={false}
+                      axisLine={false}
+                      tickMargin={8}
+                      minTickGap={24}
                     />
-                    <YAxis tickFormatter={(v) => `₱${(v / 1000).toFixed(0)}k`} width={60} />
-                    <Tooltip
-                      formatter={(v: unknown, name: unknown) =>
-                        name === 'revenue' ? fmt(Number(v)) : String(v)
+                    <YAxis
+                      tickFormatter={moneyShort}
+                      tickLine={false}
+                      axisLine={false}
+                      width={56}
+                    />
+                    <ChartTooltip
+                      cursor={false}
+                      content={
+                        <ChartTooltipContent
+                          labelKey="label"
+                          formatter={(value) => money(Number(value))}
+                        />
                       }
                     />
-                    <Bar dataKey="revenue" fill="#2563eb" radius={[4, 4, 0, 0]} />
+                    <Bar
+                      dataKey="revenue"
+                      fill="var(--color-revenue)"
+                      radius={[4, 4, 0, 0]}
+                    />
                   </BarChart>
-                </ResponsiveContainer>
-              </div>
+                </ChartContainer>
+              </TabsContent>
 
-              <div className="rounded-md border overflow-hidden mt-4">
-                <table className="w-full text-sm">
-                  <thead className="bg-muted">
-                    <tr>
-                      <th className="px-4 py-2 text-left font-medium">Date</th>
-                      <th className="px-4 py-2 text-right font-medium">Bookings</th>
-                      <th className="px-4 py-2 text-right font-medium">Revenue</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {chartData.map((d) => {
+              <TabsContent value="table">
+                <div className="max-h-[300px] overflow-auto rounded-md border">
+                  <Table>
+                    <TableHeader className="sticky top-0 bg-muted">
+                      <TableRow>
+                        <TableHead>Date</TableHead>
+                        <TableHead className="text-right">Bookings</TableHead>
+                        <TableHead className="text-right">Revenue</TableHead>
+                      </TableRow>
+                    </TableHeader>
+                    <TableBody>
+                      {data.map((d) => {
   return (
-                      <tr key={d.date} className="border-t">
-                        <td className="px-4 py-2">{d.date}</td>
-                        <td className="px-4 py-2 text-right">{d.count}</td>
-                        <td className="px-4 py-2 text-right font-medium">{fmt(d.revenue)}</td>
-                      </tr>
-                    );
+                        <TableRow key={d.date}>
+                          <TableCell>{d.label}</TableCell>
+                          <TableCell className="text-right">
+                            <Figure>{d.count}</Figure>
+                          </TableCell>
+                          <TableCell className="text-right font-medium">
+                            <Figure>{money(d.revenue)}</Figure>
+                          </TableCell>
+                        </TableRow>
+                      );
 })}
-                  </tbody>
-                </table>
-              </div>
-            </div>
+                    </TableBody>
+                  </Table>
+                </div>
+              </TabsContent>
+            </>
           )}
         </CardContent>
       </Card>
-    </div>
+    </Tabs>
   );
 }
