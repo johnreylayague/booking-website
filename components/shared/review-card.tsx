@@ -1,5 +1,6 @@
 import { Review } from '@/lib/types';
 import { StarIcon } from 'lucide-react';
+import { formatVenueDate } from '@/lib/utils/date-format';
 
 interface ReviewCardProps {
   review: Review;
@@ -17,7 +18,7 @@ export function ReviewCard({ review }: ReviewCardProps) {
           </div>
         </div>
         <span className="text-sm text-muted-foreground">
-          {new Date(review.createdAt).toLocaleDateString()}
+          {formatVenueDate(new Date(review.createdAt))}
         </span>
       </div>
       <p className="mt-2 text-sm text-muted-foreground">{review.comment}</p>
