@@ -215,22 +215,36 @@ Both were flagged during design and consciously left out of scope.
 
 ### Playwright — new spec `tests/cashier-bookings-pagination.spec.ts`
 
-Seed via `mcp__mysql` enough bookings for at least 3 pages at `pageSize=10` on the Today's tab (25+ rows for today's date, PHT), following the seeding pattern in `tests/cashier-bookings-list.spec.ts`.
+**Test environment facts** (verified against this worktree):
 
-1. **Default page size** — navigate to `/cashier/bookings?tab=today`; assert exactly 10 data rows render and the summary reads "Showing 1 to 10 of 25 results".
-2. **Next page** — click next; assert URL contains `page=2`, 10 rows render, summary reads "Showing 11 to 20".
-3. **Last page partial** — click last; assert 5 rows render and summary reads "Showing 21 to 25 of 25 results".
-4. **Prev / first** — from the last page, first-page chevron returns to `page=1`.
-5. **Boundary disabling** — on page 1, first and prev carry `disabled`; on the last page, next and last carry `disabled`.
-6. **Page size change resets** — from `page=3`, select 25 rows per page; assert URL has `pageSize=25` and `page=1`, and 25 rows render.
-7. **Tab switch resets page** — from `?tab=today&page=3`, click the Online tab; assert the URL has no `page` param and the summary starts at "Showing 1".
-8. **pageSize persists across tabs** — set 25, switch tabs, assert `pageSize=25` survives.
-9. **Empty tab** — with no online bookings seeded, the Online tab shows the "No bookings found." row, "Showing 0 to 0 of 0 results", and "Page 1 of 1".
-10. **Out-of-range page clamps** — navigate to `?tab=today&page=99`; assert the last page renders rather than an empty table.
+- Database: container `booking_website-mariadb-1`, port 3310, database `court_booking` — this is what `.env`'s `DATABASE_URL` points at. Note `cashier-bookings-list.spec.ts` uses a different container name; do not copy it.
+- `booking` rows link to a customer via `profileId` (int, NOT NULL). There is no `userId` column on `booking`.
+- The Online tab's `customerEmail !== null` filter resolves through `profile.userId → user.email`, so a booking is "online" only when its profile has a linked user. Profile ids 3, 4, 7 have one; 5, 6 (walk-ins) do not.
+- Courts 1, 2, 3 exist.
+- The page has no date parameter — `fetchTabRows` always reads today in PHT. Tests cannot force a specific dataset by URL.
 
-### Regression
+**Assertion style: invariants, not fixed counts.** Today's tab already holds 24 pre-existing bookings, and the sweep mutates statuses on every render, so hard-coded totals would be brittle. Each test parses the summary line `Showing (\d+) to (\d+) of (\d+) results` and asserts relationships that must hold for any dataset:
 
-Run `tests/cashier-bookings-list.spec.ts` and `tests/cashier-sweep-completion.spec.ts` unchanged. Both navigate to `/cashier/bookings` and assert on row content; with fewer than 10 seeded rows they land on page 1 and are unaffected. If either seeds more than 10 rows and asserts on a row that would fall to page 2, add `?pageSize=50` to that spec's navigation rather than weakening this feature's default.
+1. **Default page size** — navigate to `/cashier/bookings?tab=today`; parse the summary; assert `start === 1`, `end - start + 1 === visible row count`, and row count `=== min(10, total)`.
+2. **Next page** — click next; assert URL gains `page=2`, `start === 11`, and row count `=== min(10, total - 10)`.
+3. **Last page** — click last; assert `end === total` and row count `=== total - start + 1`.
+4. **Prev / first** — from the last page, the first-page chevron returns to `start === 1`.
+5. **Boundary disabling** — on page 1, "Go to first page" and "Go to previous page" are disabled; on the last page, "Go to next page" and "Go to last page" are disabled.
+6. **Page size change resets to page 1** — from `page=3`, choose 25 rows per page; assert URL has `pageSize=25` and `page=1`, and row count `=== min(25, total)`.
+7. **Tab switch resets page** — from `?tab=today&page=3`, click the Online tab; assert the URL has no `page` param and `start` is 1 (or the summary reads 0 of 0 when the tab is empty).
+8. **pageSize persists across tabs** — set 25, switch tabs, assert `pageSize=25` survives in the URL.
+9. **Summary is always arithmetically consistent** — on each of the three tabs, assert that either `total === 0 && start === 0 && end === 0`, or `end - start + 1 === visible row count`. This is what proves the empty-state guard on `startItem`; the Online tab cannot be forced empty by URL, so this invariant covers the zero case wherever it occurs.
+10. **Out-of-range page clamps** — navigate to `?tab=today&page=99`; assert the last page renders (`end === total`) rather than an empty table.
+
+Seed enough rows to guarantee at least 3 pages at `pageSize=10` on the Today's tab, following the insert pattern in `cashier-sweep-completion.spec.ts:22-31` (note the corrected container name and `profileId` column), and delete them in `afterAll`.
+
+### Regression — `cashier-sweep-completion.spec.ts` must be updated
+
+This is a confirmed break, not a hypothetical one. `tests/cashier-sweep-completion.spec.ts:58` navigates to `/cashier/bookings?tab=today` and asserts on two seeded rows at the 08:00–09:00 slot. The worktree database currently holds 24 bookings for today, 11 of them starting at or before 08:00, and the table sorts by `startTime asc, createdAt desc` (`data/booking-dto.ts:391`). Once the default page size becomes 10, those two rows fall on the page-1/page-2 boundary and the spec fails or flakes depending on seed order.
+
+Fix: change that navigation to `/cashier/bookings?tab=today&pageSize=100`. This keeps the spec asserting what it means to assert (sweep status transitions) without coupling it to pagination. Do not lower this feature's default page size to accommodate it.
+
+`tests/cashier-bookings-list.spec.ts` is **not** affected: it targets `/cashier/booking-list`, a route that does not exist in this worktree (`app/(protected)/cashier/` contains only `bookings/`, `pos/`, `reports/`). It is already dead against this branch and is out of scope here.
 
 ## Files touched
 
@@ -241,6 +255,7 @@ Run `tests/cashier-bookings-list.spec.ts` and `tests/cashier-sweep-completion.sp
 | `app/(protected)/cashier/bookings/page.tsx` | searchParams, clamp, slice, 4 new props, `DEFAULT_PAGE_SIZE` 20 → 10 |
 | `app/(protected)/cashier/bookings/_components/bookings-tabs-client.tsx` | 4 new props, `params.delete('page')` in `switchTab`, render pagination |
 | `tests/cashier-bookings-pagination.spec.ts` | new |
+| `tests/cashier-sweep-completion.spec.ts:58` | add `&pageSize=100` to the navigation (see Regression) |
 
 ## Rollout
 
