@@ -117,7 +117,7 @@
   --console-ink-foreground: oklch(0.974 0.005 80);
   --scoreboard-blue: oklch(0.481 0.207 264);
   --oxblood: oklch(0.379 0.135 25);
-  /* Extended venue palette — sports-facility accents used by /cashier/reports.
+  /* Extended venue palette — sports-facility accents used by /cashier/dashboard.
      court-grass: a clay/grass court green, the real-world walk-in register.
      court-purple: deep indigo for premium card payments. */
   --court-grass: oklch(0.55 0.16 145);
