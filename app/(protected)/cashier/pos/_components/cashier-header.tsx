@@ -2,25 +2,23 @@
 
 import { useEffect, useState } from 'react';
 import { Badge } from '@/components/ui/badge';
-
-function formatToday() {
-  return new Date().toLocaleDateString(undefined, {
-    weekday: 'short',
-    day: '2-digit',
-    month: 'short',
-    year: 'numeric',
-  });
-}
+import { formatVenueDate, formatVenueTime } from '@/lib/utils/date-format';
 
 export function CashierHeader() {
-  const [now, setNow] = useState(() => new Date());
+  // The date is deterministic once locale and timezone are pinned, so the
+  // server and client agree and it can render during SSR.
+  const [today] = useState(() => formatVenueDate(new Date()));
+
+  // The clock is NOT deterministic: the server renders at one instant and
+  // the browser hydrates a moment later, which can straddle a minute
+  // boundary. Render it only after mount so there is nothing to compare.
+  const [time, setTime] = useState<string | null>(null);
 
   useEffect(() => {
-    const id = setInterval(() => setNow(new Date()), 30_000);
+    setTime(formatVenueTime(new Date())); // eslint-disable-line react-hooks/set-state-in-effect -- intentionally seeds clock immediately
+    const id = setInterval(() => setTime(formatVenueTime(new Date())), 30_000);
     return () => clearInterval(id);
   }, []);
-
-  const time = now.toLocaleTimeString(undefined, { hour: '2-digit', minute: '2-digit' });
 
   return (
     <header
@@ -34,9 +32,17 @@ export function CashierHeader() {
         </div>
         <div className="flex items-center gap-4 text-sm text-muted-foreground">
           <Badge variant="outline" data-testid="cashier-today-date">
-            {formatToday()}
+            {today}
           </Badge>
-          <span className="font-mono tabular-nums" data-testid="cashier-now-clock">{time}</span>
+          <span
+            className="font-mono tabular-nums"
+            data-testid="cashier-now-clock"
+            // Reserves the clock's width so the header does not shift when
+            // the time appears after mount.
+            style={{ minWidth: '5ch' }}
+          >
+            {time ?? ''}
+          </span>
         </div>
       </div>
     </header>
