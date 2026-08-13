@@ -1,5 +1,6 @@
 import Link from 'next/link';
 import { format } from 'date-fns';
+import { formatPeso } from '@/lib/utils/date-format';
 import { CalendarIcon, ClockIcon, MapPinIcon } from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -71,7 +72,7 @@ export function BookingCard({ booking, canReview, onReviewClick }: BookingCardPr
           )}
           <div className="text-right">
             <p className="text-xs text-muted-foreground">Total</p>
-            <p className="font-semibold">₱{booking.total.toLocaleString()}</p>
+            <p className="font-semibold">₱{formatPeso(booking.total)}</p>
           </div>
         </div>
       </div>

@@ -3,6 +3,7 @@
 import { useState, useTransition } from 'react';
 import { useRouter, usePathname, useSearchParams } from 'next/navigation';
 import { format } from 'date-fns';
+import { formatPeso } from '@/lib/utils/date-format';
 import { RefreshCwIcon } from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -67,7 +68,7 @@ function BookingRow({ b }: { b: CashierBookingRowDTO }) {
         <div className="text-xs text-muted-foreground">{b.courtVenue}</div>
       </TableCell>
       <TableCell>{b.duration}h</TableCell>
-      <TableCell>₱{b.total.toLocaleString()}</TableCell>
+      <TableCell>₱{formatPeso(b.total)}</TableCell>
       <TableCell>
         <PaymentStatusCell status={b.status} paymentMethod={b.paymentMethod} />
       </TableCell>

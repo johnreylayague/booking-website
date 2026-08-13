@@ -5,6 +5,7 @@ import Image from "next/image";
 import { Court } from "@/lib/types";
 import { sportLabels } from "@/lib/mock-data";
 import { Badge } from "@/components/ui/badge";
+import { formatPeso } from "@/lib/utils/date-format";
 import { MapPinIcon, StarIcon } from "lucide-react";
 
 interface CourtCardProps {
@@ -66,7 +67,7 @@ export function CourtCard({ court }: CourtCardProps) {
           </div>
           <div className="mt-2">
             <span className="font-heading text-lg font-bold">
-              ₱{court.pricePerHour.toLocaleString()}
+              ₱{formatPeso(court.pricePerHour)}
             </span>
             <span className="text-sm text-muted-foreground">/hour</span>
           </div>

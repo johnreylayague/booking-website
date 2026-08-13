@@ -7,6 +7,7 @@ import { Label } from '@/components/ui/label';
 import { Separator } from '@/components/ui/separator';
 import { Button } from '@/components/ui/button';
 import { format } from 'date-fns';
+import { formatPeso } from '@/lib/utils/date-format';
 import { BookingFormData } from '@/lib/schemas/booking-schema';
 import { Field, FieldLabel, FieldError } from '@/components/ui/field';
 
@@ -68,16 +69,16 @@ export function CheckoutFormContent({
         <Separator />
         <div className="flex justify-between">
           <span className="text-muted-foreground">Subtotal</span>
-          <span>₱{subtotal.toLocaleString()}</span>
+          <span>₱{formatPeso(subtotal)}</span>
         </div>
         <div className="flex justify-between">
           <span className="text-muted-foreground">Convenience Fee (5%)</span>
-          <span>₱{convenienceFee.toLocaleString()}</span>
+          <span>₱{formatPeso(convenienceFee)}</span>
         </div>
         <Separator />
         <div className="flex justify-between font-semibold text-base">
           <span>Total</span>
-          <span>₱{total.toLocaleString()}</span>
+          <span>₱{formatPeso(total)}</span>
         </div>
       </div>
 
@@ -133,7 +134,7 @@ export function CheckoutFormContent({
           disabled={isBooking}
           onClick={handleSubmit(onBook)}
         >
-          {isBooking ? 'Processing...' : `Pay ₱${total.toLocaleString()}`}
+          {isBooking ? 'Processing...' : `Pay ₱${formatPeso(total)}`}
         </Button>
       </div>
     </div>

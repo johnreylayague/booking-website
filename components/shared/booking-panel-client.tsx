@@ -16,6 +16,7 @@ import { Calendar } from '@/components/ui/calendar';
 import { Button } from '@/components/ui/button';
 import { Separator } from '@/components/ui/separator';
 import { format } from 'date-fns';
+import { formatPeso } from '@/lib/utils/date-format';
 import { enUS } from 'date-fns/locale';
 import { getYmdPht } from '@/lib/operating-hours';
 import {
@@ -259,7 +260,7 @@ export function BookingPanelClient({ court }: { court: CourtDTO }) {
       <CardHeader>
         <div className="flex items-baseline gap-1">
           <span className="font-heading text-2xl font-bold">
-            ₱{court.pricePerHour.toLocaleString()}
+            ₱{formatPeso(court.pricePerHour)}
           </span>
           <span className="text-muted-foreground">/hour</span>
         </div>
@@ -329,18 +330,18 @@ export function BookingPanelClient({ court }: { court: CourtDTO }) {
                   </div>
                   <div className="flex justify-between">
                     <span className="text-muted-foreground">Subtotal</span>
-                    <span>₱{subtotal.toLocaleString()}</span>
+                    <span>₱{formatPeso(subtotal)}</span>
                   </div>
                   <div className="flex justify-between">
                     <span className="text-muted-foreground">
                       Convenience Fee (5%)
                     </span>
-                    <span>₱{convenienceFee.toLocaleString()}</span>
+                    <span>₱{formatPeso(convenienceFee)}</span>
                   </div>
                   <Separator />
                   <div className="flex justify-between font-semibold">
                     <span>Total</span>
-                    <span>₱{total.toLocaleString()}</span>
+                    <span>₱{formatPeso(total)}</span>
                   </div>
                 </div>
                 <Dialog

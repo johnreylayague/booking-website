@@ -5,6 +5,7 @@ import { Separator } from '@/components/ui/separator';
 import { Button } from '@/components/ui/button';
 import { PaymentMethod } from '@/prisma/generated/prisma/enums';
 import { format } from 'date-fns';
+import { formatPeso } from '@/lib/utils/date-format';
 
 interface BookingConfirmationProps {
   courtName: string;
@@ -90,7 +91,7 @@ export function BookingConfirmation({
           <Separator />
           <div className="flex justify-between font-semibold text-base">
             <span>Total Paid</span>
-            <span>₱{total.toLocaleString()}</span>
+            <span>₱{formatPeso(total)}</span>
           </div>
         </div>
       </div>
