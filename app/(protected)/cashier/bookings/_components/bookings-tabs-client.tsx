@@ -1,4 +1,4 @@
-﻿'use client';
+'use client';
 
 import { useState, useTransition } from 'react';
 import { useRouter, usePathname, useSearchParams } from 'next/navigation';
@@ -23,15 +23,17 @@ import {
 import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { BookingStatus } from '@/prisma/generated/prisma/enums';
 import type { CashierBookingRowDTO } from '@/lib/dto/booking';
+import type { CashierFilterFacets } from '@/data/booking-dto';
 import { CheckInButton } from './check-in-button';
 import { NoShowButton } from './no-show-button';
 import { TimeLeftCell } from './time-left-cell';
 import { PaymentStatusCell } from './payment-status-cell';
+import { BookingsPaginationClient } from './bookings-pagination-client';
+import { FilterStrip, type ActiveFilters } from './filter-strip';
 
-type Tab = 'online' | 'upcoming' | 'today';
+type Tab = 'upcoming' | 'today';
 
 const TAB_LABELS: Record<Tab, string> = {
-  online: 'Online',
   upcoming: 'Upcoming',
   today: "Today's",
 };
@@ -97,13 +99,27 @@ function BookingRow({ b }: { b: CashierBookingRowDTO }) {
   );
 }
 
+interface BookingsTabsClientProps {
+  defaultTab: Tab;
+  rows: CashierBookingRowDTO[];
+  page: number;
+  pageSize: number;
+  total: number;
+  totalPages: number;
+  activeFilters: ActiveFilters;
+  facets: CashierFilterFacets;
+}
+
 export function BookingsTabsClient({
   defaultTab,
   rows,
-}: {
-  defaultTab: Tab;
-  rows: CashierBookingRowDTO[];
-}) {
+  page,
+  pageSize,
+  total,
+  totalPages,
+  activeFilters,
+  facets,
+}: BookingsTabsClientProps) {
   const router = useRouter();
   const pathname = usePathname();
   const searchParams = useSearchParams();
@@ -125,6 +141,10 @@ export function BookingsTabsClient({
     startTransition(() => {
       const params = new URLSearchParams(searchParams.toString());
       params.set('tab', tab);
+      // Drop the page number — page 3 of one tab is meaningless on another.
+      // pageSize is deliberately kept: rows-per-page is a display preference
+      // the user chose, and it should survive a tab switch.
+      params.delete('page');
       router.push(`${pathname}?${params.toString()}`);
     });
   }
@@ -132,7 +152,7 @@ export function BookingsTabsClient({
   return (
     <div className="space-y-6">
       <div>
-        <h1 className="text-2xl font-bold">Bookings</h1>
+        <h1 className="text-2xl font-bold tracking-tight">Bookings</h1>
         <p className="text-muted-foreground">
           Monitor arrivals and on-site status
         </p>
@@ -145,12 +165,12 @@ export function BookingsTabsClient({
         >
           <TabsList>
             {(Object.keys(TAB_LABELS) as Tab[]).map((tab) => {
-  return (
-              <TabsTrigger key={tab} value={tab}>
-                {TAB_LABELS[tab]}
-              </TabsTrigger>
-            );
-})}
+              return (
+                <TabsTrigger key={tab} value={tab}>
+                  {TAB_LABELS[tab]}
+                </TabsTrigger>
+              );
+            })}
           </TabsList>
         </Tabs>
 
@@ -177,6 +197,8 @@ export function BookingsTabsClient({
         </Tooltip>
       </div>
 
+      <FilterStrip active={activeFilters} facets={facets} />
+
       <div className="border rounded-md">
         <Table>
           <TableHeader>
@@ -198,7 +220,10 @@ export function BookingsTabsClient({
           <TableBody>
             {rows.length === 0 ? (
               <TableRow>
-                <TableCell colSpan={12} className="text-center py-8 text-muted-foreground">
+                <TableCell
+                  colSpan={12}
+                  className="text-center py-8 text-muted-foreground"
+                >
                   No bookings found.
                 </TableCell>
               </TableRow>
@@ -208,6 +233,13 @@ export function BookingsTabsClient({
           </TableBody>
         </Table>
       </div>
+
+      <BookingsPaginationClient
+        page={page}
+        pageSize={pageSize}
+        totalPages={totalPages}
+        total={total}
+      />
     </div>
   );
 }

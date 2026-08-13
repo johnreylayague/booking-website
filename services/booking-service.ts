@@ -10,6 +10,7 @@ import {
   countAdminBookings,
   countBookingsInRange,
   countCashierBookingsForDate,
+  countCashierFilterFacets,
   countTotalCourts,
   findAdminBookings,
   findBlockedSlotsForCourt,
@@ -24,6 +25,7 @@ import {
   markBookingCheckedIn,
   markBookingNoShow,
   updateBookingStatus,
+  type CashierFilterFacets,
 } from '@/data/booking-dto';
 import type { BookingConfirmationDTO, BookingDTO, CustomerBookingDTO } from '@/data/dto-types';
 import { getNextReferenceNumber } from '@/data/reference-sequence-dto';
@@ -231,14 +233,23 @@ function translateCashierStatusFilter(
 }
 
 /**
- * Cashier bookings list — paginated by date with search and status filter.
- * Requires bookings.view permission.
+ * Cashier bookings list — paginated by date with search, status, paid,
+ * and court filters. Requires bookings.view permission.
+ *
+ * The 'status' param is the tab context (single value: 'upcoming' to derive
+ * the startAt filter, or 'all' for no status filter). The 'statuses' param
+ * is the user's multi-select filter from the filter strip. When both are
+ * present, the user filter wins: the tab's `status` only sets the startAt
+ * filter for 'upcoming' tabs.
  */
 export async function getCashierBookingsPage(params: {
   date: string;
   dateFrom?: string;
   search?: string;
   status: CashierRowStatus | 'all';
+  statuses?: BookingStatus[];
+  paid?: 'paid' | 'unpaid';
+  courtIds?: number[];
   page: number;
   pageSize: number;
 }): Promise<{
@@ -248,13 +259,22 @@ export async function getCashierBookingsPage(params: {
 }> {
   await requirePermission(CASHIER_KEYS.view);
 
-  const { statuses, startAtFilter } = translateCashierStatusFilter(params.status);
+  const { startAtFilter } = translateCashierStatusFilter(params.status);
+  // User-provided statuses[] wins over the tab's translation. When the
+  // user hasn't picked any, the tab's translation still applies (empty
+  // array for 'all', [CONFIRMED] for 'upcoming').
+  const statuses: BookingStatus[] =
+    params.statuses && params.statuses.length > 0
+      ? params.statuses
+      : translateCashierStatusFilter(params.status).statuses;
 
   const whereWithDate = {
     date: params.date,
     dateFrom: params.dateFrom,
     search: params.search,
     statuses,
+    paid: params.paid,
+    courtIds: params.courtIds,
     skip: (params.page - 1) * params.pageSize,
     take: params.pageSize,
   };
@@ -283,6 +303,8 @@ export async function getCashierBookingsPage(params: {
       dateFrom: params.dateFrom,
       search: params.search,
       statuses,
+      paid: params.paid,
+      courtIds: params.courtIds,
     }),
   ]);
 
@@ -291,6 +313,27 @@ export async function getCashierBookingsPage(params: {
     total,
     totalPages: Math.max(1, Math.ceil(total / params.pageSize)),
   };
+}
+
+/**
+ * Cashier filter counts — the per-pill counts shown in the filter strip.
+ * Reads the BASE date range (today or upcoming) but ignores the user's
+ * currently-selected PAID/STATUS/COURT filters, so the count badges stay
+ * stable as the cashier toggles options.
+ */
+export async function getCashierFilterFacets(params: {
+  date: string;
+  dateFrom?: string;
+  status: CashierRowStatus | 'all';
+}): Promise<CashierFilterFacets> {
+  await requirePermission(CASHIER_KEYS.view);
+
+  const { statuses } = translateCashierStatusFilter(params.status);
+  return countCashierFilterFacets({
+    date: params.date,
+    dateFrom: params.dateFrom,
+    statuses,
+  });
 }
 
 // ─────────────────────────────────────────────────────────────────────────────

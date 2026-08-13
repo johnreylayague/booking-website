@@ -365,6 +365,8 @@ export async function findCashierBookingsForDate(params: {
   dateFrom?: string;
   search?: string;
   statuses: BookingStatus[];
+  paid?: 'paid' | 'unpaid';
+  courtIds?: number[];
   skip: number;
   take: number;
 }): Promise<CashierBookingRowDTO[]> {
@@ -376,6 +378,15 @@ export async function findCashierBookingsForDate(params: {
         return { date: { gte: dayStart, lt: dayEnd } };
       })();
   const statusFilter = params.statuses.length > 0 ? { status: { in: params.statuses } } : {};
+  const paidFilter =
+    params.paid === 'paid'
+      ? { paymentMethod: { not: null } }
+      : params.paid === 'unpaid'
+        ? { paymentMethod: null }
+        : {};
+  const courtFilter = params.courtIds && params.courtIds.length > 0
+    ? { courtId: { in: params.courtIds } }
+    : {};
   const searchFilter = params.search ? {
     OR: [
       { referenceNumber: { contains: params.search } },
@@ -385,12 +396,12 @@ export async function findCashierBookingsForDate(params: {
     ],
   } : {};
   const rows = await prisma.booking.findMany({
-    where: { ...dateFilter, ...statusFilter, ...searchFilter },
+    where: { ...dateFilter, ...statusFilter, ...paidFilter, ...courtFilter, ...searchFilter },
     skip: params.skip,
     take: params.take,
     orderBy: [{ startTime: 'asc' }, { createdAt: 'desc' }],
     include: {
-      court: { select: { name: true, location: true } },
+      court: { select: { id: true, name: true, location: true } },
       profile: { select: { fullName: true, phoneNumber: true, user: { select: { email: true } } } },
     },
   });
@@ -402,6 +413,8 @@ export async function countCashierBookingsForDate(params: {
   dateFrom?: string;
   search?: string;
   statuses: BookingStatus[];
+  paid?: 'paid' | 'unpaid';
+  courtIds?: number[];
 }): Promise<number> {
   const dateFilter = params.dateFrom
     ? { date: { gte: new Date(params.dateFrom + 'T00:00:00.000Z') } }
@@ -411,6 +424,15 @@ export async function countCashierBookingsForDate(params: {
         return { date: { gte: dayStart, lt: dayEnd } };
       })();
   const statusFilter = params.statuses.length > 0 ? { status: { in: params.statuses } } : {};
+  const paidFilter =
+    params.paid === 'paid'
+      ? { paymentMethod: { not: null } }
+      : params.paid === 'unpaid'
+        ? { paymentMethod: null }
+        : {};
+  const courtFilter = params.courtIds && params.courtIds.length > 0
+    ? { courtId: { in: params.courtIds } }
+    : {};
   const searchFilter = params.search ? {
     OR: [
       { referenceNumber: { contains: params.search } },
@@ -419,7 +441,87 @@ export async function countCashierBookingsForDate(params: {
       { profile: { user: { email: { contains: params.search } } } },
     ],
   } : {};
-  return prisma.booking.count({ where: { ...dateFilter, ...statusFilter, ...searchFilter } });
+  return prisma.booking.count({ where: { ...dateFilter, ...statusFilter, ...paidFilter, ...courtFilter, ...searchFilter } });
+}
+
+/**
+ * Faceted counts for the cashier filter strip. Given the BASE date range
+ * (already resolved by the tab — today or upcoming), this returns the
+ * distribution of matching bookings across PAID, STATUS, and COURT.
+ *
+ * "Base" means the date + tab filter, but NOT the user's selected PAID/
+ * STATUS/COURT filters — so a cashier can see "Paid (12), Unpaid (3)"
+ * before clicking, and the numbers stay stable as they toggle.
+ */
+export interface CashierFilterFacets {
+  paid: { paid: number; unpaid: number };
+  status: Record<BookingStatus, number>;
+  courts: { courtId: number; courtName: string; count: number }[];
+}
+
+export async function countCashierFilterFacets(params: {
+  date: string;
+  dateFrom?: string;
+  statuses: BookingStatus[];
+}): Promise<CashierFilterFacets> {
+  const baseWhere = (() => {
+    const dateFilter = params.dateFrom
+      ? { date: { gte: new Date(params.dateFrom + 'T00:00:00.000Z') } }
+      : (() => {
+          const dayStart = new Date(params.date + 'T00:00:00.000Z');
+          const dayEnd = new Date(dayStart.getTime() + 24 * 60 * 60 * 1000);
+          return { date: { gte: dayStart, lt: dayEnd } };
+        })();
+    const statusFilter = params.statuses.length > 0 ? { status: { in: params.statuses } } : {};
+    return { ...dateFilter, ...statusFilter };
+  })();
+
+  const [paidCount, unpaidCount, statusGroups, courtGroups] = await Promise.all([
+    prisma.booking.count({ where: { ...baseWhere, paymentMethod: { not: null } } }),
+    prisma.booking.count({ where: { ...baseWhere, paymentMethod: null } }),
+    prisma.booking.groupBy({
+      by: ['status'],
+      where: baseWhere,
+      _count: { _all: true },
+    }),
+    prisma.booking.groupBy({
+      by: ['courtId'],
+      where: baseWhere,
+      _count: { _all: true },
+      orderBy: { _count: { courtId: 'desc' } },
+    }),
+  ]);
+
+  const courtIds = courtGroups.map((g) => g.courtId);
+  const courts = courtIds.length > 0
+    ? await prisma.court.findMany({
+        where: { id: { in: courtIds } },
+        select: { id: true, name: true },
+      })
+    : [];
+  const courtNameById = new Map(courts.map((c) => [c.id, c.name]));
+
+  const statusMap: Record<BookingStatus, number> = {
+    CONFIRMED: 0,
+    CANCELLED: 0,
+    COMPLETED: 0,
+    REFUNDED: 0,
+    CHECKED_IN: 0,
+    NO_SHOW: 0,
+  };
+  for (const g of statusGroups) {
+    statusMap[g.status] = g._count._all;
+  }
+
+  return {
+    paid: { paid: paidCount, unpaid: unpaidCount },
+    status: statusMap,
+    courts: courtGroups.map((g) => ({
+      courtId: g.courtId,
+      courtName: courtNameById.get(g.courtId) ?? `Court ${g.courtId}`,
+      count: g._count._all,
+    })),
+  };
 }
 
 export async function findCashierBookingByRef(

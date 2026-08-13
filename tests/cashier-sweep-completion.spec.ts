@@ -55,7 +55,10 @@ test.describe('Cashier sweep: CHECKED_IN → COMPLETED', () => {
   test('CONFIRMED past-endTime row shows No Show; CHECKED_IN past-endTime row shows Completed', async ({
     page,
   }) => {
-    await page.goto('/cashier/bookings?tab=today');
+    // pageSize=100 pins all of today's rows onto one page. Without it, the
+    // default page size of 10 pushes these 08:00 seeds past the page-1
+    // boundary once /cashier/bookings paginates.
+    await page.goto('/cashier/bookings?tab=today&pageSize=100');
 
     const confirmedRow = page.locator('tbody tr', { hasText: 'TEST-SWEEP-CONFIRMED' });
     const checkedInRow = page.locator('tbody tr', { hasText: 'TEST-SWEEP-CHECKEDIN' });
