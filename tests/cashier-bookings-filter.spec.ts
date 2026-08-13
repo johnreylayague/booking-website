@@ -24,16 +24,16 @@ async function seedFilterBookings() {
     const courtId = (i % 3) + 1;
     const start = String(hour).padStart(2, '0') + ':00:00';
     const end = String(hour + 1).padStart(2, '0') + ':00:00';
-    // Alternate paid/unpaid across the rows so the PAID facets have
-    // non-zero counts on both sides.
-    const paymentMethod = i % 2 === 0 ? "'CASH'" : 'NULL';
+    // Alternate walk-in (profile 5, no userId) and online (profile 35,
+    // has userId) so the CHANNEL facets have non-zero counts on both sides.
+    const profileId = i % 2 === 0 ? 5 : 35;
     // Column order matches cashier-bookings-pagination.spec.ts (which
     // is the working real-life schema order against this Docker setup).
-    return `('page-seed-${i}', 'TEST-PAGE-${i}', 'page-seed-idemp-${i}', ${courtId}, '${date}', '${start}', '${end}', 1, 600.00, 0.00, 600.00, 'CONFIRMED', ${paymentMethod}, NULL, NOW(), 5)`;
+    return `('page-seed-${i}', 'TEST-PAGE-${i}', 'page-seed-idemp-${i}', ${courtId}, '${date}', '${start}', '${end}', 1, 600.00, 0.00, 600.00, 'CONFIRMED', 'CASH', NULL, NOW(), ${profileId})`;
   }).join(',');
 
   execSync(
-    `docker exec -i ${CONTAINER} ${MYSQL} "INSERT INTO booking (id, referenceNumber, idempotencyKey, courtId, date, startTime, endTime, duration, subtotal, convenienceFee, total, status, paymentMethod, checkedInAt, createdAt, profileId) VALUES ${values} ON DUPLICATE KEY UPDATE status=status, paymentMethod=VALUES(paymentMethod);"`,
+    `docker exec -i ${CONTAINER} ${MYSQL} "INSERT INTO booking (id, referenceNumber, idempotencyKey, courtId, date, startTime, endTime, duration, subtotal, convenienceFee, total, status, paymentMethod, checkedInAt, createdAt, profileId) VALUES ${values} ON DUPLICATE KEY UPDATE status=status;"`,
     { stdio: 'ignore' }
   );
 }
@@ -76,7 +76,7 @@ test.describe('Cashier bookings filter strip', () => {
     await signInAsCashier(page);
   });
 
-  test('renders filter strip with PAID, STATUS, COURT groups and an "All" pill each', async ({
+  test('renders filter strip with CHANNEL, STATUS, COURT groups and an "All" pill each', async ({
     page,
   }) => {
     await page.goto('/cashier/bookings?tab=today');
@@ -85,16 +85,17 @@ test.describe('Cashier bookings filter strip', () => {
     // Use `first()` because every group has an "All" button.
     const allPills = page.getByRole('button', { name: /^All \d+$/ });
     const allCount = await allPills.count();
-    expect(allCount).toBe(3); // PAID, STATUS, COURT
+    expect(allCount).toBe(3); // CHANNEL, STATUS, COURT
 
-    // The first "All" pill (PAID group) is aria-pressed=true by default.
+    // The first "All" pill (CHANNEL group) is aria-pressed=true by default.
     await expect(allPills.first()).toHaveAttribute('aria-pressed', 'true');
 
-    // The two PAID option pills show non-zero counts (seeded 30 → 15 paid + 15 unpaid)
-    const paidPill = page.getByRole('button', { name: /^Paid \d+$/ });
-    const unpaidPill = page.getByRole('button', { name: /^Unpaid \d+$/ });
-    await expect(paidPill).toBeVisible();
-    await expect(unpaidPill).toBeVisible();
+    // The two CHANNEL option pills show non-zero counts
+    // (seeded 30 → 15 online + 15 walk-in).
+    const onlinePill = page.getByRole('button', { name: /^Online \d+$/ });
+    const walkinPill = page.getByRole('button', { name: /^Walk-in \d+$/ });
+    await expect(onlinePill).toBeVisible();
+    await expect(walkinPill).toBeVisible();
 
     // The status group has pills for each BookingStatus
     await expect(page.getByRole('button', { name: /^Confirmed \d+$/ })).toBeVisible();
@@ -104,15 +105,15 @@ test.describe('Cashier bookings filter strip', () => {
     await expect(page.getByRole('button', { name: /Court 1/ }).first()).toBeVisible();
   });
 
-  test('clicking the PAID pill narrows the table and updates the URL', async ({
+  test('clicking the CHANNEL pill narrows the table and updates the URL', async ({
     page,
   }) => {
     await page.goto('/cashier/bookings?tab=today');
 
     const before = await readSummary(page);
-    const paidPill = page.getByRole('button', { name: /^Paid \d+$/ });
-    await paidPill.click();
-    await page.waitForURL(/paid=paid/);
+    const onlinePill = page.getByRole('button', { name: /^Online \d+$/ });
+    await onlinePill.click();
+    await page.waitForURL(/channel=online/);
 
     const after = await readSummary(page);
     expect(after.total).toBeLessThan(before.total);
@@ -169,24 +170,24 @@ test.describe('Cashier bookings filter strip', () => {
     page,
   }) => {
     // Start with a filter already applied.
-    await page.goto('/cashier/bookings?tab=today&paid=paid');
+    await page.goto('/cashier/bookings?tab=today&channel=online');
 
     const before = await readSummary(page);
 
-    // Click the "All" pill in the PAID group (the first one).
-    const allPaidPill = page.getByRole('button', { name: /^All \d+$/ }).first();
-    await allPaidPill.click();
-    await page.waitForURL((url) => !url.searchParams.has('paid'));
+    // Click the "All" pill in the CHANNEL group (the first one).
+    const allChannelPill = page.getByRole('button', { name: /^All \d+$/ }).first();
+    await allChannelPill.click();
+    await page.waitForURL((url) => !url.searchParams.has('channel'));
 
     const after = await readSummary(page);
-    // Removing the paid filter widens the table to all rows.
+    // Removing the channel filter widens the table to all rows.
     expect(after.total).toBeGreaterThan(before.total);
   });
 
   test('Clear filters removes all filter params from the URL', async ({
     page,
   }) => {
-    await page.goto('/cashier/bookings?tab=today&paid=paid&status=CONFIRMED&court=1');
+    await page.goto('/cashier/bookings?tab=today&channel=online&status=CONFIRMED&court=1');
 
     const clearButton = page.getByRole('button', { name: /Clear filters/ });
     await clearButton.click();
@@ -194,7 +195,7 @@ test.describe('Cashier bookings filter strip', () => {
     await page.waitForURL((url) => {
       const params = url.searchParams;
       return (
-        !params.has('paid') &&
+        !params.has('channel') &&
         !params.has('status') &&
         !params.has('court')
       );
@@ -202,12 +203,12 @@ test.describe('Cashier bookings filter strip', () => {
   });
 
   test('switching tabs preserves the active filters', async ({ page }) => {
-    await page.goto('/cashier/bookings?tab=today&paid=paid');
+    await page.goto('/cashier/bookings?tab=today&channel=online');
 
     await page.getByRole('tab', { name: 'Upcoming' }).click();
     await page.waitForURL((url) => url.searchParams.get('tab') === 'upcoming');
 
     // Filters should survive the tab switch
-    expect(new URL(page.url()).searchParams.get('paid')).toBe('paid');
+    expect(new URL(page.url()).searchParams.get('channel')).toBe('online');
   });
 });

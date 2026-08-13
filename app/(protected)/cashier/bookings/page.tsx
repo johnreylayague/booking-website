@@ -20,8 +20,8 @@ function todayInVenueTz(): string {
 type Tab = 'upcoming' | 'today';
 const VALID_TABS: Tab[] = ['upcoming', 'today'];
 
-type PaidFilter = 'paid' | 'unpaid';
-const VALID_PAID: PaidFilter[] = ['paid', 'unpaid'];
+type ChannelFilter = 'online' | 'walkin';
+const VALID_CHANNEL: ChannelFilter[] = ['online', 'walkin'];
 
 import { BookingStatus } from '@/prisma/generated/prisma/enums';
 const VALID_STATUSES: BookingStatus[] = [
@@ -60,7 +60,7 @@ interface TabArgs {
 async function fetchTabRows(
   tab: Tab,
   facets: {
-    paid?: PaidFilter;
+    channel?: ChannelFilter;
     statuses?: BookingStatus[];
     courtIds?: number[];
   }
@@ -82,8 +82,8 @@ async function fetchTabRows(
 
   const { items } = await getCashierBookingsAction({
     ...args,
+    channel: facets.channel,
     statuses: facets.statuses,
-    paid: facets.paid,
     courtIds: facets.courtIds,
     page: 1,
     pageSize: 200,
@@ -96,7 +96,7 @@ interface PageProps {
     tab?: string;
     page?: string;
     pageSize?: string;
-    paid?: string;
+    channel?: string;
     status?: string;
     court?: string;
   }>;
@@ -120,13 +120,13 @@ export default async function CashierBookingsPage({ searchParams }: PageProps) {
 
   // Parse URL filter params. Empty / invalid values fall back to "no filter",
   // mirroring the existing tab invalidation pattern (VALID_TABS.includes).
-  const paid: PaidFilter | undefined = VALID_PAID.includes(params.paid as PaidFilter)
-    ? (params.paid as PaidFilter)
+  const channel: ChannelFilter | undefined = VALID_CHANNEL.includes(params.channel as ChannelFilter)
+    ? (params.channel as ChannelFilter)
     : undefined;
   const statuses = parseStatuses(params.status);
   const courtIds = parseCsvInts(params.court);
 
-  const facets = { paid, statuses: statuses.length > 0 ? statuses : undefined, courtIds };
+  const facets = { channel, statuses: statuses.length > 0 ? statuses : undefined, courtIds };
   const allRows = await fetchTabRows(tab, facets);
 
   // Pagination happens here, not in the query, because the 'upcoming' tab
@@ -165,7 +165,7 @@ export default async function CashierBookingsPage({ searchParams }: PageProps) {
       pageSize={pageSize}
       total={total}
       totalPages={totalPages}
-      activeFilters={{ paid, statuses, courtIds }}
+      activeFilters={{ channel, statuses, courtIds }}
       facets={filterFacets}
     />
   );

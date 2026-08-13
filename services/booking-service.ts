@@ -233,7 +233,7 @@ function translateCashierStatusFilter(
 }
 
 /**
- * Cashier bookings list — paginated by date with search, status, paid,
+ * Cashier bookings list — paginated by date with search, channel, status,
  * and court filters. Requires bookings.view permission.
  *
  * The 'status' param is the tab context (single value: 'upcoming' to derive
@@ -248,7 +248,7 @@ export async function getCashierBookingsPage(params: {
   search?: string;
   status: CashierRowStatus | 'all';
   statuses?: BookingStatus[];
-  paid?: 'paid' | 'unpaid';
+  channel?: 'online' | 'walkin';
   courtIds?: number[];
   page: number;
   pageSize: number;
@@ -273,7 +273,7 @@ export async function getCashierBookingsPage(params: {
     dateFrom: params.dateFrom,
     search: params.search,
     statuses,
-    paid: params.paid,
+    channel: params.channel,
     courtIds: params.courtIds,
     skip: (params.page - 1) * params.pageSize,
     take: params.pageSize,
@@ -303,7 +303,7 @@ export async function getCashierBookingsPage(params: {
       dateFrom: params.dateFrom,
       search: params.search,
       statuses,
-      paid: params.paid,
+      channel: params.channel,
       courtIds: params.courtIds,
     }),
   ]);
@@ -318,7 +318,7 @@ export async function getCashierBookingsPage(params: {
 /**
  * Cashier filter counts — the per-pill counts shown in the filter strip.
  * Reads the BASE date range (today or upcoming) but ignores the user's
- * currently-selected PAID/STATUS/COURT filters, so the count badges stay
+ * currently-selected CHANNEL/STATUS/COURT filters, so the count badges stay
  * stable as the cashier toggles options.
  */
 export async function getCashierFilterFacets(params: {

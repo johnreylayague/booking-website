@@ -393,7 +393,7 @@ export async function getCashierBookingsAction(params: {
   search?: string;
   status: CashierRowStatus | 'all';
   statuses?: BookingStatus[];
-  paid?: 'paid' | 'unpaid';
+  channel?: 'online' | 'walkin';
   courtIds?: number[];
   page: number;
   pageSize: number;
@@ -422,7 +422,7 @@ export async function getCashierFilterFacetsAction(params: {
   } catch (error) {
     console.error('Failed to fetch cashier filter facets:', error);
     return {
-      paid: { paid: 0, unpaid: 0 },
+      channel: { online: 0, walkin: 0 },
       status: {
         CONFIRMED: 0,
         CANCELLED: 0,
