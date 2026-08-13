@@ -89,6 +89,9 @@ export const VENUE_TZ_OFFSET_MINUTES = 8 * 60;
  */
 export type CashierRowStatus = BookingStatus | 'upcoming';
 
+/** How the customer arrived — derived from profile.user + profile.group.slug. */
+export type CashierChannel = 'online' | 'walkin';
+
 /**
  * One row of the cashier bookings table.
  * startAt / endAt are precomputed ISO strings (UTC) so the client
@@ -112,6 +115,8 @@ export interface CashierBookingRowDTO {
   paymentMethod: PaymentMethod | null;
   status: BookingStatus;
   rowStatus: CashierRowStatus;
+  /** Channel the booking came through — same definition as the Channel filter. */
+  channel: CashierChannel;
   checkedInAt: string | null;  // ISO UTC; null if not checked in
   startAt: string;             // ISO UTC — date+T+startTime in venue TZ
   endAt: string;               // ISO UTC — date+T+endTime in venue TZ

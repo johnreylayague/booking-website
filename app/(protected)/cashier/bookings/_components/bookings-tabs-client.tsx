@@ -55,6 +55,25 @@ function StatusBadge({ status }: { status: BookingStatus }) {
   }
 }
 
+// Solid filled badge matching the PaymentStatusCell vocabulary — bright
+// fill, light text, semantic colors. Online → scoreboard-blue (digital
+// register). Walk-in → oxblood (bold, in-person, high-contrast).
+function ChannelBadge({ channel }: { channel: CashierBookingRowDTO['channel'] }) {
+  const isOnline = channel === 'online';
+  return (
+    <Badge
+      variant="default"
+      className={
+        isOnline
+          ? 'bg-scoreboard-blue text-bone hover:bg-scoreboard-blue/90'
+          : 'bg-oxblood text-bone hover:bg-oxblood/90'
+      }
+    >
+      {isOnline ? 'Online' : 'Walk-in'}
+    </Badge>
+  );
+}
+
 function BookingRow({ b }: { b: CashierBookingRowDTO }) {
   return (
     <TableRow>
@@ -65,6 +84,9 @@ function BookingRow({ b }: { b: CashierBookingRowDTO }) {
       </TableCell>
       <TableCell>{b.customerName}</TableCell>
       <TableCell className="text-xs">{b.customerPhone ?? '—'}</TableCell>
+      <TableCell>
+        <ChannelBadge channel={b.channel} />
+      </TableCell>
       <TableCell>
         {b.courtName}
         <div className="text-xs text-muted-foreground">{b.courtVenue}</div>
@@ -208,6 +230,7 @@ export function BookingsTabsClient({
               <TableHead>Time</TableHead>
               <TableHead>Customer</TableHead>
               <TableHead>Phone</TableHead>
+              <TableHead>Channel</TableHead>
               <TableHead>Court</TableHead>
               <TableHead>Hr</TableHead>
               <TableHead>Total</TableHead>
@@ -221,7 +244,7 @@ export function BookingsTabsClient({
             {rows.length === 0 ? (
               <TableRow>
                 <TableCell
-                  colSpan={12}
+                  colSpan={13}
                   className="text-center py-8 text-muted-foreground"
                 >
                   No bookings found.

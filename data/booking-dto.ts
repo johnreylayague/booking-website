@@ -16,6 +16,7 @@ import type {
   BookingStatusDTO,
   BlockedTimeDTO,
   CashierBookingRowDTO,
+  CashierChannel,
   CashierRowStatus,
   ConfirmedBookingSlotDTO,
   OperatingHoursDTO,
@@ -322,6 +323,7 @@ function toCashierRowDTO(b: {
     fullName: string;
     phoneNumber: string | null;
     user: { email: string } | null;
+    group: { slug: string } | null;
   } | null;
   subtotal: Decimalish;
   convenienceFee: Decimalish;
@@ -336,6 +338,13 @@ function toCashierRowDTO(b: {
   const [startH] = startHHmm.split(':').map(Number);
   const [endH] = endHHmm.split(':').map(Number);
   const derivedDuration = ((endH - startH) + 24) % 24 || 24;
+  // Channel mirrors the Channel filter and reports — same definition everywhere:
+  // online iff the profile has a linked auth user AND is in the customers group;
+  // everything else (no user, or walkins group) counts as walk-in.
+  const channel: CashierChannel =
+    b.profile?.user !== null && b.profile?.group?.slug === 'customers'
+      ? 'online'
+      : 'walkin';
   return {
     id: b.id,
     referenceNumber: b.referenceNumber,
@@ -354,6 +363,7 @@ function toCashierRowDTO(b: {
     paymentMethod: b.paymentMethod,
     status: b.status,
     rowStatus: toRowStatus(b.status, startAt),
+    channel,
     checkedInAt: b.checkedInAt?.toISOString() ?? null,
     startAt: startAt.toISOString(),
     endAt: endAt.toISOString(),
@@ -402,7 +412,7 @@ export async function findCashierBookingsForDate(params: {
     orderBy: [{ startTime: 'asc' }, { createdAt: 'desc' }],
     include: {
       court: { select: { id: true, name: true, location: true } },
-      profile: { select: { fullName: true, phoneNumber: true, user: { select: { email: true } } } },
+      profile: { select: { fullName: true, phoneNumber: true, user: { select: { email: true } }, group: { select: { slug: true } } } },
     },
   });
   return rows.map(toCashierRowDTO);
@@ -531,7 +541,7 @@ export async function findCashierBookingByRef(
     where: { referenceNumber },
     include: {
       court: { select: { name: true, location: true } },
-      profile: { select: { fullName: true, phoneNumber: true, user: { select: { email: true } } } },
+      profile: { select: { fullName: true, phoneNumber: true, user: { select: { email: true } }, group: { select: { slug: true } } } },
     },
   });
   if (!row) return null;
