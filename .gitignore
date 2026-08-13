@@ -47,3 +47,18 @@ next-env.d.ts
 
 .vscode/mcp.json
 prisma/generated
+
+# temp assets (uploads, generated media, scratch files)
+/tmp
+
+# engineer agent memory (persistent state — gitignored, README + .gitkeep tracked)
+/.claude/memory/agent/*.json
+!/.claude/memory/agent/.gitkeep
+!/.claude/memory/agent/README.md
+
+# personal Claude Code overrides — gitignored per project
+/.claude/settings.local.json
+
+# Cursor local tooling scratch (e.g. mysql-mcp-request.json)
+/.cursor/
+.claude/worktrees/

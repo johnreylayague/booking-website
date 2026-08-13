@@ -1,7 +1,7 @@
-import { getAdminBookingsAction } from "@/lib/actions/admin-bookings-actions";
+import { getAdminBookingsAction } from "@/actions/admin-bookings-actions";
 import { BookingsTable } from "./bookings-table";
 import { BookingsSearch } from "./_components/bookings-search";
-import { BookingsPaginationClient } from "./_components/bookings-pagination-client";
+import { DataTablePagination } from "@/app/(protected)/admin/_components/pagination/data-table-pagination";
 
 interface PageProps {
   searchParams: Promise<{
@@ -14,6 +14,9 @@ interface PageProps {
 const DEFAULT_PAGE_SIZE = 10;
 
 export default async function AdminBookingsPage({ searchParams }: PageProps) {
+  // Page access is gated by the parent layout (app/(protected)/layout.tsx)
+  // via requirePageAccess('/admin/bookings') which checks the Page table row.
+
   const params = await searchParams;
 
   const page = Math.max(1, parseInt(params.page ?? '1', 10));
@@ -40,7 +43,7 @@ export default async function AdminBookingsPage({ searchParams }: PageProps) {
 
       <BookingsSearch />
       <BookingsTable bookings={bookings} />
-      <BookingsPaginationClient
+      <DataTablePagination
         page={page}
         pageSize={pageSize}
         totalPages={totalPages}

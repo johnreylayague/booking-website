@@ -1,0 +1,541 @@
+import 'server-only';
+
+import { Prisma } from '@/prisma/generated/prisma/client';
+import { prisma } from '@/lib/prisma';
+import { getDayOfWeekPht } from '@/lib/operating-hours';
+import { requirePermission } from '@/services/permission-service';
+import { ForbiddenError } from '@/lib/errors';
+import {
+  aggregateRevenueInRange,
+  countAdminBookings,
+  countBookingsInRange,
+  countCashierBookingsForDate,
+  countTotalCourts,
+  findAdminBookings,
+  findBlockedSlotsForCourt,
+  findBookingByRef,
+  findCashierBookingByRef,
+  findCashierBookingsForDate,
+  findConfirmedBookingsForCourtDate,
+  findCustomerBookingByRef,
+  findCustomerBookings,
+  findOperatingHoursForDay,
+  findRecentBookings,
+  markBookingCheckedIn,
+  markBookingNoShow,
+  updateBookingStatus,
+} from '@/data/booking-dto';
+import type { BookingConfirmationDTO, BookingDTO, CustomerBookingDTO } from '@/data/dto-types';
+import { getNextReferenceNumber } from '@/data/reference-sequence-dto';
+import type {
+  AdminBookingDetailDTO,
+  CashierBookingRowDTO,
+  CashierRowStatus,
+  DashboardDataDTO,
+} from '@/lib/dto/booking';
+import type { PermissionString } from '@/lib/auth/permissions-seed';
+import { BookingStatus, PaymentMethod } from '@/prisma/generated/prisma/enums';
+import type { TimeSlot } from '@/lib/types';
+
+/**
+ * Booking service — auth + orchestration layer.
+ *
+ * The DTO (`data/booking-dto.ts`) is the data-transfer layer: its public
+ * functions return typed DTOs. This service is the auth + orchestration
+ * layer: it adds `requirePermission` (or session check) and orchestrates
+ * multiple DTO calls.
+ *
+ * Permission keys. Keep these in sync with `auth_permission.key`.
+ * Wildcards (`bookings.*`) cover all booking sub-actions.
+ */
+const BOOKING_KEYS = {
+  view: 'bookings.view' as PermissionString,
+  create: 'bookings.create' as PermissionString,
+  update: 'bookings.update' as PermissionString,
+  // Gate contract: the layout at `app/(protected)/layout.tsx` already proves
+  // the caller has `admin.access` (exact match) before this service runs, so
+  // the service re-checks the same key to keep both gates in sync. The wider
+  // `bookings.*` grant still lives on the `admin` role so RBAC admins can
+  // scope reports-only roles later.
+  admin: 'admin.access' as PermissionString,
+} as const;
+
+// ─────────────────────────────────────────────────────────────────────────────
+// Read use-cases (one-liner: auth + delegate to DTO)
+// ─────────────────────────────────────────────────────────────────────────────
+
+/** Customer views their own booking by reference. */
+export async function getBookingForView(
+  ref: string
+): Promise<BookingConfirmationDTO | null> {
+  await requirePermission(BOOKING_KEYS.view);
+  return findBookingByRef(ref);
+}
+
+/** Customer views their own bookings list. Requires bookings.view permission. */
+export async function getCustomerBookings(): Promise<CustomerBookingDTO[]> {
+  const user = await requirePermission(BOOKING_KEYS.view);
+  return findCustomerBookings(user.id);
+}
+
+
+/** Admin dashboard — orchestrates 5 DTO queries and composes the result. */
+export async function getAdminDashboardData(): Promise<DashboardDataDTO> {
+  await requirePermission(BOOKING_KEYS.admin);
+
+  const today = new Date();
+  today.setHours(0, 0, 0, 0);
+  const tomorrow = new Date(today.getTime() + 24 * 60 * 60 * 1000);
+  const todayRange = { date: { gte: today, lt: tomorrow } };
+
+  const [
+    todaysBookingsCount,
+    todaysRevenueSum,
+    totalCourts,
+    upcomingCount,
+    recentBookings,
+  ] = await Promise.all([
+    countBookingsInRange(todayRange),
+    aggregateRevenueInRange(todayRange),
+    countTotalCourts(),
+    countBookingsInRange({
+      status: 'CONFIRMED' as const,
+      date: { gte: today },
+    }),
+    findRecentBookings(5), // already returns AdminBookingDTO[]
+  ]);
+
+  return {
+    todaysBookings: todaysBookingsCount,
+    todaysRevenue: todaysRevenueSum._sum.total
+      ? Number(todaysRevenueSum._sum.total)
+      : 0,
+    totalCourts,
+    upcomingBookings: upcomingCount,
+    recentBookings, // pass through; DTO already mapped
+  };
+}
+
+/** Paginated admin bookings list. */
+export async function getAdminBookingsPage(params: {
+  page: number;
+  pageSize: number;
+  search?: string;
+}): Promise<{
+  items: AdminBookingDetailDTO[];
+  total: number;
+  totalPages: number;
+}> {
+  await requirePermission(BOOKING_KEYS.admin);
+
+  const { page, pageSize, search } = params;
+  const skip = (page - 1) * pageSize;
+
+  const where = search
+    ? {
+        OR: [
+          { referenceNumber: { contains: search } },
+          { user: { profile: { fullName: { contains: search } } } },
+          { user: { profile: { phoneNumber: { contains: search } } } },
+        ],
+      }
+    : {};
+
+  const [items, total] = await Promise.all([
+    findAdminBookings({ where, skip, take: pageSize }), // already returns AdminBookingDetailDTO[]
+    countAdminBookings(where),
+  ]);
+
+  const totalPages = Math.ceil(total / pageSize);
+
+  return { items, total, totalPages };
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// Orchestration (multi-call — body stays in the service)
+// ─────────────────────────────────────────────────────────────────────────────
+
+/** List available booking slots for a court on a date. Public. */
+export async function getAvailableSlotsForDate(
+  courtDbId: number,
+  dateStr: string
+): Promise<TimeSlot[]> {
+  const date = new Date(`${dateStr}T00:00:00.000Z`);
+  const dayOfWeek = getDayOfWeekPht(date);
+
+  const operatingHours = await findOperatingHoursForDay(courtDbId, dayOfWeek);
+  if (!operatingHours || operatingHours.closed) {
+    return [];
+  }
+
+  const [bookings, blockedSlots] = await Promise.all([
+    findConfirmedBookingsForCourtDate(courtDbId, date),
+    findBlockedSlotsForCourt(courtDbId),
+  ]);
+
+  const dateOnly = date.toISOString().split('T')[0];
+  const blockedTimes = blockedSlots
+    .filter((slot) => slot.date.toISOString().split('T')[0] === dateOnly)
+    .map((slot) => slot.time.toISOString().slice(11, 16));
+
+  const slots: TimeSlot[] = operatingHours.hours.map((h) => {
+    const timeStr = `${h.toString().padStart(2, '0')}:00`;
+
+    // @db.Time(0) values are stored at UTC midnight; on a PHT server
+    // `.getHours()` returns the local hour (UTC + 8), which silently shifts
+    // any slot hour < 8 into the wrong range. Use `.getUTCHours()` so the
+    // value matches the PHT-anchored hour convention used elsewhere
+    // (e.g. `getHourPht` in lib/operating-hours).
+    const isBlocked = blockedTimes.includes(timeStr);
+    const isBooked = bookings.some((booking) => {
+      // @db.Time(0) stores HH:MM:SS at UTC midnight. `getUTCHours()` returns
+      // the PHT-anchored hour (UTC hour + 8 wraps to 0-23). A booking that
+      // ends at midnight (00:00) is stored as `endTime = 00:00:00 UTC = 24:00`.
+      // Handle `endH === 0` as 24 so the range check covers hour 23.
+      const bookingStart = booking.startTime.getUTCHours();
+      const bookingEnd = booking.endTime.getUTCHours();
+      const endH = bookingEnd === 0 ? 24 : bookingEnd;
+      return h >= bookingStart && h < endH;
+    });
+
+    return { time: timeStr, available: !isBooked && !isBlocked };
+  });
+
+  return slots;
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// Cashier read use-case
+// ─────────────────────────────────────────────────────────────────────────────
+
+const CASHIER_KEYS = {
+  view: 'bookings.view' as PermissionString,
+  update: 'bookings.update' as PermissionString,
+} as const;
+
+/**
+ * Translate the UI status filter (which can be the derived 'upcoming'
+ * or any BookingStatus) into the `statuses` array the DTO expects,
+ * plus an optional `startAt > now` filter for the 'upcoming' case.
+ */
+function translateCashierStatusFilter(
+  status: CashierRowStatus | 'all'
+): { statuses: BookingStatus[]; startAtFilter: Date | null } {
+  if (status === 'all') {
+    return { statuses: [], startAtFilter: null };
+  }
+  if (status === 'upcoming') {
+    return { statuses: [BookingStatus.CONFIRMED], startAtFilter: new Date() };
+  }
+  return { statuses: [status as BookingStatus], startAtFilter: null };
+}
+
+/**
+ * Cashier bookings list — paginated by date with search and status filter.
+ * Requires bookings.view permission.
+ */
+export async function getCashierBookingsPage(params: {
+  date: string;
+  dateFrom?: string;
+  search?: string;
+  status: CashierRowStatus | 'all';
+  page: number;
+  pageSize: number;
+}): Promise<{
+  items: Awaited<ReturnType<typeof findCashierBookingsForDate>>;
+  total: number;
+  totalPages: number;
+}> {
+  await requirePermission(CASHIER_KEYS.view);
+
+  const { statuses, startAtFilter } = translateCashierStatusFilter(params.status);
+
+  const whereWithDate = {
+    date: params.date,
+    dateFrom: params.dateFrom,
+    search: params.search,
+    statuses,
+    skip: (params.page - 1) * params.pageSize,
+    take: params.pageSize,
+  };
+
+  // The 'upcoming' extra filter must be applied after the base query
+  // because it is not expressible via the existing where-clause shape.
+  if (startAtFilter !== null) {
+    const baseItems = await findCashierBookingsForDate(whereWithDate);
+    const filtered = baseItems.filter((row) => {
+      return new Date(row.startAt) > startAtFilter;
+    });
+    // Pagination is post-filter for upcoming; total reflects filtered count.
+    const start = (params.page - 1) * params.pageSize;
+    const paged = filtered.slice(start, start + params.pageSize);
+    return {
+      items: paged,
+      total: filtered.length,
+      totalPages: Math.max(1, Math.ceil(filtered.length / params.pageSize)),
+    };
+  }
+
+  const [items, total] = await Promise.all([
+    findCashierBookingsForDate(whereWithDate),
+    countCashierBookingsForDate({
+      date: params.date,
+      dateFrom: params.dateFrom,
+      search: params.search,
+      statuses,
+    }),
+  ]);
+
+  return {
+    items,
+    total,
+    totalPages: Math.max(1, Math.ceil(total / params.pageSize)),
+  };
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// Write use-cases
+// ─────────────────────────────────────────────────────────────────────────────
+
+/** Customer creates a booking. Requires a session. */
+export async function createBookingForUser(data: {
+  courtDbId: number;
+  date: string;
+  startTime: string;
+  endTime: string;
+  subtotal: number;
+  convenienceFee: number;
+  total: number;
+  paymentMethod: PaymentMethod;
+  idempotencyKey: string;
+}): Promise<BookingDTO> {
+  const user = await requirePermission(BOOKING_KEYS.create);
+
+  // Resolve the customer's profile id (Int) from the authenticated user.
+  // Every booking is FK-linked to Profile, even for registered users.
+  const profile = await prisma.profile.findUnique({
+    where: { userId: user.id },
+    select: { id: true },
+  });
+  if (!profile) {
+    throw new Error('No profile linked to the current user.');
+  }
+
+  // ── Overlap detection: reject if any active booking occupies this interval ──
+  // Standard interval overlap: (startA < endB) AND (endA > startB).
+  // Anchor the date at UTC midnight and the times at UTC `HH:MM:SS.000Z` so
+  // the literal PHT-anchored hour matches the stored `@db.Time(0)` value
+  // (which is stored as `UTC midnight + PHT hour`). This mirrors the cashier
+  // overlap query at `actions/cashier-booking-actions.ts:236`.
+  const newStart = new Date(`1970-01-01T${data.startTime}:00.000Z`);
+  const newEnd   = new Date(`1970-01-01T${data.endTime}:00.000Z`);
+  const date = new Date(`${data.date}T00:00:00.000Z`);
+  const overlapping = await prisma.booking.findMany({
+    where: {
+      courtId: data.courtDbId,
+      date,
+      status: { in: ['CONFIRMED', 'CHECKED_IN', 'COMPLETED'] },
+      startTime: { lt: newEnd },
+      endTime:   { gt: newStart },
+    },
+    select: { startTime: true, endTime: true },
+  });
+
+  if (overlapping.length > 0) {
+    const conflictHours = overlapping.flatMap((o) => {
+      // Stored hours are PHT-anchored (UTC midnight + PHT hour).
+      const s = o.startTime.getUTCHours();
+      const e = o.endTime.getUTCHours();
+      return Array.from({ length: e - s }, (_, i) => `${s + i}:00`);
+    });
+    throw new ForbiddenError(
+      `Some hours were just booked (${conflictHours.join(', ')}). Please pick a different time.`
+    );
+  }
+  // ───────────────────────────────────────────────────────────────────────────
+
+  const booking = await createBooking({
+    profileId: profile.id,
+    idempotencyKey: data.idempotencyKey,
+    courtId: data.courtDbId,
+    date,
+    startTime: newStart,
+    endTime: newEnd,
+    subtotal: data.subtotal,
+    convenienceFee: data.convenienceFee,
+    total: data.total,
+    paymentMethod: data.paymentMethod,
+  });
+
+  return { referenceNumber: booking.referenceNumber };
+}
+
+type CreateBookingInput = {
+  profileId: number;
+  idempotencyKey: string;
+  courtId: number;
+  date: Date;
+  startTime: Date;
+  endTime: Date;
+  subtotal: number;
+  convenienceFee: number;
+  total: number;
+  paymentMethod: PaymentMethod;
+};
+
+export async function createBooking(input: CreateBookingInput) {
+  try {
+    return await prisma.$transaction(async (tx) => {
+      const existing = await tx.booking.findUnique({
+        where: {
+          idempotencyKey: input.idempotencyKey,
+        },
+      });
+
+      if (existing) {
+        return existing;
+      }
+
+      const referenceNumber = await getNextReferenceNumber(tx);
+
+      return tx.booking.create({
+        data: {
+          profileId: input.profileId,
+          idempotencyKey: input.idempotencyKey,
+          courtId: input.courtId,
+          date: input.date,
+          startTime: input.startTime,
+          endTime: input.endTime,
+          subtotal: input.subtotal,
+          convenienceFee: input.convenienceFee,
+          total: input.total,
+          paymentMethod: input.paymentMethod,
+          referenceNumber,
+        },
+      });
+    });
+  } catch (error) {
+    if (
+      error instanceof Prisma.PrismaClientKnownRequestError &&
+      error.code === 'P2002'
+    ) {
+      const existing = await prisma.booking.findUnique({
+        where: { idempotencyKey: input.idempotencyKey },
+      });
+      if (existing) {
+        return existing;
+      }
+    }
+    throw error;
+  }
+}
+
+/**
+ * Customer cancels their own booking. Requires `bookings.update` permission
+ * (granted to the `customer` and `staff` roles via the permission seed).
+ *
+ * Ownership is enforced in two layers:
+ *   1. `findCustomerBookingByRef(referenceNumber, userId)` — returns null for
+ *      references that don't exist OR belong to someone else. We surface this
+ *      as a 404-style forbidden so we don't leak existence.
+ *   2. The status + startTime guard enforces the cancel rule:
+ *        status === CONFIRMED && startTime > now
+ *      Anything else throws `ForbiddenError` with a human-readable message.
+ */
+export async function cancelBookingForUser(input: {
+  userId: string;
+  referenceNumber: string;
+}): Promise<CustomerBookingDTO> {
+  await requirePermission(BOOKING_KEYS.update);
+
+  const booking = await findCustomerBookingByRef(
+    input.referenceNumber,
+    input.userId
+  );
+  if (!booking) {
+    throw new ForbiddenError('Booking not found');
+  }
+
+  if (booking.status !== BookingStatus.CONFIRMED) {
+    throw new ForbiddenError('Only confirmed bookings can be cancelled');
+  }
+
+  const startAt = new Date(`${booking.date}T${booking.startTime}`);
+  if (Number.isNaN(startAt.getTime()) || startAt <= new Date()) {
+    throw new ForbiddenError('Only future bookings can be cancelled');
+  }
+
+  return updateBookingStatus(
+    input.referenceNumber,
+    input.userId,
+    BookingStatus.CANCELLED
+  );
+}
+
+/**
+ * Cashier checks a customer in. Validates:
+ *   1. The caller has bookings.update permission.
+ *   2. The booking is currently CONFIRMED.
+ *   3. now >= startAt (the play window has opened).
+ *   4. now < endAt (the play window has not yet closed).
+ * Throws ForbiddenError with a human-readable message on any failure.
+ */
+export async function checkInBooking(input: {
+  referenceNumber: string;
+}): Promise<CashierBookingRowDTO> {
+  await requirePermission(CASHIER_KEYS.update);
+
+  const booking = await findCashierBookingByRef(input.referenceNumber);
+  if (!booking) {
+    throw new ForbiddenError(`Booking ${input.referenceNumber} not found`);
+  }
+
+  if (booking.status !== BookingStatus.CONFIRMED) {
+    throw new ForbiddenError(
+      `Cannot check in a booking with status ${booking.status}`
+    );
+  }
+
+  const now = new Date();
+  const startAt = new Date(booking.startAt);
+  const endAt = new Date(booking.endAt);
+
+  if (now < startAt) {
+    throw new ForbiddenError(
+      `Check-in opens at ${booking.startTime}. Please wait.`
+    );
+  }
+  if (now >= endAt) {
+    throw new ForbiddenError(
+      `Booking ended at ${booking.endTime}. Mark as No Show instead.`
+    );
+  }
+
+  return markBookingCheckedIn(input.referenceNumber);
+}
+
+/**
+ * Cashier marks a confirmed booking as no-show.
+ * Validates:
+ *   1. The caller has bookings.update permission.
+ *   2. The booking is currently CONFIRMED.
+ * Throws ForbiddenError with a human-readable message on failure.
+ */
+export async function markNoShow(input: {
+  referenceNumber: string;
+}): Promise<CashierBookingRowDTO> {
+  await requirePermission(CASHIER_KEYS.update);
+
+  const booking = await findCashierBookingByRef(input.referenceNumber);
+  if (!booking) {
+    throw new ForbiddenError(`Booking ${input.referenceNumber} not found`);
+  }
+
+  if (booking.status !== BookingStatus.CONFIRMED) {
+    throw new ForbiddenError(
+      `Cannot mark as No Show a booking with status ${booking.status}`
+    );
+  }
+
+  return markBookingNoShow(input.referenceNumber);
+}

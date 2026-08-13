@@ -1,10 +1,11 @@
-'use client';
+﻿'use client';
 
+import { useState, useTransition } from 'react';
 import { useForm, Controller } from 'react-hook-form';
-import { useTransition } from 'react';
 import { zodResolver } from '@hookform/resolvers/zod';
-import { addCourt } from '@/lib/actions/court-actions';
-import { showFormError } from '@/lib/utils/toast-utils';
+import { addCourt } from '@/actions/court-actions';
+import { showErrorToast, showSuccessToast } from '@/lib/utils/toast-utils';
+import { ActionResult } from '@/lib/utils/action-result';
 import {
   courtFormSchema,
   type CourtFormData,
@@ -23,6 +24,7 @@ import { Field, FieldLabel, FieldError } from '@/components/ui/field';
 import { Loader2 } from 'lucide-react';
 import type { VenueOption } from '@/lib/queries/venue';
 import type { SportTypeOption } from '@/lib/queries/sport-type';
+import { ImageUploadField } from './image-upload-field';
 
 interface AddCourtFormProps {
   venues: VenueOption[];
@@ -43,7 +45,7 @@ export function AddCourtForm({
       venueUuid: venues[0]?.uuid ?? '',
       description: 'Full-court basketball court with indoor lighting',
       pricePerHour: '50',
-      images: 'https://example.com/court1.jpg',
+      images: '',
       amenities: 'Parking, Restroom, Lighting, Water Fountain',
       rules: 'No food, No smoking, Wear athletic shoes',
       location: '',
@@ -51,10 +53,17 @@ export function AddCourtForm({
   });
 
   const [isPending, startTransition] = useTransition();
+  // Track selected images so the form can append them to FormData on submit
+  const [selectedImages, setSelectedImages] = useState<{ kept: string[]; new: File[] }>({
+    kept: [],
+    new: [],
+  });
 
+  // eslint-disable-next-line react-hooks/exhaustive-deps
   const onSubmit = handleSubmit(async (data: CourtFormData) => {
     startTransition(async () => {
       const formData = new FormData();
+      // Set non-image fields
       Object.entries(data).forEach(([key, value]) => {
         if (value !== undefined) formData.set(key, value);
       });
@@ -64,14 +73,25 @@ export function AddCourtForm({
         if (selectedVenue) formData.set('location', selectedVenue.address);
       }
 
+      // Append kept existing URLs and new file uploads — server reads them via
+      // formData.getAll('existingImages') (strings) and formData.getAll('images') (Files)
+      for (const url of selectedImages.kept) {
+        formData.append('existingImages', url);
+      }
+      for (const file of selectedImages.new) {
+        formData.append('images', file);
+      }
+
       const result = await addCourt(formData);
 
-      if (result?.errors?.form) {
-        showFormError(result.errors.form.join(' '));
+      if (result.type === ActionResult.SUCCESS) {
+        showSuccessToast(`Court ${result.court.name} created`);
+        setSelectedImages({ kept: [], new: [] });
+        onSuccess?.();
         return;
       }
 
-      if (result?.errors) {
+      if (result.type === ActionResult.VALIDATION) {
         Object.entries(result.errors).forEach(([field, messages]) => {
           if (Array.isArray(messages)) {
             messages.forEach((message) => {
@@ -85,7 +105,18 @@ export function AddCourtForm({
         return;
       }
 
-      onSuccess?.();
+      if (result.type === ActionResult.UNAUTHORIZED) {
+        showErrorToast(result.message);
+        return;
+      }
+      if (result.type === ActionResult.FORBIDDEN) {
+        showErrorToast(result.message);
+        return;
+      }
+      if (result.type === ActionResult.UNEXPECTED) {
+        showErrorToast(result.message);
+        return;
+      }
     });
   });
 
@@ -132,11 +163,13 @@ export function AddCourtForm({
                   </SelectValue>
                 </SelectTrigger>
                 <SelectContent>
-                  {sportTypes.map((sport) => (
+                  {sportTypes.map((sport) => {
+  return (
                     <SelectItem key={sport.uuid} value={sport.uuid}>
                       {sport.name}
                     </SelectItem>
-                  ))}
+                  );
+})}
                 </SelectContent>
               </Select>
               {fieldState.invalid && <FieldError errors={[fieldState.error]} />}
@@ -168,11 +201,13 @@ export function AddCourtForm({
                   </SelectValue>
                 </SelectTrigger>
                 <SelectContent>
-                  {venues.map((venue) => (
+                  {venues.map((venue) => {
+  return (
                     <SelectItem key={venue.uuid} value={venue.uuid}>
                       {venue.name}
                     </SelectItem>
-                  ))}
+                  );
+})}
                 </SelectContent>
               </Select>
               {fieldState.invalid && <FieldError errors={[fieldState.error]} />}
@@ -209,9 +244,8 @@ export function AddCourtForm({
             <Input
               {...field}
               id={field.name}
-              type="number"
-              min="0"
-              step="0.01"
+              type="text"
+              inputMode="decimal"
               placeholder="50.00"
               aria-invalid={fieldState.invalid}
             />
@@ -221,22 +255,16 @@ export function AddCourtForm({
       />
 
       {/* Images */}
-      <Controller
-        name="images"
-        control={control}
-        render={({ field, fieldState }) => (
-          <Field orientation="vertical" data-invalid={fieldState.invalid}>
-            <FieldLabel htmlFor={field.name}>Images URL</FieldLabel>
-            <Input
-              {...field}
-              id={field.name}
-              placeholder="https://example.com/image1.jpg, https://example.com/image2.jpg"
-              aria-invalid={fieldState.invalid}
-            />
-            {fieldState.invalid && <FieldError errors={[fieldState.error]} />}
-          </Field>
-        )}
-      />
+      <Field orientation="vertical">
+        <FieldLabel>Images</FieldLabel>
+        <ImageUploadField
+          name="images"
+          maxFiles={8}
+          onChange={(kept, newFiles) => {
+            setSelectedImages({ kept, new: newFiles });
+          }}
+        />
+      </Field>
 
       {/* Amenities */}
       <Controller

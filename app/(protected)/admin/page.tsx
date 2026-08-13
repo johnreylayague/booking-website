@@ -1,73 +1,60 @@
-import { format } from "date-fns";
+import { format } from 'date-fns';
 import {
   CalendarIcon,
   DollarSignIcon,
   LayoutGridIcon,
   ListOrderedIcon,
-} from "lucide-react";
+} from 'lucide-react';
 
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { Badge } from '@/components/ui/badge';
 import {
-  Card,
-  CardContent,
-  CardHeader,
-  CardTitle,
-} from "@/components/ui/card";
-import { Badge } from "@/components/ui/badge";
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
-import { getAdminDashboardDataAction } from "@/lib/actions/admin-actions";
-
-function StatCard({
-  title,
-  value,
-  subtitle,
-  icon: Icon,
-}: {
-  title: string;
-  value: string | number;
-  subtitle?: string;
-  icon: React.ComponentType<{ className?: string }>;
-}) {
-  return (
-    <Card>
-      <CardHeader className="flex flex-row items-center justify-between pb-2">
-        <CardTitle className="text-sm font-medium text-muted-foreground">
-          {title}
-        </CardTitle>
-        <Icon className="size-4 text-muted-foreground" />
-      </CardHeader>
-      <CardContent>
-        <div className="text-2xl font-bold">{value}</div>
-        {subtitle && (
-          <p className="text-xs text-muted-foreground mt-1">{subtitle}</p>
-        )}
-      </CardContent>
-    </Card>
-  );
-}
-
-function getStatusBadgeVariant(
-  status: "upcoming" | "completed" | "cancelled" | "refunded"
-) {
-  switch (status) {
-    case "upcoming":
-      return "default";
-    case "completed":
-      return "outline";
-    case "cancelled":
-    case "refunded":
-      return "destructive";
-    default:
-      return "secondary";
-  }
-}
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from '@/components/ui/table';
+import { getAdminDashboardDataAction } from '@/actions/admin-actions';
+import { ForbiddenPageError, SessionExpiredError } from '@/lib/errors';
+import { StatCard } from './_components/stat-card';
+import { getStatusBadgeVariant } from './_lib/status-badge';
 
 export default async function AdminDashboardPage() {
-  const data = await getAdminDashboardDataAction();
+  const result = await getAdminDashboardDataAction();
+
+  // Discriminated union narrowing — mirrors server-action-client-flow.md pattern.
+  if (result.type === 'unauthorized') {
+    // Throw typed error so error.tsx can branch on error.name and render
+    // "Session expired" with a "Sign in again" link (no retry — would fail the
+    // same way).
+    throw new SessionExpiredError(result.message);
+  }
+  if (result.type === 'forbidden') {
+    // Throw typed error so error.tsx can branch on error.name and render
+    // "Access denied" with a "Go home" link (no retry — permission won't change).
+    throw new ForbiddenPageError(result.message);
+  }
+  if (result.type === 'unexpected') {
+    // Throw with result.message so error.tsx logs the real reason to the
+    // server console and shows "Try Again" for potentially-transient failures.
+    throw new Error(result.message);
+  }
+
+  // ─── Simulate errors — uncomment to test error boundary UI ───
+  // throw new SessionExpiredError('Session expired. Please sign in again.');
+  // throw new ForbiddenPageError("You don't have access to this page.");
+  // throw new Error('An unexpected error occurred. Please try again.');
+  // NOTE: test will fail while any of the above are uncommented.
+  // ─────────────────────────────────────────────────────────────
+
+  const data = result.data;
 
   return (
     <div className="space-y-8">
       <div>
-        <h1 className="text-2xl font-bold">Dashboard</h1>
+        <h1 className="text-2xl font-bold">Admin Dashboard</h1>
         <p className="text-muted-foreground">
           Overview of your court booking system
         </p>
@@ -77,7 +64,7 @@ export default async function AdminDashboardPage() {
         <StatCard
           title="Today's Bookings"
           value={data.todaysBookings}
-          subtitle={`${format(new Date(), "MMMM d, yyyy")}`}
+          subtitle={`${format(new Date(), 'MMMM d, yyyy')}`}
           icon={CalendarIcon}
         />
         <StatCard
@@ -116,25 +103,25 @@ export default async function AdminDashboardPage() {
               </TableRow>
             </TableHeader>
             <TableBody>
-              {data.recentBookings.map((booking) => (
-                <TableRow key={booking.id}>
-                  <TableCell className="font-medium">
-                    {booking.referenceNumber}
-                  </TableCell>
-                  <TableCell>{booking.courtName}</TableCell>
-                  <TableCell>
-                    {format(new Date(booking.date), "MMM d, yyyy")}
-                  </TableCell>
-                  <TableCell>${booking.total.toFixed(2)}</TableCell>
-                  <TableCell>
-                    <Badge
-                      variant={getStatusBadgeVariant(booking.status)}
-                    >
-                      {booking.status}
-                    </Badge>
-                  </TableCell>
-                </TableRow>
-              ))}
+              {data.recentBookings.map((booking) => {
+                return (
+                  <TableRow key={booking.id}>
+                    <TableCell className="font-medium">
+                      {booking.referenceNumber}
+                    </TableCell>
+                    <TableCell>{booking.courtName}</TableCell>
+                    <TableCell>
+                      {format(new Date(booking.date), 'MMM d, yyyy')}
+                    </TableCell>
+                    <TableCell>${booking.total.toFixed(2)}</TableCell>
+                    <TableCell>
+                      <Badge variant={getStatusBadgeVariant(booking.status)}>
+                        {booking.status}
+                      </Badge>
+                    </TableCell>
+                  </TableRow>
+                );
+              })}
             </TableBody>
           </Table>
         </CardContent>

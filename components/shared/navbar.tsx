@@ -1,72 +1,36 @@
-import Link from 'next/link';
-import { auth } from '@/lib/auth';
-import { logout } from '@/lib/actions/auth-actions';
-import { Button } from '@/components/ui/button';
-import { CalendarIcon, UserIcon } from 'lucide-react';
-import { MobileMenuToggle } from './mobile-menu';
+import { type SessionUserDTO } from '@/data/auth';
+import { requirePageAccess } from '@/services/page-service';
+import { ForbiddenError, UnauthorizedError } from '@/lib/errors';
+import { PROTECTED_PREFIXES } from '@/constants/routes';
+import { GuestNavbar } from './guest-navbar';
+import { AuthedNavbar } from './authed-navbar';
 
-type BetterAuthSessionResponse = Awaited<
-  ReturnType<typeof auth.api.getSession>
->;
+export async function Navbar() {
+  let user: SessionUserDTO | null = null;
+  let isGuest = false;
 
-export async function Navbar({ user }: { user: BetterAuthSessionResponse }) {
-  const sessionUser = user?.user ?? null;
+  try {
+    // Same gate the protected layout runs, so the navbar can never advertise
+    // a link that the gate would then refuse. Returns the session it already
+    // resolved — no separate getSessionUserDTO call on this path.
+    // PROTECTED_PREFIXES.CUSTOMER is the same constant proxy.ts uses.
+    const access = await requirePageAccess(PROTECTED_PREFIXES.CUSTOMER);
+    user = access.user;
+  } catch (e) {
+    // No session, or signed in without customers.access — both render the
+    // guest navbar. Non-customers (admin, staff) are treated as visitors on
+    // the customer-facing chrome.
+    if (e instanceof UnauthorizedError || e instanceof ForbiddenError) {
+      isGuest = true;
+    } else {
+      // Anything else is a config error — NoMatchingPageError (page row
+      // missing or deactivated) propagates so misconfiguration fails loudly
+      // rather than silently hiding links.
+      throw e;
+    }
+  }
 
-  return (
-    <header className="sticky top-0 z-50 w-full border-b bg-background/95 backdrop-blur supports-backdrop-filter:bg-background/60">
-      <div className="container flex h-16 items-center justify-between">
-        <Link href="/" className="flex items-center gap-2">
-          <CalendarIcon className="size-6" />
-          <span className="font-heading text-lg font-semibold">
-            CourtAccess
-          </span>
-        </Link>
+  if (isGuest || !user) return <GuestNavbar />;
 
-        <nav className="hidden md:flex items-center gap-6">
-          <Link
-            href="/"
-            className="text-sm font-medium hover:text-foreground/80"
-          >
-            Courts
-          </Link>
-          <Link
-            href="/bookings"
-            className="text-sm font-medium hover:text-foreground/80"
-          >
-            My Bookings
-          </Link>
-        </nav>
-
-        <div className="hidden md:flex items-center gap-4">
-          {sessionUser ? (
-            <div className="flex items-center gap-4">
-              <Link href="/profile">
-                <Button variant="ghost" size="sm">
-                  <UserIcon className="size-4 mr-2" />
-                  {sessionUser.name}
-                </Button>
-              </Link>
-              <form action={logout}>
-                <Button variant="outline" size="sm" type="submit">
-                  Logout
-                </Button>
-              </form>
-            </div>
-          ) : (
-            <Link href="/auth">
-              <Button size="sm">Sign In</Button>
-            </Link>
-          )}
-        </div>
-
-        <MobileMenuToggle user={sessionUser}>
-          <form action={logout}>
-            <Button variant="outline" type="submit">
-              Logout
-            </Button>
-          </form>
-        </MobileMenuToggle>
-      </div>
-    </header>
-  );
+  return <AuthedNavbar user={user} />;
 }

@@ -1,21 +1,30 @@
-import { getSession } from '@/lib/actions/auth-actions';
-import { redirect } from 'next/navigation';
 import { AdminSidebar } from '@/components/admin/admin-sidebar';
+import { getSessionUserDTO } from '@/data/auth';
+import { getVisiblePagesForUser } from '@/services/page-service';
 
-export default async function AdminLayout({ children }: { children: React.ReactNode }) {
-  const session = await getSession();
-
-  if (!session) {
-    redirect('/');
-  }
-
-  // TODO: Add admin role check when roles are implemented
-  // const isAdmin = session.user.role === 'ADMIN';
-  // if (!isAdmin) redirect('/');
-
+/**
+ * Admin chrome. The shared parent layout (app/(protected)/layout.tsx) has
+ * already run `requirePageAccess(pathname)` — this layout only renders UI.
+ */
+export default async function AdminLayout({
+  children,
+}: {
+  children: React.ReactNode;
+}) {
+  const user = await getSessionUserDTO();
+  const visiblePages = user ? await getVisiblePagesForUser(user.id) : [];
+  const visibleHrefs = Array.from(
+    new Set(visiblePages.map((p) => p.pathPattern))
+  );
   return (
     <div className="flex min-h-screen">
-      <AdminSidebar />
+      <AdminSidebar
+        visibleHrefs={visibleHrefs}
+        pages={visiblePages}
+        userName={user?.name}
+        userEmail={user?.email}
+      />
+
       <div className="flex-1 p-8 overflow-auto">{children}</div>
     </div>
   );

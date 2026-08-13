@@ -1,18 +1,18 @@
 // data/availability-dto.ts
 import 'server-only';
 import { prisma } from '@/lib/prisma';
-import { getCurrentSession } from '@/data/auth';
 import type { CourtDTO, BlockedSlotDTO } from '@/lib/dto/availability';
 
-async function requireAdmin(): Promise<void> {
-  const session = await getCurrentSession();
-  if (!session?.user) {
-    throw new Error('Unauthorized');
-  }
-}
+/**
+ * Availability DTO — pure data access.
+ *
+ * Every function is a thin wrapper around `prisma.court.*` or `prisma.blockedSlot.*`.
+ * No session check, no permission check, no auth throws, no string parsing.
+ * Auth + business rules live in `lib/services/availability-service.ts`.
+ */
 
-export async function getCourtsDTO(): Promise<CourtDTO[]> {
-  await requireAdmin();
+/** Find all courts, with their venue name. */
+export async function findAllCourts(): Promise<CourtDTO[]> {
   const courts = await prisma.court.findMany({
     include: {
       venue: {
@@ -30,14 +30,14 @@ export async function getCourtsDTO(): Promise<CourtDTO[]> {
   }));
 }
 
-export async function getBlockedSlotsDTO(
+/**
+ * Find blocked slots for a court on a given date. Filtering is done in code
+ * (compares ISO date strings) to avoid timezone issues with date comparisons.
+ */
+export async function findBlockedSlotsForCourtOnDate(
   courtId: number,
   dateStr: string
 ): Promise<BlockedSlotDTO[]> {
-  await requireAdmin();
-
-  // Query all blocked slots for this court, then filter by date string
-  // This avoids timezone issues with date comparisons
   const blockedSlots = await prisma.blockedSlot.findMany({
     where: {
       courtId,
@@ -60,50 +60,26 @@ export async function getBlockedSlotsDTO(
     });
 }
 
-export async function createBlockedSlotDTO(
-  courtId: number,
-  dateStr: string,
-  timeStr: string
-): Promise<void> {
-  await requireAdmin();
-
-  // Parse date string "yyyy-MM-dd" as local date
-  const [year, month, day] = dateStr.split('-').map(Number);
-  const date = new Date(`${String(year)}-${String(month).padStart(2, '0')}-${String(day).padStart(2, '0')}`);
-
-  // Parse time string "HH:mm" to create a UTC time
-  const [hours, minutes] = timeStr.split(':').map(Number);
-  const time = new Date(Date.UTC(1970, 0, 1, hours, minutes));
-
+/** Create a blocked-slot record. Caller is responsible for auth and for
+ *  parsing the date/time strings (use `parseLocalDate` / `parseTimeOfDay`
+ *  from `@/data/dto-helpers`). */
+export async function createBlockedSlotRecord(input: {
+  courtId: number;
+  date: Date;
+  time: Date;
+}): Promise<void> {
   await prisma.blockedSlot.create({
-    data: {
-      courtId,
-      date,
-      time,
-    },
+    data: input,
   });
 }
 
-export async function deleteBlockedSlotDTO(
-  courtId: number,
-  dateStr: string,
-  timeStr: string
-): Promise<void> {
-  await requireAdmin();
-
-  // Parse date string "yyyy-MM-dd" as local date
-  const [year, month, day] = dateStr.split('-').map(Number);
-  const date = new Date(`${String(year)}-${String(month).padStart(2, '0')}-${String(day).padStart(2, '0')}`);
-
-  // Parse time string "HH:mm" to create a UTC time
-  const [hours, minutes] = timeStr.split(':').map(Number);
-  const time = new Date(Date.UTC(1970, 0, 1, hours, minutes));
-
+/** Delete blocked-slot records matching a court + date + time. */
+export async function deleteBlockedSlotRecord(input: {
+  courtId: number;
+  date: Date;
+  time: Date;
+}): Promise<void> {
   await prisma.blockedSlot.deleteMany({
-    where: {
-      courtId,
-      date,
-      time,
-    },
+    where: input,
   });
 }

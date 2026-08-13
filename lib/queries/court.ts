@@ -1,5 +1,7 @@
 import { prisma } from '@/lib/prisma';
 import { Court, PaginationParams, PaginatedResult } from '@/lib/types';
+import { parseJsonStringArray, parseJsonCoordinates } from '@/data/court-dto';
+import { formatTimeOfDay } from '@/data/dto-helpers';
 
 export async function getSportTypeByUuid(uuid: string) {
   return prisma.sportType.findUnique({ where: { uuid } });
@@ -29,7 +31,9 @@ export async function getCourts(
       include: {
         venue: true,
         sportType: true,
-        operatingHours: true,
+        operatingHours: {
+          include: { slots: { select: { hour: true }, orderBy: { hour: 'asc' } } },
+        },
       },
       orderBy: { createdAt: 'desc' },
       skip,
@@ -50,20 +54,26 @@ export async function getCourts(
     venueUuid: court.venue.uuid,
     venueDbId: court.venueId,
     description: court.description || '',
-    images: court.images as string[],
+    images: parseJsonStringArray(court.images),
     pricePerHour: Number(court.pricePerHour),
-    amenities: court.amenities as string[],
-    rules: court.rules as string[],
+    amenities: parseJsonStringArray(court.amenities),
+    rules: parseJsonStringArray(court.rules),
     rating: Number(court.rating),
     reviewCount: court.reviewCount,
     location: court.location,
-    operatingHours: court.operatingHours.map((oh) => ({
-      dayOfWeek: oh.dayOfWeek,
-      openTime: oh.openTime.toString().slice(0, 5),
-      closeTime: oh.closeTime.toString().slice(0, 5),
-      closed: oh.closed,
-    })),
-    coordinates: court.coordinates as { lat: number; lng: number } | undefined,
+    operatingHours: court.operatingHours.map((oh) => {
+      const hours = oh.slots.map((s: { hour: number }) => s.hour);
+      const minHour = hours[0] ?? 0;
+      const maxHour = hours[hours.length - 1] ?? 0;
+      const pad = (n: number) => String(n).padStart(2, '0');
+      return {
+        dayOfWeek: oh.dayOfWeek,
+        openTime: `${pad(minHour)}:00`,
+        closeTime: `${pad(maxHour + 1)}:00`,
+        closed: oh.closed,
+      };
+    }),
+    coordinates: parseJsonCoordinates(court.coordinates),
   }));
 
   return {
@@ -81,7 +91,9 @@ export async function getCourtById(uuid: string): Promise<Court | null> {
     include: {
       venue: true,
       sportType: true,
-      operatingHours: true,
+      operatingHours: {
+        include: { slots: { select: { hour: true }, orderBy: { hour: 'asc' } } },
+      },
     },
   });
 
@@ -118,12 +130,18 @@ export async function getCourtById(uuid: string): Promise<Court | null> {
     rating: Number(court.rating),
     reviewCount: court.reviewCount,
     location: court.location,
-    operatingHours: court.operatingHours.map((oh) => ({
-      dayOfWeek: oh.dayOfWeek,
-      openTime: oh.openTime.toString().slice(0, 5),
-      closeTime: oh.closeTime.toString().slice(0, 5),
-      closed: oh.closed,
-    })),
+    operatingHours: court.operatingHours.map((oh) => {
+      const hours = oh.slots.map((s: { hour: number }) => s.hour);
+      const minHour = hours[0] ?? 0;
+      const maxHour = hours[hours.length - 1] ?? 0;
+      const pad = (n: number) => String(n).padStart(2, '0');
+      return {
+        dayOfWeek: oh.dayOfWeek,
+        openTime: `${pad(minHour)}:00`,
+        closeTime: `${pad(maxHour + 1)}:00`,
+        closed: oh.closed,
+      };
+    }),
     coordinates: court.coordinates
       ? (JSON.parse(court.coordinates as string) as { lat: number; lng: number })
       : undefined,

@@ -22,25 +22,8 @@ import {
   DialogTrigger,
 } from "@/components/ui/dialog";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
-import type { AdminBookingDetailDTO, BookingStatusDTO } from "@/lib/dto/booking";
-
-function getStatusBadgeVariant(
-  status: BookingStatusDTO
-) {
-  switch (status) {
-    case "upcoming":
-      return "default";
-    case "pending":
-      return "secondary";
-    case "completed":
-      return "outline";
-    case "cancelled":
-    case "refunded":
-      return "destructive";
-    default:
-      return "secondary";
-  }
-}
+import type { AdminBookingDetailDTO } from "@/lib/dto/booking";
+import { getStatusBadgeVariant } from "../_lib/status-badge";
 
 function BookingDetailsDialog({ booking }: { booking: AdminBookingDetailDTO }) {
   return (

@@ -1,214 +1,409 @@
-import { prisma } from '../lib/prisma';
+import 'dotenv/config';
+import { PrismaClient, type PageRouteType } from '../prisma/generated/prisma/client';
+import { PrismaMariaDb } from '@prisma/adapter-mariadb';
+import { PERMISSION_DEFINITIONS, ROLE_PERMISSION_KEYS } from '../lib/auth/permissions-seed';
+import { ensureOperatingHoursInvariant } from '../data/operating-hours-invariant';
 
-async function main() {
-  // Clean existing data
-  await prisma.blockedSlot.deleteMany();
-  await prisma.operatingHours.deleteMany();
-  await prisma.court.deleteMany();
-  await prisma.venue.deleteMany();
-  await prisma.sportType.deleteMany();
+const host = process.env.DB_HOST;
+const port = process.env.DB_PORT ? parseInt(process.env.DB_PORT, 10) : undefined;
+const user = process.env.DB_USER;
+const password = process.env.DB_PASSWORD;
+const database = process.env.DB_NAME;
 
-  // 1. Create SportTypes
-  const basketball = await prisma.sportType.create({
-    data: {
-      name: "Basketball",
-      description: "Indoor basketball court with hardwood flooring",
-    },
-  });
+const missing = [];
+if (!host) missing.push('DB_HOST');
+if (!process.env.DB_PORT) missing.push('DB_PORT');
+if (!user) missing.push('DB_USER');
+if (!password) missing.push('DB_PASSWORD');
+if (!database) missing.push('DB_NAME');
 
-  const tennis = await prisma.sportType.create({
-    data: {
-      name: "Tennis",
-      description: "Professional tennis court with acrylic surface",
-    },
-  });
+if (missing.length > 0) throw new Error(`Missing required env vars: ${missing.join(', ')}`);
 
-  const volleyball = await prisma.sportType.create({
-    data: {
-      name: "Volleyball",
-      description: "Indoor volleyball court with regulation net",
-    },
-  });
+const adapter = new PrismaMariaDb({ host, port, user, password, database, connectionLimit: 10 });
+const prisma = new PrismaClient({ adapter });
 
-  const badminton = await prisma.sportType.create({
-    data: {
-      name: "Badminton",
-      description: "Badminton court with proper lighting",
-    },
-  });
+const DEFAULT_SLOT_HOURS = Array.from({ length: 17 }, (_, i) => i + 6); // 6..22
 
-  // 2. Create Venues
-  const downtown = await prisma.venue.create({
-    data: {
-      name: "Downtown Sports Complex",
-      address: "123 Main St, Quezon City",
-      location: "Metro Manila",
-      coordinates: { lat: 14.5995, lng: 120.9842 },
-    },
-  });
-
-  const community = await prisma.venue.create({
-    data: {
-      name: "Community Sports Center",
-      address: "456 Oak Ave, Makati",
-      location: "Metro Manila",
-      coordinates: { lat: 14.5547, lng: 121.0244 },
-    },
-  });
-
-  // 3. Create Courts
-  const court1 = await prisma.court.create({
-    data: {
-      venueId: downtown.id,
-      sportTypeId: basketball.id,
-      name: "Court 1 - Main",
-      description: "Championship-size basketball court",
-      pricePerHour: 500,
-      location: "Building A, Floor 1",
-      images: ["https://images.unsplash.com/photo-1544620347-c4fd4a3d5957?w=800"],
-      amenities: ["Locker", "Shower", "Water Station"],
-      rules: ["No food on court", "Clean footwear only"],
-    },
-  });
-
-  const court2 = await prisma.court.create({
-    data: {
-      venueId: downtown.id,
-      sportTypeId: basketball.id,
-      name: "Court 2 - Standard",
-      description: "Standard basketball court",
-      pricePerHour: 400,
-      location: "Building A, Floor 2",
-      images: ["https://images.unsplash.com/photo-1547347298-4074fc3086f0?w=800"],
-      amenities: ["Water Station"],
-      rules: ["No food on court"],
-    },
-  });
-
-  const court3 = await prisma.court.create({
-    data: {
-      venueId: downtown.id,
-      sportTypeId: tennis.id,
-      name: "Court 3 - Championship",
-      description: "ITF-standard tennis court",
-      pricePerHour: 600,
-      location: "Building B, Floor 1",
-      images: ["https://images.unsplash.com/photo-1554068865-24cecd4e34b8?w=800"],
-      amenities: ["Ball machine", "Viewer seating", "Pro shop"],
-      rules: ["Proper tennis attire required"],
-    },
-  });
-
-  const court4 = await prisma.court.create({
-    data: {
-      venueId: community.id,
-      sportTypeId: tennis.id,
-      name: "Court 4 - Practice",
-      description: "Practice tennis court",
-      pricePerHour: 350,
-      location: "Main Hall",
-      images: ["https://images.unsplash.com/photo-1546519638-68e109498ffc?w=800"],
-      amenities: ["Ball machine"],
-      rules: ["Booking required"],
-    },
-  });
-
-  const court5 = await prisma.court.create({
-    data: {
-      venueId: downtown.id,
-      sportTypeId: volleyball.id,
-      name: "Court 5 - Beach",
-      description: "Beach volleyball court",
-      pricePerHour: 450,
-      location: "Outdoor Area",
-      images: ["https://images.unsplash.com/photo-1612872087720-bb8766a5ecf9?w=800"],
-      amenities: ["Sand area", "Seating"],
-      rules: ["No outside food"],
-    },
-  });
-
-  const court6 = await prisma.court.create({
-    data: {
-      venueId: community.id,
-      sportTypeId: badminton.id,
-      name: "Court 6 - Indoor",
-      description: "Indoor badminton court",
-      pricePerHour: 300,
-      location: "Sports Hall B",
-      images: ["https://images.unsplash.com/photo-1536076496542-a9b89e8e8de2?w=800"],
-      amenities: ["AC", "Proper lighting"],
-      rules: ["Non-marking shoes only"],
-    },
-  });
-
-  // 4. Create OperatingHours for each court (8 AM - 10 PM, 7 days)
-  const courts = [court1, court2, court3, court4, court5, court6];
-  const openTime = new Date("2026-07-12 08:00:00");
-  const closeTime = new Date("2026-07-12 22:00:00");
-
-  for (const court of courts) {
-    for (let day = 0; day <= 6; day++) {
-      await prisma.operatingHours.create({
-        data: {
-          courtId: court.id,
-          dayOfWeek: day,
-          openTime,
-          closeTime,
-          closed: false,
-        },
+async function seedOperatingHourSlots(db: typeof prisma) {
+  const rows = await db.operatingHours.findMany({ select: { id: true } });
+  for (const row of rows) {
+    const existing = await db.operatingHourSlot.findMany({
+      where: { operatingHoursId: row.id },
+      select: { hour: true },
+    });
+    const existingHours = new Set(existing.map((s: { hour: number }) => s.hour));
+    const missingHours = DEFAULT_SLOT_HOURS.filter((h) => !existingHours.has(h));
+    if (missingHours.length > 0) {
+      await db.operatingHourSlot.createMany({
+        data: missingHours.map((hour) => ({ operatingHoursId: row.id, hour })),
       });
     }
   }
+}
 
-  // 4a. Create a test user for reviews
-  const testUser = await prisma.user.create({
-    data: {
-      id: 'user-1',
-      email: 'test@example.com',
-      name: 'Test User',
-    },
-  });
+async function main() {
+  await prisma.$transaction(async (tx) => {
+    // 0. Seed RBAC — Permissions (using key field)
+    const permissionRecords: { key: string; id: number }[] = [];
+    for (const perm of PERMISSION_DEFINITIONS) {
+      const record = await tx.permission.upsert({
+        where: { key: perm.key },
+        update: {},
+        create: { resource: perm.resource, action: perm.action, key: perm.key },
+      });
+      permissionRecords.push({ key: record.key, id: record.id });
+    }
 
-  // 5. Create Reviews for courts (all referencing the same test user)
-  const reviews = [
-    {
-      courtId: court1.id,
-      userId: testUser.id,
-      rating: 4.5,
-      comment: 'Championship-size court with great lighting and clean facilities.',
-    },
-    {
-      courtId: court1.id,
-      userId: testUser.id,
-      rating: 5.0,
-      comment: 'Amazing experience! The court was well-maintained.',
-    },
-    {
-      courtId: court2.id,
-      userId: testUser.id,
-      rating: 4.0,
-      comment: 'Good court for the price. A bit crowded on weekends.',
-    },
-    {
-      courtId: court3.id,
-      userId: testUser.id,
-      rating: 4.8,
-      comment: 'Professional-grade tennis court. Loved the acrylic surface!',
-    },
-    {
-      courtId: court4.id,
-      userId: testUser.id,
-      rating: 4.2,
-      comment: 'Great practice court. Ball machine is a nice touch.',
-    },
-  ];
+    const permByKey = (key: string) => {
+      const found = permissionRecords.find((p) => p.key === key);
+      if (!found) throw new Error(`Permission not found: ${key}`);
+      return found.id;
+    };
 
-  for (const review of reviews) {
-    await prisma.review.create({ data: review });
-  }
+    // 0b. Seed RBAC — Roles (using slugs)
+    const adminRole = await tx.role.upsert({
+      where: { slug: 'admin' },
+      update: {},
+      create: { slug: 'admin', name: 'Administrator' },
+    });
 
-  console.log("Seed completed successfully!");
-  console.log(`Created: 4 sport types, 2 venues, 6 courts, ${6 * 7} operating hours, ${reviews.length} reviews`);
+    const superAdminRole = await tx.role.upsert({
+      where: { slug: 'super-admin' },
+      update: {},
+      create: { slug: 'super-admin', name: 'Super Admin' },
+    });
+
+    const staffRole = await tx.role.upsert({
+      where: { slug: 'staff' },
+      update: {},
+      create: { slug: 'staff', name: 'Staff' },
+    });
+
+    const customerRole = await tx.role.upsert({
+      where: { slug: 'customer' },
+      update: {},
+      create: { slug: 'customer', name: 'Customer' },
+    });
+
+    const cashierRole = await tx.role.upsert({
+      where: { slug: 'cashier' },
+      update: {},
+      create: { slug: 'cashier', name: 'Cashier' },
+    });
+
+    // 0c. Seed RBAC — Groups (using slugs)
+    const adminGroup = await tx.group.upsert({
+      where: { slug: 'administrators' },
+      update: {},
+      create: { slug: 'administrators', name: 'Administrators', description: 'Admin users' },
+    });
+
+    const superAdminGroup = await tx.group.upsert({
+      where: { slug: 'super-admins' },
+      update: {},
+      create: { slug: 'super-admins', name: 'Super Admins', description: 'Super admin users' },
+    });
+
+    const staffGroup = await tx.group.upsert({
+      where: { slug: 'staff-team' },
+      update: {},
+      create: { slug: 'staff-team', name: 'Staff Team', description: 'Staff users' },
+    });
+
+    const customerGroup = await tx.group.upsert({
+      where: { slug: 'customers' },
+      update: {},
+      create: { slug: 'customers', name: 'Customers', description: 'Customer users' },
+    });
+
+    const walkinsGroup = await tx.group.upsert({
+      where: { slug: 'walkins' },
+      update: {},
+      create: { slug: 'walkins', name: 'Walk-ins', description: 'Walk-in customers' },
+    });
+
+    // 0d. Seed RBAC — GroupRoles
+    for (const [group, role] of [
+      [adminGroup, adminRole],
+      [superAdminGroup, superAdminRole],
+      [staffGroup, staffRole],
+      [staffGroup, cashierRole],
+      [customerGroup, customerRole],
+    ]) {
+      await tx.groupRole.upsert({
+        where: { groupId_roleId: { groupId: group.id, roleId: role.id } },
+        update: {},
+        create: { groupId: group.id, roleId: role.id },
+      });
+    }
+
+    // 0e. Seed RBAC — RolePermissions
+    const rolePermissionSeeds: Array<[keyof typeof ROLE_PERMISSION_KEYS, number]> = [
+      ['admin', adminRole.id],
+      ['super-admin', superAdminRole.id],
+      ['staff', staffRole.id],
+      ['cashier', cashierRole.id],
+      ['customer', customerRole.id],
+    ];
+
+    const rolePermissions = rolePermissionSeeds.flatMap(([roleKey, roleId]) =>
+      ROLE_PERMISSION_KEYS[roleKey].map((key) => ({
+        roleId,
+        permissionId: permByKey(key),
+      }))
+    );
+
+    await tx.rolePermission.createMany({
+      data: rolePermissions,
+      skipDuplicates: true,
+    });
+
+    // 0e.5 Seed RBAC — Pages (the universal page-access table).
+    // Keys are explicit so an admin can feel the obligation to think
+    // about who can access each URL.
+    //
+    // Access control is permission-only. Pages in a section (admin/staff/customer)
+    // that have no specific permission gate get the section's access permission
+    // (admin.access / staff.access / customers.access). Pages with a specific
+    // permission (e.g. pages.courts) keep it — that permission is sufficient.
+    const allPerms = await tx.permission.findMany({ select: { id: true, key: true } });
+    const permissionIdByKey = new Map<string, number>(
+      allPerms.map((p) => [p.key, p.id])
+    );
+
+    const pageSeeds: Array<{
+      pathPattern: string;
+      displayName: string;
+      requiredPermissionId: number | null;
+      routeType: PageRouteType;
+      sortOrder: number;
+      /**
+       * Lucide-react icon key. Resolved client-side by
+       * `lib/icons/page-icons.ts`. Null falls back to LayoutDashboard.
+       * See README.md → "Page icons" for the available keys.
+       */
+      icon: string | null;
+    }> = [
+      // Public
+      { pathPattern: '/',                   displayName: 'Home',              requiredPermissionId: null,                                              routeType: 'UI', sortOrder: 0,   icon: 'home' },
+      { pathPattern: '/auth/customer',      displayName: 'Customer Login',     requiredPermissionId: permissionIdByKey.get('pages.customer') ?? null, routeType: 'UI', sortOrder: 1,   icon: 'log-in' },
+      // Admin
+      { pathPattern: '/admin',              displayName: 'Dashboard',         requiredPermissionId: permissionIdByKey.get('admin.access') ?? null,    routeType: 'UI', sortOrder: 10,  icon: 'dashboard' },
+      { pathPattern: '/admin/courts',       displayName: 'Manage Courts',     requiredPermissionId: permissionIdByKey.get('pages.courts') ?? null,    routeType: 'UI', sortOrder: 20,  icon: 'settings' },
+      { pathPattern: '/admin/courts/*',     displayName: 'Court Detail',      requiredPermissionId: permissionIdByKey.get('pages.courts') ?? null,    routeType: 'UI', sortOrder: 21,  icon: 'settings' },
+      { pathPattern: '/admin/venues',       displayName: 'Manage Venues',      requiredPermissionId: permissionIdByKey.get('pages.venues') ?? null,    routeType: 'UI', sortOrder: 22,  icon: 'map-pin' },
+      { pathPattern: '/admin/availability', displayName: 'Availability',      requiredPermissionId: permissionIdByKey.get('pages.availability') ?? null, routeType: 'UI', sortOrder: 30,  icon: 'calendar' },
+      { pathPattern: '/admin/operating-hours', displayName: 'Operating Hours', requiredPermissionId: permissionIdByKey.get('pages.availability') ?? null, routeType: 'UI', sortOrder: 31,  icon: 'clock' },
+      { pathPattern: '/admin/bookings',     displayName: 'Bookings',          requiredPermissionId: permissionIdByKey.get('pages.bookings') ?? null,  routeType: 'UI', sortOrder: 40,  icon: 'list-ordered' },
+      { pathPattern: '/admin/rbac',         displayName: 'Roles & Permissions', requiredPermissionId: permissionIdByKey.get('pages.rbac') ?? null,    routeType: 'UI', sortOrder: 50,  icon: 'shield' },
+      { pathPattern: '/admin/pages',        displayName: 'Pages',             requiredPermissionId: permissionIdByKey.get('pages.rbac') ?? null,    routeType: 'UI', sortOrder: 60,  icon: 'file-text' },
+      // Staff
+      { pathPattern: '/staff',              displayName: 'Staff Home',        requiredPermissionId: permissionIdByKey.get('staff.access') ?? null,   routeType: 'UI', sortOrder: 70,  icon: 'briefcase' },
+      // Cashier
+      { pathPattern: '/cashier/pos',         displayName: 'POS',              requiredPermissionId: permissionIdByKey.get('cashier.access') ?? null,  routeType: 'UI', sortOrder: 72, icon: 'plus-circle' },
+      { pathPattern: '/cashier/bookings',     displayName: 'Bookings',          requiredPermissionId: permissionIdByKey.get('cashier.access') ?? null,  routeType: 'UI', sortOrder: 73, icon: 'list-ordered' },
+      { pathPattern: '/cashier/reports',      displayName: 'Reports',           requiredPermissionId: permissionIdByKey.get('reports.view')  ?? null,  routeType: 'UI', sortOrder: 74, icon: 'bar-chart' },
+      // Customer
+      { pathPattern: '/customer',           displayName: 'Account',           requiredPermissionId: permissionIdByKey.get('customers.access') ?? null, routeType: 'UI', sortOrder: 80,  icon: 'user' },
+      { pathPattern: '/customer/bookings',  displayName: 'My Bookings',       requiredPermissionId: permissionIdByKey.get('customers.access') ?? null, routeType: 'UI', sortOrder: 81,  icon: 'calendar' },
+      { pathPattern: '/customer/profile',   displayName: 'Profile',           requiredPermissionId: permissionIdByKey.get('profile.update') ?? null, routeType: 'UI', sortOrder: 82,  icon: 'user' },
+      // API (excluded from the gate; better-auth handles its own auth)
+      { pathPattern: '/api/auth/**',        displayName: 'Better Auth Routes', requiredPermissionId: null,                                              routeType: 'API', sortOrder: 999, icon: 'key-round' },
+    ];
+
+    for (const page of pageSeeds) {
+      await tx.page.upsert({
+        where: { pathPattern: page.pathPattern },
+        update: {
+          displayName: page.displayName,
+          requiredPermissionId: page.requiredPermissionId,
+          routeType: page.routeType,
+          sortOrder: page.sortOrder,
+          icon: page.icon,
+        },
+        create: {
+          pathPattern: page.pathPattern,
+          displayName: page.displayName,
+          requiredPermissionId: page.requiredPermissionId,
+          routeType: page.routeType,
+          sortOrder: page.sortOrder,
+          icon: page.icon,
+        },
+      });
+    }
+
+    // Remove the old /cashier "Cashier Home" row — replaced by direct entry to POS.
+    await tx.page.deleteMany({
+      where: { pathPattern: '/cashier' },
+    });
+
+    // Deactivate the old /cashier/booking page row — it was renamed to /cashier/pos above.
+    await tx.page.updateMany({
+      where: { pathPattern: '/cashier/booking' },
+      data: { isActive: false },
+    });
+
+    // Deactivate old booking sub-routes — replaced by /cashier/bookings tabbed page.
+    await tx.page.updateMany({
+      where: { pathPattern: { in: ['/cashier/booking-list', '/cashier/today', '/cashier/history'] } },
+      data: { isActive: false },
+    });
+
+    // 0f. Seed admin user
+    const adminEmail = process.env.ADMIN_EMAIL;
+    const adminPassword = process.env.ADMIN_PASSWORD;
+
+    if (adminEmail && adminPassword && !(await tx.user.findUnique({ where: { email: adminEmail } }))) {
+      const { hashPassword } = await import('better-auth/crypto');
+      const { generateId } = await import('@better-auth/core/utils/id');
+
+      const admin = await tx.user.create({
+        data: {
+          id: generateId(),
+          email: adminEmail,
+          name: 'Admin',
+          userGroups: {
+            create: {
+              group: { connect: { slug: 'administrators' } },
+            },
+          },
+        },
+      });
+
+      await tx.account.create({
+        data: {
+          id: generateId(),
+          userId: admin.id,
+          accountId: admin.email,
+          providerId: 'credential',
+          password: await hashPassword(adminPassword),
+        },
+      });
+    }
+
+    // 0g. Seed staff user
+    const staffEmail = process.env.STAFF_EMAIL;
+    const staffPassword = process.env.STAFF_PASSWORD;
+
+    if (staffEmail && staffPassword && !(await tx.user.findUnique({ where: { email: staffEmail } }))) {
+      const { hashPassword } = await import('better-auth/crypto');
+      const { generateId } = await import('@better-auth/core/utils/id');
+
+      const staff = await tx.user.create({
+        data: {
+          id: generateId(),
+          email: staffEmail,
+          name: 'Staff',
+          userGroups: {
+            create: {
+              group: { connect: { slug: 'staff-team' } },
+            },
+          },
+        },
+      });
+
+      await tx.account.create({
+        data: {
+          id: generateId(),
+          userId: staff.id,
+          accountId: staff.email,
+          providerId: 'credential',
+          password: await hashPassword(staffPassword),
+        },
+      });
+    }
+
+    // 0g-bis. Seed cashier demo user (used by E2E tests + manual QA at /auth/cashier/login).
+    // Mirrors ADMIN_EMAIL/ADMIN_PASSWORD — both env-driven with safe dev defaults.
+    const cashierEmail = process.env.CASHIER_EMAIL ?? 'cashier@example.com';
+    const cashierPassword = process.env.CASHIER_PASSWORD ?? 'Cashier123!';
+    if (!(await tx.user.findUnique({ where: { email: cashierEmail } }))) {
+      const { hashPassword } = await import('better-auth/crypto');
+      const { generateId } = await import('@better-auth/core/utils/id');
+
+      const cashier = await tx.user.create({
+        data: {
+          id: 'cashier-test-id-001',
+          email: cashierEmail,
+          name: 'Test Cashier',
+          userGroups: {
+            create: {
+              group: { connect: { slug: 'staff-team' } },
+            },
+          },
+        },
+      });
+
+      await tx.account.create({
+        data: {
+          id: generateId(),
+          userId: cashier.id,
+          accountId: cashier.email,
+          providerId: 'credential',
+          password: await hashPassword(cashierPassword),
+        },
+      });
+
+      console.log(`Seeded cashier user: ${cashierEmail} / ${cashierPassword}`);
+    }
+
+    // 0h. Seed test user in Customers group
+    if (!(await tx.user.findUnique({ where: { id: 'user-1' } }))) {
+      await tx.user.create({
+        data: {
+          id: 'user-1',
+          email: 'test@example.com',
+          name: 'Test User',
+          userGroups: {
+            create: {
+              group: { connect: { slug: 'customers' } },
+            },
+          },
+        },
+      });
+    }
+
+    // 0i. Seed reviewer test user (for testing reviews feature)
+    const reviewerEmail = 'reviewer@example.com';
+    const reviewerPassword = 'Reviewer123!';
+    if (!(await tx.user.findUnique({ where: { email: reviewerEmail } }))) {
+      const { hashPassword } = await import('better-auth/crypto');
+      const { generateId } = await import('@better-auth/core/utils/id');
+
+      const reviewer = await tx.user.create({
+        data: {
+          id: generateId(),
+          email: reviewerEmail,
+          name: 'Review Tester',
+          userGroups: {
+            create: {
+              group: { connect: { slug: 'customers' } },
+            },
+          },
+        },
+      });
+
+      await tx.account.create({
+        data: {
+          id: generateId(),
+          userId: reviewer.id,
+          accountId: reviewer.email,
+          providerId: 'credential',
+          password: await hashPassword(reviewerPassword),
+        },
+      });
+
+      console.log(`Seeded reviewer user: ${reviewerEmail} / ${reviewerPassword}`);
+    }
+  }, { timeout: 120000 });
+
+  // 0i. Ensure operating hours rows exist for all courts × days
+  await ensureOperatingHoursInvariant(prisma);
+  console.log('Ensured operating hours invariant (court × day rows).');
+
+  // 0j. Seed default operating hour slots (hours 6–22 per day)
+  await seedOperatingHourSlots(prisma);
+  console.log('Seeded default operating hour slots (hours 6–22).');
 }
 
 main()

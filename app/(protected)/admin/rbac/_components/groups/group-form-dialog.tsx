@@ -1,0 +1,287 @@
+'use client';
+
+import { useState, useTransition } from 'react';
+import { useForm, Controller } from 'react-hook-form';
+import { zodResolver } from '@hookform/resolvers/zod';
+import { PlusIcon, Loader2 } from 'lucide-react';
+
+import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
+import { Textarea } from '@/components/ui/textarea';
+import {
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+  DialogTrigger,
+} from '@/components/ui/dialog';
+import { Field, FieldLabel, FieldError } from '@/components/ui/field';
+import {
+  groupFormSchema,
+  groupEditSchema,
+  type GroupFormData,
+  type GroupEditData,
+  type RbacFormState,
+} from '@/lib/schemas/rbac-schema';
+import {
+  addGroup,
+  updateGroup,
+} from '@/actions/rbac/group-actions';
+import { showSuccessToast, showErrorToast } from '@/lib/utils/toast-utils';
+import type { GroupListDTO } from '@/lib/dto/rbac';
+
+interface GroupFormDialogProps {
+  mode: 'add' | 'edit';
+  group?: GroupListDTO;
+}
+
+export function GroupFormDialog({ mode, group }: GroupFormDialogProps) {
+  const [open, setOpen] = useState(false);
+  const [isPending, startTransition] = useTransition();
+  const isAdd = mode === 'add';
+
+  const addForm = useForm<GroupFormData>({
+    resolver: zodResolver(groupFormSchema),
+    defaultValues: { slug: '', name: '', description: '' },
+  });
+
+  const editForm = useForm<GroupEditData>({
+    resolver: zodResolver(groupEditSchema),
+    defaultValues: {
+      name: group?.name ?? '',
+      description: group?.description ?? '',
+    },
+  });
+
+  const onAddSubmit = addForm.handleSubmit((data) => {
+    startTransition(async () => {
+      const fd = new FormData();
+      fd.set('slug', data.slug);
+      fd.set('name', data.name);
+      fd.set('description', data.description ?? '');
+      const result = await addGroup(fd);
+      handleResult(result, addForm.setError as never, () => addForm.reset());
+    });
+  });
+
+  const onEditSubmit = editForm.handleSubmit((data) => {
+    if (!group) return;
+    startTransition(async () => {
+      const fd = new FormData();
+      fd.set('name', data.name);
+      fd.set('description', data.description ?? '');
+      const result = await updateGroup(group.id, fd);
+      handleResult(result, editForm.setError as never, () => {});
+    });
+  });
+
+  const handleResult = (
+    result: RbacFormState,
+    setError: (k: string, v: { type: string; message: string }) => void,
+    resetFn: () => void
+  ) => {
+    if (result?.success) {
+      showSuccessToast(result.message);
+      setOpen(false);
+      resetFn();
+      return;
+    }
+    if (result && !result.success) {
+      let applied = false;
+      for (const [key, messages] of Object.entries(result.errors ?? {})) {
+        if (!messages?.length) continue;
+        if (key === 'form') {
+          showErrorToast(messages.join(' '));
+          continue;
+        }
+        setError(key, { type: 'server', message: messages.join(' ') });
+        applied = true;
+      }
+      if (!applied && !result.errors?.form) showErrorToast('Unexpected error.');
+    } else {
+      showErrorToast('Unexpected response.');
+    }
+  };
+
+  return (
+    <Dialog
+      open={open}
+      onOpenChange={(next) => {
+        setOpen(next);
+        if (next && isAdd) addForm.reset();
+      }}
+    >
+      <DialogTrigger
+        render={
+          isAdd ? (
+            <Button>
+              <PlusIcon className="size-4 mr-2" />
+              Add Group
+            </Button>
+          ) : (
+            <Button variant="ghost" size="icon-sm" type="button">
+              <span className="sr-only">Edit group</span>
+              <PencilIcon />
+            </Button>
+          )
+        }
+      />
+      <DialogContent>
+        <DialogHeader>
+          <DialogTitle>{isAdd ? 'Add Group' : 'Edit Group'}</DialogTitle>
+        </DialogHeader>
+
+        {isAdd ? (
+          <form onSubmit={onAddSubmit} className="space-y-4">
+            <Controller
+              name="slug"
+              control={addForm.control}
+              render={({ field, fieldState }) => (
+                <Field orientation="vertical" data-invalid={fieldState.invalid}>
+                  <FieldLabel htmlFor={field.name}>Slug</FieldLabel>
+                  <Input
+                    {...field}
+                    id={field.name}
+                    placeholder="custom-group"
+                    aria-invalid={fieldState.invalid}
+                  />
+                  {fieldState.invalid && <FieldError errors={[fieldState.error]} />}
+                </Field>
+              )}
+            />
+            <Controller
+              name="name"
+              control={addForm.control}
+              render={({ field, fieldState }) => (
+                <Field orientation="vertical" data-invalid={fieldState.invalid}>
+                  <FieldLabel htmlFor={field.name}>Name</FieldLabel>
+                  <Input
+                    {...field}
+                    id={field.name}
+                    placeholder="Custom Group"
+                    aria-invalid={fieldState.invalid}
+                  />
+                  {fieldState.invalid && <FieldError errors={[fieldState.error]} />}
+                </Field>
+              )}
+            />
+            <Controller
+              name="description"
+              control={addForm.control}
+              render={({ field, fieldState }) => (
+                <Field orientation="vertical" data-invalid={fieldState.invalid}>
+                  <FieldLabel htmlFor={field.name}>Description</FieldLabel>
+                  <Textarea
+                    {...field}
+                    value={field.value ?? ''}
+                    id={field.name}
+                    placeholder="What is this group for?"
+                    aria-invalid={fieldState.invalid}
+                  />
+                  {fieldState.invalid && <FieldError errors={[fieldState.error]} />}
+                </Field>
+              )}
+            />
+            <div className="flex justify-end gap-2 pt-4">
+              <Button
+                type="button"
+                variant="outline"
+                onClick={() => setOpen(false)}
+                disabled={isPending}
+              >
+                Cancel
+              </Button>
+              <Button type="submit" disabled={isPending}>
+                {isPending ? (
+                  <>
+                    <Loader2 className="mr-2 size-4 animate-spin" />
+                    Adding…
+                  </>
+                ) : (
+                  'Add Group'
+                )}
+              </Button>
+            </div>
+          </form>
+        ) : (
+          <form onSubmit={onEditSubmit} className="space-y-4">
+            <div className="text-xs text-muted-foreground">
+              Slug: <code className="font-mono">{group?.slug}</code> (immutable)
+            </div>
+            <Controller
+              name="name"
+              control={editForm.control}
+              render={({ field, fieldState }) => (
+                <Field orientation="vertical" data-invalid={fieldState.invalid}>
+                  <FieldLabel htmlFor={field.name}>Name</FieldLabel>
+                  <Input
+                    {...field}
+                    id={field.name}
+                    aria-invalid={fieldState.invalid}
+                  />
+                  {fieldState.invalid && <FieldError errors={[fieldState.error]} />}
+                </Field>
+              )}
+            />
+            <Controller
+              name="description"
+              control={editForm.control}
+              render={({ field, fieldState }) => (
+                <Field orientation="vertical" data-invalid={fieldState.invalid}>
+                  <FieldLabel htmlFor={field.name}>Description</FieldLabel>
+                  <Textarea
+                    {...field}
+                    value={field.value ?? ''}
+                    id={field.name}
+                    aria-invalid={fieldState.invalid}
+                  />
+                  {fieldState.invalid && <FieldError errors={[fieldState.error]} />}
+                </Field>
+              )}
+            />
+            <div className="flex justify-end gap-2 pt-4">
+              <Button
+                type="button"
+                variant="outline"
+                onClick={() => setOpen(false)}
+                disabled={isPending}
+              >
+                Cancel
+              </Button>
+              <Button type="submit" disabled={isPending}>
+                {isPending ? (
+                  <>
+                    <Loader2 className="mr-2 size-4 animate-spin" />
+                    Saving…
+                  </>
+                ) : (
+                  'Save Changes'
+                )}
+              </Button>
+            </div>
+          </form>
+        )}
+      </DialogContent>
+    </Dialog>
+  );
+}
+
+function PencilIcon() {
+  return (
+    <svg
+      xmlns="http://www.w3.org/2000/svg"
+      width="16"
+      height="16"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="2"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden="true"
+    >
+      <path d="M21.174 6.812a1 1 0 0 0-3.986-3.987L3.842 16.174a2 2 0 0 0-.5.83l-1.321 4.352a.5.5 0 0 0 .623.622l4.353-1.32a2 2 0 0 0 .83-.497z" />
+      <path d="m15 5 4 4" />
+    </svg>
+  );
+}

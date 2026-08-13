@@ -1,5 +1,6 @@
 'use client';
 
+import Link from 'next/link';
 import { useEffect } from 'react';
 import { AlertCircleIcon, RefreshCwIcon } from 'lucide-react';
 import { Alert, AlertTitle, AlertDescription } from '@/components/ui/alert';
@@ -7,7 +8,7 @@ import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { Card, CardContent } from '@/components/ui/card';
 
-export default function Error({
+export default function AdminError({
   error,
   unstable_retry,
 }: {
@@ -15,9 +16,59 @@ export default function Error({
   unstable_retry: () => void;
 }) {
   useEffect(() => {
+    // Always log — even permission errors indicate unexpected state.
     console.error('[Error]', error);
   }, [error]);
 
+  // Session expired — show "Sign in again" (no retry; re-fetching will fail the
+  // same way since the session is gone).
+  if (error.name === 'SessionExpiredError') {
+    return (
+      <div className="container py-8">
+        <Alert variant="destructive">
+          <AlertCircleIcon />
+          <AlertTitle>Session expired</AlertTitle>
+          <AlertDescription>
+            Your session has expired. Please sign in again to continue.
+          </AlertDescription>
+        </Alert>
+        <div className="mt-6">
+          <Link
+            href="/auth/admin/login"
+            className="inline-flex h-9 items-center justify-center rounded-md bg-primary px-4 text-sm font-medium text-primary-foreground hover:bg-primary/90"
+          >
+            Sign in again
+          </Link>
+        </div>
+      </div>
+    );
+  }
+
+  // Access denied — shows "Go home" link (no retry; permission won't change).
+  if (error.name === 'ForbiddenPageError') {
+    return (
+      <div className="container py-8">
+        <Alert variant="destructive">
+          <AlertCircleIcon />
+          <AlertTitle>Access denied</AlertTitle>
+          <AlertDescription>
+            You don&apos;t have permission to view this page.
+          </AlertDescription>
+        </Alert>
+        <div className="mt-6">
+          <Link
+            href="/"
+            className="inline-flex h-9 items-center justify-center rounded-md border border-input bg-background px-4 text-sm font-medium hover:bg-accent hover:text-accent-foreground"
+          >
+            Go home
+          </Link>
+        </div>
+      </div>
+    );
+  }
+
+  // Any other error — likely transient. Show "Try Again" and, in dev mode,
+  // the stack trace so engineers can diagnose it.
   return (
     <div className="container py-8">
       <Alert variant="destructive">

@@ -1,0 +1,1559 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>RBAC — interactive CRUD demo</title>
+<style>
+  :root {
+    --bg: #0f172a;
+    --bg-2: #111c33;
+    --panel: #18243f;
+    --panel-2: #1f2c4a;
+    --line: #2a3a5e;
+    --text: #e2e8f0;
+    --muted: #94a3b8;
+    --accent: #60a5fa;
+    --accent-2: #38bdf8;
+    --user: #fbbf24;
+    --group: #fb923c;
+    --role: #f472b6;
+    --perm: #34d399;
+    --join: #a78bfa;
+    --danger: #ef4444;
+    --danger-2: #f87171;
+    --ok: #22c55e;
+  }
+  * { box-sizing: border-box; }
+  html, body { height: 100%; }
+  body {
+    margin: 0;
+    font: 15px/1.5 ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    color: var(--text);
+    background: linear-gradient(180deg, var(--bg), var(--bg-2));
+    min-height: 100vh;
+  }
+  header {
+    padding: 24px 24px 16px;
+    border-bottom: 1px solid var(--line);
+    background: rgba(15, 23, 42, 0.6);
+  }
+  header h1 {
+    margin: 0 0 6px;
+    font-size: 24px;
+    letter-spacing: -0.01em;
+  }
+  header p {
+    margin: 0;
+    color: var(--muted);
+    font-size: 13px;
+  }
+  header code {
+    color: var(--accent-2);
+    background: rgba(56, 189, 248, 0.08);
+    padding: 1px 6px;
+    border-radius: 4px;
+    font-size: 12px;
+  }
+  .stats {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(110px, 1fr));
+    gap: 10px;
+    margin-top: 14px;
+  }
+  .stat {
+    background: var(--panel);
+    border: 1px solid var(--line);
+    border-radius: 10px;
+    padding: 10px 12px;
+  }
+  .stat .n {
+    font-size: 20px;
+    font-weight: 700;
+    color: var(--accent-2);
+    font-variant-numeric: tabular-nums;
+  }
+  .stat .l {
+    font-size: 11px;
+    color: var(--muted);
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+  }
+  main {
+    max-width: 1100px;
+    margin: 0 auto;
+    padding: 18px 24px 80px;
+    display: grid;
+    gap: 18px;
+  }
+  section {
+    background: var(--panel);
+    border: 1px solid var(--line);
+    border-radius: 14px;
+    padding: 18px 20px 22px;
+  }
+  section h2 {
+    margin: 0 0 4px;
+    font-size: 18px;
+  }
+  section .sub {
+    color: var(--muted);
+    font-size: 13px;
+    margin: 0 0 14px;
+  }
+  section .sub code {
+    color: var(--accent-2);
+    background: rgba(56, 189, 248, 0.08);
+    padding: 1px 6px;
+    border-radius: 4px;
+    font-size: 12px;
+  }
+
+  /* ===== Chain diagram ===== */
+  .chain {
+    display: grid;
+    grid-template-columns: repeat(8, 1fr);
+    gap: 6px;
+    align-items: stretch;
+    margin: 6px 0 6px;
+  }
+  .node {
+    border-radius: 10px;
+    padding: 10px 8px;
+    border: 1px solid var(--line);
+    background: var(--panel-2);
+    text-align: center;
+    cursor: default;
+    transition: transform 0.12s ease, border-color 0.12s ease;
+  }
+  .node:hover { transform: translateY(-2px); border-color: var(--accent); }
+  .node small {
+    display: block;
+    font-size: 10px;
+    color: var(--muted);
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    margin-bottom: 4px;
+  }
+  .node strong { font-size: 12px; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; }
+  .node.user  { border-color: rgba(251, 191, 36, 0.5);  background: rgba(251, 191, 36, 0.08); }
+  .node.group { border-color: rgba(251, 146, 60, 0.5);  background: rgba(251, 146, 60, 0.08); }
+  .node.role  { border-color: rgba(244, 114, 182, 0.5); background: rgba(244, 114, 182, 0.08); }
+  .node.perm  { border-color: rgba(52, 211, 153, 0.5);  background: rgba(52, 211, 153, 0.08); }
+  .node.join  { border-color: rgba(167, 139, 250, 0.5); background: rgba(167, 139, 250, 0.08); }
+  .chain-legend {
+    display: flex;
+    gap: 12px;
+    flex-wrap: wrap;
+    font-size: 12px;
+    color: var(--muted);
+    margin-top: 10px;
+  }
+  .chain-legend span::before { content: "■ "; margin-right: 4px; }
+  .chain-legend .u::before { color: var(--user); }
+  .chain-legend .g::before { color: var(--group); }
+  .chain-legend .r::before { color: var(--role); }
+  .chain-legend .p::before { color: var(--perm); }
+  .chain-legend .j::before { color: var(--join); }
+
+  /* ===== Tables list ===== */
+  .tables {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+    gap: 10px;
+  }
+  .tcard {
+    background: var(--panel-2);
+    border: 1px solid var(--line);
+    border-radius: 10px;
+    padding: 12px;
+    cursor: pointer;
+    transition: border-color 0.12s ease;
+  }
+  .tcard:hover { border-color: var(--accent); }
+  .tcard.active { border-color: var(--accent-2); }
+  .tcard h3 {
+    margin: 0 0 4px;
+    font-size: 14px;
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  }
+  .tcard .meta {
+    color: var(--muted);
+    font-size: 11px;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+  }
+  .tcard .preview {
+    color: var(--muted);
+    font-size: 12px;
+    margin-top: 6px;
+  }
+  .tcard .badge {
+    display: inline-block;
+    margin-top: 6px;
+    font-size: 10px;
+    padding: 2px 6px;
+    border-radius: 4px;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+  }
+  .tcard .badge.user  { background: rgba(251, 191, 36, 0.15);  color: var(--user); }
+  .tcard .badge.group { background: rgba(251, 146, 60, 0.15);  color: var(--group); }
+  .tcard .badge.role  { background: rgba(244, 114, 182, 0.15); color: var(--role); }
+  .tcard .badge.perm  { background: rgba(52, 211, 153, 0.15);  color: var(--perm); }
+  .tcard .badge.join  { background: rgba(167, 139, 250, 0.15); color: var(--join); }
+
+  .detail {
+    margin-top: 14px;
+    background: var(--panel-2);
+    border: 1px solid var(--line);
+    border-radius: 10px;
+    padding: 14px;
+    display: none;
+  }
+  .detail.open { display: block; }
+  .detail h4 {
+    margin: 0 0 6px;
+    font-size: 14px;
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  }
+  .detail .where {
+    color: var(--muted);
+    font-size: 12px;
+    margin-bottom: 10px;
+  }
+  .detail ul {
+    margin: 6px 0 0;
+    padding: 0;
+    list-style: none;
+  }
+  .detail li {
+    padding: 4px 0;
+    border-bottom: 1px dashed var(--line);
+    font-size: 13px;
+  }
+  .detail li:last-child { border-bottom: none; }
+  .detail li code {
+    color: var(--accent-2);
+    background: rgba(56, 189, 248, 0.08);
+    padding: 1px 6px;
+    border-radius: 4px;
+    font-size: 12px;
+  }
+
+  /* ===== Forms ===== */
+  .forms {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(290px, 1fr));
+    gap: 12px;
+  }
+  .fcard {
+    background: var(--panel-2);
+    border: 1px solid var(--line);
+    border-radius: 10px;
+    padding: 14px;
+  }
+  .fcard h3 {
+    margin: 0 0 4px;
+    font-size: 14px;
+  }
+  .fcard .sub {
+    color: var(--muted);
+    font-size: 12px;
+    margin: 0 0 10px;
+  }
+  .fcard label {
+    display: block;
+    margin-bottom: 10px;
+    font-size: 12px;
+  }
+  .fcard label .lbl {
+    display: block;
+    margin-bottom: 4px;
+    color: var(--muted);
+    font-size: 10px;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+  }
+  .fcard input, .fcard select, .fcard textarea {
+    width: 100%;
+    background: var(--panel);
+    color: var(--text);
+    border: 1px solid var(--line);
+    border-radius: 6px;
+    padding: 7px 9px;
+    font-size: 13px;
+    font-family: inherit;
+  }
+  .fcard input:focus, .fcard select:focus {
+    outline: none;
+    border-color: var(--accent);
+  }
+  .fcard input.invalid { border-color: var(--danger); }
+  .field-error {
+    color: var(--danger-2);
+    font-size: 11px;
+    margin-top: 3px;
+  }
+  .affects {
+    background: var(--panel);
+    border: 1px dashed var(--line);
+    border-radius: 6px;
+    padding: 8px 10px;
+    margin-bottom: 10px;
+    font-size: 12px;
+  }
+  .affects .l {
+    color: var(--muted);
+    font-size: 10px;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    margin-bottom: 4px;
+  }
+  .affects .pill {
+    display: inline-block;
+    padding: 2px 8px;
+    border-radius: 4px;
+    font-size: 11px;
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    margin-right: 4px;
+    margin-bottom: 4px;
+    border: 1px solid var(--line);
+  }
+  .pill.user  { background: rgba(251, 191, 36, 0.12);  color: var(--user);  border-color: rgba(251, 191, 36, 0.4); }
+  .pill.group { background: rgba(251, 146, 60, 0.12);  color: var(--group); border-color: rgba(251, 146, 60, 0.4); }
+  .pill.role  { background: rgba(244, 114, 182, 0.12); color: var(--role);  border-color: rgba(244, 114, 182, 0.4); }
+  .pill.perm  { background: rgba(52, 211, 153, 0.12);  color: var(--perm);  border-color: rgba(52, 211, 153, 0.4); }
+  .pill.join  { background: rgba(167, 139, 250, 0.12); color: var(--join);  border-color: rgba(167, 139, 250, 0.4); }
+
+  button.btn {
+    background: var(--accent);
+    color: var(--bg);
+    border: none;
+    padding: 7px 12px;
+    border-radius: 6px;
+    cursor: pointer;
+    font-size: 13px;
+    font-weight: 600;
+  }
+  button.btn:hover { background: var(--accent-2); }
+  button.btn.ghost {
+    background: var(--panel);
+    color: var(--text);
+    border: 1px solid var(--line);
+  }
+  button.btn.ghost:hover { border-color: var(--accent); }
+  button.btn:disabled { opacity: 0.5; cursor: not-allowed; }
+
+  /* ===== Live state ===== */
+  .live-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+    gap: 12px;
+  }
+  .live-card {
+    background: var(--panel-2);
+    border: 1px solid var(--line);
+    border-radius: 10px;
+    padding: 12px;
+  }
+  .live-card h4 {
+    margin: 0 0 8px;
+    font-size: 13px;
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+  }
+  .live-card h4 .count {
+    background: var(--accent);
+    color: var(--bg);
+    padding: 1px 7px;
+    border-radius: 999px;
+    font-size: 11px;
+    font-weight: 700;
+  }
+  .live-card .row {
+    padding: 5px 0;
+    border-bottom: 1px dashed var(--line);
+    font-size: 12px;
+  }
+  .live-card .row:last-child { border-bottom: none; }
+  .live-card .row code {
+    color: var(--accent-2);
+    background: rgba(56, 189, 248, 0.08);
+    padding: 1px 5px;
+    border-radius: 3px;
+    font-size: 11px;
+  }
+
+  /* ===== Permission check ===== */
+  .checker {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 12px;
+  }
+  @media (max-width: 720px) { .checker { grid-template-columns: 1fr; } }
+  .checker .panel {
+    background: var(--panel-2);
+    border: 1px solid var(--line);
+    border-radius: 10px;
+    padding: 14px;
+  }
+  .checker h4 { margin: 0 0 10px; font-size: 14px; }
+  .checker label {
+    display: block;
+    margin-bottom: 10px;
+    font-size: 12px;
+  }
+  .checker label .lbl {
+    display: block;
+    margin-bottom: 4px;
+    color: var(--muted);
+    font-size: 10px;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+  }
+  .checker select, .checker input {
+    width: 100%;
+    background: var(--panel);
+    color: var(--text);
+    border: 1px solid var(--line);
+    border-radius: 6px;
+    padding: 7px 9px;
+    font-size: 13px;
+    font-family: inherit;
+  }
+  .verdict {
+    margin-top: 10px;
+    padding: 10px;
+    border-radius: 8px;
+    font-weight: 700;
+    text-align: center;
+  }
+  .verdict.allow {
+    background: rgba(34, 197, 94, 0.15);
+    color: var(--ok);
+    border: 1px solid var(--ok);
+  }
+  .verdict.deny {
+    background: rgba(239, 68, 68, 0.15);
+    color: var(--danger-2);
+    border: 1px solid var(--danger);
+  }
+  .chain-path {
+    margin-top: 10px;
+    font-size: 12px;
+    line-height: 1.7;
+  }
+  .chain-path .step {
+    display: inline-block;
+    padding: 2px 8px;
+    border-radius: 4px;
+    margin: 2px 2px;
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    border: 1px solid var(--line);
+  }
+  .chain-path .arrow {
+    color: var(--muted);
+    margin: 0 2px;
+  }
+
+  /* ===== Patterns ===== */
+  pre {
+    background: var(--panel-2);
+    border: 1px solid var(--line);
+    border-radius: 8px;
+    padding: 12px 14px;
+    overflow-x: auto;
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    font-size: 12px;
+    line-height: 1.5;
+  }
+  pre .k { color: var(--accent-2); }
+  pre .s { color: var(--ok); }
+  pre .c { color: var(--muted); font-style: italic; }
+  pre .t { color: var(--role); }
+
+  footer {
+    color: var(--muted);
+    font-size: 12px;
+    text-align: center;
+    padding: 24px 12px 36px;
+  }
+
+  /* ===== Toast ===== */
+  .toast-wrap {
+    position: fixed;
+    top: 16px;
+    right: 16px;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    z-index: 60;
+  }
+  .toast {
+    background: var(--panel);
+    border: 1px solid var(--ok);
+    color: var(--text);
+    padding: 10px 14px;
+    border-radius: 8px;
+    font-size: 13px;
+    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.4);
+    max-width: 360px;
+    animation: slide 0.2s ease-out;
+  }
+  .toast.danger { border-color: var(--danger); }
+  .toast code {
+    color: var(--accent-2);
+    background: rgba(56, 189, 248, 0.08);
+    padding: 1px 5px;
+    border-radius: 3px;
+    font-size: 11px;
+  }
+  @keyframes slide {
+    from { transform: translateX(20px); opacity: 0; }
+    to   { transform: translateX(0);    opacity: 1; }
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <h1>RBAC — interactive CRUD demo</h1>
+  <p>
+    Master Role-Based Access Control by creating data, watching what tables get inserted,
+    and testing permissions. Companion to <code>docs/notes/rbac-explained.md</code>.
+  </p>
+  <div class="stats">
+    <div class="stat"><div class="n" id="sUsers">0</div><div class="l">Users</div></div>
+    <div class="stat"><div class="n" id="sGroups">0</div><div class="l">Groups</div></div>
+    <div class="stat"><div class="n" id="sRoles">0</div><div class="l">Roles</div></div>
+    <div class="stat"><div class="n" id="sPerms">0</div><div class="l">Permissions</div></div>
+    <div class="stat"><div class="n" id="sJoins">0</div><div class="l">Join rows</div></div>
+  </div>
+</header>
+
+<main>
+
+  <!-- 1. Chain diagram -->
+  <section>
+    <h2>1. The chain</h2>
+    <p class="sub">
+      Eight tables link one user to one permission. Join tables (purple) carry the edges;
+      entity tables carry the data.
+    </p>
+    <div class="chain">
+      <div class="node user"><small>identity</small><strong>user</strong></div>
+      <div class="node join"><small>join</small><strong>user_group</strong></div>
+      <div class="node group"><small>bucket</small><strong>group</strong></div>
+      <div class="node join"><small>join</small><strong>group_role</strong></div>
+      <div class="node role"><small>responsibility</small><strong>role</strong></div>
+      <div class="node join"><small>join</small><strong>role_perm</strong></div>
+      <div class="node perm"><small>capability</small><strong>permission</strong></div>
+      <div class="node role"><small>exceptional</small><strong>user_role</strong></div>
+    </div>
+    <div class="chain-legend">
+      <span class="u">user</span>
+      <span class="g">group</span>
+      <span class="r">role</span>
+      <span class="p">permission</span>
+      <span class="j">join table</span>
+    </div>
+    <p class="sub" style="margin-top:10px;">
+      <strong>Default path:</strong> user → user_group → group → group_role → role → role_perm → permission.
+      <strong>Exceptional path:</strong> user → user_role → role → role_perm → permission (bypasses the group).
+    </p>
+  </section>
+
+  <!-- 2. Tables reference -->
+  <section>
+    <h2>2. All 8 tables — click to inspect</h2>
+    <p class="sub">Each card opens the schema (columns, joins, file location).</p>
+    <div class="tables" id="tables"></div>
+    <div class="detail" id="detail"></div>
+  </section>
+
+  <!-- 3. Forms & Inserts -->
+  <section>
+    <h2>3. Forms — try the operations, see what tables get inserted</h2>
+    <p class="sub">
+      Submit a form. The affected tables light up in the toast and the live state below updates.
+      State resets when you reload — this is a static demo.
+    </p>
+    <div class="forms">
+
+      <!-- Sign up new user (auto-assigns customers group) -->
+      <div class="fcard">
+        <h3>Sign up new user</h3>
+        <p class="sub">Real flow: <code>lib/actions/auth-actions.ts</code></p>
+        <div class="affects">
+          <div class="l">Tables inserted</div>
+          <span class="pill user">user</span>
+          <span class="pill join">user_group</span>
+        </div>
+        <form data-form="signup">
+          <label><span class="lbl">Email *</span>
+            <input name="email" type="email" required placeholder="alice@example.com" /></label>
+          <label><span class="lbl">Name *</span>
+            <input name="name" type="text" required placeholder="Alice Doe" /></label>
+          <button class="btn" type="submit">Sign up</button>
+        </form>
+      </div>
+
+      <!-- Add user to a group -->
+      <div class="fcard">
+        <h3>Add user → group</h3>
+        <p class="sub">Real flow: <code>prisma.userGroup.create</code></p>
+        <div class="affects">
+          <div class="l">Tables inserted</div>
+          <span class="pill join">user_group</span>
+        </div>
+        <form data-form="userGroup">
+          <label><span class="lbl">User *</span>
+            <select name="userId" required></select></label>
+          <label><span class="lbl">Group *</span>
+            <select name="groupId" required></select></label>
+          <button class="btn" type="submit">Assign</button>
+        </form>
+      </div>
+
+      <!-- Promote user directly (exceptional) -->
+      <div class="fcard">
+        <h3>Promote user → role (exceptional)</h3>
+        <p class="sub">Real flow: <code>prisma.userRole.create</code> — bypasses the group</p>
+        <div class="affects">
+          <div class="l">Tables inserted</div>
+          <span class="pill join">user_role</span>
+        </div>
+        <form data-form="userRole">
+          <label><span class="lbl">User *</span>
+            <select name="userId" required></select></label>
+          <label><span class="lbl">Role *</span>
+            <select name="roleId" required></select></label>
+          <button class="btn" type="submit">Promote</button>
+        </form>
+      </div>
+
+      <!-- Create group -->
+      <div class="fcard">
+        <h3>Create group</h3>
+        <p class="sub">Real flow: <code>prisma.group.create</code></p>
+        <div class="affects">
+          <div class="l">Tables inserted</div>
+          <span class="pill group">group</span>
+        </div>
+        <form data-form="createGroup">
+          <label><span class="lbl">Slug *</span>
+            <input name="slug" type="text" required placeholder="managers" /></label>
+          <label><span class="lbl">Name *</span>
+            <input name="name" type="text" required placeholder="Managers" /></label>
+          <label><span class="lbl">Description</span>
+            <input name="description" type="text" placeholder="Optional" /></label>
+          <button class="btn" type="submit">Create</button>
+        </form>
+      </div>
+
+      <!-- Attach role to group -->
+      <div class="fcard">
+        <h3>Attach role → group</h3>
+        <p class="sub">Real flow: <code>prisma.groupRole.create</code></p>
+        <div class="affects">
+          <div class="l">Tables inserted</div>
+          <span class="pill join">group_role</span>
+        </div>
+        <form data-form="groupRole">
+          <label><span class="lbl">Group *</span>
+            <select name="groupId" required></select></label>
+          <label><span class="lbl">Role *</span>
+            <select name="roleId" required></select></label>
+          <button class="btn" type="submit">Attach</button>
+        </form>
+      </div>
+
+      <!-- Create role -->
+      <div class="fcard">
+        <h3>Create role</h3>
+        <p class="sub">Real flow: <code>prisma.role.create</code></p>
+        <div class="affects">
+          <div class="l">Tables inserted</div>
+          <span class="pill role">role</span>
+        </div>
+        <form data-form="createRole">
+          <label><span class="lbl">Slug *</span>
+            <input name="slug" type="text" required placeholder="referee" /></label>
+          <label><span class="lbl">Name *</span>
+            <input name="name" type="text" required placeholder="Referee" /></label>
+          <label><span class="lbl">Description</span>
+            <input name="description" type="text" placeholder="Optional" /></label>
+          <button class="btn" type="submit">Create</button>
+        </form>
+      </div>
+
+      <!-- Create permission -->
+      <div class="fcard">
+        <h3>Create permission</h3>
+        <p class="sub">Real flow: <code>prisma.permission.create</code></p>
+        <div class="affects">
+          <div class="l">Tables inserted</div>
+          <span class="pill perm">permission</span>
+        </div>
+        <form data-form="createPerm">
+          <label><span class="lbl">Resource *</span>
+            <input name="resource" type="text" required placeholder="bookings" /></label>
+          <label><span class="lbl">Action *</span>
+            <select name="action" required>
+              <option value="view">view</option>
+              <option value="create">create</option>
+              <option value="update">update</option>
+              <option value="delete">delete</option>
+              <option value="access">access</option>
+              <option value="*">*  (wildcard)</option>
+            </select></label>
+          <label><span class="lbl">Key (auto)</span>
+            <input name="key" type="text" readonly placeholder="bookings.view" /></label>
+          <button class="btn" type="submit">Create</button>
+        </form>
+      </div>
+
+      <!-- Grant permission to role -->
+      <div class="fcard">
+        <h3>Grant permission → role</h3>
+        <p class="sub">Real flow: <code>prisma.rolePermission.create</code></p>
+        <div class="affects">
+          <div class="l">Tables inserted</div>
+          <span class="pill join">role_permission</span>
+        </div>
+        <form data-form="rolePerm">
+          <label><span class="lbl">Role *</span>
+            <select name="roleId" required></select></label>
+          <label><span class="lbl">Permission *</span>
+            <select name="permissionId" required></select></label>
+          <button class="btn" type="submit">Grant</button>
+        </form>
+      </div>
+
+    </div>
+  </section>
+
+  <!-- 4. Live state -->
+  <section>
+    <h2>4. Live state</h2>
+    <p class="sub">What the in-memory DB looks like right now. Mirrors <code>prisma.user.findUnique({ include: ... })</code>.</p>
+    <div class="live-grid">
+      <div class="live-card">
+        <h4>user <span class="count" id="cUsers">0</span></h4>
+        <div id="lUsers"></div>
+      </div>
+      <div class="live-card">
+        <h4>auth_group <span class="count" id="cGroups">0</span></h4>
+        <div id="lGroups"></div>
+      </div>
+      <div class="live-card">
+        <h4>auth_role <span class="count" id="cRoles">0</span></h4>
+        <div id="lRoles"></div>
+      </div>
+      <div class="live-card">
+        <h4>auth_permission <span class="count" id="cPerms">0</span></h4>
+        <div id="lPerms"></div>
+      </div>
+      <div class="live-card">
+        <h4>auth_user_group <span class="count" id="cUG">0</span></h4>
+        <div id="lUG"></div>
+      </div>
+      <div class="live-card">
+        <h4>auth_group_role <span class="count" id="cGR">0</span></h4>
+        <div id="lGR"></div>
+      </div>
+      <div class="live-card">
+        <h4>auth_user_role <span class="count" id="cUR">0</span></h4>
+        <div id="lUR"></div>
+      </div>
+      <div class="live-card">
+        <h4>auth_role_permission <span class="count" id="cRP">0</span></h4>
+        <div id="lRP"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 5. Permission check -->
+  <section>
+    <h2>5. Permission check tool</h2>
+    <p class="sub">
+      Same logic as <code>lib/auth/permissions.ts:hasPermission</code>:
+      collect the user's permission keys from both paths, then check direct match
+      or <code>resource.*</code> wildcard.
+    </p>
+    <div class="checker">
+      <div class="panel">
+        <h4>Query</h4>
+        <label><span class="lbl">User</span>
+          <select id="ckUser"></select></label>
+        <label><span class="lbl">Permission key (e.g. <code>bookings.update</code>)</span>
+          <input id="ckPerm" type="text" value="bookings.update" placeholder="bookings.update" /></label>
+        <div class="verdict deny" id="ckVerdict">—</div>
+      </div>
+      <div class="panel">
+        <h4>Resolution</h4>
+        <div id="ckDetail">
+          <p class="sub" style="margin:0;">Pick a user to see how their permission set was computed.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 6. Patterns -->
+  <section>
+    <h2>6. Code patterns — copy-paste</h2>
+    <p class="sub">These mirror <code>docs/notes/rbac-explained.md §12</code>.</p>
+    <pre><span class="c">// 1. Guard a server action with a permission</span>
+<span class="k">'use server'</span>;
+<span class="k">import</span> { requirePermission } <span class="k">from</span> <span class="s">'@/lib/auth/actions'</span>;
+<span class="k">import</span> { PERMISSIONS } <span class="k">from</span> <span class="s">'@/lib/auth/permissions-seed'</span>;
+
+<span class="k">export async function</span> <span class="t">updateBooking</span>(uuid: <span class="t">string</span>, formData: <span class="t">FormData</span>) {
+  <span class="k">const</span> session = <span class="k">await</span> requirePermission(PERMISSIONS.BOOKINGS_UPDATE);
+  <span class="c">// ... business logic</span>
+}</pre>
+
+    <pre style="margin-top:10px;"><span class="c">// 2. Guard a server action with admin access (route gate)</span>
+<span class="k">import</span> { requireAdmin } <span class="k">from</span> <span class="s">'@/lib/auth/actions'</span>;
+
+<span class="k">export async function</span> <span class="t">listAllUsers</span>() {
+  <span class="k">await</span> requireAdmin();
+  <span class="k">return</span> prisma.user.findMany();
+}</pre>
+
+    <pre style="margin-top:10px;"><span class="c">// 3. Hide UI in a client component</span>
+<span class="k">'use client'</span>;
+<span class="k">import</span> { Can } <span class="k">from</span> <span class="s">'@/components/auth/can'</span>;
+<span class="k">import</span> { PERMISSIONS } <span class="k">from</span> <span class="s">'@/lib/auth/permissions-seed'</span>;
+
+&lt;<span class="t">Can</span> permission={PERMISSIONS.USERS_DELETE} fallback={null}&gt;
+  &lt;<span class="t">DeleteUserButton</span> /&gt;
+&lt;/<span class="t">Can</span>&gt;</pre>
+
+    <pre style="margin-top:10px;"><span class="c">// 4. Boolean check without redirect</span>
+<span class="k">import</span> { can } <span class="k">from</span> <span class="s">'@/lib/auth/permissions'</span>;
+
+<span class="k">if</span> (<span class="k">await</span> can(session.user.id, PERMISSIONS.SETTINGS_VIEW)) {
+  <span class="c">// show settings link</span>
+}</pre>
+
+    <pre style="margin-top:10px;"><span class="c">// 5. Promote a single user temporarily (rare — use sparingly)</span>
+<span class="k">await</span> prisma.userRole.create({
+  data: { userId, roleId: adminRole.id },
+});
+<span class="c">// They now hold the admin role without joining the administrators group.</span></pre>
+  </section>
+
+</main>
+
+<footer>
+  Open <code>docs/notes/crud-demo.html</code> in any browser. Vanilla HTML + CSS + JS.
+  Source of truth: <code>docs/notes/rbac-explained.md</code>.
+</footer>
+
+<div class="toast-wrap" id="toasts"></div>
+
+<script>
+// =================================================================
+// STATE — mirrors the 8 RBAC tables
+// =================================================================
+const state = {
+  users: [],          // {id, email, name}
+  groups: [],         // {id, slug, name, description}
+  roles: [],          // {id, slug, name, description}
+  permissions: [],    // {id, key, resource, action}
+  userGroups: [],     // {userId, groupId}
+  groupRoles: [],     // {groupId, roleId}
+  userRoles: [],      // {userId, roleId}        — exceptional path
+  rolePerms: [],      // {roleId, permissionId}
+};
+
+const uid = () => 'id-' + Math.random().toString(36).slice(2, 10);
+
+// =================================================================
+// SEED — matches prisma/seed.ts + lib/auth/permissions-seed.ts
+// =================================================================
+function seed() {
+  // Permissions (lib/auth/permissions-seed.ts:5-32)
+  const permDefs = [
+    ['users', 'view'], ['users', 'create'], ['users', 'update'], ['users', 'delete'], ['users', '*'],
+    ['bookings', 'view'], ['bookings', 'create'], ['bookings', 'update'], ['bookings', 'delete'], ['bookings', '*'],
+    ['reports', 'view'],
+    ['settings', 'view'], ['settings', 'update'], ['settings', '*'],
+    ['customers', 'view'],
+    ['profile', 'view'], ['profile', 'update'],
+    ['admin', 'access'],
+    ['staff', 'access'],
+  ];
+  state.permissions = permDefs.map(([r, a]) => ({
+    id: uid(), resource: r, action: a, key: a === '*' ? `${r}.*` : `${r}.${a}`,
+  }));
+
+  // Roles (prisma/seed.ts:44-66)
+  const roleDefs = [
+    ['admin',       'Administrator'],
+    ['super-admin', 'Super Admin'],
+    ['staff',       'Staff'],
+    ['customer',    'Customer'],
+  ];
+  state.roles = roleDefs.map(([slug, name]) => ({ id: uid(), slug, name, description: '' }));
+
+  // Groups (prisma/seed.ts:69-91)
+  const groupDefs = [
+    ['administrators', 'Administrators', 'Admin users'],
+    ['super-admins',   'Super Admins',   'Super admin users'],
+    ['staff-team',     'Staff Team',     'Staff users'],
+    ['customers',      'Customers',      'Customer users'],
+  ];
+  state.groups = groupDefs.map(([slug, name, description]) => ({ id: uid(), slug, name, description }));
+
+  // Group → Role (prisma/seed.ts:93-105)
+  const grLinks = [
+    ['administrators', 'admin'],
+    ['super-admins',   'super-admin'],
+    ['staff-team',     'staff'],
+    ['customers',      'customer'],
+  ];
+  grLinks.forEach(([gSlug, rSlug]) => {
+    const g = state.groups.find((x) => x.slug === gSlug);
+    const r = state.roles.find((x) => x.slug === rSlug);
+    if (g && r) state.groupRoles.push({ groupId: g.id, roleId: r.id });
+  });
+
+  // Role → Permissions (lib/auth/permissions-seed.ts:98-122)
+  const rolePermKeys = {
+    'admin': [
+      'users.*', 'bookings.*', 'settings.*',
+      'reports.view', 'customers.view',
+      'profile.view', 'profile.update',
+      'admin.access',
+    ],
+    'super-admin': [
+      'users.*', 'bookings.*', 'settings.*',
+      'reports.view', 'customers.view',
+      'profile.view', 'profile.update',
+      'admin.access', 'staff.access',
+    ],
+    'staff': [
+      'customers.view',
+      'bookings.view', 'bookings.update',
+      'profile.view', 'profile.update',
+      'staff.access',
+    ],
+    'customer': [
+      'profile.view', 'profile.update',
+      'bookings.create', 'bookings.view',
+    ],
+  };
+  Object.entries(rolePermKeys).forEach(([roleSlug, keys]) => {
+    const role = state.roles.find((r) => r.slug === roleSlug);
+    if (!role) return;
+    keys.forEach((k) => {
+      const perm = state.permissions.find((p) => p.key === k);
+      if (perm) state.rolePerms.push({ roleId: role.id, permissionId: perm.id });
+    });
+  });
+
+  // Demo users (prisma/seed.ts:127-205)
+  const userDefs = [
+    ['admin@courtaccess.local', 'Admin User',  'administrators'],
+    ['staff@courtaccess.local', 'Staff User',  'staff-team'],
+    ['test@example.com',        'Test Customer', 'customers'],
+  ];
+  userDefs.forEach(([email, name, gSlug]) => {
+    const u = { id: uid(), email, name };
+    state.users.push(u);
+    const g = state.groups.find((x) => x.slug === gSlug);
+    if (g) state.userGroups.push({ userId: u.id, groupId: g.id });
+  });
+}
+seed();
+
+// =================================================================
+// HELPERS
+// =================================================================
+function escapeHtml(s) {
+  return String(s ?? '').replace(/[&<>"']/g, (c) => ({
+    '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+  }[c]));
+}
+
+function find(arr, pred) { return arr.find(pred); }
+
+function userById(id)    { return find(state.users, (u) => u.id === id); }
+function groupById(id)   { return find(state.groups, (g) => g.id === id); }
+function roleById(id)    { return find(state.roles, (r) => r.id === id); }
+function permById(id)    { return find(state.permissions, (p) => p.id === id); }
+
+function toast(msg, danger = false) {
+  const wrap = document.getElementById('toasts');
+  const el = document.createElement('div');
+  el.className = 'toast' + (danger ? ' danger' : '');
+  el.innerHTML = msg;
+  wrap.appendChild(el);
+  setTimeout(() => el.remove(), 4200);
+}
+
+// Resolve all permission keys for a user — mirrors
+// lib/auth/permissions.ts:getUserPermissions
+function getUserPermissions(userId) {
+  const set = new Set();
+  // Path 1: user → groups → roles → permissions
+  state.userGroups
+    .filter((ug) => ug.userId === userId)
+    .map((ug) => groupById(ug.groupId))
+    .filter(Boolean)
+    .forEach((g) => {
+      state.groupRoles
+        .filter((gr) => gr.groupId === g.id)
+        .map((gr) => roleById(gr.roleId))
+        .filter(Boolean)
+        .forEach((r) => {
+          state.rolePerms
+            .filter((rp) => rp.roleId === r.id)
+            .map((rp) => permById(rp.permissionId))
+            .filter(Boolean)
+            .forEach((p) => set.add(p.key));
+        });
+    });
+  // Path 2: user → roles → permissions (exceptional)
+  state.userRoles
+    .filter((ur) => ur.userId === userId)
+    .map((ur) => roleById(ur.roleId))
+    .filter(Boolean)
+    .forEach((r) => {
+      state.rolePerms
+        .filter((rp) => rp.roleId === r.id)
+        .map((rp) => permById(rp.permissionId))
+        .filter(Boolean)
+        .forEach((p) => set.add(p.key));
+    });
+  return [...set];
+}
+
+// Mirror lib/auth/permissions.ts:hasPermission (wildcard one level deep)
+function hasPermission(perms, needed) {
+  if (perms.includes(needed)) return true;
+  const [resource] = needed.split('.');
+  if (perms.includes(`${resource}.*`)) return true;
+  return false;
+}
+
+// Trace the path that grants a specific permission, for the UI
+function traceGrant(userId, permKey) {
+  const paths = [];
+  // Direct permission in path 1
+  state.userGroups
+    .filter((ug) => ug.userId === userId)
+    .forEach((ug) => {
+      const g = groupById(ug.groupId); if (!g) return;
+      state.groupRoles
+        .filter((gr) => gr.groupId === g.id)
+        .forEach((gr) => {
+          const r = roleById(gr.roleId); if (!r) return;
+          state.rolePerms
+            .filter((rp) => rp.roleId === r.id)
+            .map((rp) => permById(rp.permissionId))
+            .filter(Boolean)
+            .forEach((p) => {
+              if (p.key === permKey || p.key === `${permKey.split('.')[0]}.*`) {
+                paths.push({ group: g, role: r, perm: p, via: 'group' });
+              }
+            });
+        });
+    });
+  // Direct in path 2
+  state.userRoles
+    .filter((ur) => ur.userId === userId)
+    .forEach((ur) => {
+      const r = roleById(ur.roleId); if (!r) return;
+      state.rolePerms
+        .filter((rp) => rp.roleId === r.id)
+        .map((rp) => permById(rp.permissionId))
+        .filter(Boolean)
+        .forEach((p) => {
+          if (p.key === permKey || p.key === `${permKey.split('.')[0]}.*`) {
+            paths.push({ role: r, perm: p, via: 'direct' });
+          }
+        });
+    });
+  return paths;
+}
+
+// =================================================================
+// SECTION 2 — Tables reference cards
+// =================================================================
+const tables = [
+  {
+    name: 'user', kind: 'user', prisma: '145-166',
+    summary: 'Better Auth account — the identity.',
+    cols: ['id (PK, set by Better Auth)', 'email (unique)', 'name', 'emailVerified', 'image', 'createdAt', 'updatedAt'],
+    rels: ['userGroups → auth_user_group', 'userRoles → auth_user_role'],
+    formHint: 'Created by signup; not managed by RBAC code.',
+  },
+  {
+    name: 'auth_group', kind: 'group', prisma: '168-180',
+    summary: 'A team bucket — many users, one responsibility profile.',
+    cols: ['id (PK, uuid)', 'slug (unique)', 'name (unique)', 'description?'],
+    rels: ['userGroups → auth_user_group', 'groupRoles → auth_group_role'],
+    formHint: '4 seeded: administrators, super-admins, staff-team, customers.',
+  },
+  {
+    name: 'auth_user_group', kind: 'join', prisma: '182-195',
+    summary: 'Join: user → group.',
+    cols: ['id (PK, uuid)', 'userId (FK → user.id)', 'groupId (FK → auth_group.id)', 'createdAt'],
+    rels: ['@@unique([userId, groupId])'],
+    formHint: 'Signup inserts a row here so the new user joins the customers group.',
+  },
+  {
+    name: 'auth_role', kind: 'role', prisma: '197-210',
+    summary: 'A named responsibility. Roles carry permissions.',
+    cols: ['id (PK, uuid)', 'slug (unique)', 'name (unique)', 'description?', 'createdAt', 'updatedAt'],
+    rels: ['permissions → auth_role_permission', 'groupRoles → auth_group_role', 'userRoles → auth_user_role'],
+    formHint: '4 seeded: admin, super-admin, staff, customer.',
+  },
+  {
+    name: 'auth_group_role', kind: 'join', prisma: '212-225',
+    summary: 'Join: group → role.',
+    cols: ['id (PK, uuid)', 'groupId (FK)', 'roleId (FK)', 'createdAt'],
+    rels: ['@@unique([groupId, roleId])'],
+    formHint: 'One row per (group, role). 4 seeded links.',
+  },
+  {
+    name: 'auth_user_role', kind: 'join', prisma: '228-241',
+    summary: 'Join: user → role. Exceptional — bypasses the group.',
+    cols: ['id (PK, uuid)', 'userId (FK)', 'roleId (FK)', 'createdAt'],
+    rels: ['@@unique([userId, roleId])'],
+    formHint: 'Rare. Use for temporary promotions, not regular signups.',
+  },
+  {
+    name: 'auth_permission', kind: 'perm', prisma: '243-254',
+    summary: 'One allowed action — resource.action.',
+    cols: ['id (PK, uuid)', 'resource', 'action', 'key (unique, e.g. "users.view")', 'createdAt'],
+    rels: ['rolePermissions → auth_role_permission'],
+    formHint: '22 seeded. Wildcards use key="resource.*".',
+  },
+  {
+    name: 'auth_role_permission', kind: 'join', prisma: '256-269',
+    summary: 'Join: role → permission.',
+    cols: ['id (PK, uuid)', 'roleId (FK)', 'permissionId (FK)', 'createdAt'],
+    rels: ['@@unique([roleId, permissionId])'],
+    formHint: 'Each row grants one permission key to one role.',
+  },
+];
+
+const tablesEl = document.getElementById('tables');
+const detailEl = document.getElementById('detail');
+
+tables.forEach((t) => {
+  const card = document.createElement('div');
+  card.className = 'tcard';
+  card.innerHTML = `
+    <h3>${escapeHtml(t.name)}</h3>
+    <div class="meta">prisma/schema.prisma:${t.prisma}</div>
+    <div class="preview">${escapeHtml(t.summary)}</div>
+    <span class="badge ${t.kind}">${t.kind === 'join' ? 'join table' : t.kind}</span>
+  `;
+  card.addEventListener('click', () => {
+    document.querySelectorAll('.tcard').forEach((c) => c.classList.remove('active'));
+    card.classList.add('active');
+    detailEl.classList.add('open');
+    detailEl.innerHTML = `
+      <h4>${escapeHtml(t.name)}</h4>
+      <div class="where">prisma/schema.prisma:${t.prisma} · @map: <code>${escapeHtml(t.name)}</code></div>
+      <div><strong>Columns</strong></div>
+      <ul>${t.cols.map((c) => `<li><code>${escapeHtml(c)}</code></li>`).join('')}</ul>
+      <div style="margin-top:8px;"><strong>Relations</strong></div>
+      <ul>${t.rels.map((r) => `<li><code>${escapeHtml(r)}</code></li>`).join('')}</ul>
+      <div style="margin-top:8px;"><strong>Form hint</strong></div>
+      <ul><li>${escapeHtml(t.formHint)}</li></ul>
+    `;
+    detailEl.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+  });
+  tablesEl.appendChild(card);
+});
+
+// =================================================================
+// SECTION 3 — Forms
+// =================================================================
+function rebuildSelects() {
+  // populate every <select> in the forms section based on current state
+  const setOptions = (select, items, labelFn, valueFn) => {
+    const current = select.value;
+    select.innerHTML = items.map((it) =>
+      `<option value="${escapeHtml(valueFn(it))}">${escapeHtml(labelFn(it))}</option>`
+    ).join('');
+    if (current && items.some((it) => valueFn(it) === current)) select.value = current;
+  };
+
+  document.querySelectorAll('form[data-form="userGroup"] select[name="userId"], form[data-form="userRole"] select[name="userId"]').forEach((sel) => {
+    setOptions(sel, state.users, (u) => `${u.name} <${u.email}>`, (u) => u.id);
+  });
+  document.querySelectorAll('form[data-form="userGroup"] select[name="groupId"]').forEach((sel) => {
+    setOptions(sel, state.groups, (g) => `${g.slug} — ${g.name}`, (g) => g.id);
+  });
+  document.querySelectorAll('form[data-form="userRole"] select[name="roleId"]').forEach((sel) => {
+    setOptions(sel, state.roles, (r) => `${r.slug} — ${r.name}`, (r) => r.id);
+  });
+  document.querySelectorAll('form[data-form="groupRole"] select[name="groupId"]').forEach((sel) => {
+    setOptions(sel, state.groups, (g) => `${g.slug} — ${g.name}`, (g) => g.id);
+  });
+  document.querySelectorAll('form[data-form="groupRole"] select[name="roleId"]').forEach((sel) => {
+    setOptions(sel, state.roles, (r) => `${r.slug} — ${r.name}`, (r) => r.id);
+  });
+  document.querySelectorAll('form[data-form="rolePerm"] select[name="roleId"]').forEach((sel) => {
+    setOptions(sel, state.roles, (r) => `${r.slug} — ${r.name}`, (r) => r.id);
+  });
+  document.querySelectorAll('form[data-form="rolePerm"] select[name="permissionId"]').forEach((sel) => {
+    setOptions(sel, state.permissions, (p) => p.key, (p) => p.id);
+  });
+}
+
+function permissionKeyAuto(form) {
+  const r = form.resource.value.trim();
+  const a = form.action.value;
+  form.key.value = a === '*' ? `${r}.*` : `${r}.${a}`;
+}
+
+document.querySelectorAll('form[data-form="createPerm"]').forEach((f) => {
+  f.resource.addEventListener('input', () => permissionKeyAuto(f));
+  f.action.addEventListener('change', () => permissionKeyAuto(f));
+});
+
+// ----- Submit handlers -----
+
+document.querySelector('form[data-form="signup"]').addEventListener('submit', (e) => {
+  e.preventDefault();
+  const f = e.target;
+  const email = f.email.value.trim();
+  const name  = f.name.value.trim();
+  if (!email || !name) return;
+  if (state.users.some((u) => u.email === email)) {
+    toast(`✗ Email <code>${escapeHtml(email)}</code> already exists.`, true);
+    return;
+  }
+  const user = { id: uid(), email, name };
+  state.users.push(user);
+  // Auto-assign to customers group (mirrors lib/actions/auth-actions.ts)
+  const customersGroup = state.groups.find((g) => g.slug === 'customers');
+  if (customersGroup) state.userGroups.push({ userId: user.id, groupId: customersGroup.id });
+  toast(`✓ Inserted <code>user</code> + <code>user_group</code> for <code>${escapeHtml(email)}</code>.`);
+  f.reset();
+  refreshAll();
+});
+
+document.querySelector('form[data-form="userGroup"]').addEventListener('submit', (e) => {
+  e.preventDefault();
+  const f = e.target;
+  const userId = f.userId.value, groupId = f.groupId.value;
+  if (state.userGroups.some((ug) => ug.userId === userId && ug.groupId === groupId)) {
+    toast(`✗ Already a member of that group.`, true);
+    return;
+  }
+  state.userGroups.push({ userId, groupId });
+  const u = userById(userId), g = groupById(groupId);
+  toast(`✓ Inserted <code>user_group</code>: ${escapeHtml(u?.name)} → ${escapeHtml(g?.slug)}.`);
+  refreshAll();
+});
+
+document.querySelector('form[data-form="userRole"]').addEventListener('submit', (e) => {
+  e.preventDefault();
+  const f = e.target;
+  const userId = f.userId.value, roleId = f.roleId.value;
+  if (state.userRoles.some((ur) => ur.userId === userId && ur.roleId === roleId)) {
+    toast(`✗ User already holds that role directly.`, true);
+    return;
+  }
+  state.userRoles.push({ userId, roleId });
+  const u = userById(userId), r = roleById(roleId);
+  toast(`✓ Inserted <code>user_role</code>: ${escapeHtml(u?.name)} → ${escapeHtml(r?.slug)} (exceptional path).`);
+  refreshAll();
+});
+
+document.querySelector('form[data-form="createGroup"]').addEventListener('submit', (e) => {
+  e.preventDefault();
+  const f = e.target;
+  const slug = f.slug.value.trim(), name = f.name.value.trim(), description = f.description.value.trim();
+  if (!slug || !name) return;
+  if (state.groups.some((g) => g.slug === slug || g.name === name)) {
+    toast(`✗ Group with that slug or name already exists.`, true);
+    return;
+  }
+  state.groups.push({ id: uid(), slug, name, description });
+  toast(`✓ Inserted <code>group</code>: <code>${escapeHtml(slug)}</code>.`);
+  f.reset();
+  refreshAll();
+});
+
+document.querySelector('form[data-form="groupRole"]').addEventListener('submit', (e) => {
+  e.preventDefault();
+  const f = e.target;
+  const groupId = f.groupId.value, roleId = f.roleId.value;
+  if (state.groupRoles.some((gr) => gr.groupId === groupId && gr.roleId === roleId)) {
+    toast(`✗ Group already has that role.`, true);
+    return;
+  }
+  state.groupRoles.push({ groupId, roleId });
+  const g = groupById(groupId), r = roleById(roleId);
+  toast(`✓ Inserted <code>group_role</code>: ${escapeHtml(g?.slug)} → ${escapeHtml(r?.slug)}.`);
+  refreshAll();
+});
+
+document.querySelector('form[data-form="createRole"]').addEventListener('submit', (e) => {
+  e.preventDefault();
+  const f = e.target;
+  const slug = f.slug.value.trim(), name = f.name.value.trim(), description = f.description.value.trim();
+  if (!slug || !name) return;
+  if (state.roles.some((r) => r.slug === slug || r.name === name)) {
+    toast(`✗ Role with that slug or name already exists.`, true);
+    return;
+  }
+  state.roles.push({ id: uid(), slug, name, description });
+  toast(`✓ Inserted <code>role</code>: <code>${escapeHtml(slug)}</code>.`);
+  f.reset();
+  refreshAll();
+});
+
+document.querySelector('form[data-form="createPerm"]').addEventListener('submit', (e) => {
+  e.preventDefault();
+  const f = e.target;
+  const resource = f.resource.value.trim(), action = f.action.value;
+  const key = action === '*' ? `${resource}.*` : `${resource}.${action}`;
+  if (!resource) return;
+  if (state.permissions.some((p) => p.key === key)) {
+    toast(`✗ Permission <code>${escapeHtml(key)}</code> already exists.`, true);
+    return;
+  }
+  state.permissions.push({ id: uid(), resource, action, key });
+  toast(`✓ Inserted <code>permission</code>: <code>${escapeHtml(key)}</code>.`);
+  f.reset();
+  permissionKeyAuto(f);
+  refreshAll();
+});
+
+document.querySelector('form[data-form="rolePerm"]').addEventListener('submit', (e) => {
+  e.preventDefault();
+  const f = e.target;
+  const roleId = f.roleId.value, permissionId = f.permissionId.value;
+  if (state.rolePerms.some((rp) => rp.roleId === roleId && rp.permissionId === permissionId)) {
+    toast(`✗ Role already has that permission.`, true);
+    return;
+  }
+  state.rolePerms.push({ roleId, permissionId });
+  const r = roleById(roleId), p = permById(permissionId);
+  toast(`✓ Inserted <code>role_permission</code>: ${escapeHtml(r?.slug)} → <code>${escapeHtml(p?.key)}</code>.`);
+  refreshAll();
+});
+
+// =================================================================
+// SECTION 4 — Live state rendering
+// =================================================================
+function el(tag, attrs = {}, ...children) {
+  const e = document.createElement(tag);
+  Object.entries(attrs).forEach(([k, v]) => {
+    if (k === 'class') e.className = v;
+    else if (k === 'html') e.innerHTML = v;
+    else e.setAttribute(k, v);
+  });
+  children.flat().forEach((c) => {
+    if (c == null) return;
+    e.appendChild(typeof c === 'string' ? document.createTextNode(c) : c);
+  });
+  return e;
+}
+
+function rowsInto(containerId, items, render) {
+  const c = document.getElementById(containerId);
+  c.innerHTML = '';
+  if (items.length === 0) {
+    c.innerHTML = '<div class="row" style="color:var(--muted);">empty</div>';
+    return;
+  }
+  items.forEach((it) => c.appendChild(render(it)));
+}
+
+function refreshLive() {
+  // Stats
+  document.getElementById('sUsers').textContent   = state.users.length;
+  document.getElementById('sGroups').textContent  = state.groups.length;
+  document.getElementById('sRoles').textContent   = state.roles.length;
+  document.getElementById('sPerms').textContent   = state.permissions.length;
+  document.getElementById('sJoins').textContent   = state.userGroups.length + state.groupRoles.length + state.userRoles.length + state.rolePerms.length;
+
+  // Counts per card
+  document.getElementById('cUsers').textContent = state.users.length;
+  document.getElementById('cGroups').textContent = state.groups.length;
+  document.getElementById('cRoles').textContent = state.roles.length;
+  document.getElementById('cPerms').textContent = state.permissions.length;
+  document.getElementById('cUG').textContent = state.userGroups.length;
+  document.getElementById('cGR').textContent = state.groupRoles.length;
+  document.getElementById('cUR').textContent = state.userRoles.length;
+  document.getElementById('cRP').textContent = state.rolePerms.length;
+
+  // Rows
+  rowsInto('lUsers', state.users, (u) => {
+    const div = el('div', { class: 'row' });
+    div.innerHTML = `<code>${escapeHtml(u.email)}</code> <span style="color:var(--muted);">· ${escapeHtml(u.name)}</span>`;
+    return div;
+  });
+
+  rowsInto('lGroups', state.groups, (g) => {
+    const div = el('div', { class: 'row' });
+    div.innerHTML = `<code>${escapeHtml(g.slug)}</code> <span style="color:var(--muted);">— ${escapeHtml(g.name)}</span>`;
+    return div;
+  });
+
+  rowsInto('lRoles', state.roles, (r) => {
+    const div = el('div', { class: 'row' });
+    div.innerHTML = `<code>${escapeHtml(r.slug)}</code> <span style="color:var(--muted);">— ${escapeHtml(r.name)}</span>`;
+    return div;
+  });
+
+  rowsInto('lPerms', state.permissions, (p) => {
+    const div = el('div', { class: 'row' });
+    div.innerHTML = `<code>${escapeHtml(p.key)}</code>`;
+    return div;
+  });
+
+  rowsInto('lUG', state.userGroups, (ug) => {
+    const u = userById(ug.userId), g = groupById(ug.groupId);
+    const div = el('div', { class: 'row' });
+    div.innerHTML = `<code>${escapeHtml(u?.email || '?')}</code> <span style="color:var(--muted);">→</span> <code>${escapeHtml(g?.slug || '?')}</code>`;
+    return div;
+  });
+
+  rowsInto('lGR', state.groupRoles, (gr) => {
+    const g = groupById(gr.groupId), r = roleById(gr.roleId);
+    const div = el('div', { class: 'row' });
+    div.innerHTML = `<code>${escapeHtml(g?.slug || '?')}</code> <span style="color:var(--muted);">→</span> <code>${escapeHtml(r?.slug || '?')}</code>`;
+    return div;
+  });
+
+  rowsInto('lUR', state.userRoles, (ur) => {
+    const u = userById(ur.userId), r = roleById(ur.roleId);
+    const div = el('div', { class: 'row' });
+    div.innerHTML = `<code>${escapeHtml(u?.email || '?')}</code> <span style="color:var(--muted);">⇢</span> <code>${escapeHtml(r?.slug || '?')}</code>`;
+    return div;
+  });
+
+  rowsInto('lRP', state.rolePerms, (rp) => {
+    const r = roleById(rp.roleId), p = permById(rp.permissionId);
+    const div = el('div', { class: 'row' });
+    div.innerHTML = `<code>${escapeHtml(r?.slug || '?')}</code> <span style="color:var(--muted);">→</span> <code>${escapeHtml(p?.key || '?')}</code>`;
+    return div;
+  });
+}
+
+// =================================================================
+// SECTION 5 — Permission check
+// =================================================================
+const ckUserSel = document.getElementById('ckUser');
+const ckPermInp = document.getElementById('ckPerm');
+const ckVerdict = document.getElementById('ckVerdict');
+const ckDetail  = document.getElementById('ckDetail');
+
+function refreshUserPicker() {
+  ckUserSel.innerHTML = state.users.map((u) =>
+    `<option value="${escapeHtml(u.id)}">${escapeHtml(u.email)} — ${escapeHtml(u.name)}</option>`
+  ).join('');
+}
+
+function renderCheck() {
+  const userId = ckUserSel.value;
+  const user = userById(userId);
+  if (!user) { ckVerdict.textContent = '—'; ckVerdict.className = 'verdict deny'; ckDetail.innerHTML = ''; return; }
+
+  const needed = ckPermInp.value.trim();
+  if (!needed) {
+    ckVerdict.textContent = '—';
+    ckVerdict.className = 'verdict deny';
+    ckDetail.innerHTML = '<p class="sub" style="margin:0;">Enter a permission key like <code>bookings.update</code>.</p>';
+    return;
+  }
+  if (!/^[a-z][a-z0-9_]*\.[a-z*]+$/i.test(needed)) {
+    ckVerdict.textContent = 'Bad format';
+    ckVerdict.className = 'verdict deny';
+    ckDetail.innerHTML = `<p class="sub" style="margin:0;">Permission keys are <code>resource.action</code> (e.g. <code>bookings.update</code>, <code>users.*</code>).</p>`;
+    return;
+  }
+
+  const perms = getUserPermissions(userId);
+  const allowed = hasPermission(perms, needed);
+  const grants  = traceGrant(userId, needed);
+
+  ckVerdict.textContent = allowed ? '✓ ALLOWED' : '✗ DENIED';
+  ckVerdict.className = 'verdict ' + (allowed ? 'allow' : 'deny');
+
+  // Build the chain-path detail
+  let html = `<div style="margin-bottom:8px;"><strong>${escapeHtml(user.email)}</strong> resolves to ${perms.length} permission key(s):</div>`;
+  html += `<div style="margin-bottom:8px;">`;
+  perms.sort().forEach((k) => {
+    const matches = (k === needed) || (k === `${needed.split('.')[0]}.*`);
+    html += `<span class="step" style="${matches ? 'border-color:var(--ok);color:var(--ok);' : ''}">${escapeHtml(k)}</span>`;
+  });
+  html += `</div>`;
+
+  if (grants.length === 0) {
+    html += `<div class="sub" style="margin-top:8px;">No matching <code>${escapeHtml(needed)}</code> in this user's permission set.</div>`;
+  } else {
+    html += `<div style="margin-top:8px;"><strong>Grant path${grants.length > 1 ? 's' : ''}:</strong></div>`;
+    grants.forEach((g) => {
+      if (g.via === 'group') {
+        html += `<div class="chain-path">
+          <span class="step" style="color:var(--user);border-color:rgba(251,191,36,0.4);">${escapeHtml(user.email)}</span>
+          <span class="arrow">→</span>
+          <span class="step" style="color:var(--join);border-color:rgba(167,139,250,0.4);">user_group</span>
+          <span class="arrow">→</span>
+          <span class="step" style="color:var(--group);border-color:rgba(251,146,60,0.4);">${escapeHtml(g.group.slug)}</span>
+          <span class="arrow">→</span>
+          <span class="step" style="color:var(--join);border-color:rgba(167,139,250,0.4);">group_role</span>
+          <span class="arrow">→</span>
+          <span class="step" style="color:var(--role);border-color:rgba(244,114,182,0.4);">${escapeHtml(g.role.slug)}</span>
+          <span class="arrow">→</span>
+          <span class="step" style="color:var(--join);border-color:rgba(167,139,250,0.4);">role_perm</span>
+          <span class="arrow">→</span>
+          <span class="step" style="color:var(--perm);border-color:rgba(52,211,153,0.4);">${escapeHtml(g.perm.key)}</span>
+        </div>`;
+      } else {
+        html += `<div class="chain-path">
+          <span class="step" style="color:var(--user);border-color:rgba(251,191,36,0.4);">${escapeHtml(user.email)}</span>
+          <span class="arrow">→</span>
+          <span class="step" style="color:var(--join);border-color:rgba(167,139,250,0.4);">user_role</span>
+          <span class="arrow">→</span>
+          <span class="step" style="color:var(--role);border-color:rgba(244,114,182,0.4);">${escapeHtml(g.role.slug)}</span>
+          <span class="arrow">→</span>
+          <span class="step" style="color:var(--join);border-color:rgba(167,139,250,0.4);">role_perm</span>
+          <span class="arrow">→</span>
+          <span class="step" style="color:var(--perm);border-color:rgba(52,211,153,0.4);">${escapeHtml(g.perm.key)}</span>
+        </div>`;
+      }
+    });
+  }
+
+  if (perms.includes(`${needed.split('.')[0]}.*`) && !perms.includes(needed)) {
+    html += `<div class="sub" style="margin-top:8px;">Wildcard match: <code>${escapeHtml(needed.split('.')[0])}.*</code> covers every <code>${escapeHtml(needed.split('.')[0])}.action</code>.</div>`;
+  }
+
+  ckDetail.innerHTML = html;
+}
+
+ckUserSel.addEventListener('change', renderCheck);
+ckPermInp.addEventListener('input', renderCheck);
+
+// =================================================================
+// BOOT
+// =================================================================
+function refreshAll() {
+  rebuildSelects();
+  refreshLive();
+  refreshUserPicker();
+  renderCheck();
+}
+refreshAll();
+</script>
+
+</body>
+</html>

@@ -1,0 +1,115 @@
+'use client';
+
+import { useState, useTransition } from 'react';
+import { Loader2 } from 'lucide-react';
+
+import { Button } from '@/components/ui/button';
+import {
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+  DialogTrigger,
+} from '@/components/ui/dialog';
+import { showSuccessToast, showErrorToast } from '@/lib/utils/toast-utils';
+import type { RbacFormState } from '@/lib/schemas/rbac-schema';
+import {
+  CheckboxAssignmentList,
+  type AssignmentItem,
+} from './checkbox-assignment-list';
+
+interface AssignmentDialogProps {
+  trigger: React.ReactElement;
+  title: string;
+  /**
+   * The currently-selected IDs (will be re-loaded on every open).
+   */
+  selectedIds: (number | string)[];
+  items: AssignmentItem[];
+  searchPlaceholder?: string;
+  description?: string;
+  /**
+   * Save handler — receives the deduped array of selected IDs.
+   * Returns a RbacFormState for success/error handling.
+   */
+  onSave: (selectedIds: (number | string)[]) => Promise<RbacFormState>;
+}
+
+/**
+ * Generic assignment dialog — wraps CheckboxAssignmentList with save/cancel
+ * controls. Used by role-permissions, group-roles, group-users, user-access.
+ */
+export function AssignmentDialog({
+  trigger,
+  title,
+  selectedIds,
+  items,
+  searchPlaceholder,
+  description,
+  onSave,
+}: AssignmentDialogProps) {
+  const [open, setOpen] = useState(false);
+  const [selected, setSelected] = useState<(number | string)[]>(selectedIds);
+  const [isPending, startTransition] = useTransition();
+
+  const handleOpenChange = (next: boolean) => {
+    setOpen(next);
+    if (next) setSelected(selectedIds);
+  };
+
+  const handleSave = () => {
+    startTransition(async () => {
+      const result = await onSave(selected);
+      if (result?.success) {
+        showSuccessToast(result.message);
+        setOpen(false);
+        return;
+      }
+      if (result && !result.success) {
+        showErrorToast(result.errors?.form?.join(' ') ?? 'Failed to save changes.');
+        return;
+      }
+      showErrorToast('Unexpected response.');
+    });
+  };
+
+  return (
+    <Dialog open={open} onOpenChange={handleOpenChange}>
+      <DialogTrigger render={trigger} />
+      <DialogContent className="max-w-lg">
+        <DialogHeader>
+          <DialogTitle>{title}</DialogTitle>
+        </DialogHeader>
+
+        <CheckboxAssignmentList
+          items={items}
+          selectedIds={selected}
+          onChange={setSelected}
+          searchPlaceholder={searchPlaceholder}
+          description={description}
+        />
+
+        <div className="flex justify-end gap-2 pt-4">
+          <Button
+            type="button"
+            variant="outline"
+            onClick={() => setOpen(false)}
+            disabled={isPending}
+          >
+            Cancel
+          </Button>
+          <Button type="button" onClick={handleSave} disabled={isPending}>
+            {isPending ? (
+              <>
+                <Loader2 className="mr-2 size-4 animate-spin" />
+                Saving…
+              </>
+            ) : (
+              'Save'
+            )}
+          </Button>
+        </div>
+      </DialogContent>
+    </Dialog>
+  );
+}

@@ -1,9 +1,10 @@
-'use client';
+﻿'use client';
 
+import { useState, useRef, useTransition } from 'react';
 import { useForm, Controller } from 'react-hook-form';
-import { useTransition } from 'react';
 import { zodResolver } from '@hookform/resolvers/zod';
-import { showFormError, showEditSuccess } from '@/lib/utils/toast-utils';
+import { showEditSuccess, showErrorToast } from '@/lib/utils/toast-utils';
+import { ActionResult } from '@/lib/utils/action-result';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
@@ -21,8 +22,8 @@ import {
   DialogTitle,
 } from '@/components/ui/dialog';
 import { Field, FieldLabel, FieldError } from '@/components/ui/field';
-import { Loader2 } from 'lucide-react';
-import { updateCourt } from '@/lib/actions/court-actions';
+import { Loader2, MapPinIcon, ChevronDownIcon } from 'lucide-react';
+import { updateCourt } from '@/actions/court-actions';
 import {
   courtFormSchema,
   type CourtFormData,
@@ -30,6 +31,7 @@ import {
 import type { Court } from '@/lib/types';
 import type { VenueOption } from '@/lib/queries/venue';
 import type { SportTypeOption } from '@/lib/queries/sport-type';
+import { ImageUploadField } from './image-upload-field';
 
 interface EditCourtDialogProps {
   court: Court;
@@ -39,6 +41,10 @@ interface EditCourtDialogProps {
   onOpenChange: (open: boolean) => void;
 }
 
+function buildEmbedSrc(lat: number, lng: number): string {
+  return `https://www.google.com/maps?q=${lat},${lng}&z=15&output=embed`;
+}
+
 export function EditCourtDialog({
   court,
   venues,
@@ -46,7 +52,9 @@ export function EditCourtDialog({
   open,
   onOpenChange,
 }: EditCourtDialogProps) {
-  const { handleSubmit, control } = useForm<CourtFormData>({
+  const [mapOpen, setMapOpen] = useState(false);
+
+  const { handleSubmit, control, watch, setError } = useForm<CourtFormData>({
     resolver: zodResolver(courtFormSchema),
     defaultValues: {
       name: court.name,
@@ -54,14 +62,37 @@ export function EditCourtDialog({
       venueUuid: court.venueUuid,
       description: court.description,
       pricePerHour: court.pricePerHour.toString(),
-      images: court.images.join(', '),
+      images: '',
       amenities: court.amenities.join(', '),
       rules: court.rules.join(', '),
       location: court.location,
+      latitude: court.coordinates?.lat?.toString() ?? '',
+      longitude: court.coordinates?.lng?.toString() ?? '',
     },
   });
 
+  const watchedLat = watch('latitude');
+  const watchedLng = watch('longitude');
+  const parsedLat = parseFloat(watchedLat ?? '');
+  const parsedLng = parseFloat(watchedLng ?? '');
+  const hasCoords = !isNaN(parsedLat) && !isNaN(parsedLng);
+
   const [isPending, startTransition] = useTransition();
+  // Track selected images via state (drives JSX thumbnails) and a ref (read in onSubmit)
+  const [selectedImages, _setSelectedImages] = useState<{ kept: string[]; new: File[] }>({
+    kept: court.images,
+    new: [],
+  });
+  const selectedImagesRef = useRef(selectedImages);
+  selectedImagesRef.current = selectedImages;
+
+  const setSelectedImages = (updater: { kept: string[]; new: File[] } | ((prev: { kept: string[]; new: File[] }) => { kept: string[]; new: File[] })) => {
+    _setSelectedImages((prev) => {
+      const next = typeof updater === 'function' ? updater(prev) : updater;
+      selectedImagesRef.current = next;
+      return next;
+    });
+  };
 
   const onSubmit = handleSubmit(async (data: CourtFormData) => {
     startTransition(async () => {
@@ -73,14 +104,49 @@ export function EditCourtDialog({
         const selectedVenue = venues.find((v) => v.uuid === data.venueUuid);
         if (selectedVenue) formData.set('location', selectedVenue.address);
       }
+      // Append kept existing URLs and new files from state
+      // NOTE: do NOT delete 'images' — formData.get('images') returns null after delete,
+      // which fails Zod validation. The empty-string from defaultValues passes harmlessly.
+      for (const url of selectedImagesRef.current.kept) {
+        formData.append('existingImages', url);
+      }
+      for (const file of selectedImagesRef.current.new) {
+        formData.append('images', file);
+      }
+
       const result = await updateCourt(court.uuid, formData);
-      if (result?.success) {
-        showEditSuccess(data.name);
+
+      if (result.type === ActionResult.SUCCESS) {
+        showEditSuccess(result.court.name);
+        setSelectedImages({ kept: court.images, new: [] });
         onOpenChange(false);
         return;
       }
-      if (result?.errors?.form) {
-        showFormError(result.errors.form.join(' '));
+
+      if (result.type === ActionResult.VALIDATION) {
+        Object.entries(result.errors).forEach(([field, messages]) => {
+          if (Array.isArray(messages)) {
+            messages.forEach((message) => {
+              setError(field as keyof CourtFormData, {
+                message,
+                type: 'server',
+              });
+            });
+          }
+        });
+        return;
+      }
+
+      if (result.type === ActionResult.UNAUTHORIZED) {
+        showErrorToast(result.message);
+        return;
+      }
+      if (result.type === ActionResult.FORBIDDEN) {
+        showErrorToast(result.message);
+        return;
+      }
+      if (result.type === ActionResult.UNEXPECTED) {
+        showErrorToast(result.message);
         return;
       }
     });
@@ -88,7 +154,7 @@ export function EditCourtDialog({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent>
+      <DialogContent className="max-h-[90vh] overflow-y-auto">
         <DialogHeader>
           <DialogTitle>Edit Court</DialogTitle>
         </DialogHeader>
@@ -137,11 +203,13 @@ export function EditCourtDialog({
                       </SelectValue>
                     </SelectTrigger>
                     <SelectContent>
-                      {sportTypes.map((sport) => (
+                      {sportTypes.map((sport) => {
+  return (
                         <SelectItem key={sport.uuid} value={sport.uuid}>
                           {sport.name}
                         </SelectItem>
-                      ))}
+                      );
+})}
                     </SelectContent>
                   </Select>
                   {fieldState.invalid && (
@@ -175,11 +243,13 @@ export function EditCourtDialog({
                       </SelectValue>
                     </SelectTrigger>
                     <SelectContent>
-                      {venues.map((venue) => (
+                      {venues.map((venue) => {
+  return (
                         <SelectItem key={venue.uuid} value={venue.uuid}>
                           {venue.name}
                         </SelectItem>
-                      ))}
+                      );
+})}
                     </SelectContent>
                   </Select>
                   {fieldState.invalid && (
@@ -219,9 +289,8 @@ export function EditCourtDialog({
                 <Input
                   {...field}
                   id={field.name}
-                  type="number"
-                  min="0"
-                  step="0.01"
+                  type="text"
+                  inputMode="decimal"
                   aria-invalid={fieldState.invalid}
                 />
                 {fieldState.invalid && (
@@ -232,23 +301,15 @@ export function EditCourtDialog({
           />
 
           {/* Images */}
-          <Controller
-            name="images"
-            control={control}
-            render={({ field, fieldState }) => (
-              <Field orientation="vertical" data-invalid={fieldState.invalid}>
-                <FieldLabel htmlFor={field.name}>Images URL</FieldLabel>
-                <Input
-                  {...field}
-                  id={field.name}
-                  aria-invalid={fieldState.invalid}
-                />
-                {fieldState.invalid && (
-                  <FieldError errors={[fieldState.error]} />
-                )}
-              </Field>
-            )}
-          />
+          <Field orientation="vertical">
+            <FieldLabel>Images</FieldLabel>
+            <ImageUploadField
+              name="images"
+              defaultUrls={court.images}
+              maxFiles={8}
+              onChange={(kept, newFiles) => setSelectedImages({ kept, new: newFiles })}
+            />
+          </Field>
 
           {/* Amenities */}
           <Controller
@@ -288,6 +349,96 @@ export function EditCourtDialog({
             )}
           />
 
+          {/* Location — collapsible section */}
+          <div className="rounded-md border">
+            <button
+              type="button"
+              onClick={() => setMapOpen((v) => !v)}
+              className="flex w-full items-center justify-between px-4 py-3 text-left text-sm font-medium hover:bg-muted/50"
+            >
+              <span className="flex items-center gap-2">
+                <MapPinIcon className="size-4" />
+                Location
+              </span>
+              <span className="flex items-center gap-2">
+                {hasCoords && (
+                  <span className="text-xs text-muted-foreground">
+                    {parsedLat.toFixed(4)}, {parsedLng.toFixed(4)}
+                  </span>
+                )}
+                <ChevronDownIcon
+                  className={`size-4 transition-transform ${mapOpen ? 'rotate-180' : ''}`}
+                />
+              </span>
+            </button>
+
+            {mapOpen && (
+              <div className="border-t px-4 pb-4 pt-3">
+                <div className="grid grid-cols-2 gap-3">
+                  <Controller
+                    name="latitude"
+                    control={control}
+                    render={({ field }) => (
+                      <Field orientation="vertical">
+                        <FieldLabel htmlFor={field.name}>Latitude</FieldLabel>
+                        <Input
+                          {...field}
+                          id={field.name}
+                          type="text"
+                          inputMode="decimal"
+                          placeholder="-90 to 90"
+                          onChange={(e) => {
+                            field.onChange(e);
+                          }}
+                        />
+                      </Field>
+                    )}
+                  />
+                  <Controller
+                    name="longitude"
+                    control={control}
+                    render={({ field }) => (
+                      <Field orientation="vertical">
+                        <FieldLabel htmlFor={field.name}>Longitude</FieldLabel>
+                        <Input
+                          {...field}
+                          id={field.name}
+                          type="text"
+                          inputMode="decimal"
+                          placeholder="-180 to 180"
+                          onChange={(e) => {
+                            field.onChange(e);
+                          }}
+                        />
+                      </Field>
+                    )}
+                  />
+                </div>
+
+                {hasCoords && (
+                  <div className="mt-3 h-[200px] overflow-hidden rounded-lg">
+                    <iframe
+                      data-testid="edit-court-map-iframe"
+                      src={buildEmbedSrc(parsedLat, parsedLng)}
+                      className="h-full w-full"
+                      style={{ border: 0 }}
+                      loading="lazy"
+                      referrerPolicy="strict-origin-when-cross-origin"
+                      allowFullScreen
+                      title="Court location preview"
+                    />
+                  </div>
+                )}
+
+                {!hasCoords && (
+                  <p className="mt-2 text-xs text-muted-foreground">
+                    Enter valid latitude and longitude to see a map preview.
+                  </p>
+                )}
+              </div>
+            )}
+          </div>
+
           <div className="flex justify-end gap-2 pt-4">
             <Button
               type="button"
@@ -296,7 +447,10 @@ export function EditCourtDialog({
             >
               Cancel
             </Button>
-            <Button type="submit" disabled={isPending}>
+            <Button
+              type="submit"
+              disabled={isPending}
+            >
               {isPending ? (
                 <>
                   <Loader2 className="mr-2 size-4 animate-spin" />

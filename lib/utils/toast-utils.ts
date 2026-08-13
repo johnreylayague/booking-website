@@ -54,3 +54,23 @@ export function showEditSuccess(courtName: string) {
     className: 'bg-green-600 border-green-600 text-white',
   });
 }
+
+export function showVenueDeleteSuccess(venueName: string) {
+  toast.success(`Venue ${venueName} deleted`, {
+    position: 'top-right',
+    richColors: true,
+    duration: 4000,
+    closeButton: true,
+    className: 'bg-green-600 border-green-600 text-white',
+  });
+}
+
+export function showVenueEditSuccess(venueName: string) {
+  toast.success(`Venue ${venueName} updated`, {
+    position: 'top-right',
+    richColors: true,
+    duration: 4000,
+    closeButton: true,
+    className: 'bg-green-600 border-green-600 text-white',
+  });
+}

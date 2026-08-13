@@ -31,7 +31,7 @@ Standard pattern for `'use client'` forms using react-hook-form + Zod + server a
 
 ```
 lib/schemas/<feature>-schema.ts   ← Zod schema + types + FormState
-lib/actions/<feature>-actions.ts ← 'use server' actions
+actions/<feature>-actions.ts ← 'use server' actions (root-level)
 app/(protected)/admin/<feature>/_components/<feature>-form.tsx
 ```
 
@@ -54,7 +54,7 @@ export type <Feature>FormState = {
 } | null;
 ```
 
-### Server Action (`lib/actions/<feature>-actions.ts`)
+### Server Action (`actions/<feature>-actions.ts`)
 
 ```ts
 'use server';
@@ -90,7 +90,7 @@ export async function add<Feature>(
 import { useForm, Controller } from 'react-hook-form';
 import { useTransition } from 'react';
 import { zodResolver } from '@hookform/resolvers/zod';
-import { add<Feature> } from '@/lib/actions/<feature>-actions';
+import { add<Feature> } from '@/actions/<feature>-actions';
 import { showFormError } from '@/lib/utils/toast-utils';
 import { <feature>FormSchema, type <Feature>FormData } from '@/lib/schemas/<feature>-schema';
 import { Button } from '@/components/ui/button';
@@ -182,6 +182,21 @@ export function <Feature>Form({ onSuccess }: <Feature>FormProps) {
 - **Always wrap** DB operations in try/catch returning `{ errors: { form: [...] } }`
 - **No inline styles** — use Tailwind classes
 - **`disabled={isPending}`** on submit button during submission
+
+### Edit Dialogs for Per-Card Child Entities
+
+When a card-grid UI shows a child entity (e.g. an operating-hours row inside a court card), the edit dialog should only expose the editable fields. The parent identity and discriminator fields (e.g. `courtUuid`, `dayOfWeek`) must be passed as hidden inputs — never shown as editable fields in the dialog.
+
+```tsx
+<input type="hidden" name="courtUuid" value={row.courtUuid} />
+<input type="hidden" name="dayOfWeek" value={String(row.dayOfWeek)} />
+```
+
+**Rules:**
+- The dialog is opened from inside the parent's context — no parent selector needed
+- Use only the 3 editable fields (e.g. Closed, Open Time, Close Time) as visible inputs
+- Pass identity/discriminator fields as hidden `<input>` tags
+- Set dialog title to `courtName — DAY hours` to give context without showing a dropdown
 
 ## Admin List Pages
 
@@ -277,6 +292,58 @@ export async function getFeatures(
 - **`Math.min/max`** clamping on page + pageSize to prevent invalid values
 - **shadcn `Table`** for list views
 - **Actions** (add/edit/delete) live in `_components/`
+
+### Card-Grid Variant (Design D)
+
+For uniform, short rows where each parent has exactly N children (e.g. 7 operating-hours rows per court), a card grid may be used instead of a table.
+
+```tsx
+<div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
+  {items.map((item) => (
+    <FeatureCard key={item.uuid} item={item} />
+  ))}
+</div>
+```
+
+**When to use:**
+- Rows are short and uniform (no variable content length)
+- Per-row actions are limited (edit only, no add/delete)
+- Filtering/search is done in-memory on a pre-loaded grouped result
+
+**When not to use:**
+- The list is large and requires server-side pagination
+- Rows have variable, multi-line content
+- Add/delete actions per row are needed
+
+### StrictMode-Safe Debounced Search
+
+When pushing a debounced search value to the URL inside a `useEffect`, guard against pushing the same URL. React StrictMode double-invokes effects on mount, and `useSearchParams()` returns a new reference on every render, so an unguarded push would trigger repeated requests.
+
+```tsx
+useEffect(() => {
+  const params = new URLSearchParams(searchParams.toString());
+  if (debouncedSearch) {
+    params.set('search', debouncedSearch);
+  } else {
+    params.delete('search');
+  }
+  const queryString = params.toString();
+  const newUrl = queryString ? `${pathname}?${queryString}` : pathname;
+  // Guard: skip if the URL has not changed
+  if (
+    typeof window !== 'undefined' &&
+    window.location.pathname + window.location.search === newUrl
+  ) {
+    return;
+  }
+  router.push(newUrl);
+}, [debouncedSearch]);
+```
+
+**Rules:**
+- Always guard with the `window.location.pathname + window.location.search === newUrl` check
+- Use `useDebounce(value, 500)` from `@/lib/hooks` for the delay
+- Seed the local input value from `searchParams.get('search') ?? ''` on mount — do not sync the input back from URL changes (avoids `setState in effect` lint)
 
 ## Accessibility
 

@@ -3,20 +3,8 @@
 import Link from 'next/link';
 import { useState } from 'react';
 import { MenuIcon, XIcon } from 'lucide-react';
-import { auth } from '@/lib/auth';
 
-type BetterAuthSessionResponse = Awaited<
-  ReturnType<typeof auth.api.getSession>
->;
-
-type BetterAuthUser = NonNullable<BetterAuthSessionResponse>['user'] | null;
-
-interface MobileMenuToggleProps {
-  user: BetterAuthUser;
-  children: React.ReactNode;
-}
-
-export function MobileMenuToggle({ user, children }: MobileMenuToggleProps) {
+export function MobileMenuToggle({ children }: { children: React.ReactNode }) {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
 
   return (
@@ -34,21 +22,13 @@ export function MobileMenuToggle({ user, children }: MobileMenuToggleProps) {
             <Link href="/" onClick={() => setMobileMenuOpen(false)}>
               Courts
             </Link>
-            <Link href="/bookings" onClick={() => setMobileMenuOpen(false)}>
+            <Link href="/customer" onClick={() => setMobileMenuOpen(false)}>
+              Dashboard
+            </Link>
+            <Link href="/customer/bookings" onClick={() => setMobileMenuOpen(false)}>
               My Bookings
             </Link>
-            {user ? (
-              <>
-                <Link href="/profile" onClick={() => setMobileMenuOpen(false)}>
-                  Profile
-                </Link>
-                {children}
-              </>
-            ) : (
-              <Link href="/auth" onClick={() => setMobileMenuOpen(false)}>
-                Sign In
-              </Link>
-            )}
+            {children}
           </nav>
         </div>
       )}

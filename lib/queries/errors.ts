@@ -1,9 +1,5 @@
-export class QueryError extends Error {
-  constructor(message: string) {
-    super(message);
-    this.name = 'QueryError';
-  }
-}
+export { QueryError } from '@/lib/errors';
+import { QueryError } from '@/lib/errors';
 
 export async function withErrorHandling<T>(
   operation: () => Promise<T>,

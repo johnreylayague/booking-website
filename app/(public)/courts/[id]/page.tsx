@@ -1,9 +1,11 @@
-import { notFound } from 'next/navigation';
+﻿import { notFound } from 'next/navigation';
 import { getCourtDTO } from '@/data/court-dto';
-import { getReviewsDTO } from '@/data/review-dto';
+import { getReviewsDTO, hasUserReviewedCourt, findUserPastBookingsForCourt } from '@/data/review-dto';
+import { getSessionUserDTO } from '@/data/auth';
 import { ImageGallery } from '@/components/shared/image-gallery';
 import { ReviewCard } from '@/components/shared/review-card';
-import { BookingPanel } from '@/components/shared/booking-panel';
+import { ReviewSection } from './_components/review-section';
+import { BookingPanelClient } from '@/components/shared/booking-panel-client';
 import { Badge } from '@/components/ui/badge';
 import {
   Accordion,
@@ -20,16 +22,29 @@ import {
   BreadcrumbSeparator,
 } from '@/components/ui/breadcrumb';
 import { StarIcon, MapPinIcon, CheckIcon } from 'lucide-react';
+import { DAYS } from '@/constants/booking';
 
-const DAYS = [
-  'Sunday',
-  'Monday',
-  'Tuesday',
-  'Wednesday',
-  'Thursday',
-  'Friday',
-  'Saturday',
-];
+/**
+ * Normalize a Json field that may be returned as either a native array
+ * (parsed) or a JSON-stringified string (Prisma 7 client generator).
+ * Defensive — falls back to an empty array on any parse failure.
+ */
+function normalizeStringArray(value: unknown): string[] {
+  if (Array.isArray(value)) {
+    return value.filter((v): v is string => typeof v === 'string' && v.length > 0);
+  }
+  if (typeof value === 'string') {
+    try {
+      const parsed = JSON.parse(value);
+      if (Array.isArray(parsed)) {
+        return parsed.filter((v): v is string => typeof v === 'string' && v.length > 0);
+      }
+    } catch {
+      // fall through to empty array
+    }
+  }
+  return [];
+}
 
 export default async function CourtDetailPage({
   params,
@@ -41,6 +56,16 @@ export default async function CourtDetailPage({
 
   if (!court) {
     notFound();
+  }
+
+  const user = await getSessionUserDTO();
+  let isEligible = false;
+  if (user) {
+    const [alreadyReviewed, pastBookings] = await Promise.all([
+      hasUserReviewedCourt(court.courtDbId, user.id),
+      findUserPastBookingsForCourt(court.courtDbId, user.id, new Date()),
+    ]);
+    isEligible = !alreadyReviewed && pastBookings.length > 0;
   }
 
   const reviews = await getReviewsDTO(court.courtDbId);
@@ -61,7 +86,7 @@ export default async function CourtDetailPage({
 
       <div className="grid gap-6 lg:grid-cols-[1fr_380px]">
         <div className="space-y-6">
-          <ImageGallery images={court.images} courtName={court.name} />
+          <ImageGallery images={normalizeStringArray(court.images)} courtName={court.name} />
 
           <div className="flex items-start justify-between">
             <div>
@@ -97,12 +122,14 @@ export default async function CourtDetailPage({
               What&apos;s Included
             </h2>
             <ul className="mt-3 space-y-2">
-              {court.amenities.map((amenity) => (
-                <li key={amenity} className="flex items-center gap-2">
-                  <CheckIcon className="size-4 text-primary" />
-                  <span>{amenity}</span>
-                </li>
-              ))}
+              {normalizeStringArray(court.amenities).map((amenity) => {
+                return (
+                  <li key={amenity} className="flex items-center gap-2">
+                    <CheckIcon className="size-4 text-primary" />
+                    <span>{amenity}</span>
+                  </li>
+                );
+              })}
             </ul>
           </div>
 
@@ -111,9 +138,9 @@ export default async function CourtDetailPage({
               <AccordionTrigger>Facility Rules</AccordionTrigger>
               <AccordionContent>
                 <ul className="list-inside space-y-1 text-muted-foreground">
-                  {court.rules.map((rule) => (
-                    <li key={rule}>{rule}</li>
-                  ))}
+                  {normalizeStringArray(court.rules).map((rule) => {
+                    return <li key={rule}>{rule}</li>;
+                  })}
                 </ul>
               </AccordionContent>
             </AccordionItem>
@@ -132,16 +159,18 @@ export default async function CourtDetailPage({
                   </tr>
                 </thead>
                 <tbody>
-                  {court.operatingHours.map((hours) => (
-                    <tr key={hours.dayOfWeek} className="border-t">
-                      <td className="px-4 py-2">{DAYS[hours.dayOfWeek]}</td>
-                      <td className="px-4 py-2">
-                        {hours.closed
-                          ? 'Closed'
-                          : `${hours.openTime} - ${hours.closeTime}`}
-                      </td>
-                    </tr>
-                  ))}
+                  {court.operatingHours.map((hours) => {
+                    return (
+                      <tr key={hours.dayOfWeek} className="border-t">
+                        <td className="px-4 py-2">{DAYS[hours.dayOfWeek]}</td>
+                        <td className="px-4 py-2">
+                          {hours.closed
+                            ? 'Closed'
+                            : `${hours.openTime} - ${hours.closeTime}`}
+                        </td>
+                      </tr>
+                    );
+                  })}
                 </tbody>
               </table>
             </div>
@@ -156,25 +185,34 @@ export default async function CourtDetailPage({
                 style={{ border: 0 }}
                 loading="lazy"
                 allowFullScreen
-                src={`https://www.google.com/maps/embed/v1/place?key=YOUR_API_KEY&q=${encodeURIComponent(court.location)}`}
+                referrerPolicy="strict-origin-when-cross-origin"
+                src={
+                  court.coordinates
+                    ? `https://www.google.com/maps?q=${court.coordinates.lat},${court.coordinates.lng}&z=15&output=embed`
+                    : `https://www.google.com/maps?q=${encodeURIComponent(court.location)}&z=15&output=embed`
+                }
               />
             </div>
           </div>
+
+          {user && isEligible && (
+            <ReviewSection courtDbId={court.courtDbId} courtName={court.name} />
+          )}
 
           {reviews.length > 0 && (
             <div>
               <h2 className="font-heading text-xl font-semibold">Reviews</h2>
               <div className="mt-4 space-y-4">
-                {reviews.map((review) => (
-                  <ReviewCard key={review.id} review={review} />
-                ))}
+                {reviews.map((review) => {
+                  return <ReviewCard key={review.id} review={review} />;
+                })}
               </div>
             </div>
           )}
         </div>
 
         <div>
-          <BookingPanel court={court} />
+          <BookingPanelClient court={court} />
         </div>
       </div>
     </div>
