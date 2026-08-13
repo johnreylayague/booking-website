@@ -34,86 +34,151 @@ function buildPhtMidnightUtc(ymd: string): Date {
 }
 
 /**
- * Construct a UTC Date from a PHT date string (yyyy-MM-dd) and an HH:MM:SS
- * time string. PHT-anchored: endTime "22:00:00" + date "2026-08-12" =>
- * 2026-08-12T22:00:00+08:00 (UTC midnight + 22 hours = 06:00 UTC next day).
+ * Statuses that the sweep can transition a booking INTO.
+ * `CONFIRMED` and `CHECKED_IN` are the source statuses (pre-sweep);
+ * `NO_SHOW` and `COMPLETED` are the terminal destinations.
  */
-function buildStartAt(date: string, time: string): Date {
-  return new Date(`${date}T${time}:00+08:00`);
+type TerminalStatus =
+  | typeof BookingStatus.NO_SHOW
+  | typeof BookingStatus.COMPLETED;
+
+/**
+ * Map a terminal status back to the source status it should only be
+ * applied to. This doubles as the race-condition guard: if a row's
+ * status changed between the findMany and the updateMany, the WHERE
+ * filter excludes it instead of overwriting the new status.
+ */
+function expectedSourceStatus(terminal: TerminalStatus): BookingStatus {
+  return terminal === BookingStatus.COMPLETED
+    ? BookingStatus.CHECKED_IN
+    : BookingStatus.CONFIRMED;
 }
 
 /**
- * Sweep any booking (CONFIRMED or CHECKED_IN) whose play window has ended
- * into NO_SHOW.
+ * Apply a terminal status to the given booking ids, scoped to the
+ * expected source status. Returns the number of rows actually updated.
+ * Returns 0 without issuing SQL if `ids` is empty.
+ */
+async function applyTerminalStatus(
+  ids: string[],
+  terminal: TerminalStatus
+): Promise<number> {
+  if (ids.length === 0) return 0;
+  const result = await prisma.booking.updateMany({
+    where: {
+      id: { in: ids },
+      status: expectedSourceStatus(terminal),
+    },
+    data: { status: terminal },
+  });
+  return result.count;
+}
+
+/**
+ * Check if a Prisma `@db.Time` value (stored as a JS Date whose UTC
+ * hours/minutes mirror the PHT hours/minutes) is strictly before the
+ * given PHT "HH:MM:SS" string. Returns true if the booking's endTime
+ * has already passed.
+ */
+function isPhtTimeBefore(
+  endTime: Date,
+  nowPhtTimeStr: string
+): boolean {
+  const h = endTime.getUTCHours();
+  const m = endTime.getUTCMinutes();
+  const timeStr = `${String(h).padStart(2, '0')}:${String(m).padStart(2, '0')}:00`;
+  return timeStr < nowPhtTimeStr;
+}
+
+/**
+ * Compute the current PHT "HH:MM:SS" string. Mirrors the existing
+ * PHT-time math used in this file: `nowUtc + 8h`, mod 24 for the
+ * hour, minute unchanged.
+ */
+function nowPhtTimeString(): string {
+  const nowUtc = new Date();
+  const utcH = nowUtc.getUTCHours();
+  const utcM = nowUtc.getUTCMinutes();
+  const nowPhtHour = (utcH + 8) % 24;
+  return `${String(nowPhtHour).padStart(2, '0')}:${String(utcM).padStart(2, '0')}:00`;
+}
+
+/**
+ * Sweep any booking whose play window has ended into a terminal status.
+ *   - `CONFIRMED` past endAt   -> `NO_SHOW`    (customer never arrived)
+ *   - `CHECKED_IN` past endAt  -> `COMPLETED`  (customer played)
+ *
+ * Runs on every `/cashier/bookings` render. Idempotent: re-running
+ * after a successful sweep returns all zeros because the WHERE filters
+ * exclude already-terminal rows.
  *
  * Two legs:
- *   1. date < today  → entire day's play window is past, any endTime qualifies
- *   2. date == today AND endAt < now (PHT) → today's slot already expired
+ *   - Leg 1: past-dated rows (`date < today` in PHT)
+ *   - Leg 2: today's rows whose `endTime` (PHT) has already passed
  *
- * Safe to call on every page render — idempotent. No revalidatePath needed
- * because the server component re-renders and reads the updated rows in the
- * same response.
+ * Both legs are applied in parallel via `applyTerminalStatus`, so the
+ * total DB cost is one `findMany` + one `$queryRaw` + two `updateMany`
+ * (vs. the previous one `updateMany`).
  */
 export async function sweepExpiredBookingsToNoShow(): Promise<{
-  sweptCount: number;
+  sweptToNoShow: number;
+  sweptToCompleted: number;
 }> {
-  const todayYmd = todayInVenueTz(); // e.g. "2026-08-13"
-  const todayDate = buildPhtMidnightUtc(todayYmd); // e.g. 2026-08-12T16:00:00.000Z
+  const todayYmd = todayInVenueTz();
+  const todayDate = buildPhtMidnightUtc(todayYmd);
+  const nowPhtTimeStr = nowPhtTimeString();
 
-  // Leg 1: all past-dated bookings (date < today PHT midnight) that haven't
-  // been swept yet. The MySQL DATE column stores PHT date (2026-08-12),
-  // compared against todayDate (2026-08-12T16:00 = PHT midnight Aug 13).
+  // ── Leg 1: past-dated active rows ───────────────────────────────────
   const pastExpired = await prisma.booking.findMany({
     where: {
       date: { lt: todayDate },
       status: { in: [BookingStatus.CONFIRMED, BookingStatus.CHECKED_IN] },
     },
-    select: { id: true },
+    select: { id: true, status: true },
   });
+  const pastCheckedInIds = pastExpired
+    .filter((b) => b.status === BookingStatus.CHECKED_IN)
+    .map((b) => b.id);
+  const pastConfirmedIds = pastExpired
+    .filter((b) => b.status === BookingStatus.CONFIRMED)
+    .map((b) => b.id);
 
-  // Leg 2: today's bookings whose endAt (PHT) has already passed.
-  // Use raw SQL to match the PHT date string directly — the MySQL DATE column
-  // stores PHT date (2026-08-13), not UTC. DATE_FORMAT returns the PHT date.
-  // The @db.Time column stores PHT hours verbatim; getUTCHours() returns the
-  // PHT hour directly — no conversion needed.
-  //
-  // Compute PHT "now" using Date instance methods — Date.now() is unreliable
-  // on this host (returns garbage), but Date instance methods are correct.
-  const nowUtc = new Date();
-  const utcH = nowUtc.getUTCHours();
-  const utcM = nowUtc.getUTCMinutes();
-  const nowPhtHour = (utcH + 8) % 24;
-  const nowPhtMinute = utcM;
-  const nowPhtTimeStr = `${String(nowPhtHour).padStart(2, '0')}:${String(nowPhtMinute).padStart(2, '0')}:00`;
-
-  const todayActiveRows = await prisma.$queryRaw<{ id: string; endTime: Date }[]>`
-    SELECT id, endTime
+  // ── Leg 2: today's active rows past endTime ─────────────────────────
+  const todayActiveRows = await prisma.$queryRaw<
+    { id: string; endTime: Date; status: BookingStatus }[]
+  >`
+    SELECT id, endTime, status
     FROM booking
     WHERE DATE_FORMAT(date, '%Y-%m-%d') = ${todayYmd}
       AND status IN ('CONFIRMED', 'CHECKED_IN')`;
 
-  const todayExpiredIds = todayActiveRows
-    .filter((b) => {
-      // Prisma @db.Time: getUTCHours() returns PHT hour directly.
-      const h = b.endTime.getUTCHours();
-      const m = b.endTime.getUTCMinutes();
-      const timeStr = `${String(h).padStart(2, '0')}:${String(m).padStart(2, '0')}:00`;
-      // endAt is expired if it comes before the current PHT time
-      return timeStr < nowPhtTimeStr;
-    })
+  const todayExpiredCheckedInIds = todayActiveRows
+    .filter((b) => b.status === BookingStatus.CHECKED_IN)
+    .filter((b) => isPhtTimeBefore(b.endTime, nowPhtTimeStr))
+    .map((b) => b.id);
+  const todayExpiredConfirmedIds = todayActiveRows
+    .filter((b) => b.status === BookingStatus.CONFIRMED)
+    .filter((b) => isPhtTimeBefore(b.endTime, nowPhtTimeStr))
     .map((b) => b.id);
 
-  const allIds = [...pastExpired.map((r) => r.id), ...todayExpiredIds];
-  if (allIds.length === 0) return { sweptCount: 0 };
+  // ── Apply transitions in parallel ───────────────────────────────────
+  const [sweptToCompleted, sweptToNoShow] = await Promise.all([
+    applyTerminalStatus(
+      [...pastCheckedInIds, ...todayExpiredCheckedInIds],
+      BookingStatus.COMPLETED
+    ),
+    applyTerminalStatus(
+      [...pastConfirmedIds, ...todayExpiredConfirmedIds],
+      BookingStatus.NO_SHOW
+    ),
+  ]);
 
-  const result = await prisma.booking.updateMany({
-    where: { id: { in: allIds } },
-    data: { status: BookingStatus.NO_SHOW },
-  });
-
-  if (result.count > 0) {
-    console.info(`[cashier.sweep] Marked ${result.count} expired booking(s) as NO_SHOW`);
+  const total = sweptToCompleted + sweptToNoShow;
+  if (total > 0) {
+    console.info(
+      `[cashier.sweep] Marked ${sweptToNoShow} as NO_SHOW, ${sweptToCompleted} as COMPLETED`
+    );
   }
 
-  return { sweptCount: result.count };
+  return { sweptToNoShow, sweptToCompleted };
 }
