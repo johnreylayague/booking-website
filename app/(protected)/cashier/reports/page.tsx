@@ -1,16 +1,23 @@
 import { redirect } from 'next/navigation';
 import { getReportOverviewAction } from '@/actions/report-actions';
+import { VENUE_TZ_OFFSET_MINUTES } from '@/lib/dto/booking';
 import { ReportsContent } from './_components/reports-content';
 
-const DEFAULT_RANGE_DAYS = 30;
+// Venue-local "today" — the server runs in UTC but the venue is PHT (UTC+8),
+// so without shifting we'd report yesterday's date during PHT morning hours.
+function venueToday(): Date {
+  return new Date(Date.now() + VENUE_TZ_OFFSET_MINUTES * 60 * 1000);
+}
 
+// Default span: today minus 1 calendar month → today, in venue local time.
+// Uses setMonth so month-end overflow is handled by Date (Mar 31 → Feb 28/29).
 function defaultFrom(): string {
-  const d = new Date();
-  d.setDate(d.getDate() - DEFAULT_RANGE_DAYS);
+  const d = venueToday();
+  d.setMonth(d.getMonth() - 1);
   return d.toISOString().split('T')[0];
 }
 function defaultTo(): string {
-  return new Date().toISOString().split('T')[0];
+  return venueToday().toISOString().split('T')[0];
 }
 
 interface PageProps {
