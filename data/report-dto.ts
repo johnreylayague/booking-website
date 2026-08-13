@@ -46,10 +46,21 @@ export interface DailySalesRow {
 // Helpers
 // ─────────────────────────────────────────────────────────────────────────────
 
-/** Booking statuses that count toward revenue. */
+/**
+ * Booking statuses that count toward revenue.
+ *
+ * NO_SHOW is included because — even though the customer didn't show up —
+ * a no-show slot can still carry a captured `total` (online pre-paid
+ * bookings, or venues that charge a no-show fee). Excluding it would
+ * under-report revenue whenever an online customer pays then no-shows.
+ *
+ * CANCELLED and REFUNDED stay excluded: the money left (or was returned
+ * to) the customer, so it doesn't belong on a "Collected" tile.
+ */
 const REVENUE_STATUSES: BookingStatus[] = [
   BookingStatus.CONFIRMED,
   BookingStatus.CHECKED_IN,
+  BookingStatus.NO_SHOW,
   BookingStatus.COMPLETED,
 ];
 
