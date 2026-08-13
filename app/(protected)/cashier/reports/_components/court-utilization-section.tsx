@@ -10,11 +10,13 @@ import {
 import type { CourtUtilizationRow } from '@/data/report-dto';
 import { EmptyNote, Figure } from './report-primitives';
 
-/** Utilization reads as a temperature, so the bar color tracks the load. */
-function barColor(pct: number): string {
-  if (pct >= 75) return 'var(--chart-2)';
-  if (pct >= 40) return 'var(--chart-1)';
-  return 'var(--chart-5)';
+/** Utilization reads as a temperature. 4-stop thermal scale applied to
+ *  the percentage figure + bar fill — chrome around them stays neutral. */
+function heatColor(pct: number): string {
+  if (pct >= 75) return 'var(--oxblood)';
+  if (pct >= 50) return 'var(--chalk-amber)';
+  if (pct >= 25) return 'var(--court-grass)';
+  return 'var(--scoreboard-blue)';
 }
 
 export function CourtUtilizationSection({ rows }: { rows: CourtUtilizationRow[] }) {
@@ -34,6 +36,7 @@ export function CourtUtilizationSection({ rows }: { rows: CourtUtilizationRow[] 
         ) : (
           <ul className="space-y-4">
             {ranked.map((r) => {
+  const fill = heatColor(r.utilizationPct);
   return (
               <li key={r.courtId} className="space-y-2">
                 <div className="flex items-baseline justify-between gap-4">
@@ -42,7 +45,9 @@ export function CourtUtilizationSection({ rows }: { rows: CourtUtilizationRow[] 
                     <p className="truncate text-xs text-muted-foreground">{r.venue}</p>
                   </div>
                   <div className="shrink-0 text-right">
-                    <Figure className="text-sm font-medium">{r.utilizationPct}%</Figure>
+                    <Figure className="text-sm font-semibold" style={{ color: fill }}>
+                      {r.utilizationPct}%
+                    </Figure>
                     <p className="text-xs text-muted-foreground">
                       <Figure>
                         {r.bookedHours}h / {r.totalHours}h
@@ -51,7 +56,7 @@ export function CourtUtilizationSection({ rows }: { rows: CourtUtilizationRow[] 
                   </div>
                 </div>
                 <div
-                  className="h-2 w-full overflow-hidden rounded-full bg-muted"
+                  className="h-2 w-full overflow-hidden rounded-full bg-foreground/10"
                   role="meter"
                   aria-label={`${r.courtName} utilization`}
                   aria-valuenow={r.utilizationPct}
@@ -62,7 +67,7 @@ export function CourtUtilizationSection({ rows }: { rows: CourtUtilizationRow[] 
                     className="h-full rounded-full transition-[width] duration-500"
                     style={{
                       width: `${Math.min(r.utilizationPct, 100)}%`,
-                      backgroundColor: barColor(r.utilizationPct),
+                      backgroundColor: fill,
                     }}
                   />
                 </div>

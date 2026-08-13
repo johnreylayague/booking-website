@@ -19,21 +19,37 @@ export function moneyShort(n: number): string {
 export function Figure({
   children,
   className,
+  style,
 }: {
   children: React.ReactNode;
   className?: string;
+  style?: React.CSSProperties;
 }) {
   return (
-    <span className={cn('font-mono tabular-nums tracking-tight', className)}>
+    <span
+      className={cn('font-mono tabular-nums tracking-tight', className)}
+      style={style}
+    >
       {children}
     </span>
   );
 }
 
 /** Small uppercase eyebrow that labels a panel without competing with the data. */
-export function Eyebrow({ children }: { children: React.ReactNode }) {
+export function Eyebrow({
+  children,
+  className,
+}: {
+  children: React.ReactNode;
+  className?: string;
+}) {
   return (
-    <span className="text-[0.6875rem] font-medium uppercase tracking-[0.12em] text-muted-foreground">
+    <span
+      className={cn(
+        'font-syne text-[10px] font-semibold uppercase tracking-[0.2em]',
+        className ?? 'text-muted-foreground'
+      )}
+    >
       {children}
     </span>
   );

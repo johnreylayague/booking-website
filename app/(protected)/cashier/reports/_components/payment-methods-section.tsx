@@ -17,14 +17,17 @@ import {
 import type { PaymentMethodRow } from '@/data/report-dto';
 import { EmptyNote, Figure, Swatch, money } from './report-primitives';
 
+// Cash → chalk-amber (the warm counter money). GCash → scoreboard-blue
+// (the brand-evocative digital register). Maya → maya-teal. Card →
+// court-purple (premium plastic). Other → oxblood.
 const METHODS: Record<string, { label: string; color: string }> = {
-  CASH: { label: 'Cash', color: 'var(--chart-2)' },
-  GCASH: { label: 'GCash', color: 'var(--chart-1)' },
-  MAYA: { label: 'Maya', color: 'var(--chart-3)' },
-  CARD: { label: 'Card', color: 'var(--chart-4)' },
+  CASH: { label: 'Cash', color: 'var(--chalk-amber)' },
+  GCASH: { label: 'GCash', color: 'var(--scoreboard-blue)' },
+  MAYA: { label: 'Maya', color: 'var(--maya-teal)' },
+  CARD: { label: 'Card', color: 'var(--court-purple)' },
 };
 
-const FALLBACK = { label: 'Other', color: 'var(--chart-5)' };
+const FALLBACK = { label: 'Other', color: 'var(--oxblood)' };
 
 const chartConfig = {
   revenue: { label: 'Revenue' },

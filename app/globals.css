@@ -60,6 +60,9 @@
   --color-console-ink-foreground: var(--console-ink-foreground);
   --color-scoreboard-blue: var(--scoreboard-blue);
   --color-oxblood: var(--oxblood);
+  --color-court-grass: var(--court-grass);
+  --color-court-purple: var(--court-purple);
+  --color-maya-teal: var(--maya-teal);
   --radius-sm: calc(var(--radius) * 0.6);
   --radius-md: calc(var(--radius) * 0.8);
   --radius-lg: var(--radius);
@@ -114,6 +117,12 @@
   --console-ink-foreground: oklch(0.974 0.005 80);
   --scoreboard-blue: oklch(0.481 0.207 264);
   --oxblood: oklch(0.379 0.135 25);
+  /* Extended venue palette — sports-facility accents used by /cashier/reports.
+     court-grass: a clay/grass court green, the real-world walk-in register.
+     court-purple: deep indigo for premium card payments. */
+  --court-grass: oklch(0.55 0.16 145);
+  --court-purple: oklch(0.42 0.18 290);
+  --maya-teal: oklch(0.6 0.14 185);
 }
 
 .dark {
@@ -159,6 +168,10 @@
   --console-ink-foreground: oklch(0.193 0.005 250);
   --scoreboard-blue: oklch(0.62 0.18 264);
   --oxblood: oklch(0.5 0.16 25);
+  /* Dark-mode re-tints of the extended venue palette. */
+  --court-grass: oklch(0.66 0.15 145);
+  --court-purple: oklch(0.58 0.16 290);
+  --maya-teal: oklch(0.7 0.13 185);
 }
 
 @layer base {

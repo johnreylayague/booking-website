@@ -5,8 +5,10 @@ import type { OnlineVsWalkinRow } from '@/data/report-dto';
 import { EmptyNote, Figure, Swatch, money } from './report-primitives';
 
 const CHANNEL = {
-  online: { label: 'Online', color: 'var(--chart-1)', note: 'App and website' },
-  walkin: { label: 'Walk-in', color: 'var(--chart-2)', note: 'POS terminal' },
+  // Online → scoreboard-blue (digital/remote). Walk-in → court-grass
+  // (real-world, in-person, on-foot — the green of a clay/grass court).
+  online: { label: 'Online', color: 'var(--scoreboard-blue)', note: 'App and website' },
+  walkin: { label: 'Walk-in', color: 'var(--court-grass)', note: 'POS terminal' },
 } as const;
 
 export function OnlineVsWalkinSection({ rows }: { rows: OnlineVsWalkinRow[] }) {

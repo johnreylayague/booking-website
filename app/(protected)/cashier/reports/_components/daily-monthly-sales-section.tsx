@@ -1,6 +1,6 @@
 ﻿'use client';
 
-import { Bar, BarChart, CartesianGrid, XAxis, YAxis } from 'recharts';
+import { Bar, BarChart, CartesianGrid, Cell, XAxis, YAxis } from 'recharts';
 import { format } from 'date-fns';
 import {
   Card,
@@ -28,8 +28,10 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import type { DailySalesRow } from '@/data/report-dto';
 import { EmptyNote, Figure, money, moneyShort } from './report-primitives';
 
+// Color appears ONLY on the bar fill (amber→blue gradient) and the
+// best-day figure (oxblood). Card chrome and table styling stay neutral.
 const chartConfig = {
-  revenue: { label: 'Revenue', color: 'var(--chart-1)' },
+  revenue: { label: 'Revenue', color: 'var(--chalk-amber)' },
 } satisfies ChartConfig;
 
 export function DailySalesSection({ rows }: { rows: DailySalesRow[] }) {
@@ -75,6 +77,12 @@ export function DailySalesSection({ rows }: { rows: DailySalesRow[] }) {
                   className="aspect-auto h-[260px] w-full"
                 >
                   <BarChart data={data} margin={{ left: 4, right: 4, top: 8 }}>
+                    <defs>
+                      <linearGradient id="revGrad" x1="0" y1="0" x2="1" y2="0">
+                        <stop offset="0%" stopColor="var(--chalk-amber)" />
+                        <stop offset="100%" stopColor="var(--scoreboard-blue)" />
+                      </linearGradient>
+                    </defs>
                     <CartesianGrid vertical={false} strokeDasharray="3 3" />
                     <XAxis
                       dataKey="label"
@@ -98,11 +106,21 @@ export function DailySalesSection({ rows }: { rows: DailySalesRow[] }) {
                         />
                       }
                     />
-                    <Bar
-                      dataKey="revenue"
-                      fill="var(--color-revenue)"
-                      radius={[4, 4, 0, 0]}
-                    />
+                    <Bar dataKey="revenue" radius={[4, 4, 0, 0]} fill="url(#revGrad)">
+                      {best &&
+                        data.map((d) => {
+  return (
+                          <Cell
+                            key={d.date}
+                            fill={
+                              d.date === best.date
+                                ? 'var(--oxblood)'
+                                : 'url(#revGrad)'
+                            }
+                          />
+                        );
+})}
+                    </Bar>
                   </BarChart>
                 </ChartContainer>
               </TabsContent>
@@ -119,18 +137,21 @@ export function DailySalesSection({ rows }: { rows: DailySalesRow[] }) {
                     </TableHeader>
                     <TableBody>
                       {data.map((d) => {
-  return (
-                        <TableRow key={d.date}>
-                          <TableCell>{d.label}</TableCell>
-                          <TableCell className="text-right">
-                            <Figure>{d.count}</Figure>
-                          </TableCell>
-                          <TableCell className="text-right font-medium">
-                            <Figure>{money(d.revenue)}</Figure>
-                          </TableCell>
-                        </TableRow>
-                      );
-})}
+                        const isBest = best && d.date === best.date;
+                        return (
+                          <TableRow key={d.date}>
+                            <TableCell className="font-medium">{d.label}</TableCell>
+                            <TableCell className="text-right">
+                              <Figure>{d.count}</Figure>
+                            </TableCell>
+                            <TableCell className="text-right font-medium">
+                              <Figure style={isBest ? { color: 'var(--oxblood)' } : undefined}>
+                                {money(d.revenue)}
+                              </Figure>
+                            </TableCell>
+                          </TableRow>
+                        );
+                      })}
                     </TableBody>
                   </Table>
                 </div>
