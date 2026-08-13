@@ -11,8 +11,8 @@ function todayInVenueTz(): string {
   return shifted.toISOString().split('T')[0];
 }
 
-type Tab = 'online' | 'upcoming' | 'today';
-const VALID_TABS: Tab[] = ['online', 'upcoming', 'today'];
+type Tab = 'upcoming' | 'today';
+const VALID_TABS: Tab[] = ['upcoming', 'today'];
 
 async function fetchTabRows(tab: Tab) {
   // Sweep expired bookings (CONFIRMED|CHECKED_IN past endAt) into NO_SHOW
@@ -25,19 +25,6 @@ async function fetchTabRows(tab: Tab) {
   // Upcoming: date >= today, status = CONFIRMED, startTime > now
   // Today: date = today, statuses CONFIRMED/CHECKED_IN/NO_SHOW
   const today = todayInVenueTz();
-
-  if (tab === 'online') {
-    // Online reservations: userId IS NOT NULL (customers only).
-    // For MVP, show today's online bookings; the action can be extended later
-    // to accept a date range or a dedicated "online" flag.
-    const { items } = await getCashierBookingsAction({
-      date: today,
-      status: 'all',
-      page: 1,
-      pageSize: 200,
-    });
-    return items.filter((b) => b.customerEmail !== null);
-  }
 
   if (tab === 'upcoming') {
     // Upcoming = all future bookings (date >= today, PHT) with status

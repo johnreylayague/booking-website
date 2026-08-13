@@ -28,10 +28,9 @@ import { TimeLeftCell } from './time-left-cell';
 import { PaymentStatusCell } from './payment-status-cell';
 import { BookingsPaginationClient } from './bookings-pagination-client';
 
-type Tab = 'online' | 'upcoming' | 'today';
+type Tab = 'upcoming' | 'today';
 
 const TAB_LABELS: Record<Tab, string> = {
-  online: 'Online',
   upcoming: 'Upcoming',
   today: "Today's",
 };

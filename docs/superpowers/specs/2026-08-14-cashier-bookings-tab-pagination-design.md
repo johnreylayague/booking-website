@@ -6,7 +6,7 @@
 
 ## Problem
 
-`/cashier/bookings` has three tabs — Online, Upcoming, Today's — and none of them paginate. Every tab fetches up to 200 rows (`app/(protected)/cashier/bookings/page.tsx:37,53,63`) and renders all of them in one table. On a busy day the cashier scrolls a 200-row table looking for one booking.
+`/cashier/bookings` has two tabs — Upcoming and Today's — and neither paginates. Both tabs fetch up to 200 rows (`app/(protected)/cashier/bookings/page.tsx:53,63`) and render all of them in one table. On a busy day the cashier scrolls a 200-row table looking for one booking.
 
 Every comparable admin surface in the repo already paginates: `/admin/venues`, `/admin/courts`, `/admin/bookings`, and all four `/admin/rbac` tabs.
 
@@ -19,7 +19,7 @@ Each tab gets the same pagination control `/admin/venues` uses, driven by the sa
 - **No search box.** `/admin/venues` has one; this spec does not add one to the cashier page. Separate request if wanted.
 - **No change to the 200-row fetch cap.** Tabs with more than 200 matching bookings still truncate. See Known limitations.
 - **No fix to the `getCashierBookingsPage` double-slice.** See Known limitations.
-- **No change to tab semantics.** Which bookings appear under Online / Upcoming / Today's is untouched.
+- **No change to tab semantics.** Which bookings appear under Upcoming and Today's is untouched.
 - **No shared-component refactor.** `/admin/venues` uses its own `VenuesPagination` pair rather than the shared `DataTablePagination`; this spec mirrors venues as asked and does not unify the two.
 
 ## The pattern being mirrored
@@ -59,7 +59,7 @@ One deliberate deviation from the venues copy: `startItem` guards the empty case
 const startItem = total === 0 ? 0 : (page - 1) * pageSize + 1;
 ```
 
-`venues-pagination.tsx:37` reads `(page - 1) * pageSize + 1` unguarded, which renders "Showing 1 to 0 of 0 results" on an empty set. The cashier tabs hit the empty case routinely (an Online tab with no online bookings today), so the guard is worth the divergence. `DataTablePagination` already does exactly this at `data-table-pagination.tsx:79`, so the guarded form is the established repo behavior, not an invention.
+`venues-pagination.tsx:37` reads `(page - 1) * pageSize + 1` unguarded, which renders "Showing 1 to 0 of 0 results" on an empty set. The cashier tabs hit the empty case routinely (an Upcoming tab with no future bookings), so the guard is worth the divergence. `DataTablePagination` already does exactly this at `data-table-pagination.tsx:79`, so the guarded form is the established repo behavior, not an invention.
 
 ### 2. New: `_components/bookings-pagination-client.tsx`
 
@@ -102,8 +102,7 @@ Note the venues formula's behavior, reproduced verbatim: the outer `Math.max(DEF
 
 Venues paginates inside the database: `getVenuesPaginated` issues `skip`/`take` and a matching `count`. The cashier tabs cannot, because two of the three apply their filter *after* the query returns:
 
-- **Online** filters `customerEmail !== null` in the page (`page.tsx:39`), after `getCashierBookingsAction` has already returned.
-- **Upcoming** filters `startAt > now` inside the service (`services/booking-service.ts:264-277`), after `findCashierBookingsForDate` has returned.
+- **Upcoming** filters `startAt > now` inside the service (`services/booking-service.ts:264-277`), after `findCashierBookingsForDate` has already returned.
 
 Paginating before those filters would produce a wrong `total` and short pages — request 10 rows, the filter drops 4, the user sees 6 on a page claiming 10. So the slice happens in `page.tsx` on the already-filtered array:
 
@@ -219,7 +218,7 @@ Both were flagged during design and consciously left out of scope.
 
 - Database: container `booking_website-mariadb-1`, port 3310, database `court_booking` — this is what `.env`'s `DATABASE_URL` points at. Note `cashier-bookings-list.spec.ts` uses a different container name; do not copy it.
 - `booking` rows link to a customer via `profileId` (int, NOT NULL). There is no `userId` column on `booking`.
-- The Online tab's `customerEmail !== null` filter resolves through `profile.userId → user.email`, so a booking is "online" only when its profile has a linked user. Profile ids 3, 4, 7 have one; 5, 6 (walk-ins) do not.
+- Profile 5 is a walk-in profile (no linked user); profiles 3, 4, 7 do have a linked user. The seed data in `tests/cashier-bookings-pagination.spec.ts` uses profile 5 deliberately so it cannot skew any email-based filter.
 - Courts 1, 2, 3 exist.
 - The page has no date parameter — `fetchTabRows` always reads today in PHT. Tests cannot force a specific dataset by URL.
 
@@ -233,7 +232,7 @@ Both were flagged during design and consciously left out of scope.
 6. **Page size change resets to page 1** — from `page=3`, choose 25 rows per page; assert URL has `pageSize=25` and `page=1`, and row count `=== min(25, total)`.
 7. **Tab switch resets page** — from `?tab=today&page=3`, click the Online tab; assert the URL has no `page` param and `start` is 1 (or the summary reads 0 of 0 when the tab is empty).
 8. **pageSize persists across tabs** — set 25, switch tabs, assert `pageSize=25` survives in the URL.
-9. **Summary is always arithmetically consistent** — on each of the three tabs, assert that either `total === 0 && start === 0 && end === 0`, or `end - start + 1 === visible row count`. This is what proves the empty-state guard on `startItem`; the Online tab cannot be forced empty by URL, so this invariant covers the zero case wherever it occurs.
+9. **Summary is always arithmetically consistent** — on each tab, assert that either `total === 0 && start === 0 && end === 0`, or `end - start + 1 === visible row count`. This is what proves the empty-state guard on `startItem`; an Upcoming tab with no future bookings is the canonical empty case, so this invariant covers the zero path.
 10. **Out-of-range page clamps** — navigate to `?tab=today&page=99`; assert the last page renders (`end === total`) rather than an empty table.
 
 Seed enough rows to guarantee at least 3 pages at `pageSize=10` on the Today's tab, following the insert pattern in `cashier-sweep-completion.spec.ts:22-31` (note the corrected container name and `profileId` column), and delete them in `afterAll`.

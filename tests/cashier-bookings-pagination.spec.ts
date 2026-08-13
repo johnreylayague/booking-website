@@ -171,8 +171,8 @@ test.describe('Cashier bookings pagination', () => {
   test('switching tabs clears the page number', async ({ page }) => {
     await page.goto('/cashier/bookings?tab=today&page=3');
 
-    await page.getByRole('tab', { name: 'Online' }).click();
-    await page.waitForURL((url) => url.searchParams.get('tab') === 'online');
+    await page.getByRole('tab', { name: 'Upcoming' }).click();
+    await page.waitForURL((url) => url.searchParams.get('tab') === 'upcoming');
 
     expect(new URL(page.url()).searchParams.get('page')).toBeNull();
 
@@ -192,7 +192,7 @@ test.describe('Cashier bookings pagination', () => {
   test('summary arithmetic holds on every tab, including empty ones', async ({
     page,
   }) => {
-    for (const tab of ['today', 'upcoming', 'online']) {
+    for (const tab of ['today', 'upcoming']) {
       await page.goto(`/cashier/bookings?tab=${tab}`);
 
       const { start, end, total } = await readSummary(page);
