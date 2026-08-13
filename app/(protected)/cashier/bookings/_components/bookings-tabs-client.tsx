@@ -26,6 +26,7 @@ import { CheckInButton } from './check-in-button';
 import { NoShowButton } from './no-show-button';
 import { TimeLeftCell } from './time-left-cell';
 import { PaymentStatusCell } from './payment-status-cell';
+import { BookingsPaginationClient } from './bookings-pagination-client';
 
 type Tab = 'online' | 'upcoming' | 'today';
 
@@ -99,9 +100,17 @@ function BookingRow({ b }: { b: CashierBookingRowDTO }) {
 export function BookingsTabsClient({
   defaultTab,
   rows,
+  page,
+  pageSize,
+  total,
+  totalPages,
 }: {
   defaultTab: Tab;
   rows: CashierBookingRowDTO[];
+  page: number;
+  pageSize: number;
+  total: number;
+  totalPages: number;
 }) {
   const router = useRouter();
   const pathname = usePathname();
@@ -124,6 +133,10 @@ export function BookingsTabsClient({
     startTransition(() => {
       const params = new URLSearchParams(searchParams.toString());
       params.set('tab', tab);
+      // Drop the page number — page 3 of one tab is meaningless on another.
+      // pageSize is deliberately kept: rows-per-page is a display preference
+      // the user chose, and it should survive a tab switch.
+      params.delete('page');
       router.push(`${pathname}?${params.toString()}`);
     });
   }
@@ -207,6 +220,13 @@ export function BookingsTabsClient({
           </TableBody>
         </Table>
       </div>
+
+      <BookingsPaginationClient
+        page={page}
+        pageSize={pageSize}
+        totalPages={totalPages}
+        total={total}
+      />
     </div>
   );
 }

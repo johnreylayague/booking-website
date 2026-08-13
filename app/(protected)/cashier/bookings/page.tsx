@@ -4,7 +4,7 @@ import { VENUE_TZ_OFFSET_MINUTES } from '@/lib/dto/booking';
 import { sweepExpiredBookingsToNoShow } from '@/lib/cashier/sweep-expired-bookings';
 import { BookingsTabsClient } from './_components/bookings-tabs-client';
 
-const DEFAULT_PAGE_SIZE = 20;
+const DEFAULT_PAGE_SIZE = 10;
 
 function todayInVenueTz(): string {
   const shifted = new Date(Date.now() + VENUE_TZ_OFFSET_MINUTES * 60 * 1000);
@@ -68,6 +68,8 @@ async function fetchTabRows(tab: Tab) {
 interface PageProps {
   searchParams: Promise<{
     tab?: string;
+    page?: string;
+    pageSize?: string;
   }>;
 }
 
@@ -78,12 +80,38 @@ export default async function CashierBookingsPage({ searchParams }: PageProps) {
     ? (rawTab as Tab)
     : 'today';
 
-  const rows = await fetchTabRows(tab);
+  // Same clamp formula as /admin/venues (admin/venues/page.tsx:32-36).
+  // The outer Math.max makes DEFAULT_PAGE_SIZE a floor, so ?pageSize=5
+  // clamps up to 10 — unreachable via the UI, kept for fidelity.
+  const page = Math.max(1, parseInt(params.page ?? '1', 10));
+  const pageSize = Math.max(
+    DEFAULT_PAGE_SIZE,
+    Math.min(100, parseInt(params.pageSize ?? String(DEFAULT_PAGE_SIZE), 10))
+  );
+
+  const allRows = await fetchTabRows(tab);
+
+  // Pagination happens here, not in the query, because two of the three tabs
+  // filter after the query returns: 'online' drops rows without a customer
+  // email (fetchTabRows above), and 'upcoming' drops rows whose startAt has
+  // passed (services/booking-service.ts:264-277). Slicing before those
+  // filters would report a wrong total and render short pages.
+  const total = allRows.length;
+  const totalPages = Math.max(1, Math.ceil(total / pageSize));
+  // Clamp a stale or hand-typed ?page= down to the last real page so the
+  // table never renders empty next to a live "next" button.
+  const safePage = Math.min(page, totalPages);
+  const start = (safePage - 1) * pageSize;
+  const rows = allRows.slice(start, start + pageSize);
 
   return (
     <BookingsTabsClient
       defaultTab={tab}
       rows={rows}
+      page={safePage}
+      pageSize={pageSize}
+      total={total}
+      totalPages={totalPages}
     />
   );
 }
