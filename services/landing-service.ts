@@ -1,5 +1,6 @@
 import 'server-only';
 import type { ComponentType } from 'react';
+import type { Court } from '@/lib/types';
 import { QueryError } from '@/lib/errors';
 import {
   getLandingStatsDTO,
@@ -16,7 +17,7 @@ export interface LandingStatTile {
 
 export interface LandingPageData {
   stats: LandingStatTile[];
-  courts: Awaited<ReturnType<typeof getLandingCourtsDTO>>['items'];
+  courts: Court[];
 }
 
 export async function getLandingPageData(): Promise<LandingPageData> {
