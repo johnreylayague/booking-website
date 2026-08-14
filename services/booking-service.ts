@@ -324,6 +324,7 @@ export async function getCashierBookingsPage(params: {
 export async function getCashierFilterFacets(params: {
   date: string;
   dateFrom?: string;
+  dateTo?: string;
   status: CashierRowStatus | 'all';
 }): Promise<CashierFilterFacets> {
   await requirePermission(CASHIER_KEYS.view);
@@ -332,6 +333,7 @@ export async function getCashierFilterFacets(params: {
   return countCashierFilterFacets({
     date: params.date,
     dateFrom: params.dateFrom,
+    dateTo: params.dateTo,
     statuses,
   });
 }

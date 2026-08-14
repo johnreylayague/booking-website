@@ -30,6 +30,7 @@ import { TimeLeftCell } from './time-left-cell';
 import { PaymentStatusCell } from './payment-status-cell';
 import { BookingsPaginationClient } from './bookings-pagination-client';
 import { FilterStrip, type ActiveFilters } from './filter-strip';
+import { UpcomingDateRange } from './upcoming-date-range';
 
 type Tab = 'upcoming' | 'today';
 
@@ -123,6 +124,12 @@ function BookingRow({ b }: { b: CashierBookingRowDTO }) {
 
 interface BookingsTabsClientProps {
   defaultTab: Tab;
+  // Booking date range — applies only when `defaultTab === 'upcoming'`.
+  // Today's tab ignores these and always reads `today`. Always supplied,
+  // even when the active tab is Today, so the picker doesn't have to
+  // re-mount mid-navigation.
+  from: string;
+  to: string;
   rows: CashierBookingRowDTO[];
   page: number;
   pageSize: number;
@@ -134,6 +141,8 @@ interface BookingsTabsClientProps {
 
 export function BookingsTabsClient({
   defaultTab,
+  from,
+  to,
   rows,
   page,
   pageSize,
@@ -167,6 +176,13 @@ export function BookingsTabsClient({
       // pageSize is deliberately kept: rows-per-page is a display preference
       // the user chose, and it should survive a tab switch.
       params.delete('page');
+      // Drop from/to on every tab change. The Upcoming tab always reads
+      // either the URL values or server-computed defaults, so leaving stale
+      // from/to on a switch makes the picker show the wrong range after the
+      // cashier returns. Both tabs go through defaults until the cashier
+      // explicitly picks a new range on Upcoming.
+      params.delete('from');
+      params.delete('to');
       router.push(`${pathname}?${params.toString()}`);
     });
   }
@@ -180,6 +196,7 @@ export function BookingsTabsClient({
         </p>
       </div>
 
+      {/* Row 1: tab switcher (left) + refresh (right). */}
       <div className="flex items-center justify-between gap-4">
         <Tabs
           value={activeTab}
@@ -218,6 +235,12 @@ export function BookingsTabsClient({
           </TooltipContent>
         </Tooltip>
       </div>
+
+      {/* Row 2: scope control for the Upcoming tab. Hidden on Today's tab
+          since the range is implicit. */}
+      {activeTab === 'upcoming' && (
+        <UpcomingDateRange from={from} to={to} />
+      )}
 
       <FilterStrip active={activeFilters} facets={facets} />
 

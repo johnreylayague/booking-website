@@ -3,18 +3,36 @@ import {
   getCashierBookingsAction,
   getCashierFilterFacetsAction,
 } from '@/actions/cashier-booking-actions';
+import { BookingStatus } from '@/prisma/generated/prisma/enums';
 import { VENUE_TZ_OFFSET_MINUTES } from '@/lib/dto/booking';
 import { sweepExpiredBookingsToNoShow } from '@/lib/cashier/sweep-expired-bookings';
+import { addDays } from 'date-fns';
+import { isISODate } from '@/lib/parse/cashier-filters';
 import { BookingsTabsClient } from './_components/bookings-tabs-client';
 import type {
   CashierFilterFacets,
 } from '@/data/booking-dto';
 
 const DEFAULT_PAGE_SIZE = 10;
+// Default Upcoming range — next 7 days. Cashier can widen via the picker;
+// matches the most common operational scope ("this week's pipeline").
+const DEFAULT_UPCOMING_DAYS = 7;
 
 function todayInVenueTz(): string {
   const shifted = new Date(Date.now() + VENUE_TZ_OFFSET_MINUTES * 60 * 1000);
   return shifted.toISOString().split('T')[0];
+}
+
+function addDaysVenue(fromYmd: string, days: number): string {
+  // Add days to a yyyy-MM-dd string using venue-TZ midnight so the resulting
+  // yyyy-MM-dd doesn't drift across calendar boundaries under host TZ shifts.
+  const [y, m, d] = fromYmd.split('-').map(Number);
+  const dt = new Date(y, m - 1, d);
+  return addDays(dt, days).toISOString().split('T')[0];
+}
+
+function defaultUpcomingTo(): string {
+  return addDaysVenue(todayInVenueTz(), DEFAULT_UPCOMING_DAYS);
 }
 
 type Tab = 'upcoming' | 'today';
@@ -23,7 +41,6 @@ const VALID_TABS: Tab[] = ['upcoming', 'today'];
 type ChannelFilter = 'online' | 'walkin';
 const VALID_CHANNEL: ChannelFilter[] = ['online', 'walkin'];
 
-import { BookingStatus } from '@/prisma/generated/prisma/enums';
 const VALID_STATUSES: BookingStatus[] = [
   BookingStatus.CONFIRMED,
   BookingStatus.CHECKED_IN,
@@ -54,6 +71,7 @@ function parseStatuses(input: string | undefined): BookingStatus[] {
 interface TabArgs {
   date: string;
   dateFrom?: string;
+  dateTo?: string;
   status: 'upcoming' | 'all';
 }
 
@@ -63,7 +81,8 @@ async function fetchTabRows(
     channel?: ChannelFilter;
     statuses?: BookingStatus[];
     courtIds?: number[];
-  }
+  },
+  range: { dateFrom: string; dateTo: string }
 ) {
   // Sweep expired bookings (CONFIRMED|CHECKED_IN past endAt) into NO_SHOW
   // before reading any tab — the same render reads the updated rows, so the
@@ -71,14 +90,15 @@ async function fetchTabRows(
   // trip. Idempotent and safe to run on every render.
   await sweepExpiredBookingsToNoShow();
 
-  // Upcoming: date >= today, status = CONFIRMED, startTime > now (post-filter)
-  // Today:    date = today, statuses all
-  const today = todayInVenueTz();
-
   const args: TabArgs =
     tab === 'upcoming'
-      ? { date: today, dateFrom: today, status: 'upcoming' }
-      : { date: today, status: 'all' };
+      ? {
+          date: range.dateFrom,        // anchor date for single-day fallback in DTO
+          dateFrom: range.dateFrom,    // inclusive lower bound
+          dateTo: range.dateTo,        // inclusive upper bound (DTO appends +1 day internally)
+          status: 'upcoming',
+        }
+      : { date: todayInVenueTz(), status: 'all' };
 
   const { items } = await getCashierBookingsAction({
     ...args,
@@ -99,6 +119,8 @@ interface PageProps {
     channel?: string;
     status?: string;
     court?: string;
+    from?: string;
+    to?: string;
   }>;
 }
 
@@ -110,16 +132,12 @@ export default async function CashierBookingsPage({ searchParams }: PageProps) {
     : 'today';
 
   // Same clamp formula as /admin/venues (admin/venues/page.tsx:32-36).
-  // The outer Math.max makes DEFAULT_PAGE_SIZE a floor, so ?pageSize=5
-  // clamps up to 10 — unreachable via the UI, kept for fidelity.
   const page = Math.max(1, parseInt(params.page ?? '1', 10));
   const pageSize = Math.max(
     DEFAULT_PAGE_SIZE,
     Math.min(100, parseInt(params.pageSize ?? String(DEFAULT_PAGE_SIZE), 10))
   );
 
-  // Parse URL filter params. Empty / invalid values fall back to "no filter",
-  // mirroring the existing tab invalidation pattern (VALID_TABS.includes).
   const channel: ChannelFilter | undefined = VALID_CHANNEL.includes(params.channel as ChannelFilter)
     ? (params.channel as ChannelFilter)
     : undefined;
@@ -127,7 +145,23 @@ export default async function CashierBookingsPage({ searchParams }: PageProps) {
   const courtIds = parseCsvInts(params.court);
 
   const facets = { channel, statuses: statuses.length > 0 ? statuses : undefined, courtIds };
-  const allRows = await fetchTabRows(tab, facets);
+
+  // Upcoming-date range: defaults applied only when the active tab uses them.
+  // Today's tab ignores from/to entirely so a stale URL value can't widen
+  // what is meant to be a single-day view.
+  const today = todayInVenueTz();
+  const upcomingFrom = isISODate(params.from ?? '') ? (params.from as string) : today;
+  const upcomingTo = isISODate(params.to ?? '') ? (params.to as string) : defaultUpcomingTo();
+
+  // from > to is invalid (would silently return zero rows). Same
+  // redirect-the-bad-input pattern as /cashier/revenue
+  // (`app/(protected)/cashier/revenue/page.tsx:65-67`).
+  if (upcomingFrom > upcomingTo) {
+    redirect(`/cashier/bookings?tab=upcoming&from=${today}&to=${defaultUpcomingTo()}`);
+  }
+
+  const range = { dateFrom: upcomingFrom, dateTo: upcomingTo };
+  const allRows = await fetchTabRows(tab, facets, range);
 
   // Pagination happens here, not in the query, because the 'upcoming' tab
   // still post-filters rows whose startAt has passed
@@ -135,21 +169,18 @@ export default async function CashierBookingsPage({ searchParams }: PageProps) {
   // report a wrong total and render short pages.
   const total = allRows.length;
   const totalPages = Math.max(1, Math.ceil(total / pageSize));
-  // Clamp a stale or hand-typed ?page= down to the last real page so the
-  // table never renders empty next to a live "next" button.
   const safePage = Math.min(page, totalPages);
   const start = (safePage - 1) * pageSize;
   const rows = allRows.slice(start, start + pageSize);
 
-  // Filter facets (count badges) — fetch for the BASE tab but independent
-  // of the user's currently-selected filter, so the badges stay stable as
-  // the cashier toggles them.
-  const today = todayInVenueTz();
+  // Filter facets (count badges) — scope them to the active tab's date range so
+  // badge counts stay meaningful after a cashier widens the upcoming window.
   const filterFacets: CashierFilterFacets =
     tab === 'upcoming'
       ? await getCashierFilterFacetsAction({
-          date: today,
-          dateFrom: today,
+          date: range.dateFrom,
+          dateFrom: range.dateFrom,
+          dateTo: range.dateTo,
           status: 'upcoming',
         })
       : await getCashierFilterFacetsAction({
@@ -160,6 +191,8 @@ export default async function CashierBookingsPage({ searchParams }: PageProps) {
   return (
     <BookingsTabsClient
       defaultTab={tab}
+      from={upcomingFrom}
+      to={upcomingTo}
       rows={rows}
       page={safePage}
       pageSize={pageSize}

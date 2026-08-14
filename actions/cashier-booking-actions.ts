@@ -414,6 +414,7 @@ export async function getCashierBookingsAction(params: {
 export async function getCashierFilterFacetsAction(params: {
   date: string;
   dateFrom?: string;
+  dateTo?: string;
   status: CashierRowStatus | 'all';
 }): Promise<import('@/data/booking-dto').CashierFilterFacets> {
   // requireAuth() removed — shared (protected)/layout.tsx handles it
