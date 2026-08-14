@@ -1,5 +1,5 @@
-﻿import { notFound } from 'next/navigation';
-import { getCourtDTO } from '@/data/court-dto';
+import { notFound } from 'next/navigation';
+import { getCourtDetailData } from '@/services/court-detail-service';
 import { getReviewsDTO, hasUserReviewedCourt, findUserPastBookingsForCourt } from '@/data/review-dto';
 import { getSessionUserDTO } from '@/data/auth';
 import { ImageGallery } from '@/components/shared/image-gallery';
@@ -24,35 +24,13 @@ import {
 import { StarIcon, MapPinIcon, CheckIcon } from 'lucide-react';
 import { DAYS } from '@/constants/booking';
 
-/**
- * Normalize a Json field that may be returned as either a native array
- * (parsed) or a JSON-stringified string (Prisma 7 client generator).
- * Defensive — falls back to an empty array on any parse failure.
- */
-function normalizeStringArray(value: unknown): string[] {
-  if (Array.isArray(value)) {
-    return value.filter((v): v is string => typeof v === 'string' && v.length > 0);
-  }
-  if (typeof value === 'string') {
-    try {
-      const parsed = JSON.parse(value);
-      if (Array.isArray(parsed)) {
-        return parsed.filter((v): v is string => typeof v === 'string' && v.length > 0);
-      }
-    } catch {
-      // fall through to empty array
-    }
-  }
-  return [];
-}
-
 export default async function CourtDetailPage({
   params,
 }: {
   params: Promise<{ id: string }>;
 }) {
   const { id } = await params;
-  const court = await getCourtDTO(id);
+  const court = await getCourtDetailData(id);
 
   if (!court) {
     notFound();
@@ -62,13 +40,13 @@ export default async function CourtDetailPage({
   let isEligible = false;
   if (user) {
     const [alreadyReviewed, pastBookings] = await Promise.all([
-      hasUserReviewedCourt(court.courtDbId, user.id),
-      findUserPastBookingsForCourt(court.courtDbId, user.id, new Date()),
+      hasUserReviewedCourt(court.venueDbId, user.id),
+      findUserPastBookingsForCourt(court.venueDbId, user.id, new Date()),
     ]);
     isEligible = !alreadyReviewed && pastBookings.length > 0;
   }
 
-  const reviews = await getReviewsDTO(court.courtDbId);
+  const reviews = await getReviewsDTO(court.venueDbId);
 
   return (
     <div className="container py-6">
@@ -86,7 +64,7 @@ export default async function CourtDetailPage({
 
       <div className="grid gap-6 lg:grid-cols-[1fr_380px]">
         <div className="space-y-6">
-          <ImageGallery images={normalizeStringArray(court.images)} courtName={court.name} />
+          <ImageGallery images={court.images} courtName={court.name} />
 
           <div className="flex items-start justify-between">
             <div>
@@ -122,7 +100,7 @@ export default async function CourtDetailPage({
               What&apos;s Included
             </h2>
             <ul className="mt-3 space-y-2">
-              {normalizeStringArray(court.amenities).map((amenity) => {
+              {court.amenities.map((amenity) => {
                 return (
                   <li key={amenity} className="flex items-center gap-2">
                     <CheckIcon className="size-4 text-primary" />
@@ -138,7 +116,7 @@ export default async function CourtDetailPage({
               <AccordionTrigger>Facility Rules</AccordionTrigger>
               <AccordionContent>
                 <ul className="list-inside space-y-1 text-muted-foreground">
-                  {normalizeStringArray(court.rules).map((rule) => {
+                  {court.rules.map((rule) => {
                     return <li key={rule}>{rule}</li>;
                   })}
                 </ul>
@@ -196,7 +174,7 @@ export default async function CourtDetailPage({
           </div>
 
           {user && isEligible && (
-            <ReviewSection courtDbId={court.courtDbId} courtName={court.name} />
+            <ReviewSection courtDbId={court.venueDbId} courtName={court.name} />
           )}
 
           {reviews.length > 0 && (
