@@ -162,6 +162,19 @@ export interface VenueDTO {
   courtCount: number;
 }
 
+/**
+ * Result of `data/sport-type-dto.ts:getSportTypeDTO` — the sport type shape
+ * for admin management pages.
+ */
+export interface SportTypeDTO {
+  id: string;
+  uuid: string;
+  sportTypeDbId: number;
+  name: string;
+  description?: string;
+  courtCount: number;
+}
+
 // ─────────────────────────────────────────────────────────────────────────────
 // Prisma row types
 //
