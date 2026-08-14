@@ -1,27 +1,9 @@
 ﻿import { CourtCard } from '@/components/shared/court-card';
 import { Empty, EmptyTitle, EmptyDescription } from '@/components/ui/empty';
-import { getCourts } from '@/lib/queries/court';
-import { getStats } from '@/lib/queries/stats';
-import { withErrorHandling } from '@/lib/queries/errors';
-import { LANDING_STAT_ITEMS } from '@/constants/landing-stats';
-import { getStatIcon } from '@/constants/stat-icons';
+import { getLandingPageData } from '@/services/landing-service';
 
 export default async function HomePage() {
-  const [{ items: courts }, stats] = await Promise.all([
-    withErrorHandling(() => getCourts({ page: 1, pageSize: 20 }), 'getCourts'),
-    withErrorHandling(getStats, 'getStats'),
-  ]);
-
-  const { courtCount, venueCount, sportCount, avgRating } = stats;
-
-  const statsValues = [courtCount, venueCount, sportCount, avgRating];
-  const statsData = LANDING_STAT_ITEMS.map((item, i) => {
-    return {
-      ...item,
-      value: statsValues[i],
-      Icon: getStatIcon(item.iconKey),
-    };
-  });
+  const { stats: statsData, courts } = await getLandingPageData();
 
   return (
     <div className="container py-8">
