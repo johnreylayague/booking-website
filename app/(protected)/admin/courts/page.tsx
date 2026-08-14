@@ -1,4 +1,4 @@
-﻿import { Badge } from '@/components/ui/badge';
+import { Badge } from '@/components/ui/badge';
 import {
   Table,
   TableBody,
@@ -9,12 +9,9 @@ import {
 } from '@/components/ui/table';
 import { AddCourtDialog } from './_components/add-court-dialog';
 import { CourtActionsCell } from './_components/court-actions-cell';
-import { getCourts } from '@/lib/queries/court';
-import { getVenues } from '@/lib/queries/venue';
-import { getSportTypes } from '@/lib/queries/sport-type';
-import { withErrorHandling } from '@/lib/queries/errors';
 import { DataTablePagination } from '@/app/(protected)/admin/_components/pagination/data-table-pagination';
 import { CourtsSearch } from './_components/courts-search';
+import { getAdminCourtsPageData } from '@/services/admin-court-service';
 
 interface PageProps {
   searchParams: Promise<{
@@ -39,13 +36,8 @@ export default async function AdminCourtsPage({ searchParams }: PageProps) {
   );
   const search = params.search ?? '';
 
-  const [paginatedResult, venues, sportTypes] = await Promise.all([
-    withErrorHandling(() => getCourts({ page, pageSize, search }), 'getCourts'),
-    withErrorHandling(getVenues, 'getVenues'),
-    withErrorHandling(getSportTypes, 'getSportTypes'),
-  ]);
-
-  const { items: courts, total, totalPages } = paginatedResult;
+  const { courts, total, totalPages, venues, sportTypes } =
+    await getAdminCourtsPageData({ page, pageSize, search });
 
   return (
     <div className="space-y-6">
