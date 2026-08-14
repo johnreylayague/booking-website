@@ -1,5 +1,6 @@
 'use client';
 
+import { useState } from 'react';
 import { useForm, Controller } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useTransition } from 'react';
@@ -8,13 +9,15 @@ import { forgotPassword } from '@/actions/auth-actions';
 import { Field, FieldLabel, FieldError } from '@/components/ui/field';
 import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
-import { showFormError } from '@/lib/utils/toast-utils';
+import { showFormError, showSuccessToast } from '@/lib/utils/toast-utils';
 
 export function ForgotPasswordForm() {
+  const [successMessage, setSuccessMessage] = useState<string | null>(null);
   const {
     handleSubmit,
     control,
     setError,
+    reset,
     formState: { errors },
   } = useForm<ForgotPasswordFormData>({
     resolver: zodResolver(forgotPasswordSchema),
@@ -45,6 +48,12 @@ export function ForgotPasswordForm() {
             });
           }
         });
+        return;
+      }
+      if (result?.success) {
+        showSuccessToast(result.message ?? 'Reset link sent.');
+        setSuccessMessage(result.message ?? 'If an account exists for that email, a reset link has been sent.');
+        reset();
       }
     });
   });
@@ -76,6 +85,12 @@ export function ForgotPasswordForm() {
 
       {errors.root?.message && (
         <p className="text-sm text-destructive">{errors.root.message}</p>
+      )}
+
+      {successMessage && (
+        <p className="text-sm text-green-600 dark:text-green-400" role="status">
+          {successMessage}
+        </p>
       )}
     </form>
   );
