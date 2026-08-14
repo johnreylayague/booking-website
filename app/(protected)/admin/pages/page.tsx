@@ -1,8 +1,7 @@
 import { getSessionUserDTO } from '@/data/auth';
-import { getPagesForAdminPage, getPageRbacCapabilities } from '@/services/page-service';
-import { getPermissionsLookup } from '@/lib/queries/rbac';
-import { withErrorHandling } from '@/lib/queries/errors';
+import { getPageRbacCapabilities } from '@/services/page-service';
 import { PagesTab } from './_components/pages-tab';
+import { getAdminPageServiceData } from '@/services/admin-page-service';
 
 interface PageProps {
   searchParams: Promise<{
@@ -31,21 +30,9 @@ export default async function AdminPagesPage({ searchParams }: PageProps) {
   );
   const search = params.search ?? '';
 
-  const userId = user.id;
-  const capabilities = await getPageRbacCapabilities(userId);
-
-  const paginatedResult = await withErrorHandling(
-    () => getPagesForAdminPage({ page, pageSize, search }),
-    'getPagesForAdminPage',
-  );
-  const { items: pages, total, totalPages } = paginatedResult;
-
-  // Permission options power the selectable list in the Add/Edit Page dialog
-  // (mirrors the /admin/rbac permissions modal).
-  const permissionsLookup = await withErrorHandling(
-    getPermissionsLookup,
-    'getPermissionsLookup',
-  );
+  const { pages, total, totalPages, permissionsLookup } =
+    await getAdminPageServiceData({ page, pageSize, search });
+  const capabilities = await getPageRbacCapabilities(user.id);
 
   return (
     <div className="space-y-6">
