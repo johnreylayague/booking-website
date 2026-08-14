@@ -1,9 +1,9 @@
-import { getProfile } from '@/lib/queries/profile';
+import { getCustomerProfileData } from '@/services/customer-profile-service';
 import { ProfileForm } from './_components/profile-form';
-import { ProfileStatus } from "@/prisma/generated/prisma/enums";
+import { ProfileStatus } from '@/prisma/generated/prisma/enums';
 
 export default async function ProfilePage() {
-  const profile = await getProfile();
+  const { profile } = await getCustomerProfileData();
   const isActive = profile?.profileStatus === ProfileStatus.ACTIVE;
 
   return (
@@ -18,8 +18,7 @@ export default async function ProfilePage() {
               isActive
                 ? 'bg-green-100 text-green-800'
                 : 'bg-red-100 text-red-800'
-            }`}
-          >
+            }`}>
             {isActive ? 'Active' : 'Inactive'}
           </span>
         </div>
