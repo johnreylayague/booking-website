@@ -1,10 +1,7 @@
 import { OperatingHoursCard } from './_components/operating-hours-card';
-import { withErrorHandling } from '@/lib/queries/errors';
-import { getOperatingHoursGroupedByCourt } from '@/lib/queries/operating-hours';
-import { prisma } from '@/lib/prisma';
-import { ensureOperatingHoursInvariant } from '@/data/operating-hours-invariant';
 import { OperatingHoursSearch } from './_components/operating-hours-search';
 import Link from 'next/link';
+import { getAdminOperatingHoursPageData } from '@/services/admin-operating-hours-service';
 
 interface PageProps {
   searchParams: Promise<{ search?: string }>;
@@ -16,19 +13,10 @@ export default async function AdminOperatingHoursPage({
   // Page access is gated by the parent layout (app/(protected)/layout.tsx)
   // via requirePageAccess('/admin/operating-hours') which checks the Page table row.
 
-  await ensureOperatingHoursInvariant(prisma);
-
   const params = await searchParams;
   const search = (params.search ?? '').trim().toLowerCase();
 
-  const groupedResult = await withErrorHandling(
-    getOperatingHoursGroupedByCourt,
-    'getOperatingHoursGroupedByCourt'
-  );
-
-  const filtered = search
-    ? groupedResult.filter((c) => c.courtName.toLowerCase().includes(search))
-    : groupedResult;
+  const { grouped, filtered } = await getAdminOperatingHoursPageData(search);
 
   return (
     <div className="space-y-6">
@@ -42,7 +30,7 @@ export default async function AdminOperatingHoursPage({
         <OperatingHoursSearch />
       </div>
 
-      {groupedResult.length === 0 ? (
+      {grouped.length === 0 ? (
         <p className="text-sm text-muted-foreground">No operating hours yet.</p>
       ) : filtered.length === 0 ? (
         <div className="flex flex-col items-center justify-center py-12 text-center gap-2">
