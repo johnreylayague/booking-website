@@ -1,11 +1,7 @@
-import { withErrorHandling } from '@/lib/queries/errors';
-import { getCashierTodaySnapshot } from '@/data/cashier-booking-dto';
+import { fetchPosTodaySnapshot } from '@/actions/pos-actions';
 import { CashierDashboardClient } from './_components/cashier-dashboard-client';
 
 export default async function CashierBookingPage() {
-  const snapshot = await withErrorHandling(
-    getCashierTodaySnapshot,
-    'getCashierTodaySnapshot'
-  );
+  const snapshot = await fetchPosTodaySnapshot();
   return <CashierDashboardClient snapshot={snapshot} />;
 }
