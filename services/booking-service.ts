@@ -25,6 +25,7 @@ import {
   markBookingCheckedIn,
   markBookingNoShow,
   updateBookingStatus,
+  countOutOfRangeUpcomingBookings,
   type CashierFilterFacets,
 } from '@/data/booking-dto';
 import type { BookingConfirmationDTO, BookingDTO, CustomerBookingDTO } from '@/data/dto-types';
@@ -336,6 +337,27 @@ export async function getCashierFilterFacets(params: {
     dateTo: params.dateTo,
     statuses,
   });
+}
+
+/**
+ * Cashier out-of-range count — how many CONFIRMED bookings exist on/after
+ * today that fall OUTSIDE the cashier's current [dateFrom, dateTo] window.
+ * Drives the "N bookings just outside this range" banner so cashiers never
+ * wonder where a freshly-created booking went when the default window
+ * doesn't cover it.
+ *
+ * Reads only the date + status dimensions — ignores channel/status/court
+ * filters the cashier may have toggled — so the banner reflects "is there
+ * anything you should be seeing that's not showing?", not "is there
+ * anything matching your current filter outside the window?".
+ */
+export async function getOutOfRangeUpcomingCount(params: {
+  today: string;
+  dateFrom: string;
+  dateTo: string;
+}): Promise<number> {
+  await requirePermission(CASHIER_KEYS.view);
+  return countOutOfRangeUpcomingBookings(params);
 }
 
 // ─────────────────────────────────────────────────────────────────────────────

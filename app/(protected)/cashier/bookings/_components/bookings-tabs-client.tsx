@@ -31,6 +31,7 @@ import { PaymentStatusCell } from './payment-status-cell';
 import { BookingsPaginationClient } from './bookings-pagination-client';
 import { FilterStrip, type ActiveFilters } from './filter-strip';
 import { UpcomingDateRange } from './upcoming-date-range';
+import { OutOfRangeBanner } from './out-of-range-banner';
 
 type Tab = 'upcoming' | 'today';
 
@@ -137,6 +138,9 @@ interface BookingsTabsClientProps {
   totalPages: number;
   activeFilters: ActiveFilters;
   facets: CashierFilterFacets;
+  // CONFIRMED bookings on/after today that fall outside [from, to]. Only
+  // populated for the Upcoming tab; the Today tab always passes 0.
+  outOfRangeCount: number;
 }
 
 export function BookingsTabsClient({
@@ -150,6 +154,7 @@ export function BookingsTabsClient({
   totalPages,
   activeFilters,
   facets,
+  outOfRangeCount,
 }: BookingsTabsClientProps) {
   const router = useRouter();
   const pathname = usePathname();
@@ -239,7 +244,10 @@ export function BookingsTabsClient({
       {/* Row 2: scope control for the Upcoming tab. Hidden on Today's tab
           since the range is implicit. */}
       {activeTab === 'upcoming' && (
-        <UpcomingDateRange from={from} to={to} />
+        <>
+          <UpcomingDateRange from={from} to={to} />
+          <OutOfRangeBanner count={outOfRangeCount} />
+        </>
       )}
 
       <FilterStrip active={activeFilters} facets={facets} />

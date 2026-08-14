@@ -487,6 +487,42 @@ export interface CashierFilterFacets {
   courts: { courtId: number; courtName: string; count: number }[];
 }
 
+/**
+ * Count CONFIRMED bookings on/after venue-local today that fall OUTSIDE the
+ * given [dateFrom, dateTo] window. Used by the cashier Upcoming tab to surface
+ * a "you have N bookings just outside this range" banner — e.g. an Online
+ * booking made just now for a date further out than the current window ends.
+ *
+ * Status filter matches the upcoming-tab row filter (CONFIRMED only) so the
+ * banner doesn't nag about bookings that have already been handled or no-
+ * showed.
+ */
+export async function countOutOfRangeUpcomingBookings(params: {
+  today: string;       // yyyy-MM-dd, venue-local
+  dateFrom: string;    // current window start (inclusive)
+  dateTo: string;      // current window end (inclusive in URL; DTO appends +1d)
+}): Promise<number> {
+  const fromStart = new Date(params.dateFrom + 'T00:00:00.000Z');
+  const toExclusive = new Date(
+    new Date(params.dateTo + 'T00:00:00.000Z').getTime() + 24 * 60 * 60 * 1000
+  );
+  const todayStart = new Date(params.today + 'T00:00:00.000Z');
+  return prisma.booking.count({
+    where: {
+      status: BookingStatus.CONFIRMED,
+      date: { gte: todayStart },
+      // Anything on/after today that's NOT in [dateFrom, dateTo+1d).
+      // Two-range OR mirrors "before window" + "after window". The top-level
+      // date gte still applies, so each OR branch is implicitly bounded on
+      // the lower side.
+      OR: [
+        { date: { lt: fromStart } },
+        { date: { gte: toExclusive } },
+      ],
+    },
+  });
+}
+
 export async function countCashierFilterFacets(params: {
   date: string;
   dateFrom?: string;

@@ -2,6 +2,7 @@ import { redirect } from 'next/navigation';
 import {
   getCashierBookingsAction,
   getCashierFilterFacetsAction,
+  getOutOfRangeUpcomingCountAction,
 } from '@/actions/cashier-booking-actions';
 import { BookingStatus } from '@/prisma/generated/prisma/enums';
 import { VENUE_TZ_OFFSET_MINUTES } from '@/lib/dto/booking';
@@ -14,9 +15,12 @@ import type {
 } from '@/data/booking-dto';
 
 const DEFAULT_PAGE_SIZE = 10;
-// Default Upcoming range — next 7 days. Cashier can widen via the picker;
-// matches the most common operational scope ("this week's pipeline").
-const DEFAULT_UPCOMING_DAYS = 7;
+// Default Upcoming range — next 30 days. Wider than the legacy 7-day window
+// because Online customers routinely book 2-3 weeks out; a 7-day default
+// hid freshly-created bookings behind the OutOfRangeBanner too often. The
+// 30-day preset already exists in `upcoming-date-range.tsx`, so cashiers
+// who want a narrower scope can pick "Next 7 days" from the picker.
+const DEFAULT_UPCOMING_DAYS = 30;
 
 function todayInVenueTz(): string {
   const shifted = new Date(Date.now() + VENUE_TZ_OFFSET_MINUTES * 60 * 1000);
@@ -188,6 +192,18 @@ export default async function CashierBookingsPage({ searchParams }: PageProps) {
           status: 'all',
         });
 
+  // Out-of-range count — only meaningful for the Upcoming tab. Drives the
+  // "N bookings just outside this range" banner so a cashier who just
+  // created or received one doesn't think the system is hiding it.
+  const outOfRangeCount =
+    tab === 'upcoming'
+      ? await getOutOfRangeUpcomingCountAction({
+          today,
+          dateFrom: range.dateFrom,
+          dateTo: range.dateTo,
+        })
+      : 0;
+
   return (
     <BookingsTabsClient
       defaultTab={tab}
@@ -200,6 +216,7 @@ export default async function CashierBookingsPage({ searchParams }: PageProps) {
       totalPages={totalPages}
       activeFilters={{ channel, statuses, courtIds }}
       facets={filterFacets}
+      outOfRangeCount={outOfRangeCount}
     />
   );
 }

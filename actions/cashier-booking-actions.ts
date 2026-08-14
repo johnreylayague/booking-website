@@ -16,6 +16,7 @@ import {
   markNoShow,
   getCashierBookingsPage,
   getCashierFilterFacets,
+  getOutOfRangeUpcomingCount,
 } from '@/services/booking-service';
 import { ForbiddenError, UnauthorizedError } from '@/lib/errors';
 import { ActionResult } from '@/lib/utils/action-result';
@@ -434,6 +435,20 @@ export async function getCashierFilterFacetsAction(params: {
       },
       courts: [],
     };
+  }
+}
+
+export async function getOutOfRangeUpcomingCountAction(params: {
+  today: string;
+  dateFrom: string;
+  dateTo: string;
+}): Promise<number> {
+  // requireAuth() removed — shared (protected)/layout.tsx handles it
+  try {
+    return await getOutOfRangeUpcomingCount(params);
+  } catch (error) {
+    console.error('Failed to fetch out-of-range upcoming count:', error);
+    return 0;
   }
 }
 
