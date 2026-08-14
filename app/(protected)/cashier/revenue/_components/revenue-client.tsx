@@ -1,9 +1,9 @@
 'use client';
 
-import { useMemo, useState, useTransition } from 'react';
+import { useEffect, useMemo, useState, useTransition } from 'react';
 import { useRouter, usePathname } from 'next/navigation';
 import { format, parseISO } from 'date-fns';
-import { DownloadIcon, RefreshCwIcon } from 'lucide-react';
+import { DownloadIcon, PrinterIcon, RefreshCwIcon } from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
 import { Button, buttonVariants } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
@@ -28,9 +28,11 @@ import { BookingsPaginationClient } from '../../bookings/_components/bookings-pa
 import { FilterStrip, type ActiveFilters } from '../../bookings/_components/filter-strip';
 import { PaymentStatusCell } from '../../bookings/_components/payment-status-cell';
 import { ReportsDateRange } from '../../dashboard/_components/reports-date-range';
+import { RevenuePrintTemplate } from './revenue-print-template';
 import { formatPeso } from '@/lib/utils/date-format';
 import { cn } from '@/lib/utils';
 import type { RevenueTotals } from '@/actions/revenue-actions';
+import '../revenue-print.css';
 
 interface RevenueClientProps {
   from: string;
@@ -192,6 +194,39 @@ function ExportButton({ from, to }: { from: string; to: string }) {
   );
 }
 
+// Triggers the browser print dialog against the paper-style template
+// rendered at the bottom of this component. The body class flip is the
+// gate that `revenue-print.css` uses to swap screen chrome for the paper
+// report — without the class, `window.print()` would print the page UI
+// instead. `afterprint` cleans up the class so the page returns to its
+// normal state whether the user prints or cancels.
+function PrintButton() {
+  const handleClick = () => {
+    document.body.classList.add('revenue-printing');
+    window.print();
+  };
+  return (
+    <Tooltip>
+      <TooltipTrigger
+        render={
+          <Button
+            variant="outline"
+            size="sm"
+            onClick={handleClick}
+            aria-label="Print revenue report"
+          >
+            <PrinterIcon className="size-3.5 mr-1" />
+            Print
+          </Button>
+        }
+      />
+      <TooltipContent>
+        <p>Open browser print dialog with paper-style report</p>
+      </TooltipContent>
+    </Tooltip>
+  );
+}
+
 export function RevenueClient({
   from,
   to,
@@ -234,134 +269,163 @@ export function RevenueClient({
     });
   }
 
+  // Print cleanup — fires whether the user prints or cancels the dialog,
+  // so the body class never lingers and silently breaks the next visit to
+  // the page. Bound on the client only; the initial server render does
+  // not register the listener.
+  useEffect(() => {
+    function onAfterPrint() {
+      document.body.classList.remove('revenue-printing');
+    }
+    window.addEventListener('afterprint', onAfterPrint);
+    return () => window.removeEventListener('afterprint', onAfterPrint);
+  }, []);
+
   return (
-    <div className="space-y-6">
-      <div className="flex items-center justify-between gap-4">
-        <div>
-          <h1 className="text-2xl font-bold tracking-tight">Revenue</h1>
-          <p className="text-muted-foreground">
-            Itemized revenue across all bookings
-          </p>
+    <>
+      <div className="space-y-6 no-print">
+        <div className="flex items-center justify-between gap-4">
+          <div>
+            <h1 className="text-2xl font-bold tracking-tight">Revenue</h1>
+            <p className="text-muted-foreground">
+              Itemized revenue across all bookings
+            </p>
+          </div>
+
+          <div className="flex items-center gap-2">
+            <PrintButton />
+
+            <ExportButton from={from} to={to} />
+
+            <Tooltip>
+              <TooltipTrigger
+                render={
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    onClick={handleRefresh}
+                    disabled={isRefreshing}
+                    aria-label="Refresh revenue data"
+                  >
+                    <RefreshCwIcon
+                      className={`size-3.5 mr-1 ${isRefreshing ? 'animate-spin' : ''}`}
+                    />
+                    {isRefreshing ? 'Refreshing…' : 'Refresh'}
+                  </Button>
+                }
+              />
+              <TooltipContent>
+                <p>Reload rows and facets</p>
+              </TooltipContent>
+            </Tooltip>
+          </div>
         </div>
 
-        <div className="flex items-center gap-2">
-          <ExportButton from={from} to={to} />
+        <CollectedHero
+          from={from}
+          to={to}
+          total={rangeTotals.total}
+          count={rangeTotals.count}
+        />
 
-          <Tooltip>
-            <TooltipTrigger
-              render={
-                <Button
-                  variant="outline"
-                  size="sm"
-                  onClick={handleRefresh}
-                  disabled={isRefreshing}
-                  aria-label="Refresh revenue data"
+        <ReportsDateRange from={from} to={to} />
+
+        <FilterStrip active={activeFilters} facets={facets} />
+
+        <div className="border rounded-md">
+          <Table>
+            <TableHeader>
+              <TableRow>
+                <TableHead>Ref</TableHead>
+                <TableHead>Date</TableHead>
+                <TableHead>Time</TableHead>
+                <TableHead>Customer</TableHead>
+                <TableHead>Channel</TableHead>
+                <TableHead>Court</TableHead>
+                <TableHead>Hr</TableHead>
+                <TableHead>Subtotal</TableHead>
+                <TableHead>Fee</TableHead>
+                <TableHead>Total</TableHead>
+                <TableHead>Paid</TableHead>
+                <TableHead>Status</TableHead>
+              </TableRow>
+            </TableHeader>
+            <TableBody>
+              {rows.length === 0 ? (
+                <TableRow>
+                  <TableCell
+                    colSpan={12}
+                    className="text-center py-8 text-muted-foreground"
+                  >
+                    No bookings found in this range.
+                  </TableCell>
+                </TableRow>
+              ) : (
+                rows.map((b) => <RevenueRow key={b.id} b={b} />)
+              )}
+            </TableBody>
+            <TableFooter>
+              <TableRow className="bg-muted/40 hover:bg-muted/40">
+                <TableCell
+                  colSpan={7}
+                  className="text-right text-xs font-medium uppercase tracking-wider text-muted-foreground"
                 >
-                  <RefreshCwIcon
-                    className={`size-3.5 mr-1 ${isRefreshing ? 'animate-spin' : ''}`}
-                  />
-                  {isRefreshing ? 'Refreshing…' : 'Refresh'}
-                </Button>
-              }
-            />
-            <TooltipContent>
-              <p>Reload rows and facets</p>
-            </TooltipContent>
-          </Tooltip>
+                  Page total ({rows.length} row{rows.length === 1 ? '' : 's'})
+                </TableCell>
+                <TableCell className="font-mono tabular-nums">
+                  ₱{formatPeso(pageTotals.subtotal)}
+                </TableCell>
+                <TableCell className="font-mono tabular-nums">
+                  ₱{formatPeso(pageTotals.convenienceFee)}
+                </TableCell>
+                <TableCell className="font-mono tabular-nums font-semibold">
+                  ₱{formatPeso(pageTotals.total)}
+                </TableCell>
+                <TableCell colSpan={2} />
+              </TableRow>
+              <TableRow className="bg-foreground/5 hover:bg-foreground/5">
+                <TableCell
+                  colSpan={7}
+                  className="text-right text-xs font-semibold uppercase tracking-wider text-foreground"
+                >
+                  Range total ({rangeTotals.count} row
+                  {rangeTotals.count === 1 ? '' : 's'})
+                </TableCell>
+                <TableCell className="font-mono tabular-nums font-semibold">
+                  ₱{formatPeso(rangeTotals.subtotal)}
+                </TableCell>
+                <TableCell className="font-mono tabular-nums font-semibold">
+                  ₱{formatPeso(rangeTotals.convenienceFee)}
+                </TableCell>
+                <TableCell className="font-mono tabular-nums font-bold">
+                  ₱{formatPeso(rangeTotals.total)}
+                </TableCell>
+                <TableCell colSpan={2} />
+              </TableRow>
+            </TableFooter>
+          </Table>
         </div>
+
+        <BookingsPaginationClient
+          page={page}
+          pageSize={pageSize}
+          totalPages={totalPages}
+          total={total}
+        />
       </div>
 
-      <CollectedHero
+      {/* Paper-style print template. Hidden on screen via CSS, swapped in
+          when the body has the `revenue-printing` class (toggled by
+          PrintButton around `window.print()`). `generatedAt` is captured
+          once per render so a refresh-then-print within the same payload
+          yields a consistent timestamp on paper. */}
+      <RevenuePrintTemplate
         from={from}
         to={to}
-        total={rangeTotals.total}
-        count={rangeTotals.count}
+        rows={rows}
+        rangeTotals={rangeTotals}
+        generatedAt={new Date()}
       />
-
-      <ReportsDateRange from={from} to={to} />
-
-      <FilterStrip active={activeFilters} facets={facets} />
-
-      <div className="border rounded-md">
-        <Table>
-          <TableHeader>
-            <TableRow>
-              <TableHead>Ref</TableHead>
-              <TableHead>Date</TableHead>
-              <TableHead>Time</TableHead>
-              <TableHead>Customer</TableHead>
-              <TableHead>Channel</TableHead>
-              <TableHead>Court</TableHead>
-              <TableHead>Hr</TableHead>
-              <TableHead>Subtotal</TableHead>
-              <TableHead>Fee</TableHead>
-              <TableHead>Total</TableHead>
-              <TableHead>Paid</TableHead>
-              <TableHead>Status</TableHead>
-            </TableRow>
-          </TableHeader>
-          <TableBody>
-            {rows.length === 0 ? (
-              <TableRow>
-                <TableCell
-                  colSpan={12}
-                  className="text-center py-8 text-muted-foreground"
-                >
-                  No bookings found in this range.
-                </TableCell>
-              </TableRow>
-            ) : (
-              rows.map((b) => <RevenueRow key={b.id} b={b} />)
-            )}
-          </TableBody>
-          <TableFooter>
-            <TableRow className="bg-muted/40 hover:bg-muted/40">
-              <TableCell
-                colSpan={7}
-                className="text-right text-xs font-medium uppercase tracking-wider text-muted-foreground"
-              >
-                Page total ({rows.length} row{rows.length === 1 ? '' : 's'})
-              </TableCell>
-              <TableCell className="font-mono tabular-nums">
-                ₱{formatPeso(pageTotals.subtotal)}
-              </TableCell>
-              <TableCell className="font-mono tabular-nums">
-                ₱{formatPeso(pageTotals.convenienceFee)}
-              </TableCell>
-              <TableCell className="font-mono tabular-nums font-semibold">
-                ₱{formatPeso(pageTotals.total)}
-              </TableCell>
-              <TableCell colSpan={2} />
-            </TableRow>
-            <TableRow className="bg-foreground/5 hover:bg-foreground/5">
-              <TableCell
-                colSpan={7}
-                className="text-right text-xs font-semibold uppercase tracking-wider text-foreground"
-              >
-                Range total ({rangeTotals.count} row
-                {rangeTotals.count === 1 ? '' : 's'})
-              </TableCell>
-              <TableCell className="font-mono tabular-nums font-semibold">
-                ₱{formatPeso(rangeTotals.subtotal)}
-              </TableCell>
-              <TableCell className="font-mono tabular-nums font-semibold">
-                ₱{formatPeso(rangeTotals.convenienceFee)}
-              </TableCell>
-              <TableCell className="font-mono tabular-nums font-bold">
-                ₱{formatPeso(rangeTotals.total)}
-              </TableCell>
-              <TableCell colSpan={2} />
-            </TableRow>
-          </TableFooter>
-        </Table>
-      </div>
-
-      <BookingsPaginationClient
-        page={page}
-        pageSize={pageSize}
-        totalPages={totalPages}
-        total={total}
-      />
-    </div>
+    </>
   );
 }
