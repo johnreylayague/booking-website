@@ -79,6 +79,14 @@ async function applyTerminalStatus(
  * hours/minutes mirror the PHT hours/minutes) is strictly before the
  * given PHT "HH:MM:SS" string. Returns true if the booking's endTime
  * has already passed.
+ *
+ * `00:00:00` is treated as end-of-day (24:00 wrap), NOT start-of-day. The
+ * operating-hours model stores the end of the last operating hour as
+ * `00:00:00` (e.g. a 23:00→00:00 booking), and a naive string comparison
+ * would mark it expired as soon as the sweep runs (since every other PHT
+ * time is "after midnight"). Remap to 24:00 so the comparison only
+ * triggers once the actual next-day midnight has rolled past — which Leg 1
+ * (past-dated rows) already handles for the next-day case anyway.
  */
 function isPhtTimeBefore(
   endTime: Date,
@@ -86,7 +94,8 @@ function isPhtTimeBefore(
 ): boolean {
   const h = endTime.getUTCHours();
   const m = endTime.getUTCMinutes();
-  const timeStr = `${String(h).padStart(2, '0')}:${String(m).padStart(2, '0')}:00`;
+  const effectiveHour = h === 0 && m === 0 ? 24 : h;
+  const timeStr = `${String(effectiveHour).padStart(2, '0')}:${String(m).padStart(2, '0')}:00`;
   return timeStr < nowPhtTimeStr;
 }
 

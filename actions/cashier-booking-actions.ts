@@ -231,7 +231,19 @@ export async function createCashierBooking(
       // trusting the client's `duration` field — protects against the
       // legacy bug where legacy rows stored duration=1 even for multi-hour
       // bookings.
-      const derivedDuration = endH - startH;
+      //
+      // Wrap-aware: a 23:00→00:00 booking crosses midnight, so a naive
+      // `endH - startH` produces -23 (and a -₱11,500 total). The modulo-24
+      // formula converts negatives to their positive wrap equivalents
+      // (e.g. -23 + 24 = 1). The raw-diff === 0 guard catches same-hour
+      // bookings (start == end) which are always zero-duration and invalid.
+      // Matches the display formula at `data/booking-dto.ts:340` so stored
+      // and rendered duration agree.
+      const rawDiff = endH - startH;
+      if (rawDiff === 0) {
+        return { kind: 'INVALID_DURATION' as const };
+      }
+      const derivedDuration = ((endH - startH) + 24) % 24;
 
       // Re-validate availability. Prisma 7.8 with @db.Date requires a full
       // ISO-8601 DateTime — build one at UTC midnight of the literal day so
@@ -346,6 +358,13 @@ export async function createCashierBooking(
               return `Bookings must be within operating hours (${pad2(first)}:00–${pad2(last + 1)}:00).`;
             })();
       return { type: ActionResult.OUT_OF_HOURS, message };
+    }
+    if (result.kind === 'INVALID_DURATION') {
+      return {
+        type: ActionResult.VALIDATION,
+        message: 'Start and end time cannot be the same hour.',
+        errors: { endTime: ['End time must be later than start time'] },
+      };
     }
 
     revalidatePath('/booking');
