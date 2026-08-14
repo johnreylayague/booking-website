@@ -192,6 +192,7 @@ async function main() {
       { pathPattern: '/admin/courts',       displayName: 'Manage Courts',     requiredPermissionId: permissionIdByKey.get('pages.courts') ?? null,    routeType: 'UI', sortOrder: 20,  icon: 'settings' },
       { pathPattern: '/admin/courts/*',     displayName: 'Court Detail',      requiredPermissionId: permissionIdByKey.get('pages.courts') ?? null,    routeType: 'UI', sortOrder: 21,  icon: 'settings' },
       { pathPattern: '/admin/venues',       displayName: 'Manage Venues',      requiredPermissionId: permissionIdByKey.get('pages.venues') ?? null,    routeType: 'UI', sortOrder: 22,  icon: 'map-pin' },
+      { pathPattern: '/admin/sport-types',  displayName: 'Manage Sport Types', requiredPermissionId: permissionIdByKey.get('pages.sport-types') ?? null, routeType: 'UI', sortOrder: 23,  icon: 'tag' },
       { pathPattern: '/admin/availability', displayName: 'Availability',      requiredPermissionId: permissionIdByKey.get('pages.availability') ?? null, routeType: 'UI', sortOrder: 30,  icon: 'calendar' },
       { pathPattern: '/admin/operating-hours', displayName: 'Operating Hours', requiredPermissionId: permissionIdByKey.get('pages.availability') ?? null, routeType: 'UI', sortOrder: 31,  icon: 'clock' },
       { pathPattern: '/admin/bookings',     displayName: 'Bookings',          requiredPermissionId: permissionIdByKey.get('pages.bookings') ?? null,  routeType: 'UI', sortOrder: 40,  icon: 'list-ordered' },

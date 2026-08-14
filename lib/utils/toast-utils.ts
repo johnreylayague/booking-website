@@ -74,3 +74,23 @@ export function showVenueEditSuccess(venueName: string) {
     className: 'bg-green-600 border-green-600 text-white',
   });
 }
+
+export function showSportTypeDeleteSuccess(sportTypeName: string) {
+  toast.success(`Sport type ${sportTypeName} deleted`, {
+    position: 'top-right',
+    richColors: true,
+    duration: 4000,
+    closeButton: true,
+    className: 'bg-green-600 border-green-600 text-white',
+  });
+}
+
+export function showSportTypeEditSuccess(sportTypeName: string) {
+  toast.success(`Sport type ${sportTypeName} updated`, {
+    position: 'top-right',
+    richColors: true,
+    duration: 4000,
+    closeButton: true,
+    className: 'bg-green-600 border-green-600 text-white',
+  });
+}
