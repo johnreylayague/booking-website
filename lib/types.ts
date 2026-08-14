@@ -3,6 +3,7 @@ export type SportType = 'tennis' | 'basketball' | 'badminton' | 'pickleball';
 export interface Court {
   id: string;
   uuid: string;
+  courtDbId?: number;
   name: string;
   sport: SportType;
   venue: string;

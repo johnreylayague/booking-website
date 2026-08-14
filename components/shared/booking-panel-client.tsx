@@ -3,7 +3,13 @@
 import { useRef, useState } from 'react';
 import { useForm, FormProvider } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
-import { CourtDTO } from '@/data/dto-types';
+import type { Court } from '@/lib/types';
+
+// BookingPanelClient requires courtDbId (used for slot fetching + booking).
+// The Court type allows it to be optional for mock-data compatibility.
+interface CourtWithDbId extends Court {
+  courtDbId: number;
+}
 import { getAvailableSlots, bookCourt } from '@/actions/booking-actions';
 import { TimeSlot } from '@/lib/types';
 import {
@@ -41,7 +47,7 @@ import { CheckoutFormContent } from './booking-checkout-form';
 import { BookingConfirmation } from './booking-confirmation';
 import { getEndTime } from '@/lib/utils/time-utils';
 
-export function BookingPanelClient({ court }: { court: CourtDTO }) {
+export function BookingPanelClient({ court }: { court: CourtWithDbId }) {
   // ── Local state ──────────────────────────────────────────────────────────
   const [modalOpen, setModalOpen] = useState(false);
   const [step, setStep] = useState<'checkout' | 'confirmation'>('checkout');

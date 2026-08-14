@@ -45,6 +45,7 @@ export async function getCourts(
   const items: Court[] = courts.map((court) => ({
     id: court.uuid,
     uuid: court.uuid,
+    courtDbId: court.id,
     name: court.name,
     sport: court.sportType.name.toLowerCase() as Court['sport'],
     sportTypeDbId: court.sportTypeId,
@@ -85,7 +86,7 @@ export async function getCourts(
   };  
 }
 
-export async function getCourtById(uuid: string): Promise<Court | null> {
+export async function getCourtById(uuid: string): Promise<Court & { courtDbId: number } | null> {
   const court = await prisma.court.findUnique({
     where: { uuid },
     include: {
@@ -102,6 +103,7 @@ export async function getCourtById(uuid: string): Promise<Court | null> {
   return {
     id: court.uuid,
     uuid: court.uuid,
+    courtDbId: court.id,
     name: court.name,
     sport: court.sportType.name.toLowerCase() as Court['sport'],
     sportTypeDbId: court.sportTypeId,
