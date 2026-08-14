@@ -91,7 +91,15 @@ export function CustomerLoginForm() {
         control={control}
         render={({ field, fieldState }) => (
           <Field orientation="vertical" data-invalid={fieldState.invalid}>
-            <FieldLabel htmlFor={field.name}>Password</FieldLabel>
+            <div className="flex items-center justify-between">
+              <FieldLabel htmlFor={field.name}>Password</FieldLabel>
+              <a
+                href="/auth/forgot-password"
+                className="text-xs text-muted-foreground underline-offset-4 hover:underline"
+              >
+                Forgot password?
+              </a>
+            </div>
             <div className="relative">
               <Input
                 {...field}

@@ -9,10 +9,16 @@ import { z } from 'zod';
 import {
   loginSchema,
   signupSchema,
+  forgotPasswordSchema,
+  resetPasswordSchema,
   type LoginState,
   type SignupState,
+  type ForgotPasswordState,
+  type ResetPasswordState,
   type LoginErrors,
   type SignupErrors,
+  type ForgotPasswordErrors,
+  type ResetPasswordErrors,
 } from '@/lib/schemas/auth-schema';
 import { createProfile } from '@/lib/queries/profile';
 import { ProfileStatus } from '@/prisma/generated/prisma/enums';
@@ -200,6 +206,118 @@ export async function logout(): Promise<void> {
     }
 
     console.error('Unexpected logout error:', error);
+  }
+}
+
+export async function forgotPassword(formData: FormData): Promise<ForgotPasswordState> {
+  const rawData = {
+    email: formData.get('email'),
+  };
+
+  const result = forgotPasswordSchema.safeParse(rawData);
+
+  if (!result.success) {
+    return {
+      errors: z.flattenError(result.error).fieldErrors as Partial<
+        Record<ForgotPasswordErrors, string[]>
+      >,
+    };
+  }
+
+  const { email } = result.data;
+
+  try {
+    await auth.api.requestPasswordReset({
+      body: {
+        email,
+        redirectTo: '/auth/reset-password',
+      },
+    });
+
+    // Always return success — never leak which emails are registered.
+    return {
+      message: 'If an account exists for that email, a reset link has been sent.',
+      success: true,
+    };
+  } catch (error) {
+    if (isAPIError(error)) {
+      console.error('Forgot password failed:', {
+        message: error.message,
+        status: error.status,
+      });
+    } else {
+      console.error('Unexpected forgot password error:', error);
+    }
+
+    return {
+      errors: {
+        form: ['Something went wrong. Please try again.'],
+      },
+    };
+  }
+}
+
+export async function resetPassword(formData: FormData): Promise<ResetPasswordState> {
+  const rawData = {
+    password: formData.get('password'),
+    confirmPassword: formData.get('confirmPassword'),
+  };
+
+  const result = resetPasswordSchema.safeParse(rawData);
+
+  if (!result.success) {
+    return {
+      errors: z.flattenError(result.error).fieldErrors as Partial<
+        Record<ResetPasswordErrors, string[]>
+      >,
+    };
+  }
+
+  const token = formData.get('token');
+
+  if (typeof token !== 'string' || token.length === 0) {
+    return {
+      errors: {
+        form: ['Missing or invalid reset token. Please request a new link.'],
+      },
+    };
+  }
+
+  const { password } = result.data;
+
+  try {
+    await auth.api.resetPassword({
+      body: {
+        newPassword: password,
+        token,
+      },
+    });
+
+    return {
+      message: 'Password reset successfully. You can now log in with your new password.',
+      success: true,
+    };
+  } catch (error) {
+    if (isAPIError(error)) {
+      console.error('Reset password failed:', {
+        message: error.message,
+        status: error.status,
+      });
+
+      return {
+        errors: {
+          form: [error.message ?? 'Invalid or expired reset link.'],
+        },
+      };
+    }
+
+    console.error('Unexpected reset password error:', error);
+
+    return {
+      errors: {
+        form: ['Something went wrong. Please try again.'],
+      },
+    };
   }
 }
 
