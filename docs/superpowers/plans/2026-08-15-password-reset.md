@@ -14,7 +14,7 @@
 
 - **Naming**: server actions in `actions/auth-actions.ts`, schemas in `lib/schemas/auth-schema.ts`, UI components in `app/(public)/auth/<feature>/_components/`, email templates in `lib/templates/`. Match existing patterns in `admin-login-form.tsx` and `auth-schema.ts`.
 - **Server actions** MUST return `{ errors?: Partial<Record<...Errors, string[]>>, message?: string, success?: boolean }` shape.
-- **Env vars** for secrets MUST be added to `.env.example` only — never committed to `.env`.
+- **Env vars** for secrets MUST be added to `.env.example` only (committed, placeholder values). The real values go in `.env` (NOT committed, gitignored). Update both files in the same task.
 - **Tests** are E2E Playwright (matching existing pattern in `tests/`). No unit tests added for this feature.
 - **No new pages** outside `app/(public)/auth/**` — reuse the existing auth layout.
 - All forms MUST use `react-hook-form` + `zodResolver` + `Controller` (RHF pattern), per `admin-login-form.tsx`.
@@ -36,7 +36,8 @@
 | `app/(public)/auth/reset-password/page.tsx` (new) | Server component — reads `?token=`, renders `<ResetPasswordForm token={token} />` |
 | `app/(public)/auth/reset-password/_components/reset-password-form.tsx` (new) | Client form |
 | `app/(public)/auth/{admin,cashier,staff,customer}/login/_components/*-login-form.tsx` (modify) | Add "Forgot password?" link below the password field |
-| `.env.example` (modify) | Add `MAIL_*` placeholders |
+| `.env.example` (modify) | Add `MAIL_*` placeholders (committed) |
+| `.env` (modify) | Add `MAIL_*` real values (NOT committed, gitignored) |
 | `package.json` (modify) | Add `nodemailer` + `@types/nodemailer` |
 | `tests/auth-password-reset.spec.ts` (new) | E2E test for the full flow |
 
@@ -46,7 +47,8 @@
 
 **Files:**
 - Modify: `package.json`
-- Modify: `.env.example`
+- Modify: `.env.example` (add `MAIL_*` placeholders — committed)
+- Modify: `.env` (add `MAIL_*` real values — NOT committed)
 
 **Interfaces:**
 - Consumes: none
@@ -61,7 +63,7 @@ npm install --save-dev @types/nodemailer
 
 Expected: `package.json` lists both deps with valid versions.
 
-- [ ] **Step 2: Add MAIL_* vars to `.env.example`**
+- [ ] **Step 2: Add MAIL_* placeholders to `.env.example` (committed)**
 
 Append to `D:\Github\booking-website\.claude\worktrees\password-reset\.env.example`:
 
@@ -77,7 +79,22 @@ MAIL_PASSWORD=your-gmail-app-password
 MAIL_FROM="Your App <noreply@yourapp.com>"
 ```
 
-- [ ] **Step 3: Verify install**
+- [ ] **Step 3: Add MAIL_* real values to `.env` (NOT committed)**
+
+Append to `D:\Github\booking-website\.claude\worktrees\password-reset\.env`:
+
+```
+MAIL_HOST=smtp.gmail.com
+MAIL_PORT=465
+MAIL_SECURE=true
+MAIL_USER=<your-gmail-address>
+MAIL_PASSWORD=<your-gmail-app-password>
+MAIL_FROM=<your-sender-display>
+```
+
+Replace the `<…>` placeholders with real values. **Do NOT commit `.env`** — it is already gitignored.
+
+- [ ] **Step 4: Verify install**
 
 ```bash
 npm run lint
@@ -85,7 +102,7 @@ npm run lint
 
 Expected: no errors.
 
-- [ ] **Step 4: Commit**
+- [ ] **Step 5: Commit**
 
 ```bash
 git add package.json package-lock.json .env.example
