@@ -1,6 +1,6 @@
 import 'server-only';
 import type { ComponentType } from 'react';
-import { withErrorHandling } from '@/lib/queries/errors';
+import { QueryError } from '@/lib/errors';
 import {
   getLandingStatsDTO,
   getLandingCourtsDTO,
@@ -20,13 +20,22 @@ export interface LandingPageData {
 }
 
 export async function getLandingPageData(): Promise<LandingPageData> {
-  const [statsDto, courtsDto] = await Promise.all([
-    withErrorHandling(getLandingStatsDTO, 'getLandingStatsDTO'),
-    withErrorHandling(
-      () => getLandingCourtsDTO({ page: 1, pageSize: 20 }),
-      'getLandingCourtsDTO'
-    ),
-  ]);
+  // Call DTOs directly; let Prisma errors propagate to the page-level
+  // error boundary. Wrap any non-Prisma error so it surfaces as a
+  // typed QueryError with the caller's label (mirrors the booking
+  // service pattern: services/booking-service.ts:43-498).
+  let statsDto;
+  let courtsDto;
+  try {
+    [statsDto, courtsDto] = await Promise.all([
+      getLandingStatsDTO(),
+      getLandingCourtsDTO({ page: 1, pageSize: 20 }),
+    ]);
+  } catch (error) {
+    throw new QueryError(
+      `getLandingPageData failed: ${error instanceof Error ? error.message : String(error)}`
+    );
+  }
 
   const values = [
     statsDto.courtCount,
