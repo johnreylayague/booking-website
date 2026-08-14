@@ -8,10 +8,9 @@ import {
 } from '@/components/ui/table';
 import { AddSportTypeDialog } from './_components/add-sport-type-dialog';
 import { SportTypeActionsCell } from './_components/sport-type-actions-cell';
-import { getSportTypesPaginated } from '@/lib/queries/sport-type';
-import { withErrorHandling } from '@/lib/queries/errors';
 import { SportTypesPaginationClient } from './_components/sport-types-pagination-client';
 import { SportTypesSearch } from './_components/sport-types-search';
+import { getAdminSportTypePageData } from '@/services/admin-sport-type-service';
 
 interface PageProps {
   searchParams: Promise<{
@@ -36,12 +35,8 @@ export default async function AdminSportTypesPage({ searchParams }: PageProps) {
   );
   const search = params.search ?? '';
 
-  const paginatedResult = await withErrorHandling(
-    () => getSportTypesPaginated({ page, pageSize, search }),
-    'getSportTypesPaginated'
-  );
-
-  const { items: sportTypes, total, totalPages } = paginatedResult;
+  const { sportTypes, total, totalPages } =
+    await getAdminSportTypePageData({ page, pageSize, search });
 
   return (
     <div className="space-y-6">
