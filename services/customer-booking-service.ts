@@ -2,14 +2,12 @@ import 'server-only';
 import { BookingStatus } from '@/prisma/generated/prisma/enums';
 import { QueryError } from '@/lib/errors';
 import { getCustomerBookings } from '@/services/booking-service';
-import { findUserReviewedCourtIds } from '@/data/review-dto';
 import type { CustomerBookingDTO } from '@/data/dto-types';
 
 export interface CustomerBookingsPageData {
   upcoming: CustomerBookingDTO[];
   past: CustomerBookingDTO[];
   cancelled: CustomerBookingDTO[];
-  reviewedSet: Set<number>;
 }
 
 /**
@@ -37,16 +35,5 @@ export async function getCustomerBookingsPageData(): Promise<CustomerBookingsPag
     (b) => b.status === BookingStatus.CANCELLED || b.status === BookingStatus.REFUNDED
   );
 
-  const courtDbIds = [...new Set(allBookings.map((b) => b.courtDbId))];
-  let reviewedSet = new Set<number>();
-  try {
-    reviewedSet = await findUserReviewedCourtIds('', courtDbIds);
-  } catch (error) {
-    // Non-fatal: reviewedSet stays empty, review CTAs simply won't appear.
-    console.warn(
-      `findUserReviewedCourtIds failed (non-fatal): ${error instanceof Error ? error.message : String(error)}`
-    );
-  }
-
-  return { upcoming, past, cancelled, reviewedSet };
+  return { upcoming, past, cancelled };
 }
