@@ -11,7 +11,7 @@ import { UnauthorizedError, ForbiddenError } from '@/lib/errors';
  * `ForbiddenError` if the user lacks the key.
  * @returns The authenticated session user.
  */
-export async function requirePermission(key: PermissionString): Promise<SessionUserDTO> {
+export async function requirePermission(key: string): Promise<SessionUserDTO> {
   const session = await getSessionUserDTO();
   if (!session) {
     throw new UnauthorizedError();
@@ -29,7 +29,7 @@ export async function requirePermission(key: PermissionString): Promise<SessionU
  */
 export async function can(
   userId: string,
-  perm: PermissionString
+  perm: string
 ): Promise<boolean> {
   const userPerms = await getUserPermissions(userId);
   return hasPermission(userPerms, perm);
