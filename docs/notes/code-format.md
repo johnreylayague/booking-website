@@ -304,6 +304,58 @@ export function Component() {
 
 ---
 
+## 13. Service Errors — Use Typed `lib/errors.ts` Classes
+
+### Rule
+
+Services must throw typed error classes from `@/lib/errors` (e.g. `QueryError`, `ForbiddenError`, `UnauthorizedError`, `InvariantError`, `RbacPolicyError`) when something fails. Never use plain `Error` or `throw new Error('...')` from a service. Never wrap DTO calls in `withErrorHandling` — let Prisma errors propagate, and convert them to typed errors at the service layer if you need a labeled message.
+
+### ❌ Don't — plain Error or withErrorHandling wrap
+
+```ts
+export async function getLandingPageData() {
+  const [stats, courts] = await Promise.all([
+    withErrorHandling(getLandingStatsDTO, 'getLandingStatsDTO'),
+    withErrorHandling(() => getLandingCourtsDTO({...}), 'getLandingCourtsDTO'),
+  ]);
+  if (!stats || !courts) throw new Error('Failed to load page');
+}
+```
+
+### ✅ Do — typed QueryError on failure, no withErrorHandling
+
+```ts
+export async function getLandingPageData() {
+  try {
+    const [statsDto, courtsDto] = await Promise.all([
+      getLandingStatsDTO(),
+      getLandingCourtsDTO({ page: 1, pageSize: 20 }),
+    ]);
+    return { stats, courts: courtsDto.items };
+  } catch (error) {
+    throw new QueryError(
+      `getLandingPageData failed: ${error instanceof Error ? error.message : String(error)}`
+    );
+  }
+}
+```
+
+### Why
+
+- **Consistency** — every service failure surfaces as a known class, so error boundaries can `switch (error.name)` reliably.
+- **Future-proof** — adding new error categories (validation, conflict, etc.) means appending to `lib/errors.ts`, not changing call sites.
+- **Mirrors booking-service** — the same pattern is already used by `services/booking-service.ts` (throws `ForbiddenError` for ownership/status validation).
+
+### Applies to
+
+All `*.ts` files in `services/`.
+
+### Reference
+
+First applied at `services/landing-service.ts:23-39`. Pattern mirrored from `services/booking-service.ts:418-421` (`throw new ForbiddenError(...)`).
+
+---
+
 # Overall Philosophy
 
 The project follows these principles:
