@@ -3,11 +3,9 @@
  *
  * - `PERMISSIONS` — typed constant object covering all known permission keys.
  * - `PermissionString` — the string type for permission keys, e.g. "users.delete".
- * - `permission()` — helper for constructing one-off permission strings at runtime.
  * - `PermissionConstant` — union of every value in `PERMISSIONS`.
  * - `PermissionDefinition` — type imported from `prisma/seed.ts` (where the
- *   seed data `PERMISSION_DEFINITIONS` lives). Used here to derive
- *   `PermissionString` and to constrain `permission()`.
+ *   seed data `PERMISSION_DEFINITIONS` lives). Used here to derive `PermissionString`.
  *
  * To add a new permission: edit `prisma/seed.ts` (add to `PERMISSION_DEFINITIONS`
  * + any role grants in `ROLE_PERMISSION_KEYS`) AND add a typed constant here.
@@ -17,23 +15,9 @@ import type { PermissionDefinition } from '@/prisma/seed';
 
 /**
  * Typed permission string, e.g. "users.delete"
- * Use permission() helper for one-off construction, or use PERMISSIONS constants.
+ * Use the matching `PERMISSIONS.*` constant for typed access.
  */
 export type PermissionString = PermissionDefinition['key'];
-
-/**
- * Helper to create a type-safe permission string.
- * Use for one-off permissions not covered by constants.
- *
- * @example
- * permission('users', 'delete')  // → "users.delete"
- */
-export function permission(
-  resource: PermissionDefinition['resource'],
-  action: PermissionDefinition['action']
-): PermissionString {
-  return `${resource}.${action}` as PermissionString;
-}
 
 /**
  * Typed permission constants — use these instead of string literals.
