@@ -1,6 +1,5 @@
-import { OperatingHoursCard } from './_components/operating-hours-card';
 import { OperatingHoursSearch } from './_components/operating-hours-search';
-import Link from 'next/link';
+import { OperatingHoursGrid } from './_components/operating-hours-grid';
 import { getAdminOperatingHoursPageData } from '@/services/admin-operating-hours-service';
 
 interface PageProps {
@@ -30,32 +29,11 @@ export default async function AdminOperatingHoursPage({
         <OperatingHoursSearch />
       </div>
 
-      {grouped.length === 0 ? (
-        <p className="text-sm text-muted-foreground">No operating hours yet.</p>
-      ) : filtered.length === 0 ? (
-        <div className="flex flex-col items-center justify-center py-12 text-center gap-2">
-          <p className="text-sm text-muted-foreground">
-            No courts match &quot;{params.search ?? ''}&quot;.
-          </p>
-          <Link
-            href="/admin/operating-hours"
-            className="text-sm text-primary underline underline-offset-4"
-          >
-            Clear search
-          </Link>
-        </div>
-      ) : (
-        <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
-          {filtered.map((courtData) => {
-            return (
-              <OperatingHoursCard
-                key={courtData.courtUuid}
-                courtData={courtData}
-              />
-            );
-          })}
-        </div>
-      )}
+      <OperatingHoursGrid
+        grouped={grouped}
+        filtered={filtered}
+        searchValue={params.search ?? ''}
+      />
     </div>
   );
 }
