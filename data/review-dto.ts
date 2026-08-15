@@ -69,18 +69,22 @@ export async function findUserPastBookingsForCourt(
       endTime: true,
     },
   });
-  return rows
-    .filter((b) => {
-      const dateStr = getYmdPht(b.date);
-      const timeStr = formatTimeOfDay(b.endTime);
-      const bookingEnd = new Date(`${dateStr}T${timeStr}:00+08:00`);
-      return bookingEnd < now;
-    })
-    .map((b) => ({
-      id: b.id,
-      date: getYmdPht(b.date),
-      endTime: formatTimeOfDay(b.endTime),
-    }));
+  const pastBookings: { id: string; date: string; endTime: string }[] = [];
+
+  for (const b of rows) {
+    const dateStr = getYmdPht(b.date);
+    const timeStr = formatTimeOfDay(b.endTime);
+    const bookingEnd = new Date(`${dateStr}T${timeStr}:00+08:00`);
+    if (bookingEnd < now) {
+      pastBookings.push({
+        id: b.id,
+        date: dateStr,
+        endTime: timeStr,
+      });
+    }
+  }
+
+  return pastBookings;
 }
 
 export async function findUserReviewedCourtIds(
