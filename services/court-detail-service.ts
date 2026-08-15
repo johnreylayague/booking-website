@@ -6,7 +6,6 @@ import { getCourtById } from '@/lib/queries/court';
 import { getSessionUserDTO } from '@/data/auth';
 import {
   getReviewsDTO,
-  hasUserReviewedCourt,
   findUserPastBookingsForCourt,
 } from '@/data/review-dto';
 
@@ -45,13 +44,14 @@ export async function getCourtDetailPageData(
   const user = await getSessionUserDTO();
   if (user) {
     try {
-      const [alreadyReviewed, pastBookings] = await Promise.all([
-        hasUserReviewedCourt(court.courtDbId, user.id),
-        findUserPastBookingsForCourt(court.courtDbId, user.id, new Date()),
-      ]);
-      isEligible = !alreadyReviewed && pastBookings.length > 0;
+      const pastBookings = await findUserPastBookingsForCourt(
+        court.courtDbId,
+        user.id,
+        new Date()
+      );
+      isEligible = pastBookings.length > 0;
     } catch {
-      // Eligibility check failure is non-fatal — user simply can't review
+      // Past-bookings check failure is non-fatal — user simply can't review
       isEligible = false;
     }
   }
