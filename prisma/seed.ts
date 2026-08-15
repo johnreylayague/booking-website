@@ -1,7 +1,7 @@
 import 'dotenv/config';
 import { PrismaClient, type PageRouteType } from '../prisma/generated/prisma/client';
 import { PrismaMariaDb } from '@prisma/adapter-mariadb';
-import { PERMISSION_DEFINITIONS, ROLE_PERMISSION_KEYS } from '../lib/auth/permissions-seed';
+import { PERMISSION_DEFINITIONS, ROLE_PERMISSION_KEYS } from '../constants/permissions';
 import { ensureOperatingHoursInvariant } from '../data/operating-hours-invariant';
 
 const host = process.env.DB_HOST;
