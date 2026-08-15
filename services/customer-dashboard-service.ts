@@ -3,7 +3,6 @@ import { BookingStatus } from '@/prisma/generated/prisma/enums';
 import { QueryError } from '@/lib/errors';
 import { getSessionUserDTO } from '@/data/auth';
 import { getCustomerBookings } from '@/services/booking-service';
-import { findUserReviewedCourtIds } from '@/data/review-dto';
 import type { CustomerBookingDTO } from '@/data/dto-types';
 
 export interface NextBookingData {
@@ -45,23 +44,14 @@ export async function getCustomerDashboardData(): Promise<NextBookingData> {
     })[0] ?? null;
 
   // Pending reviews — distinct courts with a completed booking that ended
-  // before now and have no review yet.
+  // before now. With multi-reviews allowed, every such court counts.
   const now = new Date();
-  const courtDbIds = [...new Set(allBookings.map((b) => b.courtDbId))];
-  let reviewedSet: Set<number>;
-  try {
-    reviewedSet = await findUserReviewedCourtIds(user?.id ?? '', courtDbIds);
-  } catch (error) {
-    console.warn('findUserReviewedCourtIds failed (non-fatal): ' + (error instanceof Error ? error.message : String(error)));
-    reviewedSet = new Set();
-  }
 
   const pendingReviewCourts = new Map<number, { courtDbId: number; courtName: string }>();
   for (const b of allBookings) {
     if (b.status !== BookingStatus.COMPLETED) continue;
     const endAt = new Date(b.date + 'T' + b.endTime);
     if (Number.isNaN(endAt.getTime()) || endAt >= now) continue;
-    if (reviewedSet.has(b.courtDbId)) continue;
     if (!pendingReviewCourts.has(b.courtDbId)) {
       pendingReviewCourts.set(b.courtDbId, { courtDbId: b.courtDbId, courtName: b.courtName });
     }

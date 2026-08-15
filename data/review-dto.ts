@@ -22,16 +22,6 @@ export async function getReviewsDTO(courtDbId: number) {
   }));
 }
 
-export async function hasUserReviewedCourt(
-  courtDbId: number,
-  userId: string
-): Promise<boolean> {
-  const review = await prisma.review.findFirst({
-    where: { courtId: courtDbId, userId },
-  });
-  return !!review;
-}
-
 export async function createReviewRecord(data: {
   courtId: number;
   userId: string;
@@ -85,18 +75,4 @@ export async function findUserPastBookingsForCourt(
   }
 
   return pastBookings;
-}
-
-export async function findUserReviewedCourtIds(
-  userId: string,
-  courtDbIds: number[]
-): Promise<Set<number>> {
-  const rows = await prisma.review.findMany({
-    where: {
-      userId,
-      courtId: { in: courtDbIds },
-    },
-    select: { courtId: true },
-  });
-  return new Set(rows.map((r) => r.courtId));
 }
