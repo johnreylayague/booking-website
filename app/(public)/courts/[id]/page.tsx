@@ -1,7 +1,5 @@
 import { notFound } from 'next/navigation';
-import { getCourtDetailData } from '@/services/court-detail-service';
-import { getReviewsDTO, hasUserReviewedCourt, findUserPastBookingsForCourt } from '@/data/review-dto';
-import { getSessionUserDTO } from '@/data/auth';
+import { getCourtDetailPageData } from '@/services/court-detail-service';
 import { ImageGallery } from '@/components/shared/image-gallery';
 import { ReviewCard } from '@/components/shared/review-card';
 import { ReviewSection } from './_components/review-section';
@@ -30,23 +28,11 @@ export default async function CourtDetailPage({
   params: Promise<{ id: string }>;
 }) {
   const { id } = await params;
-  const court = await getCourtDetailData(id);
+  const { court, isEligible, reviews } = await getCourtDetailPageData(id);
 
   if (!court) {
     notFound();
   }
-
-  const user = await getSessionUserDTO();
-  let isEligible = false;
-  if (user) {
-    const [alreadyReviewed, pastBookings] = await Promise.all([
-      hasUserReviewedCourt(court.venueDbId, user.id),
-      findUserPastBookingsForCourt(court.venueDbId, user.id, new Date()),
-    ]);
-    isEligible = !alreadyReviewed && pastBookings.length > 0;
-  }
-
-  const reviews = await getReviewsDTO(court.venueDbId);
 
   return (
     <div className="container py-6">
@@ -173,8 +159,8 @@ export default async function CourtDetailPage({
             </div>
           </div>
 
-          {user && isEligible && (
-            <ReviewSection courtDbId={court.venueDbId} courtName={court.name} />
+          {isEligible && (
+            <ReviewSection courtDbId={court.courtDbId} courtName={court.name} />
           )}
 
           {reviews.length > 0 && (
