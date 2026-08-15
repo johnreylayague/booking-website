@@ -1,6 +1,6 @@
 import { prisma } from '@/lib/prisma';
 import { cache } from 'react';
-import type { PermissionString } from '@/lib/auth/permissions-seed';
+import type { PermissionString } from '@/constants/permissions';
 
 /**
  * Get all permissions for a user (cached per request).

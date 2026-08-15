@@ -1,6 +1,6 @@
 import type { Prisma } from '@/prisma/generated/prisma/client';
 import { hasPermission } from '@/data/dto-helpers';
-import { PERMISSIONS, type PermissionString } from './permissions-seed';
+import { PERMISSIONS, type PermissionString } from '@/constants/permissions';
 
 /**
  * RBAC policy — single source of truth for safety rules governing

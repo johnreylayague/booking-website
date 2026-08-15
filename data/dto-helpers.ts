@@ -6,7 +6,7 @@
  * `data/dto-types.ts` (the internal Prisma row types these functions take).
  */
 
-import type { PermissionString } from '@/lib/auth/permissions-seed';
+import type { PermissionString } from '@/constants/permissions';
 
 // ─────────────────────────────────────────────────────────────────────────────
 // Date / time formatters
