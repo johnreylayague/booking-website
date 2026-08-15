@@ -77,7 +77,7 @@ const PERMISSION_DEFINITIONS = [
   { resource: 'pages', action: 'staff', key: 'pages.staff' },
 ] as const;
 
-type PermissionDefinition = (typeof PERMISSION_DEFINITIONS)[number];
+export type PermissionDefinition = (typeof PERMISSION_DEFINITIONS)[number];
 
 /**
  * Role → permission keys mapping for seed.
