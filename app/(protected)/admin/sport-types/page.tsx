@@ -1,15 +1,13 @@
 import {
   Table,
-  TableBody,
-  TableCell,
   TableHead,
   TableHeader,
   TableRow,
 } from '@/components/ui/table';
 import { AddSportTypeDialog } from './_components/add-sport-type-dialog';
-import { SportTypeActionsCell } from './_components/sport-type-actions-cell';
 import { SportTypesPaginationClient } from './_components/sport-types-pagination-client';
 import { SportTypesSearch } from './_components/sport-types-search';
+import { SportTypesTable } from './_components/sport-types-table';
 import { getAdminSportTypePageData } from '@/services/admin-sport-type-service';
 
 interface PageProps {
@@ -63,30 +61,7 @@ export default async function AdminSportTypesPage({ searchParams }: PageProps) {
               <TableHead className="text-right">Actions</TableHead>
             </TableRow>
           </TableHeader>
-          <TableBody>
-            {sportTypes.length === 0 ? (
-              <TableRow>
-                <TableCell colSpan={4} className="h-24 text-center">
-                  {search
-                    ? `No sport types found for "${search}"`
-                    : 'No sport types found'}
-                </TableCell>
-              </TableRow>
-            ) : (
-              sportTypes.map((sportType) => {
-                return (
-                  <TableRow key={sportType.id}>
-                    <TableCell className="font-medium">{sportType.name}</TableCell>
-                    <TableCell>{sportType.description ?? '—'}</TableCell>
-                    <TableCell>{sportType.courtCount}</TableCell>
-                    <TableCell className="text-right">
-                      <SportTypeActionsCell sportType={sportType} />
-                    </TableCell>
-                  </TableRow>
-                );
-              })
-            )}
-          </TableBody>
+          <SportTypesTable sportTypes={sportTypes} search={search} />
         </Table>
       </div>
 
