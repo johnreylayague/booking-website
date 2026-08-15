@@ -8,14 +8,13 @@ import { ReviewDialog } from '@/components/shared/review-dialog';
 
 interface BookingsClientProps {
   allBookings: CustomerBookingDTO[];
-  reviewedSet: Set<number>;
 }
 
 function pastEndTime(b: CustomerBookingDTO): boolean {
   return new Date(`${b.date}T${b.endTime}`) < new Date();
 }
 
-export function BookingsClient({ allBookings, reviewedSet }: BookingsClientProps) {
+export function BookingsClient({ allBookings }: BookingsClientProps) {
   const router = useRouter();
   const [dialogOpen, setDialogOpen] = useState(false);
   const [courtContext, setCourtContext] = useState<{ courtDbId: number; courtName: string } | null>(null);
@@ -36,7 +35,7 @@ export function BookingsClient({ allBookings, reviewedSet }: BookingsClientProps
   return (
     <>
       {past.map((booking) => {
-        const canReview = !reviewedSet.has(booking.courtDbId) && pastEndTime(booking);
+        const canReview = pastEndTime(booking);
         return (
           <BookingCard
             key={booking.id}

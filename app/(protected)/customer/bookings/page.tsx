@@ -5,7 +5,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Empty, EmptyTitle, EmptyDescription } from '@/components/ui/empty';
 
 export default async function BookingsPage() {
-  const { upcoming, past, cancelled, reviewedSet } = await getCustomerBookingsPageData();
+  const { upcoming, past, cancelled } = await getCustomerBookingsPageData();
 
   return (
     <div className="container py-8">
@@ -49,7 +49,7 @@ export default async function BookingsPage() {
             </Empty>
           ) : (
             <div className="space-y-4">
-              <BookingsClient allBookings={past} reviewedSet={reviewedSet} />
+              <BookingsClient allBookings={past} />
             </div>
           )}
         </TabsContent>
