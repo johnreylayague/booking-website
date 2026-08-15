@@ -36,7 +36,7 @@ This change touches one vertical slice (the reviews feature). It does **not** in
 ## Global Constraints
 
 - **Service-layer errors:** Plain `Error` throws inside services are valid here — `actions/review-actions.ts` already maps them to `ReviewFormState` `{ type: ActionResult.UNEXPECTED, message: 'An error occurred. Please try again.' }` after removing the dup-guard throw.
-- **Eligibility rule:** A signed-in user is eligible to review a court **iff** they have at least one past, CONFIRMED-or-COMPLETED booking on it whose `date + endTime < now`.
+- **Eligibility rule:** A signed-in user is eligible to review a court **iff** they have at least one past `BookingStatus.COMPLETED` booking on it whose `date + endTime < now`. `CONFIRMED` bookings are intentionally excluded — a booking must be formally marked COMPLETED before the customer can leave a review. This aligns `findUserPastBookingsForCourt` with the existing past-tab filter in `services/customer-booking-service.ts:35` and `app/(protected)/customer/bookings/_components/bookings-client.tsx:34`, both of which already key on `COMPLETED` only.
 - **Reviews listing:** No backend change — `getReviewsDTO` already returns `orderBy: { createdAt: 'desc' }`, so multiple reviews from the same user render newest-first automatically.
 - **Style/lint:** `npm run lint` must remain clean for all modified files (pre-existing lint errors in unrelated files are not this task's concern).
 - **Typecheck:** `npx tsc --noEmit` on the modified files only — pre-existing `lib/mock-data.ts` errors are noted in `docs/tracker/handoff/reviews-feature/3-verify.md:11` and are not addressed here.
@@ -125,13 +125,72 @@ git commit -m "feat(reviews): remove dup-guard, allow same user to review again"
 
 ---
 
-## Task 2: Simplify `isEligible` in `getCourtDetailPageData`
+## Task 2: Tighten `findUserPastBookingsForCourt` to COMPLETED-only
+
+**Files:**
+- Modify: `data/review-dto.ts` — the `where.status` clause inside `findUserPastBookingsForCourt`.
+
+**Interfaces:**
+- Consumes: no signature change.
+- Produces: `findUserPastBookingsForCourt` now returns only bookings whose `status === BookingStatus.COMPLETED`. `CONFIRMED` (and any other) bookings are excluded.
+
+- [ ] **Step 1: Confirm the current status clause**
+
+In `data/review-dto.ts`, the `where` clause inside `findUserPastBookingsForCourt`'s `prisma.booking.findMany` call currently contains this line:
+
+```ts
+      status: { in: [BookingStatus.CONFIRMED, BookingStatus.COMPLETED] },
+```
+
+Verify with `Read data/review-dto.ts` and confirm.
+
+- [ ] **Step 2: Replace the status filter with COMPLETED-only**
+
+Replace that one line with:
+
+```ts
+      status: BookingStatus.COMPLETED,
+```
+
+The full `where` clause should then read:
+
+```ts
+    where: {
+      courtId: courtDbId,
+      profile: { userId },
+      status: BookingStatus.COMPLETED,
+      AND: [
+        { date: { lt: now } },
+      ],
+    },
+```
+
+- [ ] **Step 3: Verify**
+
+Run:
+
+```bash
+npx tsc --noEmit 2>&1 | grep -E 'review-dto' | head -20
+```
+
+Expected: no errors mentioning `review-dto`. Pre-existing errors in unrelated files are acceptable.
+
+- [ ] **Step 4: Commit**
+
+```bash
+git add data/review-dto.ts
+git commit -m "feat(reviews): past-bookings filter COMPLETED-only"
+```
+
+---
+
+## Task 3: Simplify `isEligible` in `getCourtDetailPageData`
 
 **Files:**
 - Modify: `services/court-detail-service.ts:7-11, 31, 46-57`
 
 **Interfaces:**
-- Consumes: `hasUserReviewedCourt` import (will be removed in Task 3). For this task, only the import line and the call site change.
+- Consumes: `hasUserReviewedCourt` import (will be removed in Task 4). For this task, only the import line and the call site change.
 - Produces: `CourtDetailPageData.isEligible: boolean` — now equals `pastBookings.length > 0` for signed-in users, `false` for anonymous visitors.
 
 - [ ] **Step 1: Remove `hasUserReviewedCourt` from the import block**
@@ -213,7 +272,7 @@ git commit -m "feat(court-detail): drop dup-check, eligibility = has past bookin
 
 ---
 
-## Task 3: Remove unused helpers from `data/review-dto.ts`
+## Task 4: Remove unused helpers from `data/review-dto.ts`
 
 **Files:**
 - Modify: `data/review-dto.ts:25-33` (`hasUserReviewedCourt`) and `data/review-dto.ts:86-98` (`findUserReviewedCourtIds`).
@@ -230,7 +289,7 @@ Run:
 grep -rn "hasUserReviewedCourt\|findUserReviewedCourtIds" services actions app data lib components tests 2>/dev/null
 ```
 
-Expected after Tasks 1-2 are merged into working tree: no remaining callers. If `services/customer-booking-service.ts` still references `findUserReviewedCourtIds`, it must be addressed by Task 4 — finish Task 4 first, then re-run this grep.
+Expected after Tasks 1-3 are merged into working tree: no remaining callers. If `services/customer-booking-service.ts` still references `findUserReviewedCourtIds`, it must be addressed by Task 5 — finish Task 5 first, then re-run this grep.
 
 - [ ] **Step 2: Delete `hasUserReviewedCourt`**
 
@@ -293,7 +352,7 @@ git commit -m "refactor(review-dto): drop hasUserReviewedCourt, findUserReviewed
 
 ---
 
-## Task 4: Drop `reviewedSet` from `getCustomerBookingsPageData`
+## Task 5: Drop `reviewedSet` from `getCustomerBookingsPageData`
 
 **Files:**
 - Modify: `services/customer-booking-service.ts:5, 8-13, 40-49`
@@ -383,7 +442,7 @@ git commit -m "refactor(customer-bookings): drop reviewedSet, allow re-reviews p
 
 ---
 
-## Task 5: Update bookings page + client to drop `reviewedSet`
+## Task 6: Update bookings page + client to drop `reviewedSet`
 
 **Files:**
 - Modify: `app/(protected)/customer/bookings/page.tsx:8, 52`
@@ -499,7 +558,7 @@ git commit -m "feat(bookings): always show 'Leave review' for past completed boo
 
 ---
 
-## Task 6: Add Playwright E2E test for repeated reviews
+## Task 7: Add Playwright E2E test for repeated reviews
 
 **Files:**
 - Create: `tests/customer-multiple-reviews.spec.ts`
@@ -551,13 +610,13 @@ test.describe('Customer — multiple reviews per court', () => {
 
 > Note: replace `seeded-court-uuid`, the radio `name` selector, and the submit button label with the actual values used by `ReviewForm` (`components/shared/review-form.tsx`) if those selectors differ. Read `components/shared/review-form.tsx` first to confirm.
 
-- [ ] **Step 3: Run the test against the dev server — it should FAIL (or pass if Task 5 already lets a second submit through; either outcome is recorded)**
+- [ ] **Step 3: Run the test against the dev server — it should FAIL (or pass if Task 6 already lets a second submit through; either outcome is recorded)**
 
 ```bash
 npx playwright test tests/customer-multiple-reviews.spec.ts --reporter=list
 ```
 
-Expected: the test passes once Tasks 1-5 are merged. If it fails because the test setup cannot guarantee a past booking for the seeded user, follow the `tests/full-booking-flow.spec.ts` pattern: navigate the booking flow to create a fresh past booking in the test, then proceed.
+Expected: the test passes once Tasks 1-6 are merged. If it fails because the test setup cannot guarantee a past booking for the seeded user, follow the `tests/full-booking-flow.spec.ts` pattern: navigate the booking flow to create a fresh past booking in the test, then proceed.
 
 - [ ] **Step 4: Iterate until the test passes**
 
@@ -572,7 +631,7 @@ git commit -m "test(reviews): e2e coverage for repeat-review per court"
 
 ---
 
-## Task 7: Final verification
+## Task 8: Final verification
 
 - [ ] **Step 1: Run lint on all touched files**
 
@@ -580,7 +639,7 @@ git commit -m "test(reviews): e2e coverage for repeat-review per court"
 npm run lint
 ```
 
-Expected: no NEW warnings/errors from any file modified in Tasks 1-5 or from `tests/customer-multiple-reviews.spec.ts`. Pre-existing lint warnings (see `docs/tracker/handoff/reviews-feature/3-verify.md:9`) are out of scope.
+Expected: no NEW warnings/errors from any file modified in Tasks 1-6 or from `tests/customer-multiple-reviews.spec.ts`. Pre-existing lint warnings (see `docs/tracker/handoff/reviews-feature/3-verify.md:9`) are out of scope.
 
 - [ ] **Step 2: Run typecheck on touched files**
 
@@ -635,14 +694,14 @@ git commit -m "docs: handoff for allow-multiple-reviews change"
 ## Self-Review
 
 **Spec coverage:**
-- User asked for *"accept multiple review on court with the same user."* → Tasks 1, 2, 4, 5 each open a path for a second review (court detail form re-appears, server allows the create, bookings page shows the CTA). Covered.
-- No review exists for the strict-one-review rule other than the app code being changed — confirmed via grep in Task 3.
+- User asked for *"accept multiple review on court with the same user."* → Tasks 1, 3, 5, 6 each open a path for a second review (server allows the create, court detail form re-appears, bookings page shows the CTA). Covered.
+- No review exists for the strict-one-review rule other than the app code being changed — confirmed via grep in Task 4.
 
-**Placeholder scan:** No "TBD", "TODO", "fill in details", or "implement later" in any task. One inline ask in Task 6 to read the actual selectors from `components/shared/review-form.tsx` — that's intent, not a placeholder.
+**Placeholder scan:** No "TBD", "TODO", "fill in details", or "implement later" in any task. One inline ask in Task 7 to read the actual selectors from `components/shared/review-form.tsx` — that's intent, not a placeholder.
 
 **Type consistency:**
-- `CustomerBookingsPageData` is updated in Task 4 before its only consumer (`page.tsx`) is updated in Task 5. Order is correct — if a reviewer runs tsc between Task 4 and Task 5, the page destructure will fail. That intermediate-red is acceptable for the agent executing the plan to fix in Task 5.
-- `BookingsClientProps` change in Task 5 matches the prop usage on `<BookingsClient>` in Task 5. Consistent.
+- `CustomerBookingsPageData` is updated in Task 5 before its only consumer (`page.tsx`) is updated in Task 6. Order is correct — if a reviewer runs tsc between Task 5 and Task 6, the page destructure will fail. That intermediate-red is acceptable for the agent executing the plan to fix in Task 6.
+- `BookingsClientProps` change in Task 6 matches the prop usage on `<BookingsClient>` in Task 6. Consistent.
 
 **Known intermediate-breaks accepted:**
-- After Task 4 lands but before Task 5 lands, `page.tsx` will fail to type-check because `reviewedSet` is no longer destructurable. The execution order in this plan (Tasks 4→5 must be one paired commit, or 5 lands first) is the only risk. If a subagent is involved, instruct it to land Tasks 4 and 5 together, or land Task 5 first.
+- After Task 5 lands but before Task 6 lands, `page.tsx` will fail to type-check because `reviewedSet` is no longer destructurable. The execution order in this plan (Tasks 5→6 must be one paired commit, or 6 lands first) is the only risk. If a subagent is involved, instruct it to land Tasks 5 and 6 together, or land Task 6 first.
