@@ -58,7 +58,7 @@ export async function findUserPastBookingsForCourt(
     where: {
       courtId: courtDbId,
       profile: { userId },
-      status: { in: [BookingStatus.CONFIRMED, BookingStatus.COMPLETED] },
+      status: BookingStatus.COMPLETED,
       AND: [
         { date: { lt: now } },
       ],
