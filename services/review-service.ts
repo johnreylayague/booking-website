@@ -24,14 +24,6 @@ export async function createReviewForUser(data: {
   const user = await requirePermission(REVIEW_KEYS.create);
 
   return prisma.$transaction(async (tx) => {
-    // Dup guard: fail if user already reviewed this court
-    const existing = await tx.review.findFirst({
-      where: { courtId: data.courtDbId, userId: user.id },
-    });
-    if (existing) {
-      throw new Error('You have already reviewed this court.');
-    }
-
     // Create the review
     const review = await tx.review.create({
       data: {
