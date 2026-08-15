@@ -1,4 +1,4 @@
-import type { PermissionString } from '@/lib/auth/permissions-seed';
+import type { PermissionString } from '@/constants/permissions';
 
 /**
  * Auth access permissions used by getAuthState() in auth-service.ts.
