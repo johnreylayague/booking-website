@@ -21,7 +21,6 @@ import { getSessionUserDTO, type SessionUserDTO } from '@/data/auth';
 import { can } from '@/services/permission-service';
 import { FORBIDDEN_PATH } from '@/constants/routes';
 import { PERMISSIONS } from '@/constants/permissions';
-import type { PermissionString } from '@/constants/permissions';
 
 export async function signup(formData: FormData): Promise<SignupState> {
   const rawData = {
@@ -233,7 +232,7 @@ export async function requireAuth(): Promise<SessionUserDTO> {
  * Require a specific permission. Redirects to /forbidden if denied.
  * Use this in server actions and page components.
  */
-export async function requireActionPermission(perm: PermissionString) {
+export async function requireActionPermission(perm: string) {
   const user = await requireAuth();
   const allowed = await can(user.id, perm);
   if (!allowed) {
