@@ -1,15 +1,13 @@
 import {
   Table,
-  TableBody,
-  TableCell,
   TableHead,
   TableHeader,
   TableRow,
 } from '@/components/ui/table';
 import { AddVenueDialog } from './_components/add-venue-dialog';
-import { VenueActionsCell } from './_components/venue-actions-cell';
 import { VenuesPaginationClient } from './_components/venues-pagination-client';
 import { VenuesSearch } from './_components/venues-search';
+import { VenuesTable } from './_components/venues-table';
 import { getAdminVenuePageData } from '@/services/admin-venue-service';
 
 interface PageProps {
@@ -64,31 +62,7 @@ export default async function AdminVenuesPage({ searchParams }: PageProps) {
               <TableHead className="text-right">Actions</TableHead>
             </TableRow>
           </TableHeader>
-          <TableBody>
-            {venues.length === 0 ? (
-              <TableRow>
-                <TableCell colSpan={5} className="h-24 text-center">
-                  {search
-                    ? `No venues found for "${search}"`
-                    : 'No venues found'}
-                </TableCell>
-              </TableRow>
-            ) : (
-              venues.map((venue) => {
-                return (
-                  <TableRow key={venue.id}>
-                    <TableCell className="font-medium">{venue.name}</TableCell>
-                    <TableCell>{venue.address}</TableCell>
-                    <TableCell>{venue.location}</TableCell>
-                    <TableCell>{venue.courtCount}</TableCell>
-                    <TableCell className="text-right">
-                      <VenueActionsCell venue={venue} />
-                    </TableCell>
-                  </TableRow>
-                );
-              })
-            )}
-          </TableBody>
+          <VenuesTable venues={venues} search={search} />
         </Table>
       </div>
 
