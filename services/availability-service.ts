@@ -18,8 +18,6 @@ import type { CourtDTO, BlockedSlotDTO } from '@/lib/dto/availability';
  * functions return typed DTOs (and accept string input for mutations,
  * parsing internally). This service adds `requirePermission(...)` and
  * delegates.
- *
- * Permission keys. Keep these in sync with `auth_permission.key`.
  */
 
 // ─────────────────────────────────────────────────────────────────────────────

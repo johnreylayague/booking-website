@@ -33,8 +33,6 @@ import {
  * (`getVisiblePagesForUser`), and RBAC capabilities
  * (`getPageRbacCapabilities`) live here. The DTO (`data/page-dto.ts`) is
  * pure data access — no auth, no throws.
- *
- * Permission keys. Keep these in sync with `auth_permission.key`.
  */
 
 // ─────────────────────────────────────────────────────────────────────────────

@@ -48,9 +48,6 @@ import type { TimeSlot } from '@/lib/types';
  * functions return typed DTOs. This service is the auth + orchestration
  * layer: it adds `requirePermission` (or session check) and orchestrates
  * multiple DTO calls.
- *
- * Permission keys. Keep these in sync with `auth_permission.key`.
- * Wildcards (`bookings.*`) cover all booking sub-actions.
  */
 // Permission keys come from @/constants/permissions — see PERMISSIONS.BOOKINGS_*. AUTH_PERMISSIONS.ADMIN_ACCESS for admin.access.
 
