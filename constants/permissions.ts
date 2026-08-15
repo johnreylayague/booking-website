@@ -2,22 +2,52 @@
  * Runtime permission constants — used by services, server actions, and layouts.
  *
  * - `PERMISSIONS` — typed constant object covering all known permission keys.
- * - `PermissionString` — the string type for permission keys, e.g. "users.delete".
+ * - `PermissionString` — hand-written literal union of all 52 permission keys
+ *   currently in the DB (snapshot from `prisma/seed.ts`).
  * - `PermissionConstant` — union of every value in `PERMISSIONS`.
- * - `PermissionDefinition` — type imported from `prisma/seed.ts` (where the
- *   seed data `PERMISSION_DEFINITIONS` lives). Used here to derive `PermissionString`.
  *
  * To add a new permission: edit `prisma/seed.ts` (add to `PERMISSION_DEFINITIONS`
- * + any role grants in `ROLE_PERMISSION_KEYS`) AND add a typed constant here.
+ * + any role grants in `ROLE_PERMISSION_KEYS`), add a typed constant here,
+ * AND extend the `PermissionString` literal union above.
  */
-
-import type { PermissionDefinition } from '@/prisma/seed';
 
 /**
  * Typed permission string, e.g. "users.delete"
- * Use the matching `PERMISSIONS.*` constant for typed access.
+ * Hand-written snapshot of the 52 permission keys seeded by `prisma/seed.ts`.
+ * When adding a new permission: edit the seed array AND extend this union
+ * AND add a matching typed constant in `PERMISSIONS`.
  */
-export type PermissionString = PermissionDefinition['key'];
+export type PermissionString =
+  // users
+  | 'users.view' | 'users.create' | 'users.update' | 'users.delete' | 'users.*'
+  // bookings
+  | 'bookings.view' | 'bookings.create' | 'bookings.update' | 'bookings.delete' | 'bookings.*'
+  // availability
+  | 'availability.view' | 'availability.update' | 'availability.*'
+  // reports
+  | 'reports.view'
+  // settings
+  | 'settings.view' | 'settings.update' | 'settings.*'
+  // reviews
+  | 'reviews.view' | 'reviews.create' | 'reviews.*'
+  // customers
+  | 'customers.view' | 'customers.access'
+  // profile
+  | 'profile.view' | 'profile.update'
+  // access
+  | 'admin.access' | 'staff.access' | 'cashier.access'
+  // rbac
+  | 'rbac.view' | 'rbac.create' | 'rbac.update' | 'rbac.delete' | 'rbac.*'
+  // pages (top-level)
+  | 'pages.courts' | 'pages.bookings' | 'pages.availability' | 'pages.rbac'
+  | 'pages.venues' | 'pages.sport-types' | 'pages.*'
+  // pages (per-route, including level-2 wildcards)
+  | 'pages.home' | 'pages.admin' | 'pages.admin.*'
+  | 'pages.admin.availability' | 'pages.admin.bookings' | 'pages.admin.courts'
+  | 'pages.admin.pages' | 'pages.admin.rbac'
+  | 'pages.customer' | 'pages.customer.*'
+  | 'pages.customer.bookings' | 'pages.customer.checkout'
+  | 'pages.staff';
 
 /**
  * Typed permission constants — use these instead of string literals.
@@ -39,7 +69,7 @@ export const PERMISSIONS = {
   BOOKINGS_UPDATE: 'bookings.update' as PermissionString,
   BOOKINGS_DELETE: 'bookings.delete' as PermissionString,
   BOOKINGS_ALL: 'bookings.*' as PermissionString,
-
+  
   AVAILABILITY_VIEW: 'availability.view' as PermissionString,
   AVAILABILITY_UPDATE: 'availability.update' as PermissionString,
   AVAILABILITY_ALL: 'availability.*' as PermissionString,
