@@ -1,12 +1,20 @@
 /**
- * Typed permission constants, string type, and helper.
+ * Permission constants, types, and seed data — single home for everything
+ * permission-related in this app.
  *
+ * Runtime constants (consumed by services, server actions, and the layout):
  * - `PERMISSIONS` — typed constant object covering all known permission keys.
  * - `PermissionString` — the string type for permission keys, e.g. "users.delete".
  * - `permission()` — helper for constructing one-off permission strings at runtime.
+ * - `PermissionConstant` — union of every value in `PERMISSIONS`.
  *
- * Sourced from `lib/auth/permissions-seed.ts` (the single source of truth).
- * Consumers should import from here rather than reaching into the seed file.
+ * Seed data (consumed by `prisma/seed.ts`):
+ * - `PERMISSION_DEFINITIONS` — raw `{ resource, action, key }` triples; the source
+ *   of truth that `PERMISSIONS` is typed against. Adding a new permission = add
+ *   an entry here AND a matching constant in `PERMISSIONS`.
+ * - `PermissionDefinition` — type derived from `PERMISSION_DEFINITIONS[number]`.
+ * - `ROLE_PERMISSION_KEYS` — role slug → permission keys map. Seed creates the
+ *   `auth_role_permission` rows from this.
  */
 
 /**
