@@ -3,12 +3,8 @@ import 'server-only';
 import { Prisma } from '@/prisma/generated/prisma/client';
 import { prisma } from '@/lib/prisma';
 import { requirePermission } from '@/services/permission-service';
-import type { PermissionString } from '@/constants/permissions';
+import { PERMISSIONS } from '@/constants/permissions';
 
-export const REVIEW_KEYS = {
-  view: 'reviews.view' as PermissionString,
-  create: 'reviews.create' as PermissionString,
-} as const;
 
 /**
  * Review service — auth + orchestration layer.
@@ -21,7 +17,7 @@ export async function createReviewForUser(data: {
   rating: number;
   comment?: string;
 }): Promise<{ reviewId: string }> {
-  const user = await requirePermission(REVIEW_KEYS.create);
+  const user = await requirePermission(PERMISSIONS.REVIEWS_CREATE);
 
   return prisma.$transaction(async (tx) => {
     // Create the review

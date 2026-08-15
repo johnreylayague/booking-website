@@ -2,6 +2,7 @@ import 'server-only';
 
 import { parseLocalDate, parseTimeOfDay } from '@/data/dto-helpers';
 import { requirePermission } from '@/services/permission-service';
+import { PERMISSIONS } from '@/constants/permissions';
 import {
   createBlockedSlotRecord,
   deleteBlockedSlotRecord,
@@ -20,9 +21,6 @@ import type { CourtDTO, BlockedSlotDTO } from '@/lib/dto/availability';
  *
  * Permission keys. Keep these in sync with `auth_permission.key`.
  */
-const AVAILABILITY_KEYS = {
-  admin: 'availability.*',
-} as const;
 
 // ─────────────────────────────────────────────────────────────────────────────
 // Read use-cases (one-liner: auth + delegate)
@@ -30,7 +28,7 @@ const AVAILABILITY_KEYS = {
 
 /** Admin: list all courts with their venue name. */
 export async function getCourtsForAdmin(): Promise<CourtDTO[]> {
-  await requirePermission(AVAILABILITY_KEYS.admin);
+  await requirePermission(PERMISSIONS.AVAILABILITY_ALL);
   return findAllCourts();
 }
 
@@ -39,7 +37,7 @@ export async function getBlockedSlotsForAdmin(
   courtId: number,
   dateStr: string
 ): Promise<BlockedSlotDTO[]> {
-  await requirePermission(AVAILABILITY_KEYS.admin);
+  await requirePermission(PERMISSIONS.AVAILABILITY_ALL);
   return findBlockedSlotsForCourtOnDate(courtId, dateStr);
 }
 
@@ -53,7 +51,7 @@ export async function createBlockedSlot(
   dateStr: string,
   timeStr: string
 ): Promise<void> {
-  await requirePermission(AVAILABILITY_KEYS.admin);
+  await requirePermission(PERMISSIONS.AVAILABILITY_ALL);
   await createBlockedSlotRecord({
     courtId,
     date: parseLocalDate(dateStr),
@@ -67,7 +65,7 @@ export async function deleteBlockedSlot(
   dateStr: string,
   timeStr: string
 ): Promise<void> {
-  await requirePermission(AVAILABILITY_KEYS.admin);
+  await requirePermission(PERMISSIONS.AVAILABILITY_ALL);
   await deleteBlockedSlotRecord({
     courtId,
     date: parseLocalDate(dateStr),

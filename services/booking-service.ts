@@ -36,7 +36,8 @@ import type {
   CashierRowStatus,
   DashboardDataDTO,
 } from '@/lib/dto/booking';
-import type { PermissionString } from '@/constants/permissions';
+import { PERMISSIONS } from '@/constants/permissions';
+import { AUTH_PERMISSIONS } from '@/constants/auth-permissions';
 import { BookingStatus, PaymentMethod } from '@/prisma/generated/prisma/enums';
 import type { TimeSlot } from '@/lib/types';
 
@@ -51,17 +52,7 @@ import type { TimeSlot } from '@/lib/types';
  * Permission keys. Keep these in sync with `auth_permission.key`.
  * Wildcards (`bookings.*`) cover all booking sub-actions.
  */
-const BOOKING_KEYS = {
-  view: 'bookings.view' as PermissionString,
-  create: 'bookings.create' as PermissionString,
-  update: 'bookings.update' as PermissionString,
-  // Gate contract: the layout at `app/(protected)/layout.tsx` already proves
-  // the caller has `admin.access` (exact match) before this service runs, so
-  // the service re-checks the same key to keep both gates in sync. The wider
-  // `bookings.*` grant still lives on the `admin` role so RBAC admins can
-  // scope reports-only roles later.
-  admin: 'admin.access' as PermissionString,
-} as const;
+// Permission keys come from @/constants/permissions — see PERMISSIONS.BOOKINGS_*. AUTH_PERMISSIONS.ADMIN_ACCESS for admin.access.
 
 // ─────────────────────────────────────────────────────────────────────────────
 // Read use-cases (one-liner: auth + delegate to DTO)
@@ -71,20 +62,20 @@ const BOOKING_KEYS = {
 export async function getBookingForView(
   ref: string
 ): Promise<BookingConfirmationDTO | null> {
-  await requirePermission(BOOKING_KEYS.view);
+  await requirePermission(PERMISSIONS.BOOKINGS_VIEW);
   return findBookingByRef(ref);
 }
 
 /** Customer views their own bookings list. Requires bookings.view permission. */
 export async function getCustomerBookings(): Promise<CustomerBookingDTO[]> {
-  const user = await requirePermission(BOOKING_KEYS.view);
+  const user = await requirePermission(PERMISSIONS.BOOKINGS_VIEW);
   return findCustomerBookings(user.id);
 }
 
 
 /** Admin dashboard — orchestrates 5 DTO queries and composes the result. */
 export async function getAdminDashboardData(): Promise<DashboardDataDTO> {
-  await requirePermission(BOOKING_KEYS.admin);
+  await requirePermission(AUTH_PERMISSIONS.ADMIN_ACCESS);
 
   const today = new Date();
   today.setHours(0, 0, 0, 0);
@@ -129,7 +120,7 @@ export async function getAdminBookingsPage(params: {
   total: number;
   totalPages: number;
 }> {
-  await requirePermission(BOOKING_KEYS.admin);
+  await requirePermission(AUTH_PERMISSIONS.ADMIN_ACCESS);
 
   const { page, pageSize, search } = params;
   const skip = (page - 1) * pageSize;
@@ -211,10 +202,6 @@ export async function getAvailableSlotsForDate(
 // Cashier read use-case
 // ─────────────────────────────────────────────────────────────────────────────
 
-const CASHIER_KEYS = {
-  view: 'bookings.view' as PermissionString,
-  update: 'bookings.update' as PermissionString,
-} as const;
 
 /**
  * Translate the UI status filter (which can be the derived 'upcoming'
@@ -258,7 +245,7 @@ export async function getCashierBookingsPage(params: {
   total: number;
   totalPages: number;
 }> {
-  await requirePermission(CASHIER_KEYS.view);
+  await requirePermission(PERMISSIONS.BOOKINGS_VIEW);
 
   const { startAtFilter } = translateCashierStatusFilter(params.status);
   // User-provided statuses[] wins over the tab's translation. When the
@@ -328,7 +315,7 @@ export async function getCashierFilterFacets(params: {
   dateTo?: string;
   status: CashierRowStatus | 'all';
 }): Promise<CashierFilterFacets> {
-  await requirePermission(CASHIER_KEYS.view);
+  await requirePermission(PERMISSIONS.BOOKINGS_VIEW);
 
   const { statuses } = translateCashierStatusFilter(params.status);
   return countCashierFilterFacets({
@@ -356,7 +343,7 @@ export async function getOutOfRangeUpcomingCount(params: {
   dateFrom: string;
   dateTo: string;
 }): Promise<number> {
-  await requirePermission(CASHIER_KEYS.view);
+  await requirePermission(PERMISSIONS.BOOKINGS_VIEW);
   return countOutOfRangeUpcomingBookings(params);
 }
 
@@ -376,7 +363,7 @@ export async function createBookingForUser(data: {
   paymentMethod: PaymentMethod;
   idempotencyKey: string;
 }): Promise<BookingDTO> {
-  const user = await requirePermission(BOOKING_KEYS.create);
+  const user = await requirePermission(PERMISSIONS.BOOKINGS_CREATE);
 
   // Resolve the customer's profile id (Int) from the authenticated user.
   // Every booking is FK-linked to Profile, even for registered users.
@@ -513,7 +500,7 @@ export async function cancelBookingForUser(input: {
   userId: string;
   referenceNumber: string;
 }): Promise<CustomerBookingDTO> {
-  await requirePermission(BOOKING_KEYS.update);
+  await requirePermission(PERMISSIONS.BOOKINGS_UPDATE);
 
   const booking = await findCustomerBookingByRef(
     input.referenceNumber,
@@ -550,7 +537,7 @@ export async function cancelBookingForUser(input: {
 export async function checkInBooking(input: {
   referenceNumber: string;
 }): Promise<CashierBookingRowDTO> {
-  await requirePermission(CASHIER_KEYS.update);
+  await requirePermission(PERMISSIONS.BOOKINGS_UPDATE);
 
   const booking = await findCashierBookingByRef(input.referenceNumber);
   if (!booking) {
@@ -591,7 +578,7 @@ export async function checkInBooking(input: {
 export async function markNoShow(input: {
   referenceNumber: string;
 }): Promise<CashierBookingRowDTO> {
-  await requirePermission(CASHIER_KEYS.update);
+  await requirePermission(PERMISSIONS.BOOKINGS_UPDATE);
 
   const booking = await findCashierBookingByRef(input.referenceNumber);
   if (!booking) {

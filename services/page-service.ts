@@ -36,10 +36,6 @@ import {
  *
  * Permission keys. Keep these in sync with `auth_permission.key`.
  */
-const PAGE_KEYS = {
-  adminAll: 'pages.*' as PermissionString,
-  rbacAll: 'rbac.*' as PermissionString,
-} as const;
 
 // ─────────────────────────────────────────────────────────────────────────────
 // Access gate
@@ -138,7 +134,7 @@ export async function getVisiblePagesForUser(userId: string | undefined) {
  * Admin: full list of pages (for the Pages tab). Gated by `pages.*`.
  */
 export async function getAllPagesForAdmin(): Promise<PageDTO[]> {
-  await requirePermission(PAGE_KEYS.adminAll);
+  await requirePermission(PERMISSIONS.PAGES_ALL);
   return findAllPages();
 }
 
@@ -151,7 +147,7 @@ export async function getPagesForAdminPage(params: {
   search?: string;
 }): Promise<PaginatedResult<PageDTO>> {
   return withErrorHandling(async () => {
-    await requirePermission(PAGE_KEYS.adminAll);
+    await requirePermission(PERMISSIONS.PAGES_ALL);
     const { items, total } = await findPagesPaginated(params);
     return {
       items,
@@ -170,7 +166,7 @@ export async function getPagesForAdminPage(params: {
 export async function getPageRbacCapabilities(
   userId: string
 ): Promise<PageRbacCapabilities> {
-  await requirePermission(PAGE_KEYS.rbacAll);
+  await requirePermission(PERMISSIONS.RBAC_ALL);
   const [canCreate, canUpdate, canDelete] = await Promise.all([
     can(userId, PERMISSIONS.RBAC_CREATE),
     can(userId, PERMISSIONS.RBAC_UPDATE),
