@@ -36,7 +36,7 @@ import type {
   CashierRowStatus,
   DashboardDataDTO,
 } from '@/lib/dto/booking';
-import type { PermissionString } from '@/lib/auth/permissions-seed';
+import type { PermissionString } from '@/constants/permissions';
 import { BookingStatus, PaymentMethod } from '@/prisma/generated/prisma/enums';
 import type { TimeSlot } from '@/lib/types';
 

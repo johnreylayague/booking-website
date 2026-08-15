@@ -1,7 +1,7 @@
 'server-only';
 
 import { requirePermission } from './permission-service';
-import { PERMISSIONS } from '@/lib/auth/permissions-seed';
+import { PERMISSIONS } from '@/constants/permissions';
 import {
   aggregateRevenueByRange,
   aggregateOnlineVsWalkin,

@@ -17,8 +17,8 @@ import type {
   PageNavDTO,
   PageRbacCapabilities,
 } from '@/lib/dto/page';
-import type { PermissionString } from '@/lib/auth/permissions-seed';
-import { PERMISSIONS } from '@/lib/auth/permissions-seed';
+import type { PermissionString } from '@/constants/permissions';
+import { PERMISSIONS } from '@/constants/permissions';
 import type { PaginatedResult } from '@/lib/types';
 import {
   ForbiddenError,

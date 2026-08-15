@@ -1,5 +1,5 @@
 import 'server-only';
-import { PERMISSIONS } from '@/lib/auth/permissions-seed';
+import { PERMISSIONS } from '@/constants/permissions';
 import { can } from '@/services/permission-service';
 import { requireActionPermission } from '@/actions/auth-actions';
 import { QueryError } from '@/lib/errors';

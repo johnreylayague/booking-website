@@ -2,7 +2,7 @@ import 'server-only';
 
 import { CashierTodaySnapshot, getCashierTodaySnapshot } from '@/data/cashier-booking-dto';
 import { requirePermission } from '@/services/permission-service';
-import { PERMISSIONS } from '@/lib/auth/permissions-seed';
+import { PERMISSIONS } from '@/constants/permissions';
 import { QueryError } from '@/lib/errors';
 
 /**

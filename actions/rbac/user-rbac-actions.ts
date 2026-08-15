@@ -3,7 +3,7 @@
 import { z } from 'zod';
 import { prisma } from '@/lib/prisma';
 import { requireActionPermission } from '@/actions/auth-actions';
-import { PERMISSIONS } from '@/lib/auth/permissions-seed';
+import { PERMISSIONS } from '@/constants/permissions';
 import {
   assertCurrentUserRetainsManagement,
   hasAtLeastOneRbacManager,

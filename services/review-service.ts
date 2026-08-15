@@ -3,7 +3,7 @@ import 'server-only';
 import { Prisma } from '@/prisma/generated/prisma/client';
 import { prisma } from '@/lib/prisma';
 import { requirePermission } from '@/services/permission-service';
-import type { PermissionString } from '@/lib/auth/permissions-seed';
+import type { PermissionString } from '@/constants/permissions';
 
 export const REVIEW_KEYS = {
   view: 'reviews.view' as PermissionString,

@@ -20,8 +20,8 @@ import { isAPIError } from 'better-auth/api';
 import { getSessionUserDTO, type SessionUserDTO } from '@/data/auth';
 import { can } from '@/services/permission-service';
 import { FORBIDDEN_PATH } from '@/constants/routes';
-import { PERMISSIONS } from '@/lib/auth/permissions-seed';
-import type { PermissionString } from '@/lib/auth/permissions-seed';
+import { PERMISSIONS } from '@/constants/permissions';
+import type { PermissionString } from '@/constants/permissions';
 
 export async function signup(formData: FormData): Promise<SignupState> {
   const rawData = {
