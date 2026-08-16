@@ -63,7 +63,7 @@ import {
  */
 export async function requirePageAccess(
   pathname: string
-): Promise<{ page: PageNavDTO; user: SessionUserDTO }> {
+): Promise<{ page: PageNavDTO; user: SessionUserDTO; perms: string[] }> {
   // 1. Session check (the project's "session before permission" pattern).
   const user = await getSessionUserDTO();
   if (!user) {
@@ -81,22 +81,20 @@ export async function requirePageAccess(
 
   // 3. Permission check. Exact key match — `page.requiredPermissionKey` is a
   //    single concrete key, so no wildcard expansion is needed. Calls
-  //    `hasExactPermission` directly rather than `can()`, because `can()`
+  //    `hasPermission` directly rather than `can()`, because `can()`
   //    delegates to the wildcard-aware `hasPermission`
   //    (permission-service.ts:33). `getUserPermissions` is cache()-wrapped
   //    and already loaded for the sidebar, so this costs no extra query.
+  const perms = await getUserPermissions(user.id);
   if (page.requiredPermissionKey) {
     const key = page.requiredPermissionKey;
-    const perms = await getUserPermissions(user.id);
-    // hasExactPermission uses plain includes() — "pages.*" does not literally
-    // include "pages.courts", so wildcard grants are missed. Switch to
-    // hasPermission which walks prefix wildcards (e.g. "pages.*" satisfies "pages.courts").
+    // hasPermission walks prefix wildcards (e.g. "pages.*" satisfies "pages.courts").
     if (!hasPermission(perms, key)) {
       throw new ForbiddenError(`Forbidden: missing permission "${key}"`);
     }
   }
 
-  return { page, user };
+  return { page, user, perms };
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
