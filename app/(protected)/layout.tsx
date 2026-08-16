@@ -59,9 +59,8 @@ export default async function ProtectedLayout({
       // layout, but the fallback is kept defensive). Send signed-in users to
       // THEIR role dashboard — not blindly to /admin, which would only deny
       // non-admin users and land on /forbidden anyway.
-      denyRedirect = user
-        ? ((await dashboardForUser(user.id)) ?? FORBIDDEN_PATH)
-        : FORBIDDEN_PATH;
+      const userDashboard = user ? await dashboardForUser(user.id) : null;
+      denyRedirect = userDashboard ?? FORBIDDEN_PATH;
     } else if (error instanceof ForbiddenError) {
       denyRedirect = FORBIDDEN_PATH;
     } else {
