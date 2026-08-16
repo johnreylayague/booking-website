@@ -31,16 +31,3 @@ export type SignupFormState = BaseActionResult<SignupFieldErrors>;
 // Union for shared usage
 export type AuthFormState = LoginFormState | SignupFormState;
 
-// ─── Legacy types — kept in this task only; removed in Task 4 ───
-export type LoginErrors = keyof LoginFormData | 'form';
-export type SignupErrors = keyof SignupFormData | 'form';
-export type LoginState = {
-  errors?: Partial<Record<LoginErrors, string[]>>;
-  message?: string;
-  success?: boolean;
-} | null;
-export type SignupState = {
-  errors?: Partial<Record<SignupErrors, string[]>>;
-  message?: string;
-  success?: boolean;
-} | null;
