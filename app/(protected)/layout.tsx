@@ -3,7 +3,6 @@ import { redirect } from 'next/navigation';
 import { FORBIDDEN_PATH, loginRouteFor } from '@/constants/routes';
 import { requirePageAccess } from '@/services/page-service';
 import { dashboardForUser } from '@/services/dashboard-service';
-import { getSessionUserDTO } from '@/data/auth';
 import {
   ForbiddenError,
   NoMatchingPageError,
@@ -39,10 +38,6 @@ export default async function ProtectedLayout({
 }) {
   const h = await headers();
   const pathname = h.get('x-pathname')!;
-
-  // Grab user early so it's available in catch block for NoMatchingPageError handling
-  const user = await getSessionUserDTO();
-
   // `redirect()` signals by throwing NEXT_REDIRECT, so it must be called
   // OUTSIDE the try block — inside, this catch would swallow the navigation.
   // Record the destination here, redirect after.
@@ -59,7 +54,7 @@ export default async function ProtectedLayout({
       // layout, but the fallback is kept defensive). Send signed-in users to
       // THEIR role dashboard — not blindly to /admin, which would only deny
       // non-admin users and land on /forbidden anyway.
-      const userDashboard = user ? await dashboardForUser(user.id) : null;
+      const userDashboard = await dashboardForUser();
       denyRedirect = userDashboard ?? FORBIDDEN_PATH;
     } else if (error instanceof ForbiddenError) {
       denyRedirect = FORBIDDEN_PATH;
