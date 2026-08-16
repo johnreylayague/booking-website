@@ -1,6 +1,5 @@
 import { prisma } from '@/lib/prisma';
 import { cache } from 'react';
-import type { PermissionString } from '@/constants/permissions';
 
 /**
  * Get all permissions for a user (cached per request).
@@ -14,7 +13,7 @@ import type { PermissionString } from '@/constants/permissions';
  * auth logic that uses `getSessionUserDTO`).
  */
 export const getUserPermissions = cache(
-  async (userId: string): Promise<PermissionString[]> => {
+  async (userId: string): Promise<string[]> => {
     const user = await prisma.user.findUnique({
       where: { id: userId },
       include: {
@@ -57,13 +56,13 @@ export const getUserPermissions = cache(
 
     if (!user) return [];
 
-    const permSet = new Set<PermissionString>();
+    const permSet = new Set<string>();
 
     // Collect from group-based roles
     for (const ug of user.userGroups) {
       for (const gr of ug.group.groupRoles) {
         for (const rp of gr.role.permissions) {
-          permSet.add(rp.permission.key as PermissionString);
+          permSet.add(rp.permission.key as string);
         }
       }
     }
@@ -71,7 +70,7 @@ export const getUserPermissions = cache(
     // Collect from direct role assignments
     for (const ur of user.userRoles) {
       for (const rp of ur.role.permissions) {
-        permSet.add(rp.permission.key as PermissionString);
+        permSet.add(rp.permission.key as string);
       }
     }
 
