@@ -1,6 +1,6 @@
 import type { Prisma } from '@/prisma/generated/prisma/client';
 import { hasPermission } from '@/data/dto-helpers';
-import { PERMISSIONS, type PermissionString } from '@/constants/permissions';
+import { PERMISSIONS } from '@/constants/permissions';
 
 /**
  * RBAC policy — single source of truth for safety rules governing
@@ -96,7 +96,7 @@ export function assertNotSystemPermission(key: string): void {
 // ─────────────────────────────────────────────────────────────────────────────
 
 interface EffectiveAccess {
-  permissions: Set<PermissionString>;
+  permissions: Set<string>;
   hasRbacManagement: boolean;
   hasAdminAccess: boolean;
 }
@@ -129,7 +129,7 @@ export async function computeEffectiveAccess(
 
   if (!current) {
     return {
-      permissions: new Set<PermissionString>(),
+      permissions: new Set<string>(),
       hasRbacManagement: false,
       hasAdminAccess: false,
     };
@@ -155,8 +155,8 @@ export async function computeEffectiveAccess(
       })
     : [];
 
-  const permissions = new Set<PermissionString>(
-    rolePermissions.map((rp) => rp.permission.key as PermissionString)
+  const permissions = new Set<string>(
+    rolePermissions.map((rp) => rp.permission.key as string)
   );
 
   return {
