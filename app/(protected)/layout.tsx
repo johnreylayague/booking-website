@@ -1,12 +1,8 @@
 import { headers } from 'next/headers';
 import { redirect } from 'next/navigation';
 import { FORBIDDEN_PATH, loginRouteFor } from '@/constants/routes';
-import { AUTH_DASHBOARDS } from '@/constants/auth-dashboards';
-import { AUTH_PERMISSIONS } from '@/constants/auth-permissions';
 import { requirePageAccess } from '@/services/page-service';
 import { dashboardForUser } from '@/services/dashboard-service';
-import { getUserPermissions } from '@/data/permissions-dto';
-import { hasPermission } from '@/lib/utils/permissions';
 import { getSessionUserDTO } from '@/data/auth';
 import {
   ForbiddenError,
