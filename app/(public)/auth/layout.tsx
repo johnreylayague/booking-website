@@ -2,7 +2,7 @@ import { redirect } from 'next/navigation';
 import { headers } from 'next/headers';
 import { getSessionUserDTO } from '@/data/auth';
 import { getUserPermissions } from '@/data/permissions-dto';
-import { hasPermission } from '@/data/dto-helpers';
+import { hasPermission } from '@/lib/utils/permissions';
 import { AUTH_PERMISSIONS } from '@/constants/auth-permissions';
 import { AUTH_DASHBOARDS } from '@/constants/auth-dashboards';
 import { PROTECTED_PREFIXES } from '@/constants/routes';

@@ -2,7 +2,7 @@ import 'server-only';
 
 import { getSessionUserDTO, type SessionUserDTO } from '@/data/auth';
 import { getUserPermissions } from '@/data/permissions-dto';
-import { hasPermission } from '@/data/dto-helpers';
+import { hasPermission } from '@/lib/utils/permissions';
 import { can, requirePermission } from '@/services/permission-service';
 import { withErrorHandling } from '@/lib/queries/errors';
 import {
