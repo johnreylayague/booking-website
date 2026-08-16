@@ -17,7 +17,6 @@ import type {
   PageNavDTO,
   PageRbacCapabilities,
 } from '@/lib/dto/page';
-import type { PermissionString } from '@/constants/permissions';
 import { PERMISSIONS } from '@/constants/permissions';
 import type { PaginatedResult } from '@/lib/types';
 import {
@@ -87,7 +86,7 @@ export async function requirePageAccess(
   //    (permission-service.ts:33). `getUserPermissions` is cache()-wrapped
   //    and already loaded for the sidebar, so this costs no extra query.
   if (page.requiredPermissionKey) {
-    const key = page.requiredPermissionKey as PermissionString;
+    const key = page.requiredPermissionKey;
     const perms = await getUserPermissions(user.id);
     // hasExactPermission uses plain includes() — "pages.*" does not literally
     // include "pages.courts", so wildcard grants are missed. Switch to
@@ -124,7 +123,7 @@ export async function getVisiblePagesForUser(userId: string | undefined) {
 
   return pages.filter((p) => {
     if (!p.requiredPermissionKey) return false;
-    return hasPermission(perms, p.requiredPermissionKey as PermissionString);
+    return hasPermission(perms, p.requiredPermissionKey);
   });
 }
 
