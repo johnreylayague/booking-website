@@ -2,7 +2,9 @@ import { headers } from 'next/headers';
 import { redirect } from 'next/navigation';
 import { FORBIDDEN_PATH, loginRouteFor } from '@/constants/routes';
 import { requirePageAccess } from '@/services/page-service';
-import { dashboardForUser } from '@/services/dashboard-service';
+import { AUTH_PERMISSIONS } from '@/constants/auth-permissions';
+import { AUTH_DASHBOARDS } from '@/constants/auth-dashboards';
+import { hasPermission } from '@/lib/utils/permissions';
 import {
   ForbiddenError,
   NoMatchingPageError,
@@ -42,19 +44,28 @@ export default async function ProtectedLayout({
   // OUTSIDE the try block — inside, this catch would swallow the navigation.
   // Record the destination here, redirect after.
   let denyRedirect: string | null = null;
+  let perms: string[] = [];
   try {
-    await requirePageAccess(pathname);
+    const result = await requirePageAccess(pathname);
+    perms = result.perms;
   } catch (error) {
     if (error instanceof UnauthorizedError) {
       const login = loginRouteFor(pathname)!;
       denyRedirect = `${login}?callbackUrl=${encodeURIComponent(pathname)}`;
     } else if (error instanceof NoMatchingPageError) {
-      // A known-case path that is not in the page table but should still work
-      // (e.g. /auth/admin/login — that's in (public) so never reaches this
-      // layout, but the fallback is kept defensive). Send signed-in users to
-      // THEIR role dashboard — not blindly to /admin, which would only deny
-      // non-admin users and land on /forbidden anyway.
-      denyRedirect = (await dashboardForUser()) ?? FORBIDDEN_PATH;
+      // A known path with no Page row — send signed-in users to their role
+      // dashboard rather than blindly to /forbidden.
+      if (hasPermission(perms, AUTH_PERMISSIONS.ADMIN_ACCESS)) {
+        denyRedirect = AUTH_DASHBOARDS.ADMIN;
+      } else if (hasPermission(perms, AUTH_PERMISSIONS.STAFF_ACCESS)) {
+        denyRedirect = AUTH_DASHBOARDS.STAFF;
+      } else if (hasPermission(perms, AUTH_PERMISSIONS.CASHIER_ACCESS)) {
+        denyRedirect = AUTH_DASHBOARDS.CASHIER;
+      } else if (hasPermission(perms, AUTH_PERMISSIONS.CUSTOMER_ACCESS)) {
+        denyRedirect = AUTH_DASHBOARDS.CUSTOMER;
+      } else {
+        denyRedirect = FORBIDDEN_PATH;
+      }
     } else if (error instanceof ForbiddenError) {
       denyRedirect = FORBIDDEN_PATH;
     } else {
