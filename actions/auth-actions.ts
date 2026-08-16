@@ -9,11 +9,13 @@ import { z } from 'zod';
 import {
   loginSchema,
   signupSchema,
-  type LoginState,
+  type LoginFormData,
+  type LoginFieldErrors,
+  type LoginFormState,
   type SignupState,
-  type LoginErrors,
   type SignupErrors,
 } from '@/lib/schemas/auth-schema';
+import { ActionResult } from '@/lib/utils/action-result';
 import { createProfile } from '@/lib/queries/profile';
 import { ProfileStatus } from '@/prisma/generated/prisma/enums';
 import { isAPIError } from 'better-auth/api';
@@ -127,56 +129,33 @@ export async function signup(formData: FormData): Promise<SignupState> {
   }
 }
 
-export async function login(formData: FormData): Promise<LoginState> {
-  const rawData = {
-    email: formData.get('email'),
-    password: formData.get('password'),
-  };
-
-  const result = loginSchema.safeParse(rawData);
-
-  if (!result.success) {
+export async function login(data: LoginFormData): Promise<LoginFormState> {
+  const parsed = loginSchema.safeParse(data);
+  if (!parsed.success) {
     return {
-      errors: z.flattenError(result.error).fieldErrors as Partial<
-        Record<LoginErrors, string[]>
-      >,
+      type: ActionResult.VALIDATION,
+      message: 'Please fix the highlighted fields',
+      errors: z.flattenError(parsed.error).fieldErrors as LoginFieldErrors,
     };
   }
 
-  const { email, password } = result.data;
-
   try {
     await auth.api.signInEmail({
-      body: {
-        email,
-        password,
-      },
+      body: parsed.data,
     });
-
-    return {
-      message: 'Logged in successfully',
-      success: true,
-    };
+    return { type: ActionResult.SUCCESS };
   } catch (error) {
     if (isAPIError(error)) {
       console.error('Login failed:', {
         message: error.message,
         status: error.status,
       });
-
-      return {
-        errors: {
-          form: [error.message],
-        },
-      };
+      return { type: ActionResult.UNAUTHORIZED, message: error.message };
     }
-
     console.error('Unexpected login error:', error);
-
     return {
-      errors: {
-        form: ['An unexpected error occurred. Please try again.'],
-      },
+      type: ActionResult.UNEXPECTED,
+      message: 'An unexpected error occurred. Please try again.',
     };
   }
 }

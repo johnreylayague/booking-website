@@ -1,25 +1,23 @@
-"use client";
+'use client';
 
-import { useForm, Controller } from "react-hook-form";
-import { zodResolver } from "@hookform/resolvers/zod";
-import { useTransition } from "react";
-import { useRouter } from "next/navigation";
-import { loginSchema, type LoginFormData } from "@/lib/schemas/auth-schema";
-import { login } from "@/actions/auth-actions";
-import { Field, FieldLabel, FieldError } from "@/components/ui/field";
-import { Input } from "@/components/ui/input";
-import { Button } from "@/components/ui/button";
-import { EyeIcon, EyeOffIcon } from "lucide-react";
-import { useState } from "react";
-import { showFormError } from "@/lib/utils/toast-utils";
+import { useForm, Controller } from 'react-hook-form';
+import { zodResolver } from '@hookform/resolvers/zod';
+import { useRouter } from 'next/navigation';
+import { login } from '@/actions/auth-actions';
+import { loginSchema, type LoginFormData } from '@/lib/schemas/auth-schema';
+import {
+  Field,
+  FieldLabel,
+  FieldError,
+} from '@/components/ui/field';
+import { Input } from '@/components/ui/input';
+import { Button } from '@/components/ui/button';
+import { EyeIcon, EyeOffIcon } from 'lucide-react';
+import { useState } from 'react';
+import { showErrorToast, showFormError } from '@/lib/utils/toast-utils';
 
 export function CustomerLoginForm() {
-  const {
-    handleSubmit,
-    control,
-    setError,
-    formState: { errors },
-  } = useForm<LoginFormData>({
+  const { handleSubmit, control, setError, formState: { isSubmitting } } = useForm<LoginFormData>({
     resolver: zodResolver(loginSchema),
     defaultValues: {
       email: 'layaquejohnrey@gmail.com',
@@ -27,42 +25,46 @@ export function CustomerLoginForm() {
     },
   });
 
-  const [isPending, startTransition] = useTransition();
   const router = useRouter();
   const [showPassword, setShowPassword] = useState(false);
 
   const onSubmit = handleSubmit(async (data: LoginFormData) => {
-    startTransition(async () => {
-      const formData = new FormData();
-      Object.entries(data).forEach(([key, value]) => {
-        if (value != null) formData.set(key, value);
-      });
+    try {
+      const result = await login(data);
 
-      const result = await login(formData);
-
-      if (result?.errors?.form) {
-        const msgs = result.errors?.form;
-        if (msgs?.length) showFormError(msgs.join(" "));
+      if (result.type === 'success') {
+        router.push('/');
+        router.refresh();
         return;
       }
 
-      if (result?.errors) {
+      if (result.type === 'validation') {
+        showFormError(result.message);
         Object.entries(result.errors).forEach(([field, messages]) => {
-          if (Array.isArray(messages)) {
-            messages.forEach((message) => {
-              setError(field as keyof LoginFormData, {
-                message,
-                type: "server",
-              });
+          if (!Array.isArray(messages)) return;
+          messages.forEach((message) => {
+            setError(field as keyof LoginFormData, {
+              message,
+              type: 'server',
             });
-          }
+          });
         });
         return;
       }
 
-      router.push("/");
-      router.refresh();
-    });
+      if (result.type === 'unauthorized') {
+        showErrorToast(result.message);
+        return;
+      }
+
+      if (result.type === 'unexpected') {
+        showErrorToast(result.message);
+        return;
+      }
+    } catch (error) {
+      // Reaches here only for browser/network failures (the action won't catch them).
+      showErrorToast(error instanceof Error ? error.message : 'Login failed. Please try again.');
+    }
   });
 
   return (
@@ -75,7 +77,7 @@ export function CustomerLoginForm() {
             <FieldLabel htmlFor={field.name}>Email</FieldLabel>
             <Input
               {...field}
-              value={field.value ?? ""}
+              value={field.value ?? ''}
               id={field.name}
               type="email"
               placeholder="customer@example.com"
@@ -95,9 +97,9 @@ export function CustomerLoginForm() {
             <div className="relative">
               <Input
                 {...field}
-                value={field.value ?? ""}
+                value={field.value ?? ''}
                 id={field.name}
-                type={showPassword ? "text" : "password"}
+                type={showPassword ? 'text' : 'password'}
                 placeholder="Password"
                 autoComplete="current-password"
               />
@@ -118,8 +120,8 @@ export function CustomerLoginForm() {
         )}
       />
 
-      <Button type="submit" disabled={isPending} className="w-full">
-        {isPending ? "Logging in..." : "Login as Customer"}
+      <Button type="submit" disabled={isSubmitting} className="w-full">
+        {isSubmitting ? 'Logging in...' : 'Login as Customer'}
       </Button>
     </form>
   );
