@@ -26,9 +26,17 @@ export async function dashboardForUser(): Promise<string | null> {
     throw new UnauthorizedError();
   }
   const perms = await getUserPermissions(user.id);
-  if (hasPermission(perms, AUTH_PERMISSIONS.ADMIN_ACCESS)) return AUTH_DASHBOARDS.ADMIN;
-  if (hasPermission(perms, AUTH_PERMISSIONS.STAFF_ACCESS)) return AUTH_DASHBOARDS.STAFF;
-  if (hasPermission(perms, AUTH_PERMISSIONS.CASHIER_ACCESS)) return AUTH_DASHBOARDS.CASHIER;
-  if (hasPermission(perms, AUTH_PERMISSIONS.CUSTOMER_ACCESS)) return AUTH_DASHBOARDS.CUSTOMER;
+  if (hasPermission(perms, AUTH_PERMISSIONS.ADMIN_ACCESS)) {
+    return AUTH_DASHBOARDS.ADMIN;
+  }
+  if (hasPermission(perms, AUTH_PERMISSIONS.STAFF_ACCESS)) {
+    return AUTH_DASHBOARDS.STAFF;
+  }
+  if (hasPermission(perms, AUTH_PERMISSIONS.CASHIER_ACCESS)) {
+    return AUTH_DASHBOARDS.CASHIER;
+  }
+  if (hasPermission(perms, AUTH_PERMISSIONS.CUSTOMER_ACCESS)) {
+    return AUTH_DASHBOARDS.CUSTOMER;
+  }
   return null;
 }
