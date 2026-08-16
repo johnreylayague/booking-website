@@ -2,9 +2,8 @@
 
 import { useForm, Controller } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
-import { useTransition } from "react";
-import { signupSchema, type SignupFormData } from "@/lib/schemas/auth-schema";
 import { signup } from "@/actions/auth-actions";
+import { signupSchema, type SignupFormData } from "@/lib/schemas/auth-schema";
 import {
   Field,
   FieldLabel,
@@ -15,7 +14,7 @@ import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { EyeIcon, EyeOffIcon } from "lucide-react";
 import { useState } from "react";
-import { showFormError, showSuccessToast } from "@/lib/utils/toast-utils";
+import { showErrorToast, showFormError, showSuccessToast } from "@/lib/utils/toast-utils";
 
 interface CustomerSignupFormProps {
   /** Called after a successful signup so the parent tabs can switch to Login. */
@@ -35,7 +34,7 @@ export function CustomerSignupForm({ onSignupSuccess }: CustomerSignupFormProps)
     control,
     setError,
     reset,
-    formState: { errors },
+    formState: { isSubmitting },
   } = useForm<SignupFormData>({
     resolver: zodResolver(signupSchema),
     defaultValues: {
@@ -46,42 +45,45 @@ export function CustomerSignupForm({ onSignupSuccess }: CustomerSignupFormProps)
     },
   });
 
-  const [isPending, startTransition] = useTransition();
   const [showPassword, setShowPassword] = useState(false);
 
   const onSubmit = handleSubmit(async (data: SignupFormData) => {
-    startTransition(async () => {
-      const formData = new FormData();
-      Object.entries(data).forEach(([key, value]) => {
-        if (value != null) formData.set(key, value);
-      });
+    try {
+      const result = await signup(data);
 
-      const result = await signup(formData);
-
-      if (result?.errors?.form) {
-        const msgs = result.errors?.form;
-        if (msgs?.length) showFormError(msgs.join(" "));
+      if (result.type === 'success') {
+        showSuccessToast('Account created. Please sign in.');
+        reset();
+        onSignupSuccess();
         return;
       }
 
-      if (result?.errors) {
+      if (result.type === 'validation') {
+        showFormError(result.message);
         Object.entries(result.errors).forEach(([field, messages]) => {
-          if (Array.isArray(messages)) {
-            messages.forEach((message) => {
-              setError(field as keyof SignupFormData, {
-                message,
-                type: "server",
-              });
+          if (!Array.isArray(messages)) return;
+          messages.forEach((message) => {
+            setError(field as keyof SignupFormData, {
+              message,
+              type: 'server',
             });
-          }
+          });
         });
         return;
       }
 
-      showSuccessToast("Account created. Please sign in.");
-      reset();
-      onSignupSuccess();
-    });
+      if (result.type === 'unauthorized') {
+        showErrorToast(result.message);
+        return;
+      }
+
+      if (result.type === 'unexpected') {
+        showErrorToast(result.message);
+        return;
+      }
+    } catch (error) {
+      showErrorToast(error instanceof Error ? error.message : 'Signup failed. Please try again.');
+    }
   });
 
   return (
@@ -176,8 +178,8 @@ export function CustomerSignupForm({ onSignupSuccess }: CustomerSignupFormProps)
         )}
       />
 
-      <Button type="submit" disabled={isPending} className="w-full">
-        {isPending ? "Creating account..." : "Create Account"}
+      <Button type="submit" disabled={isSubmitting} className="w-full">
+        {isSubmitting ? "Creating account..." : "Create Account"}
       </Button>
     </form>
   );

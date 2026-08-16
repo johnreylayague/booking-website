@@ -12,8 +12,9 @@ import {
   type LoginFormData,
   type LoginFieldErrors,
   type LoginFormState,
-  type SignupState,
-  type SignupErrors,
+  type SignupFormData,
+  type SignupFieldErrors,
+  type SignupFormState,
 } from '@/lib/schemas/auth-schema';
 import { ActionResult } from '@/lib/utils/action-result';
 import { createProfile } from '@/lib/queries/profile';
@@ -24,48 +25,33 @@ import { can } from '@/services/permission-service';
 import { FORBIDDEN_PATH } from '@/constants/routes';
 import { PERMISSIONS } from '@/constants/permissions';
 
-export async function signup(formData: FormData): Promise<SignupState> {
-  const rawData = {
-    email: formData.get('email'),
-    password: formData.get('password'),
-    name: formData.get('name'),
-    phone: formData.get('phone'),
-  };
-
-  const result = signupSchema.safeParse(rawData);
-
-  if (!result.success) {
+export async function signup(data: SignupFormData): Promise<SignupFormState> {
+  const parsed = signupSchema.safeParse(data);
+  if (!parsed.success) {
     return {
-      errors: z.flattenError(result.error).fieldErrors as Partial<
-        Record<SignupErrors, string[]>
-      >,
+      type: ActionResult.VALIDATION,
+      message: 'Please fix the highlighted fields',
+      errors: z.flattenError(parsed.error).fieldErrors as SignupFieldErrors,
     };
   }
 
-  const { email, password, name, phone } = result.data;
+  const { email, password, name, phone } = parsed.data;
 
   try {
-    // Use Better Auth for user creation
     const userResult = await auth.api.signUpEmail({
-      body: {
-        email,
-        password,
-        name,
-      },
+      body: { email, password, name },
     });
 
-    // Better Auth may not return user directly — fetch via email if needed
     const user = userResult.user ?? (await prisma.user.findUnique({ where: { email } }));
 
     if (!user) {
+      console.error('Signup: Better Auth returned no user');
       return {
-        errors: {
-          form: ['Failed to create user'],
-        },
+        type: ActionResult.UNEXPECTED,
+        message: 'Failed to create user. Please try again.',
       };
     }
 
-    // Create Profile after successful sign-up
     const profile = await createProfile(user.id, {
       fullName: name,
       email,
@@ -73,7 +59,6 @@ export async function signup(formData: FormData): Promise<SignupState> {
       profileStatus: ProfileStatus.ACTIVE,
     });
 
-    // Assign to Customers group idempotently (upsert — safe to retry)
     const customersGroup = await prisma.group.findUnique({
       where: { slug: 'customers' },
     });
@@ -81,50 +66,31 @@ export async function signup(formData: FormData): Promise<SignupState> {
     if (customersGroup) {
       await prisma.userGroup.upsert({
         where: {
-          userId_groupId: {
-            userId: user.id,
-            groupId: customersGroup.id,
-          },
+          userId_groupId: { userId: user.id, groupId: customersGroup.id },
         },
         update: {},
-        create: {
-          userId: user.id,
-          groupId: customersGroup.id,
-        },
+        create: { userId: user.id, groupId: customersGroup.id },
       });
 
-      // Mirror the group on Profile so search-by-group-filter works for the
-      // cashier flow. Profile.groupId is the new single source of truth.
       await prisma.profile.update({
         where: { uuid: profile.uuid },
         data: { groupId: customersGroup.id },
       });
     }
 
-    return {
-      message: 'Account created successfully',
-      success: true,
-    };
+    return { type: ActionResult.SUCCESS };
   } catch (error) {
     if (isAPIError(error)) {
       console.error('Signup failed:', {
         message: error.message,
         status: error.status,
       });
-
-      return {
-        errors: {
-          form: [error.message],
-        },
-      };
+      return { type: ActionResult.UNAUTHORIZED, message: error.message };
     }
-
     console.error('Unexpected signup error:', error);
-
     return {
-      errors: {
-        form: ['An unexpected error occurred. Please try again.'],
-      },
+      type: ActionResult.UNEXPECTED,
+      message: 'An unexpected error occurred. Please try again.',
     };
   }
 }
