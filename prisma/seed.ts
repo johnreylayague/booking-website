@@ -5,9 +5,8 @@ import { ensureOperatingHoursInvariant } from '../data/operating-hours-invariant
 
 /**
  * Raw permission definitions — used to populate the `auth_permission` table.
- * Adding a new permission = add an entry here, add a matching typed entry to
- * `PERMISSIONS` in `constants/permissions.ts`, AND extend the `PermissionString`
- * literal union there so the typed runtime contract stays in sync.
+ * Adding a new permission = add an entry here and add a matching typed entry to
+ * `PERMISSIONS` in `constants/permissions.ts`.
  */
 const PERMISSION_DEFINITIONS = [
   // users
