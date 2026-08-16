@@ -6,8 +6,6 @@
  * `data/dto-types.ts` (the internal Prisma row types these functions take).
  */
 
-import type { PermissionString } from '@/constants/permissions';
-
 // ─────────────────────────────────────────────────────────────────────────────
 // Date / time formatters
 // ─────────────────────────────────────────────────────────────────────────────
@@ -77,8 +75,8 @@ export function parseTimeOfDay(timeStr: string): Date {
  * `pages.customer`).
  */
 export function hasPermission(
-  userPerms: PermissionString[],
-  needed: PermissionString
+  userPerms: string[],
+  needed: string
 ): boolean {
   if (userPerms.includes(needed)) return true;
 
@@ -87,7 +85,7 @@ export function hasPermission(
   // hypothetical `needed.*` grant — but that's harmless to check too.
   const parts = needed.split('.');
   for (let i = 1; i <= parts.length; i++) {
-    const wildcard = `${parts.slice(0, i).join('.')}.*` as PermissionString;
+    const wildcard = `${parts.slice(0, i).join('.')}.*` as string;
     if (userPerms.includes(wildcard)) return true;
   }
 
@@ -105,8 +103,8 @@ export function hasPermission(
  * `users.view` requirement — use `hasPermission` instead.
  */
 export function hasExactPermission(
-  userPerms: PermissionString[],
-  needed: PermissionString
+  userPerms: string[],
+  needed: string
 ): boolean {
   return userPerms.includes(needed);
 }
@@ -119,8 +117,8 @@ export function hasExactPermission(
  * hasAnyPermission(perms, [PERMISSIONS.USERS_VIEW, PERMISSIONS.USERS_UPDATE])
  */
 export function hasAnyPermission(
-  userPerms: PermissionString[],
-  needed: PermissionString[]
+  userPerms: string[],
+  needed: string[]
 ): boolean {
   return needed.some((perm) => hasPermission(userPerms, perm));
 }
@@ -133,8 +131,8 @@ export function hasAnyPermission(
  * hasAllPermissions(perms, [PERMISSIONS.BOOKINGS_VIEW, PERMISSIONS.BOOKINGS_UPDATE])
  */
 export function hasAllPermissions(
-  userPerms: PermissionString[],
-  needed: PermissionString[]
+  userPerms: string[],
+  needed: string[]
 ): boolean {
   return needed.every((perm) => hasPermission(userPerms, perm));
 }
