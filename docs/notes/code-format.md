@@ -356,6 +356,59 @@ First applied at `services/landing-service.ts:23-39`. Pattern mirrored from `ser
 
 ---
 
+## 14. React Hook Form — Use `formState.isSubmitting`, Not `useTransition`
+
+### Rule
+
+For forms built with `react-hook-form`, drive the submit-pending UI (button disabled state, loading label, spinner) from `useForm`'s `formState.isSubmitting`. Do not wrap the submit handler in `startTransition`, and do not pair `useTransition` with RHF just to read `isPending`.
+
+`handleSubmit` already toggles `isSubmitting` for the entire async lifetime of the inner handler (validation → submission → resolution). Layering React's `useTransition` on top produces two sources of truth that flicker out of sync.
+
+### ❌ Don't — `useTransition` wrapping the RHF submit
+
+```tsx
+const [isPending, startTransition] = useTransition();
+
+const onSubmit = handleSubmit(async (data) => {
+  startTransition(async () => {
+    const result = await login(data);
+    /* ... */
+  });
+});
+
+return <Button disabled={isPending}>{isPending ? 'Logging in...' : 'Login'}</Button>;
+```
+
+### ✅ Do — destructure `isSubmitting` from RHF
+
+```tsx
+const { handleSubmit, formState: { isSubmitting } } = useForm<LoginFormData>({ /* ... */ });
+
+const onSubmit = handleSubmit(async (data) => {
+  const result = await login(data);
+  /* ... */
+});
+
+return <Button disabled={isSubmitting}>{isSubmitting ? 'Logging in...' : 'Login'}</Button>;
+```
+
+### Why
+
+- **Single source of truth.** RHF's `formState.isSubmitting` covers validation, server action, and error mapping with one boolean.
+- **No flicker.** Mixing `isPending` and `isSubmitting` flips them at different points (transition vs. handler resolve), causing brief UI desync on errors.
+- **Less indirection.** One async body, no `startTransition(async () => { ... })` shell to wrap.
+- **Already imported.** RHF is the form library; pulling loading state from React's transition hook adds a dependency the form already covers.
+
+### Applies to
+
+All client components using `useForm` from `react-hook-form`.
+
+### Reference
+
+First applied at `app/(public)/auth/customer/_components/customer-login-form.tsx` and `customer-signup-form.tsx` (Tasks 2 and 3 of the 2026-08-16 auth-flow migration plan).
+
+---
+
 # Overall Philosophy
 
 The project follows these principles:
