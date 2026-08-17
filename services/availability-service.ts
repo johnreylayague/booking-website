@@ -1,6 +1,7 @@
 import 'server-only';
 
 import { parseLocalDate, parseTimeOfDay } from '@/data/dto-helpers';
+import { ActionResult } from '@/lib/utils/action-result';
 import { requirePermission } from '@/services/permission-service';
 import { PERMISSIONS } from '@/constants/permissions';
 import {
@@ -26,7 +27,10 @@ import type { CourtDTO, BlockedSlotDTO } from '@/lib/dto/availability';
 
 /** Admin: list all courts with their venue name. */
 export async function getCourtsForAdmin(): Promise<CourtDTO[]> {
-  await requirePermission(PERMISSIONS.AVAILABILITY_ALL);
+  const result = await requirePermission(PERMISSIONS.AVAILABILITY_ALL);
+  if (result.type !== ActionResult.SUCCESS) {
+    return result;
+  }
   return findAllCourts();
 }
 
@@ -35,7 +39,10 @@ export async function getBlockedSlotsForAdmin(
   courtId: number,
   dateStr: string
 ): Promise<BlockedSlotDTO[]> {
-  await requirePermission(PERMISSIONS.AVAILABILITY_ALL);
+  const result = await requirePermission(PERMISSIONS.AVAILABILITY_ALL);
+  if (result.type !== ActionResult.SUCCESS) {
+    return result;
+  }
   return findBlockedSlotsForCourtOnDate(courtId, dateStr);
 }
 
@@ -49,7 +56,10 @@ export async function createBlockedSlot(
   dateStr: string,
   timeStr: string
 ): Promise<void> {
-  await requirePermission(PERMISSIONS.AVAILABILITY_ALL);
+  const result = await requirePermission(PERMISSIONS.AVAILABILITY_ALL);
+  if (result.type !== ActionResult.SUCCESS) {
+    return result;
+  }
   await createBlockedSlotRecord({
     courtId,
     date: parseLocalDate(dateStr),
@@ -63,7 +73,10 @@ export async function deleteBlockedSlot(
   dateStr: string,
   timeStr: string
 ): Promise<void> {
-  await requirePermission(PERMISSIONS.AVAILABILITY_ALL);
+  const result = await requirePermission(PERMISSIONS.AVAILABILITY_ALL);
+  if (result.type !== ActionResult.SUCCESS) {
+    return result;
+  }
   await deleteBlockedSlotRecord({
     courtId,
     date: parseLocalDate(dateStr),
