@@ -123,7 +123,10 @@ export async function getVisiblePagesForUser(userId: string | undefined) {
  * Admin: full list of pages (for the Pages tab). Gated by `pages.*`.
  */
 export async function getAllPagesForAdmin(): Promise<PageDTO[]> {
-  await requirePermission(PERMISSIONS.PAGES_ALL);
+  const result = await requirePermission(PERMISSIONS.PAGES_ALL);
+  if (result.type !== ActionResult.SUCCESS) {
+    return result;
+  }
   return findAllPages();
 }
 
@@ -136,7 +139,10 @@ export async function getPagesForAdminPage(params: {
   search?: string;
 }): Promise<PaginatedResult<PageDTO>> {
   return withErrorHandling(async () => {
-    await requirePermission(PERMISSIONS.PAGES_ALL);
+    const result = await requirePermission(PERMISSIONS.PAGES_ALL);
+    if (result.type !== ActionResult.SUCCESS) {
+      return result;
+    }
     const { items, total } = await findPagesPaginated(params);
     return {
       items,
@@ -155,7 +161,10 @@ export async function getPagesForAdminPage(params: {
 export async function getPageRbacCapabilities(
   userId: string
 ): Promise<PageRbacCapabilities> {
-  await requirePermission(PERMISSIONS.RBAC_ALL);
+  const result = await requirePermission(PERMISSIONS.RBAC_ALL);
+  if (result.type !== ActionResult.SUCCESS) {
+    return result;
+  }
   const [canCreate, canUpdate, canDelete] = await Promise.all([
     can(userId, PERMISSIONS.RBAC_CREATE),
     can(userId, PERMISSIONS.RBAC_UPDATE),
