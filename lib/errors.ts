@@ -50,9 +50,11 @@ export class ForbiddenError extends Error {
  * CONFIG error — loud failure, do NOT swallow.
  */
 export class NoMatchingPageError extends Error {
-  constructor(path: string) {
+  perms: string[];
+  constructor(path: string, perms: string[]) {
     super(`No matching page for "${path}"`);
     this.name = 'NoMatchingPageError';
+    this.perms = perms;
   }
 }
 

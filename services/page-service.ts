@@ -72,6 +72,7 @@ export async function requirePageAccess(
 
   // 3. Page check. Single-row lookup; `pathPattern` is @unique.
   const page = await findActivePageByPath(pathname);
+
   if (!page) {
     return { type: ActionResult.NO_MATCHING_PAGE, pathname, perms };
   }
@@ -80,7 +81,10 @@ export async function requirePageAccess(
   if (page.requiredPermissionKey) {
     const key = page.requiredPermissionKey;
     if (!hasPermission(perms, key)) {
-      return { type: ActionResult.FORBIDDEN, message: `Missing permission "${key}"` };
+      return {
+        type: ActionResult.FORBIDDEN,
+        message: `Missing permission "${key}"`,
+      };
     }
   }
 

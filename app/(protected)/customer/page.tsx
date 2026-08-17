@@ -8,11 +8,17 @@ import { NextBookingCard } from './_components/next-booking-card';
 import { PendingReviewsCard } from './_components/pending-reviews-card';
 
 export default async function CustomerDashboardPage() {
-  const { nextBooking, pendingReviewCount, firstCourt, firstName, userFullName } = await getCustomerDashboardData();
+  const {
+    nextBooking,
+    pendingReviewCount,
+    firstCourt,
+    firstName,
+    userFullName,
+  } = await getCustomerDashboardData();
 
   return (
     <div className="container space-y-8 py-8">
-      { /* ── Welcome ── */ }
+      {/* ── Welcome ── */}
       <div>
         <h1 className="font-heading text-2xl font-bold">
           Welcome back, {firstName}
@@ -23,40 +29,62 @@ export default async function CustomerDashboardPage() {
       </div>
 
       <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
-        { /* ── Next booking ── */ }
+        {/* ── Next booking ── */}
         <NextBookingCard booking={nextBooking} />
 
-        { /* ── Pending reviews ── */ }
-        <PendingReviewsCard count={pendingReviewCount} firstCourt={firstCourt} />
+        {/* ── Pending reviews ── */}
+        <PendingReviewsCard
+          count={pendingReviewCount}
+          firstCourt={firstCourt}
+        />
 
-        { /* ── Account snapshot (welcome continuation) ── */ }
+        {/* ── Account snapshot (welcome continuation) ── */}
         <Card>
           <CardHeader className="flex flex-row items-center justify-between pb-2">
-            <CardTitle className="text-sm font-medium text-muted-foreground">Account</CardTitle>
+            <CardTitle className="text-sm font-medium text-muted-foreground">
+              Account
+            </CardTitle>
             <UserIcon className="size-4 text-muted-foreground" />
           </CardHeader>
           <CardContent className="space-y-3">
             <div>
               <p className="text-xs text-muted-foreground">Name</p>
-              <p className="text-sm font-medium">{userFullName ?? 'Unknown user'}</p>
+              <p className="text-sm font-medium">
+                {userFullName ?? 'Unknown user'}
+              </p>
             </div>
-            <Button variant="outline" size="sm" className="w-full" nativeButton={false} render={<Link href="/customer/profile">Edit profile</Link>} />
+            <Button
+              variant="outline"
+              size="sm"
+              className="w-full"
+              nativeButton={false}
+              render={<Link href="/customer/profile">Edit profile</Link>}
+            />
           </CardContent>
         </Card>
       </div>
 
-      { /* ── Quick book ── */ }
+      {/* ── Quick book ── */}
       <Card>
         <CardHeader className="flex flex-row items-center justify-between pb-2">
-          <CardTitle className="text-sm font-medium text-muted-foreground">Quick Book</CardTitle>
+          <CardTitle className="text-sm font-medium text-muted-foreground">
+            Quick Book
+          </CardTitle>
           <SearchIcon className="size-4 text-muted-foreground" />
         </CardHeader>
         <CardContent className="flex items-center justify-between gap-4">
           <div>
-            <p className="font-heading text-base font-semibold">Ready for your next game?</p>
-            <p className="text-xs text-muted-foreground">Browse available courts and book a slot.</p>
+            <p className="font-heading text-base font-semibold">
+              Ready for your next game?
+            </p>
+            <p className="text-xs text-muted-foreground">
+              Browse available courts and book a slot.
+            </p>
           </div>
-          <Button nativeButton={false} render={<Link href="/">Browse courts</Link>} />
+          <Button
+            nativeButton={false}
+            render={<Link href="/">Browse courts</Link>}
+          />
         </CardContent>
       </Card>
     </div>

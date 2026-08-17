@@ -1,7 +1,7 @@
 import 'server-only';
 import { BookingStatus } from '@/prisma/generated/prisma/enums';
 import { QueryError } from '@/lib/errors';
-import { getSessionUserDTO } from '@/data/auth';
+import { getSessionUserDTO, type SessionUserDTO } from '@/data/auth';
 import { getCustomerBookings } from '@/services/booking-service';
 import type { CustomerBookingDTO } from '@/data/dto-types';
 
@@ -21,7 +21,7 @@ export interface NextBookingData {
  * component that only renders JSX.
  */
 export async function getCustomerDashboardData(): Promise<NextBookingData> {
-  let user: Awaited<ReturnType<typeof getSessionUserDTO>>;
+  let user: SessionUserDTO | null;
   let allBookings: CustomerBookingDTO[];
 
   try {

@@ -49,7 +49,7 @@ export default async function ProtectedLayout({
   let denyRedirect: string | null = null;
 
   if (result.type === ActionResult.UNAUTHORIZED) {
-    const login = loginRouteFor(result.pathname)!;
+    const login = loginRouteFor(result.pathname) ?? FORBIDDEN_PATH;
     denyRedirect = `${login}?callbackUrl=${encodeURIComponent(result.pathname)}`;
   } else if (result.type === ActionResult.NO_MATCHING_PAGE) {
     // A known path with no Page row — send signed-in users to their role
