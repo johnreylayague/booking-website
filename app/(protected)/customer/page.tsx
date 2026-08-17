@@ -4,8 +4,8 @@ import { SearchIcon, UserIcon } from 'lucide-react';
 
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
-import { getCustomerDashboardData } from '@/services/customer-dashboard-service';
-import type { NextBookingData } from '@/services/customer-dashboard-service';
+import { getCustomerDashboardData } from '@/data/customer-dashboard-dto';
+import type { NextBookingData } from '@/data/customer-dashboard-dto';
 import { ActionResult } from '@/lib/utils/action-result';
 import { FORBIDDEN_PATH } from '@/constants/routes';
 import { NextBookingCard } from './_components/next-booking-card';
