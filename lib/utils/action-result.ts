@@ -13,6 +13,7 @@ export const ActionResult = {
   VALIDATION: 'validation',
   UNAUTHORIZED: 'unauthorized',
   FORBIDDEN: 'forbidden',
+  NO_MATCHING_PAGE: 'no_matching_page',
   CONFLICT: 'conflict',
   OUT_OF_HOURS: 'out_of_hours',
   UNEXPECTED: 'unexpected',
