@@ -19,9 +19,9 @@ import type { PageAccessResult } from '@/lib/utils/page-access-result';
  *   4. returns a PageAccessResult discriminated union.
  *
  * This layout owns the HTTP outcome — it maps the result to a real redirect:
- *   - `'Unauthorized'`     → per-prefix login route, with `callbackUrl`.
- *   - `'No matching page'` → /forbidden (fail closed on unknown paths).
- *   - `'Forbidden: …'`     → /forbidden.
+ *   - `'unauthorized'`        → per-prefix login route, with `callbackUrl`.
+ *   - `'no_matching_page'`    → role dashboard (ADMIN/STAFF/CASHIER/CUSTOMER), or /forbidden as fallback.
+ *   - `'forbidden'`           → /forbidden.
  *
  * The sublayouts (admin, staff, customer) handle chrome (sidebar, navbar).
  *

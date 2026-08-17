@@ -22,7 +22,11 @@ export const ActionResult = {
 export type ActionResultType =
   (typeof ActionResult)[keyof typeof ActionResult];
 
-/** Generic discriminated result; concrete actions narrow the data payload per branch. */
+/**
+ * Generic discriminated result; concrete actions narrow the data payload per branch.
+ * NOTE: `NO_MATCHING_PAGE` is intentionally excluded — it is page-access-specific
+ * and not a general server-action result. Use `PageAccessResult` for page access flows.
+ */
 export type BaseActionResult<TValidation extends object = object> =
   | { type: typeof ActionResult.SUCCESS }
   | { type: typeof ActionResult.VALIDATION; message: string; errors: TValidation }
