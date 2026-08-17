@@ -4,6 +4,7 @@ import { Prisma } from '@/prisma/generated/prisma/client';
 import { prisma } from '@/lib/prisma';
 import { requirePermission } from '@/services/permission-service';
 import { PERMISSIONS } from '@/constants/permissions';
+import { ActionResult } from '@/lib/utils/action-result';
 
 
 /**
@@ -17,7 +18,11 @@ export async function createReviewForUser(data: {
   rating: number;
   comment?: string;
 }): Promise<{ reviewId: string }> {
-  const user = await requirePermission(PERMISSIONS.REVIEWS_CREATE);
+  const result = await requirePermission(PERMISSIONS.REVIEWS_CREATE);
+  if (result.type !== ActionResult.SUCCESS) {
+    return result;
+  }
+  const user = result.user;
 
   return prisma.$transaction(async (tx) => {
     // Create the review
