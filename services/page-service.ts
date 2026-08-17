@@ -19,11 +19,8 @@ import type {
 } from '@/lib/dto/page';
 import { PERMISSIONS } from '@/constants/permissions';
 import type { PaginatedResult } from '@/lib/types';
-import {
-  ForbiddenError,
-  NoMatchingPageError,
-  UnauthorizedError,
-} from '@/lib/errors';
+import { ActionResult } from '@/lib/utils/action-result';
+import { PageAccessResult } from '@/lib/utils/page-access-result';
 
 /**
  * Page service — auth + business rules.
@@ -41,20 +38,20 @@ import {
 /**
  * Pure data-access gate. Returns the matched page AND the session user on
  * success, so callers don't re-derive the session the gate already resolved.
- * Throws plain `Error` on deny — the caller (the protected layout) is
- * responsible for the actual HTTP redirect.
+ * Returns a `PageAccessResult` discriminated union — never throws.
  *
- * Throw contract (matched by `app/(protected)/layout.tsx`):
- *   - `'Unauthorized'` → caller redirects to per-prefix login.
- *   - `'No matching page'` → caller redirects to /forbidden.
- *   - `'Forbidden: missing permission "X"'` → caller redirects to /forbidden.
+ * Branch contract (matched by `app/(protected)/layout.tsx`):
+ *   - `SUCCESS`          → page + user + perms returned
+ *   - `UNAUTHORIZED`     → caller redirects to per-prefix login
+ *   - `NO_MATCHING_PAGE` → caller redirects to role dashboard
+ *   - `FORBIDDEN`        → caller redirects to /forbidden
  *
  * Check order (matches the project's "session before permission" pattern):
  *   1. Session check.
  *   2. Page check — exact `pathPattern` match against ACTIVE pages only.
  *      `pathPattern` is unique, so this is a single-row lookup; a missing
  *      row and a deactivated row are both treated as "no such page".
- *   3. Permission check via exact key match (`hasExactPermission`).
+ *   3. Permission check via exact key match (`hasPermission`).
  *
  * Invariant: callers must pass a pathname under a protected prefix
  * (`/admin/*`, `/staff/*`, `/customer/*`). The gate is only invoked from
@@ -63,38 +60,31 @@ import {
  */
 export async function requirePageAccess(
   pathname: string
-): Promise<{ page: PageNavDTO; user: SessionUserDTO; perms: string[] }> {
-  // 1. Session check (the project's "session before permission" pattern).
+): Promise<PageAccessResult> {
+  // 1. Session check.
   const user = await getSessionUserDTO();
   if (!user) {
-    throw new UnauthorizedError();
+    return { type: ActionResult.UNAUTHORIZED, pathname };
   }
 
-  // 2. Page check. Single-row lookup — `pathPattern` is @unique, so loading
-  //    every active page to find one was unnecessary. The DTO also filters
-  //    `isActive`, so a deactivated page resolves to null and fails closed
-  //    through NoMatchingPageError, same as an unknown path.
+  // 2. Permission check — `getUserPermissions` is `cache()`-wrapped.
+  const perms = await getUserPermissions(user.id);
+
+  // 3. Page check. Single-row lookup; `pathPattern` is @unique.
   const page = await findActivePageByPath(pathname);
   if (!page) {
-    throw new NoMatchingPageError(pathname);
+    return { type: ActionResult.NO_MATCHING_PAGE, pathname, perms };
   }
 
-  // 3. Permission check. Exact key match — `page.requiredPermissionKey` is a
-  //    single concrete key, so no wildcard expansion is needed. Calls
-  //    `hasPermission` directly rather than `can()`, because `can()`
-  //    delegates to the wildcard-aware `hasPermission`
-  //    (permission-service.ts:33). `getUserPermissions` is cache()-wrapped
-  //    and already loaded for the sidebar, so this costs no extra query.
-  const perms = await getUserPermissions(user.id);
+  // 4. Capability check. Exact key match on `page.requiredPermissionKey`.
   if (page.requiredPermissionKey) {
     const key = page.requiredPermissionKey;
-    // hasPermission walks prefix wildcards (e.g. "pages.*" satisfies "pages.courts").
     if (!hasPermission(perms, key)) {
-      throw new ForbiddenError(`Forbidden: missing permission "${key}"`);
+      return { type: ActionResult.FORBIDDEN, message: `Missing permission "${key}"` };
     }
   }
 
-  return { page, user, perms };
+  return { type: ActionResult.SUCCESS, page, user, perms };
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
