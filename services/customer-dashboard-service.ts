@@ -1,8 +1,10 @@
 // services/customer-dashboard-service.ts
 import 'server-only';
-import { BookingStatus } from '@/prisma/generated/prisma/enums';
-import { getSessionUserDTO, type SessionUserDTO } from '@/data/auth';
-import { findCustomerBookings } from '@/data/booking-dto';
+import { getSessionUserDTO } from '@/data/auth';
+import {
+  findCustomerNextBooking,
+  findCustomerPendingReviewCourts,
+} from '@/data/booking-dto';
 import type { CustomerBookingDTO } from '@/data/dto-types';
 
 export interface NextBookingData {
@@ -32,44 +34,23 @@ export async function getCustomerDashboardData(): Promise<GetCustomerDashboardRe
       return { type: 'unauthorized', data: null, message: 'Please log in to view your dashboard.' };
     }
 
-    const bookingsResult = await findCustomerBookings(userResult.id);
-    const user: SessionUserDTO | null = userResult;
-    const allBookings: CustomerBookingDTO[] = bookingsResult as unknown as CustomerBookingDTO[];
+    // All filtering, sorting, and distinct-by logic lives in the data
+    // layer. The service just composes two queries and unpacks the result
+    // into the dashboard shape.
+    const [nextBooking, pendingReviewCourts] = await Promise.all([
+      findCustomerNextBooking(userResult.id),
+      findCustomerPendingReviewCourts(userResult.id, new Date()),
+    ]);
 
-    // Next booking — soonest CONFIRMED booking (date ASC, startTime ASC tiebreak).
-    const nextBooking = [...allBookings]
-      .filter((b) => b.status === BookingStatus.CONFIRMED)
-      .sort((a, b) => {
-        if (a.date === b.date) return a.startTime.localeCompare(b.startTime);
-        return a.date.localeCompare(b.date);
-      })[0] ?? null;
+    const pendingReviewCount = pendingReviewCourts.length;
+    const firstCourt = pendingReviewCourts[0] ?? null;
 
-    // Pending reviews — distinct courts with a completed booking that ended
-    // before now. With multi-reviews allowed, every such court counts.
-    const now = new Date();
-
-    const pendingReviewCourts = new Map<number, { courtDbId: number; courtName: string }>();
-    for (const b of allBookings) {
-      if (b.status !== BookingStatus.COMPLETED) continue;
-      const endAt = new Date(b.date + 'T' + b.endTime);
-      if (Number.isNaN(endAt.getTime()) || endAt >= now) continue;
-      if (!pendingReviewCourts.has(b.courtDbId)) {
-        pendingReviewCourts.set(b.courtDbId, { courtDbId: b.courtDbId, courtName: b.courtName });
-      }
-    }
-    const pendingReviewCount = pendingReviewCourts.size;
-
-    const pendingReviewsList = allBookings.filter(
-      (b) => b.status === BookingStatus.COMPLETED && pendingReviewCourts.has(b.courtDbId)
-    );
-    const firstPendingReview = [...pendingReviewsList].sort((a, b) => a.date.localeCompare(b.date))[0];
-    const firstCourt = firstPendingReview ? { courtDbId: firstPendingReview.courtDbId, courtName: firstPendingReview.courtName } : null;
-
-    const firstName = user?.name?.split(' ')[0] ?? 'there';
+    const firstName = userResult?.name?.split(' ')[0] ?? 'there';
+    const userFullName = userResult?.name ?? null;
 
     return {
       type: 'success',
-      data: { nextBooking, pendingReviewCount, firstCourt, firstName, userFullName: user?.name ?? null },
+      data: { nextBooking, pendingReviewCount, firstCourt, firstName, userFullName },
       message: 'Dashboard loaded.',
     };
   } catch (error) {
