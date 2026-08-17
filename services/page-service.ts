@@ -3,7 +3,7 @@ import 'server-only';
 import { getSessionUserDTO, type SessionUserDTO } from '@/data/auth';
 import { getUserPermissions } from '@/data/permissions-dto';
 import { hasPermission } from '@/lib/utils/permissions';
-import { can, requirePermission } from '@/services/permission-service';
+import { can, requirePermission, type RequirePermissionResult } from '@/services/permission-service';
 import { withErrorHandling } from '@/lib/queries/errors';
 import {
   findActivePageByPath,
@@ -122,7 +122,7 @@ export async function getVisiblePagesForUser(userId: string | undefined) {
 /**
  * Admin: full list of pages (for the Pages tab). Gated by `pages.*`.
  */
-export async function getAllPagesForAdmin(): Promise<PageDTO[]> {
+export async function getAllPagesForAdmin(): Promise<PageDTO[] | RequirePermissionResult> {
   const result = await requirePermission(PERMISSIONS.PAGES_ALL);
   if (result.type !== ActionResult.SUCCESS) {
     return result;
@@ -137,7 +137,7 @@ export async function getPagesForAdminPage(params: {
   page: number;
   pageSize: number;
   search?: string;
-}): Promise<PaginatedResult<PageDTO>> {
+}): Promise<PaginatedResult<PageDTO> | RequirePermissionResult> {
   return withErrorHandling(async () => {
     const result = await requirePermission(PERMISSIONS.PAGES_ALL);
     if (result.type !== ActionResult.SUCCESS) {
@@ -160,7 +160,7 @@ export async function getPagesForAdminPage(params: {
  */
 export async function getPageRbacCapabilities(
   userId: string
-): Promise<PageRbacCapabilities> {
+): Promise<PageRbacCapabilities | RequirePermissionResult> {
   const result = await requirePermission(PERMISSIONS.RBAC_ALL);
   if (result.type !== ActionResult.SUCCESS) {
     return result;

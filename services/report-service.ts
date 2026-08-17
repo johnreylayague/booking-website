@@ -1,6 +1,7 @@
 'server-only';
 
-import { requirePermission } from './permission-service';
+import { requirePermission, type RequirePermissionResult } from './permission-service';
+import { ActionResult } from '@/lib/utils/action-result';
 import { PERMISSIONS } from '@/constants/permissions';
 import {
   aggregateRevenueByRange,
@@ -30,8 +31,11 @@ export interface ReportOverview {
 export async function getReportOverview(
   from: string,
   to: string
-): Promise<ReportOverview> {
-  await requirePermission(PERMISSIONS.REPORTS_VIEW);
+): Promise<ReportOverview | RequirePermissionResult> {
+  const result = await requirePermission(PERMISSIONS.REPORTS_VIEW);
+  if (result.type !== ActionResult.SUCCESS) {
+    return result;
+  }
 
   const [revenue, onlineVsWalkin, paymentMethods, courtUtilization, dailySales] =
     await Promise.all([
