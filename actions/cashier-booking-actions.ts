@@ -424,7 +424,16 @@ export async function getCashierBookingsAction(params: {
 }> {
   // requireAuth() removed — shared (protected)/layout.tsx handles it
   try {
-    return await getCashierBookingsPage(params);
+    const result = await getCashierBookingsPage(params);
+    if ('type' in result && result.type !== ActionResult.SUCCESS) {
+      console.error('Failed to fetch cashier bookings:', result.message);
+      return { items: [], total: 0, totalPages: 0 };
+    }
+    if ('type' in result) {
+      // RequirePermissionResult.SUCCESS — parent layout already authenticated.
+      return { items: [], total: 0, totalPages: 0 };
+    }
+    return result;
   } catch (error) {
     console.error('Failed to fetch cashier bookings:', error);
     return { items: [], total: 0, totalPages: 0 };
@@ -439,7 +448,38 @@ export async function getCashierFilterFacetsAction(params: {
 }): Promise<import('@/data/booking-dto').CashierFilterFacets> {
   // requireAuth() removed — shared (protected)/layout.tsx handles it
   try {
-    return await getCashierFilterFacets(params);
+    const result = await getCashierFilterFacets(params);
+    if ('type' in result && result.type !== ActionResult.SUCCESS) {
+      console.error('Failed to fetch cashier filter facets:', result.message);
+      return {
+        channel: { online: 0, walkin: 0 },
+        status: {
+          CONFIRMED: 0,
+          CANCELLED: 0,
+          COMPLETED: 0,
+          REFUNDED: 0,
+          CHECKED_IN: 0,
+          NO_SHOW: 0,
+        },
+        courts: [],
+      };
+    }
+    if ('type' in result) {
+      // RequirePermissionResult.SUCCESS — parent layout already authenticated.
+      return {
+        channel: { online: 0, walkin: 0 },
+        status: {
+          CONFIRMED: 0,
+          CANCELLED: 0,
+          COMPLETED: 0,
+          REFUNDED: 0,
+          CHECKED_IN: 0,
+          NO_SHOW: 0,
+        },
+        courts: [],
+      };
+    }
+    return result;
   } catch (error) {
     console.error('Failed to fetch cashier filter facets:', error);
     return {
@@ -464,7 +504,18 @@ export async function getOutOfRangeUpcomingCountAction(params: {
 }): Promise<number> {
   // requireAuth() removed — shared (protected)/layout.tsx handles it
   try {
-    return await getOutOfRangeUpcomingCount(params);
+    const result = await getOutOfRangeUpcomingCount(params);
+    if (
+      typeof result === 'object' &&
+      result !== null &&
+      'type' in result &&
+      result.type !== ActionResult.SUCCESS
+    ) {
+      console.error('Failed to fetch out-of-range upcoming count:', result.message);
+      return 0;
+    }
+    // result is `number` or `RequirePermissionResult.SUCCESS` (the latter shouldn't reach here).
+    return typeof result === 'number' ? result : 0;
   } catch (error) {
     console.error('Failed to fetch out-of-range upcoming count:', error);
     return 0;
@@ -488,6 +539,19 @@ export async function checkInBookingAction(input: {
     const updated = await checkInBooking({
       referenceNumber: input.referenceNumber,
     });
+    if ('type' in updated) {
+      if (updated.type === ActionResult.UNAUTHORIZED) {
+        return { type: ActionResult.UNAUTHORIZED, message: updated.message };
+      }
+      if (updated.type === ActionResult.FORBIDDEN) {
+        return { type: ActionResult.FORBIDDEN, message: updated.message };
+      }
+      // `RequirePermissionResult.SUCCESS` shouldn't occur — parent layout already authenticated.
+      return {
+        type: ActionResult.UNEXPECTED,
+        message: 'An error occurred. Please try again.',
+      };
+    }
     revalidatePath('/booking/list');
     return {
       type: ActionResult.SUCCESS,
@@ -515,6 +579,19 @@ export async function markBookingNoShowAction(input: {
     const updated = await markNoShow({
       referenceNumber: input.referenceNumber,
     });
+    if ('type' in updated) {
+      if (updated.type === ActionResult.UNAUTHORIZED) {
+        return { type: ActionResult.UNAUTHORIZED, message: updated.message };
+      }
+      if (updated.type === ActionResult.FORBIDDEN) {
+        return { type: ActionResult.FORBIDDEN, message: updated.message };
+      }
+      // `RequirePermissionResult.SUCCESS` shouldn't occur — parent layout already authenticated.
+      return {
+        type: ActionResult.UNEXPECTED,
+        message: 'An error occurred. Please try again.',
+      };
+    }
     revalidatePath('/booking/list');
     return {
       type: ActionResult.SUCCESS,

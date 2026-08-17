@@ -2,6 +2,8 @@ import { getSessionUserDTO } from '@/data/auth';
 import { getPageRbacCapabilities } from '@/services/page-service';
 import { PagesTab } from './_components/pages-tab';
 import { getAdminPageServiceData } from '@/services/admin-page-service';
+import { ActionResult } from '@/lib/utils/action-result';
+import type { PageRbacCapabilities } from '@/lib/dto/page';
 
 interface PageProps {
   searchParams: Promise<{
@@ -32,7 +34,13 @@ export default async function AdminPagesPage({ searchParams }: PageProps) {
 
   const { pages, total, totalPages, permissionsLookup } =
     await getAdminPageServiceData({ page, pageSize, search });
-  const capabilities = await getPageRbacCapabilities(user.id);
+  const capabilitiesResult = await getPageRbacCapabilities(user.id);
+  const capabilities: PageRbacCapabilities =
+    'type' in capabilitiesResult && capabilitiesResult.type !== ActionResult.SUCCESS
+      ? { canCreate: false, canUpdate: false, canDelete: false }
+      : 'type' in capabilitiesResult
+        ? { canCreate: false, canUpdate: false, canDelete: false }
+        : capabilitiesResult;
 
   return (
     <div className="space-y-6">

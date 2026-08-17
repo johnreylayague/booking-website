@@ -17,8 +17,20 @@ export type AdminDashboardFormState =
 export async function getAdminDashboardDataAction(): Promise<AdminDashboardFormState> {
   await requireAuth();
   try {
-    const data = await getAdminDashboardData();
-    return { type: ActionResult.SUCCESS, data };
+    const result = await getAdminDashboardData();
+    // `DashboardDataDTO` has no `type` field; use `in` to discriminate against `RequirePermissionResult`.
+    if ('type' in result) {
+      if (result.type === ActionResult.UNAUTHORIZED) {
+        return { type: ActionResult.UNAUTHORIZED, message: result.message };
+      }
+      if (result.type === ActionResult.FORBIDDEN) {
+        return { type: ActionResult.FORBIDDEN, message: result.message };
+      }
+      // `RequirePermissionResult.SUCCESS` should not occur here — parent layout already authenticated.
+      // Cast: inner requirePermission is redundant once the layout gate passed; narrowing exhausts
+      // the union to a leftover SUCCESS branch that does not carry the dashboard payload.
+    }
+    return { type: ActionResult.SUCCESS, data: result as DashboardDataDTO };
   } catch (error) {
     if (error instanceof UnauthorizedError) {
       return { type: ActionResult.UNAUTHORIZED, message: 'Session expired. Please sign in again.' };

@@ -26,6 +26,25 @@ export async function submitReview(data: {
 
   try {
     const result = await createReviewForUser(parsed.data);
+    if ('type' in result) {
+      if (result.type === ActionResult.UNAUTHORIZED) {
+        return {
+          type: ActionResult.UNAUTHORIZED,
+          message: 'Please log in to continue',
+        };
+      }
+      if (result.type === ActionResult.FORBIDDEN) {
+        return {
+          type: ActionResult.FORBIDDEN,
+          message: result.message,
+        };
+      }
+      // `RequirePermissionResult.SUCCESS` shouldn't occur — `requireAuth` already authenticated.
+      return {
+        type: ActionResult.UNEXPECTED,
+        message: 'An error occurred. Please try again.',
+      };
+    }
     revalidatePath(`/courts/${parsed.data.courtDbId}`);
     revalidatePath('/customer/bookings');
     return {

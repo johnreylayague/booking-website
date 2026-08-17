@@ -24,6 +24,14 @@ export async function getCourtsAction(): Promise<ActionResult<CourtDTO[]>> {
   await requireAuth();
   try {
     const courts = await getCourtsForAdmin();
+    if ('type' in courts) {
+      if (courts.type === ActionResult.SUCCESS) {
+        // Parent layout already authenticated; SUCCESS branch shouldn't reach here.
+        return { ok: false, error: 'You do not have permission to view courts.' };
+      }
+      console.error('[getCourtsAction] Permission denied:', courts.message);
+      return { ok: false, error: courts.message };
+    }
     return { ok: true, data: courts };
   } catch (error) {
     if (error instanceof ForbiddenError) {
@@ -44,7 +52,16 @@ export async function getBlockedSlotsAction(
 ): Promise<BlockedSlotDTO[]> {
   await requireAuth();
   try {
-    return await getBlockedSlotsForAdmin(courtId, dateStr);
+    const result = await getBlockedSlotsForAdmin(courtId, dateStr);
+    if ('type' in result) {
+      if (result.type === ActionResult.SUCCESS) {
+        // Parent layout already authenticated; SUCCESS branch shouldn't reach here.
+        return [];
+      }
+      console.error('[getBlockedSlotsAction] Permission denied:', result.message);
+      return [];
+    }
+    return result;
   } catch (error) {
     console.error('Failed to fetch blocked slots:', error);
     return [];
