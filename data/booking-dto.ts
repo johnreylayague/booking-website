@@ -276,6 +276,44 @@ export async function findCustomerNextBooking(
   };
 }
 
+/**
+ * Find the distinct courts a customer still owes a review for — i.e. courts
+ * that have at least one COMPLETED booking whose `date + endTime` ended
+ * before `now`.
+ *
+ * Returns one entry per court, in the order of the soonest qualifying
+ * booking (date ASC, startTime ASC). This means the first entry is the
+ * "soonest court to review" — the dashboard's `firstCourt`.
+ *
+ * The `endAt < now` check is a computed predicate over `date` + `endTime`
+ * that Prisma `where` can't express cleanly, so the data layer reduces the
+ * row set returned by the query. The result is already distinct and ordered
+ * so the caller never has to filter, sort, or group.
+ */
+export async function findCustomerPendingReviewCourts(
+  userId: string,
+  now: Date
+): Promise<{ courtDbId: number; courtName: string }[]> {
+  const rows = await prisma.booking.findMany({
+    where: { profile: { userId }, status: BookingStatus.COMPLETED },
+    orderBy: [{ date: 'asc' }, { startTime: 'asc' }],
+    select: {
+      date: true,
+      endTime: true,
+      court: { select: { id: true, name: true } },
+    },
+  });
+  const seen = new Map<number, { courtDbId: number; courtName: string }>();
+  for (const b of rows) {
+    const endAt = new Date(b.date + 'T' + b.endTime);
+    if (Number.isNaN(endAt.getTime()) || endAt >= now) continue;
+    if (!seen.has(b.court.id)) {
+      seen.set(b.court.id, { courtDbId: b.court.id, courtName: b.court.name });
+    }
+  }
+  return Array.from(seen.values());
+}
+
 export async function findCustomerBookingByRef(
   referenceNumber: string,
   userId: string
