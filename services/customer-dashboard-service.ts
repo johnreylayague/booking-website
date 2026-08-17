@@ -24,7 +24,7 @@ export interface NextBookingData {
 export async function getCustomerDashboardData(): Promise<NextBookingData | { type: string; message: string }> {
   const userResult = await getSessionUserDTO();
   if (!userResult) {
-    return { type: ActionResult.UNAUTHORIZED, message: 'Unauthorized' };
+    return { type: ActionResult.UNAUTHORIZED, message: 'Please log in to view your dashboard.' };
   }
 
   const bookingsResult = await findCustomerBookings(userResult.id);
