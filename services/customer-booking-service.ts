@@ -1,8 +1,9 @@
 import 'server-only';
 import { BookingStatus } from '@/prisma/generated/prisma/enums';
-import { QueryError } from '@/lib/errors';
+import { ActionResult } from '@/lib/utils/action-result';
 import { getCustomerBookings } from '@/services/booking-service';
 import type { CustomerBookingDTO } from '@/data/dto-types';
+import type { RequirePermissionResult } from '@/services/permission-service';
 
 export interface CustomerBookingsPageData {
   upcoming: CustomerBookingDTO[];
@@ -17,15 +18,12 @@ export interface CustomerBookingsPageData {
  * All filter/sort logic lives here so the page component is a thin async
  * server component that only renders JSX.
  */
-export async function getCustomerBookingsPageData(): Promise<CustomerBookingsPageData> {
-  let allBookings: CustomerBookingDTO[];
-  try {
-    allBookings = await getCustomerBookings();
-  } catch (error) {
-    throw new QueryError(
-      `getCustomerBookingsPageData: ${error instanceof Error ? error.message : String(error)}`
-    );
+export async function getCustomerBookingsPageData(): Promise<CustomerBookingsPageData | RequirePermissionResult> {
+  const result = await getCustomerBookings();
+  if (!('type' in result) || result.type !== ActionResult.SUCCESS) {
+    return result as RequirePermissionResult;
   }
+  const allBookings = result as unknown as CustomerBookingDTO[];
 
   const upcoming = allBookings.filter(
     (b) => b.status === BookingStatus.CONFIRMED

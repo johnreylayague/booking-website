@@ -1,7 +1,7 @@
 import 'server-only';
 import { BookingStatus } from '@/prisma/generated/prisma/enums';
-import { QueryError } from '@/lib/errors';
 import { getSessionUserDTO, type SessionUserDTO } from '@/data/auth';
+import { ActionResult } from '@/lib/utils/action-result';
 import { getCustomerBookings } from '@/services/booking-service';
 import type { CustomerBookingDTO } from '@/data/dto-types';
 
@@ -20,20 +20,25 @@ export interface NextBookingData {
  * All dashboard computation lives here so the page is a thin async server
  * component that only renders JSX.
  */
-export async function getCustomerDashboardData(): Promise<NextBookingData> {
-  let user: SessionUserDTO | null;
-  let allBookings: CustomerBookingDTO[];
+export async function getCustomerDashboardData(): Promise<NextBookingData | { type: string; message: string }> {
+  const [userResult, bookingsResult] = await Promise.all([
+    getSessionUserDTO(),
+    getCustomerBookings(),
+  ]);
 
-  try {
-    [user, allBookings] = await Promise.all([
-      getSessionUserDTO(),
-      getCustomerBookings(),
-    ]);
-  } catch (error) {
-    throw new QueryError(
-      'getCustomerDashboardData: ' + (error instanceof Error ? error.message : String(error))
-    );
+  if (!userResult) {
+    return { type: ActionResult.UNAUTHORIZED, message: 'Unauthorized' };
   }
+  if (!('type' in bookingsResult)) {
+    return { type: ActionResult.FORBIDDEN, message: 'Forbidden' };
+  }
+  const bookingsType = (bookingsResult as { type: string }).type;
+  if (bookingsType !== ActionResult.SUCCESS) {
+    return { type: ActionResult.FORBIDDEN, message: 'Forbidden' };
+  }
+
+  const user: SessionUserDTO | null = userResult;
+  const allBookings: CustomerBookingDTO[] = bookingsResult as unknown as CustomerBookingDTO[];
 
   // Next booking — soonest CONFIRMED booking (date ASC, startTime ASC tiebreak).
   const nextBooking = [...allBookings]
