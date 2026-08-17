@@ -29,7 +29,8 @@ import {
   countOutOfRangeUpcomingBookings,
   type CashierFilterFacets,
 } from '@/data/booking-dto';
-import type { BookingConfirmationDTO, BookingDTO, CustomerBookingDTO } from '@/data/dto-types';
+import type { BookingConfirmationDTO, BookingDTO } from '@/data/dto-types';
+import type { CustomerBookingDTO } from '@/data/booking-dto';
 import { getNextReferenceNumber } from '@/data/reference-sequence-dto';
 import type {
   AdminBookingDetailDTO,

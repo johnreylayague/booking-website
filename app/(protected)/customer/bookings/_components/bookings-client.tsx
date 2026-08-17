@@ -2,7 +2,7 @@
 
 import { useState } from 'react';
 import { useRouter } from 'next/navigation';
-import type { CustomerBookingDTO } from '@/data/dto-types';
+import type { CustomerBookingDTO } from '@/data/booking-dto';
 import { BookingCard } from './booking-card';
 import { ReviewDialog } from '@/components/shared/review-dialog';
 

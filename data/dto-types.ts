@@ -86,29 +86,6 @@ export interface BookingConfirmationDTO {
   total: number;
 }
 
-/**
- * Result of `data/booking-dto.ts:findCustomerBookings` — the shape the
- * customer "My Bookings" page renders per row. `status` is typed as
- * the Prisma `BookingStatus` enum (not a UI-mapped DTO) so the page
- * can filter directly against `BookingStatus.CONFIRMED` etc. without
- * any mapping.
- */
-export interface CustomerBookingDTO {
-  id: string;
-  referenceNumber: string;
-  courtDbId: number; // internal court ID (int) — used for review eligibility
-  courtUuid: string; // UUID string — used for href link to /courts/[uuid]
-  courtName: string;
-  venue: string;
-  date: string;
-  startTime: string;
-  endTime: string;
-  subtotal: number;
-  convenienceFee: number;
-  total: number;
-  status: BookingStatus;
-  createdAt: string;
-}
 
 /**
  * Result of `data/court-dto.ts:getCourtDTO` — the full court shape

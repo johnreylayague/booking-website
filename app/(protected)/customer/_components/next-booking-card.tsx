@@ -6,7 +6,7 @@ import { CalendarIcon, ClockIcon, MapPinIcon } from 'lucide-react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { Empty, EmptyDescription, EmptyTitle } from '@/components/ui/empty';
-import type { CustomerBookingDTO } from '@/data/dto-types';
+import type { CustomerBookingDTO } from '@/data/booking-dto';
 import { BookingStatus } from '@/prisma/generated/prisma/enums';
 import { CancelBookingButton } from './cancel-booking-button';
 

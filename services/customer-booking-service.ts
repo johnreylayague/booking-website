@@ -2,7 +2,7 @@ import 'server-only';
 import { BookingStatus } from '@/prisma/generated/prisma/enums';
 import { ActionResult } from '@/lib/utils/action-result';
 import { getCustomerBookings } from '@/services/booking-service';
-import type { CustomerBookingDTO } from '@/data/dto-types';
+import type { CustomerBookingDTO } from '@/data/booking-dto';
 import type { RequirePermissionResult } from '@/services/permission-service';
 
 export interface CustomerBookingsPageData {
