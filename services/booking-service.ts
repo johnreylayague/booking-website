@@ -3,8 +3,9 @@ import 'server-only';
 import { Prisma } from '@/prisma/generated/prisma/client';
 import { prisma } from '@/lib/prisma';
 import { getDayOfWeekPht } from '@/lib/operating-hours';
-import { requirePermission } from '@/services/permission-service';
+import { requirePermission, type RequirePermissionResult } from '@/services/permission-service';
 import { ForbiddenError } from '@/lib/errors';
+import { ActionResult } from '@/lib/utils/action-result';
 import {
   aggregateRevenueInRange,
   countAdminBookings,
@@ -58,21 +59,31 @@ import type { TimeSlot } from '@/lib/types';
 /** Customer views their own booking by reference. */
 export async function getBookingForView(
   ref: string
-): Promise<BookingConfirmationDTO | null> {
-  await requirePermission(PERMISSIONS.BOOKINGS_VIEW);
+): Promise<BookingConfirmationDTO | null | RequirePermissionResult> {
+  const result = await requirePermission(PERMISSIONS.BOOKINGS_VIEW);
+  if (result.type !== ActionResult.SUCCESS) {
+    return result;
+  }
   return findBookingByRef(ref);
 }
 
 /** Customer views their own bookings list. Requires bookings.view permission. */
-export async function getCustomerBookings(): Promise<CustomerBookingDTO[]> {
-  const user = await requirePermission(PERMISSIONS.BOOKINGS_VIEW);
+export async function getCustomerBookings(): Promise<CustomerBookingDTO[] | RequirePermissionResult> {
+  const result = await requirePermission(PERMISSIONS.BOOKINGS_VIEW);
+  if (result.type !== ActionResult.SUCCESS) {
+    return result;
+  }
+  const user = result.user;
   return findCustomerBookings(user.id);
 }
 
 
 /** Admin dashboard — orchestrates 5 DTO queries and composes the result. */
-export async function getAdminDashboardData(): Promise<DashboardDataDTO> {
-  await requirePermission(AUTH_PERMISSIONS.ADMIN_ACCESS);
+export async function getAdminDashboardData(): Promise<DashboardDataDTO | RequirePermissionResult> {
+  const result = await requirePermission(AUTH_PERMISSIONS.ADMIN_ACCESS);
+  if (result.type !== ActionResult.SUCCESS) {
+    return result;
+  }
 
   const today = new Date();
   today.setHours(0, 0, 0, 0);
@@ -116,8 +127,11 @@ export async function getAdminBookingsPage(params: {
   items: AdminBookingDetailDTO[];
   total: number;
   totalPages: number;
-}> {
-  await requirePermission(AUTH_PERMISSIONS.ADMIN_ACCESS);
+} | RequirePermissionResult> {
+  const result = await requirePermission(AUTH_PERMISSIONS.ADMIN_ACCESS);
+  if (result.type !== ActionResult.SUCCESS) {
+    return result;
+  }
 
   const { page, pageSize, search } = params;
   const skip = (page - 1) * pageSize;
@@ -241,8 +255,11 @@ export async function getCashierBookingsPage(params: {
   items: Awaited<ReturnType<typeof findCashierBookingsForDate>>;
   total: number;
   totalPages: number;
-}> {
-  await requirePermission(PERMISSIONS.BOOKINGS_VIEW);
+} | RequirePermissionResult> {
+  const result = await requirePermission(PERMISSIONS.BOOKINGS_VIEW);
+  if (result.type !== ActionResult.SUCCESS) {
+    return result;
+  }
 
   const { startAtFilter } = translateCashierStatusFilter(params.status);
   // User-provided statuses[] wins over the tab's translation. When the
@@ -311,8 +328,11 @@ export async function getCashierFilterFacets(params: {
   dateFrom?: string;
   dateTo?: string;
   status: CashierRowStatus | 'all';
-}): Promise<CashierFilterFacets> {
-  await requirePermission(PERMISSIONS.BOOKINGS_VIEW);
+}): Promise<CashierFilterFacets | RequirePermissionResult> {
+  const result = await requirePermission(PERMISSIONS.BOOKINGS_VIEW);
+  if (result.type !== ActionResult.SUCCESS) {
+    return result;
+  }
 
   const { statuses } = translateCashierStatusFilter(params.status);
   return countCashierFilterFacets({
@@ -339,8 +359,11 @@ export async function getOutOfRangeUpcomingCount(params: {
   today: string;
   dateFrom: string;
   dateTo: string;
-}): Promise<number> {
-  await requirePermission(PERMISSIONS.BOOKINGS_VIEW);
+}): Promise<number | RequirePermissionResult> {
+  const result = await requirePermission(PERMISSIONS.BOOKINGS_VIEW);
+  if (result.type !== ActionResult.SUCCESS) {
+    return result;
+  }
   return countOutOfRangeUpcomingBookings(params);
 }
 
@@ -359,8 +382,12 @@ export async function createBookingForUser(data: {
   total: number;
   paymentMethod: PaymentMethod;
   idempotencyKey: string;
-}): Promise<BookingDTO> {
-  const user = await requirePermission(PERMISSIONS.BOOKINGS_CREATE);
+}): Promise<BookingDTO | RequirePermissionResult> {
+  const result = await requirePermission(PERMISSIONS.BOOKINGS_CREATE);
+  if (result.type !== ActionResult.SUCCESS) {
+    return result;
+  }
+  const user = result.user;
 
   // Resolve the customer's profile id (Int) from the authenticated user.
   // Every booking is FK-linked to Profile, even for registered users.
@@ -496,8 +523,11 @@ export async function createBooking(input: CreateBookingInput) {
 export async function cancelBookingForUser(input: {
   userId: string;
   referenceNumber: string;
-}): Promise<CustomerBookingDTO> {
-  await requirePermission(PERMISSIONS.BOOKINGS_UPDATE);
+}): Promise<CustomerBookingDTO | RequirePermissionResult> {
+  const result = await requirePermission(PERMISSIONS.BOOKINGS_UPDATE);
+  if (result.type !== ActionResult.SUCCESS) {
+    return result;
+  }
 
   const booking = await findCustomerBookingByRef(
     input.referenceNumber,
@@ -533,8 +563,11 @@ export async function cancelBookingForUser(input: {
  */
 export async function checkInBooking(input: {
   referenceNumber: string;
-}): Promise<CashierBookingRowDTO> {
-  await requirePermission(PERMISSIONS.BOOKINGS_UPDATE);
+}): Promise<CashierBookingRowDTO | RequirePermissionResult> {
+  const result = await requirePermission(PERMISSIONS.BOOKINGS_UPDATE);
+  if (result.type !== ActionResult.SUCCESS) {
+    return result;
+  }
 
   const booking = await findCashierBookingByRef(input.referenceNumber);
   if (!booking) {
@@ -574,8 +607,11 @@ export async function checkInBooking(input: {
  */
 export async function markNoShow(input: {
   referenceNumber: string;
-}): Promise<CashierBookingRowDTO> {
-  await requirePermission(PERMISSIONS.BOOKINGS_UPDATE);
+}): Promise<CashierBookingRowDTO | RequirePermissionResult> {
+  const result = await requirePermission(PERMISSIONS.BOOKINGS_UPDATE);
+  if (result.type !== ActionResult.SUCCESS) {
+    return result;
+  }
 
   const booking = await findCashierBookingByRef(input.referenceNumber);
   if (!booking) {
