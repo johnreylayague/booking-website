@@ -4,19 +4,14 @@ import { SearchIcon, UserIcon } from 'lucide-react';
 
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
-import { getCustomerDashboardData } from '@/services/customer-dashboard-service';
-import type { NextBookingData } from '@/services/customer-dashboard-service';
-import { ActionResult } from '@/lib/utils/action-result';
+import { getCustomerDashboardData, type GetCustomerDashboardResult } from '@/services/customer-dashboard-service';
 import { FORBIDDEN_PATH } from '@/constants/routes';
 import { NextBookingCard } from './_components/next-booking-card';
 import { PendingReviewsCard } from './_components/pending-reviews-card';
 
 export default async function CustomerDashboardPage() {
   const result = await getCustomerDashboardData();
-  if (!('type' in result)) {
-    redirect(FORBIDDEN_PATH);
-  }
-  if (result.type !== ActionResult.SUCCESS) {
+  if (result.type !== 'success') {
     redirect(FORBIDDEN_PATH);
   }
   const {
@@ -25,7 +20,7 @@ export default async function CustomerDashboardPage() {
     firstCourt,
     firstName,
     userFullName,
-  } = result as unknown as NextBookingData;
+  } = result.data;
 
   return (
     <div className="container space-y-8 py-8">
