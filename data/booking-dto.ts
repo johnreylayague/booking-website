@@ -238,6 +238,44 @@ export async function findCustomerBookings(
   }));
 }
 
+/**
+ * Find the next CONFIRMED booking for a customer — soonest by date, with
+ * startTime as the tiebreak. Returns `null` when the customer has no
+ * CONFIRMED bookings.
+ *
+ * Used by the customer dashboard to show the next booking card without
+ * loading the full booking history.
+ */
+export async function findCustomerNextBooking(
+  userId: string
+): Promise<CustomerBookingDTO | null> {
+  const row = await prisma.booking.findFirst({
+    where: { profile: { userId }, status: BookingStatus.CONFIRMED },
+    orderBy: [{ date: 'asc' }, { startTime: 'asc' }],
+    include: {
+      court: { select: { id: true, uuid: true, name: true, location: true } },
+      profile: { select: { userId: true } },
+    },
+  });
+  if (!row) return null;
+  return {
+    id: row.id,
+    referenceNumber: row.referenceNumber,
+    courtDbId: row.court.id,
+    courtUuid: row.court.uuid,
+    courtName: row.court.name,
+    venue: row.court.location,
+    date: formatDate(row.date),
+    startTime: formatTime(row.startTime),
+    endTime: formatTime(row.endTime),
+    subtotal: Number(row.subtotal),
+    convenienceFee: Number(row.convenienceFee),
+    total: Number(row.total),
+    status: row.status,
+    createdAt: row.createdAt.toISOString(),
+  };
+}
+
 export async function findCustomerBookingByRef(
   referenceNumber: string,
   userId: string
