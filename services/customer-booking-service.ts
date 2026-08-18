@@ -2,7 +2,7 @@ import 'server-only';
 import { ActionResult, type ServiceResult } from '@/lib/utils/action-result';
 import { getSessionUserDTO } from '@/data/auth';
 import {
-  findCustomerBookingsGrouped,
+  findCustomerBookings,
   type CustomerBookingsByGroupDTO,
 } from '@/data/booking-dto';
 
@@ -19,7 +19,7 @@ export async function getCustomerBookingsPageData(): Promise<ServiceResult<Custo
       };
     }
 
-    const grouped = await findCustomerBookingsGrouped(userResult.id);
+    const grouped = await findCustomerBookings(userResult.id);
 
     return {
       type: ActionResult.SUCCESS,

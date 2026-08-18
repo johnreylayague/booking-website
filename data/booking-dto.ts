@@ -233,9 +233,21 @@ export interface CustomerBookingDTO {
   createdAt: string;
 }
 
+/**
+ * Result of `findCustomerBookings` — the three buckets the customer "My Bookings"
+ * page renders. `upcoming` is CONFIRMED, `past` is COMPLETED, `cancelled` is
+ * CANCELLED + REFUNDED. Within each bucket the original `date: 'desc'`
+ * ordering is preserved, so the caller never re-sorts.
+ */
+export interface CustomerBookingsByGroupDTO {
+  upcoming: CustomerBookingDTO[];
+  past: CustomerBookingDTO[];
+  cancelled: CustomerBookingDTO[];
+}
+
 export async function findCustomerBookings(
   userId: string
-): Promise<CustomerBookingDTO[]> {
+): Promise<CustomerBookingsByGroupDTO> {
   const rows = await prisma.booking.findMany({
     where: { profile: { userId } },
     orderBy: { date: 'desc' },
@@ -244,7 +256,7 @@ export async function findCustomerBookings(
       profile: { select: { userId: true } },
     },
   });
-  return rows.map((b) => ({
+  const bookings = rows.map((b) => ({
     id: b.id,
     referenceNumber: b.referenceNumber,
     courtDbId: b.court.id,
@@ -260,41 +272,10 @@ export async function findCustomerBookings(
     status: b.status,
     createdAt: b.createdAt.toISOString(),
   }));
-}
-
-/**
- * Result of `findCustomerBookingsGrouped` — the three buckets the customer
- * "My Bookings" page renders. `upcoming` is CONFIRMED, `past` is COMPLETED,
- * `cancelled` is CANCELLED + REFUNDED. Within each bucket, the original
- * `date: 'desc'` ordering from `findCustomerBookings` is preserved, so the
- * caller never re-sorts.
- */
-export interface CustomerBookingsByGroupDTO {
-  upcoming: CustomerBookingDTO[];
-  past: CustomerBookingDTO[];
-  cancelled: CustomerBookingDTO[];
-}
-
-/**
- * Find all of a customer's bookings and partition them into the three buckets
- * the customer "My Bookings" page renders: upcoming (CONFIRMED), past
- * (COMPLETED), and cancelled (CANCELLED + REFUNDED).
- *
- * ONE round-trip to the bookings table; partitioning happens in JS over the
- * already-shaped `CustomerBookingDTO` rows so the service layer never has to
- * filter. Order (`date: 'desc'`) is preserved within each bucket.
- *
- * Bookings in any other status (e.g. CHECKED_IN, NO_SHOW) are dropped — the
- * page only renders three tabs.
- */
-export async function findCustomerBookingsGrouped(
-  userId: string
-): Promise<CustomerBookingsByGroupDTO> {
-  const rows = await findCustomerBookings(userId);
   const upcoming: CustomerBookingDTO[] = [];
   const past: CustomerBookingDTO[] = [];
   const cancelled: CustomerBookingDTO[] = [];
-  for (const b of rows) {
+  for (const b of bookings) {
     if (b.status === BookingStatus.CONFIRMED) {
       upcoming.push(b);
     } else if (b.status === BookingStatus.COMPLETED) {

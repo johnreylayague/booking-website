@@ -20,7 +20,6 @@ import {
   findCashierBookingsForDate,
   findConfirmedBookingsForCourtDate,
   findCustomerBookingByRef,
-  findCustomerBookings,
   findOperatingHoursForDay,
   findRecentBookings,
   markBookingCheckedIn,
@@ -68,15 +67,6 @@ export async function getBookingForView(
   return findBookingByRef(ref);
 }
 
-/** Customer views their own bookings list. Requires bookings.view permission. */
-export async function getCustomerBookings(): Promise<CustomerBookingDTO[] | RequirePermissionResult> {
-  const result = await requirePermission(PERMISSIONS.BOOKINGS_VIEW);
-  if (result.type !== ActionResult.SUCCESS) {
-    return result;
-  }
-  const user = result.user;
-  return findCustomerBookings(user.id);
-}
 
 
 /** Admin dashboard — orchestrates 5 DTO queries and composes the result. */
