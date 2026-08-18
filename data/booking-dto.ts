@@ -382,6 +382,10 @@ export async function findCustomerPendingReviewCourts(
  * Find CONFIRMED bookings whose play window has already ended (past date, or
  * today's date with endTime <= now). Uses PHT for all date/time comparisons.
  * Used by the bookings page to auto-flip expired bookings to NO_SHOW.
+ *
+ * Split into two Prisma legs to avoid Prisma's TIME-column string compare
+ * limitation (it rejects raw "HH:mm:ss" strings). The sweep file uses the
+ * same two-leg pattern.
  */
 export async function findExpiredConfirmedBookingsByUserId(
   userId: string
@@ -390,17 +394,47 @@ export async function findExpiredConfirmedBookingsByUserId(
   const todayDate = buildPhtMidnightUtc(todayYmd);
   const nowPhtTime = nowPhtTimeString(); // "HH:mm:ss" PHT
 
-  return prisma.booking.findMany({
+  // Leg 1: past-dated rows — Prisma handles DATE comparison directly
+  const pastRows = await prisma.booking.findMany({
     where: {
       status: BookingStatus.CONFIRMED,
       profile: { userId },
-      OR: [
-        { date: { lt: todayDate } },
-        { date: todayDate, endTime: { lte: nowPhtTime } },
-      ],
+      date: { lt: todayDate },
     },
     select: { id: true },
   });
+
+  // Leg 2: today's rows past endTime — fetch in JS, filter in JS
+  // (Prisma rejects TIME-column compare with raw "HH:mm:ss" strings)
+  const todayRows: { id: string; endTime: Date }[] =
+    await prisma.$queryRaw`
+      SELECT id, endTime
+      FROM booking
+      WHERE DATE_FORMAT(date, '%Y-%m-%d') = ${todayYmd}
+        AND status = 'CONFIRMED'
+        AND profileId IN (
+          SELECT id FROM profile WHERE userId = ${userId}
+        )`;
+
+  const todayExpired = todayRows
+    .filter((b) => isPhtTimeBefore(b.endTime, nowPhtTime))
+    .map((b) => b.id);
+
+  return [
+    ...pastRows,
+    ...todayExpired.map((id) => ({ id })),
+  ];
+}
+
+/**
+ * Returns true when timeA < timeB, both "HH:mm:ss" PHT strings.
+ */
+function isPhtTimeBefore(timeA: Date, timeB: string): boolean {
+  const [ha, ma, sa] = timeA.toTimeString().slice(0, 8).split(':').map(Number);
+  const [hb, mb, sb] = timeB.split(':').map(Number);
+  if (ha !== hb) return ha < hb;
+  if (ma !== mb) return ma < mb;
+  return sa < sb;
 }
 
 export async function findCustomerBookingByRef(
