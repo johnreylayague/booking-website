@@ -839,3 +839,13 @@ export async function markBookingNoShow(
     throw new Error('Booking ' + referenceNumber + ' not found after no-show');
   return updated;
 }
+
+export async function markBookingsNoShowByIds(
+  bookingIds: string[]
+): Promise<void> {
+  if (bookingIds.length === 0) return;
+  await prisma.booking.updateMany({
+    where: { id: { in: bookingIds } },
+    data: { status: BookingStatus.NO_SHOW, checkedInAt: null },
+  });
+}
