@@ -21,13 +21,11 @@ export async function getCustomerBookingsPageData(): Promise<ServiceResult<Custo
       };
     }
 
-    const allBookings = await findCustomerBookings(userResult.id);
-
-    const upcoming = allBookings.filter((b) => b.status === BookingStatus.CONFIRMED);
-    const past = allBookings.filter((b) => b.status === BookingStatus.COMPLETED);
-    const cancelled = allBookings.filter(
-      (b) => b.status === BookingStatus.CANCELLED || b.status === BookingStatus.REFUNDED
-    );
+    const [upcoming, past, cancelled] = await Promise.all([
+      findCustomerBookings(userResult.id, [BookingStatus.CONFIRMED]),
+      findCustomerBookings(userResult.id, [BookingStatus.COMPLETED]),
+      findCustomerBookings(userResult.id, [BookingStatus.CANCELLED, BookingStatus.REFUNDED]),
+    ]);
 
     return {
       type: ActionResult.SUCCESS,
