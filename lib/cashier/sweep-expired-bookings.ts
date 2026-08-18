@@ -1,36 +1,22 @@
+import { TZDate } from '@date-fns/tz';
+import { format } from 'date-fns';
 import { prisma } from '@/lib/prisma';
 import { BookingStatus } from '@/prisma/generated/prisma/enums';
-import { VENUE_TZ_OFFSET_MINUTES } from '@/lib/dto/booking';
+import { VENUE_TZ } from '@/constants/timezone';
 
 /**
- * todayInVenueTz — mirrors the page.tsx local helper.
- * Returns today's date as yyyy-MM-dd in Philippine Time (UTC+8).
+ * Returns today's date as yyyy-MM-dd in Philippine Time.
  */
 export function todayInVenueTz(): string {
-  // Date.now() is unreliable on this host — use new Date() instance methods instead.
-  // new Date().toISOString() gives correct UTC time; extract UTC components and
-  // compute the PHT date by adding the offset.
-  const now = new Date();
-  // Convert UTC components to PHT by adding 8h and checking for day rollover.
-  // Use UTC midnight as the reference: if UTC hour < 16 (before PHT midnight),
-  // the PHT date is yesterday.
-  const utcHour = now.getUTCHours();
-  const utcDay = now.getUTCDate();
-  const utcMonth = now.getUTCMonth(); // 0-indexed
-  const utcYear = now.getUTCFullYear();
-  // PHT hour = (UTC hour + 8) % 24. If PHT hour < UTC hour, we rolled to the next day.
-  // But here we need the PHT DATE: if UTC hour >= 16 → PHT is already next day.
-  const isPhtNextDay = utcHour >= 16;
-  const phtDate = isPhtNextDay ? utcDay + 1 : utcDay;
-  const p = new Date(Date.UTC(utcYear, utcMonth, phtDate, 0, 0, 0, 0));
-  return `${p.getUTCFullYear()}-${String(p.getUTCMonth() + 1).padStart(2, '0')}-${String(p.getUTCDate()).padStart(2, '0')}`;
+  return format(TZDate.tz(VENUE_TZ), 'yyyy-MM-dd');
 }
 
 /**
- * Construct a UTC Date representing PHT midnight on the given yyyy-MM-dd.
+ * Construct a Date representing PHT midnight on the given yyyy-MM-dd.
+ * Prisma serializes via getTime() so it works as a `date: { lt: todayDate }` arg.
  */
 export function buildPhtMidnightUtc(ymd: string): Date {
-  return new Date(`${ymd}T00:00:00+08:00`);
+  return new TZDate(`${ymd}T00:00:00`, VENUE_TZ);
 }
 
 /**
@@ -105,11 +91,7 @@ function isPhtTimeBefore(
  * hour, minute unchanged.
  */
 export function nowPhtTimeString(): string {
-  const nowUtc = new Date();
-  const utcH = nowUtc.getUTCHours();
-  const utcM = nowUtc.getUTCMinutes();
-  const nowPhtHour = (utcH + 8) % 24;
-  return `${String(nowPhtHour).padStart(2, '0')}:${String(utcM).padStart(2, '0')}:00`;
+  return format(TZDate.tz(VENUE_TZ), 'HH:mm:ss');
 }
 
 /**
