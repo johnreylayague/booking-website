@@ -12,12 +12,16 @@ import { Empty, EmptyTitle, EmptyDescription } from '@/components/ui/empty';
 
 export default async function BookingsPage() {
   const result = await getCustomerBookingsPageData();
+  if (result.type === ActionResult.UNAUTHORIZED) {
+    throw new Error(result.message);
+  }
+
   if (result.type === ActionResult.UNEXPECTED) {
     throw new Error(result.message);
   }
 
   if (result.type !== ActionResult.SUCCESS) {
-    redirect(FORBIDDEN_PATH);
+    throw new Error('Unexpected error');
   }
 
   const { upcoming, past, cancelled } = result.data;

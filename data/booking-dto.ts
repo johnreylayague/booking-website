@@ -144,8 +144,12 @@ export async function findOperatingHoursForDay(
   const maxHour = hours[hours.length - 1] ?? 0;
   return {
     closed: row.closed,
-    openTime: new Date('1970-01-01T' + String(minHour).padStart(2,'0') + ':00:00.000Z'),
-    closeTime: new Date('1970-01-01T' + String(maxHour + 1).padStart(2,'0') + ':00:00.000Z'),
+    openTime: new Date(
+      '1970-01-01T' + String(minHour).padStart(2, '0') + ':00:00.000Z'
+    ),
+    closeTime: new Date(
+      '1970-01-01T' + String(maxHour + 1).padStart(2, '0') + ':00:00.000Z'
+    ),
     hours,
   };
 }
@@ -178,7 +182,10 @@ export async function findConfirmedBookingsForCourtDate(
     },
     select: { startTime: true, endTime: true },
   });
-  return rows.map((row) => ({ startTime: row.startTime, endTime: row.endTime }));
+  return rows.map((row) => ({
+    startTime: row.startTime,
+    endTime: row.endTime,
+  }));
 }
 
 export async function findBlockedSlotsForCourt(
@@ -406,7 +413,9 @@ export async function updateBookingStatus(
     include: { profile: { select: { userId: true } } },
   });
   if (!existing || existing.profile?.userId !== userId) {
-    throw new Error('Booking ' + referenceNumber + ' not found or access denied');
+    throw new Error(
+      'Booking ' + referenceNumber + ' not found or access denied'
+    );
   }
   await prisma.booking.update({
     where: { referenceNumber },
@@ -421,7 +430,9 @@ export async function updateBookingStatus(
 
 // -- Cashier Booking List ----------------------------------------------------
 
-interface Decimalish { toNumber: () => number; }
+interface Decimalish {
+  toNumber: () => number;
+}
 
 function buildStartAt(date: string, time: string): Date {
   return new Date(date + 'T' + time + ':00+08:00');
@@ -465,7 +476,7 @@ function toCashierRowDTO(b: {
   const endAt = buildStartAt(dateYmd, endHHmm);
   const [startH] = startHHmm.split(':').map(Number);
   const [endH] = endHHmm.split(':').map(Number);
-  const derivedDuration = ((endH - startH) + 24) % 24 || 24;
+  const derivedDuration = (endH - startH + 24) % 24 || 24;
   // Channel mirrors the Channel filter and reports — same definition everywhere:
   // online iff the profile has a linked auth user AND is in the customers group;
   // everything else (no user, or walkins group) counts as walk-in.
@@ -515,7 +526,8 @@ function cashierDateWhere(params: {
     if (params.dateTo) {
       // Exclusive upper bound at start of (to+1) so the to-day is included.
       const toExclusive = new Date(
-        new Date(params.dateTo + 'T00:00:00.000Z').getTime() + 24 * 60 * 60 * 1000
+        new Date(params.dateTo + 'T00:00:00.000Z').getTime() +
+          24 * 60 * 60 * 1000
       );
       return { gte: fromDate, lt: toExclusive };
     }
@@ -538,32 +550,49 @@ export async function findCashierBookingsForDate(params: {
   take: number;
 }): Promise<CashierBookingRowDTO[]> {
   const dateFilter = { date: cashierDateWhere(params) };
-  const statusFilter = params.statuses.length > 0 ? { status: { in: params.statuses } } : {};
+  const statusFilter =
+    params.statuses.length > 0 ? { status: { in: params.statuses } } : {};
   const channelFilter =
     params.channel === 'online'
       ? { profile: { userId: { not: null }, group: { slug: 'customers' } } }
       : params.channel === 'walkin'
         ? { profile: { userId: null, group: { slug: 'walkins' } } }
         : {};
-  const courtFilter = params.courtIds && params.courtIds.length > 0
-    ? { courtId: { in: params.courtIds } }
+  const courtFilter =
+    params.courtIds && params.courtIds.length > 0
+      ? { courtId: { in: params.courtIds } }
+      : {};
+  const searchFilter = params.search
+    ? {
+        OR: [
+          { referenceNumber: { contains: params.search } },
+          { profile: { fullName: { contains: params.search } } },
+          { profile: { phoneNumber: { contains: params.search } } },
+          { profile: { user: { email: { contains: params.search } } } },
+        ],
+      }
     : {};
-  const searchFilter = params.search ? {
-    OR: [
-      { referenceNumber: { contains: params.search } },
-      { profile: { fullName: { contains: params.search } } },
-      { profile: { phoneNumber: { contains: params.search } } },
-      { profile: { user: { email: { contains: params.search } } } },
-    ],
-  } : {};
   const rows = await prisma.booking.findMany({
-    where: { ...dateFilter, ...statusFilter, ...channelFilter, ...courtFilter, ...searchFilter },
+    where: {
+      ...dateFilter,
+      ...statusFilter,
+      ...channelFilter,
+      ...courtFilter,
+      ...searchFilter,
+    },
     skip: params.skip,
     take: params.take,
     orderBy: [{ startTime: 'asc' }, { createdAt: 'desc' }],
     include: {
       court: { select: { id: true, name: true, location: true } },
-      profile: { select: { fullName: true, phoneNumber: true, user: { select: { email: true } }, group: { select: { slug: true } } } },
+      profile: {
+        select: {
+          fullName: true,
+          phoneNumber: true,
+          user: { select: { email: true } },
+          group: { select: { slug: true } },
+        },
+      },
     },
   });
   return rows.map(toCashierRowDTO);
@@ -579,25 +608,37 @@ export async function countCashierBookingsForDate(params: {
   courtIds?: number[];
 }): Promise<number> {
   const dateFilter = { date: cashierDateWhere(params) };
-  const statusFilter = params.statuses.length > 0 ? { status: { in: params.statuses } } : {};
+  const statusFilter =
+    params.statuses.length > 0 ? { status: { in: params.statuses } } : {};
   const channelFilter =
     params.channel === 'online'
       ? { profile: { userId: { not: null }, group: { slug: 'customers' } } }
       : params.channel === 'walkin'
         ? { profile: { userId: null, group: { slug: 'walkins' } } }
         : {};
-  const courtFilter = params.courtIds && params.courtIds.length > 0
-    ? { courtId: { in: params.courtIds } }
+  const courtFilter =
+    params.courtIds && params.courtIds.length > 0
+      ? { courtId: { in: params.courtIds } }
+      : {};
+  const searchFilter = params.search
+    ? {
+        OR: [
+          { referenceNumber: { contains: params.search } },
+          { profile: { fullName: { contains: params.search } } },
+          { profile: { phoneNumber: { contains: params.search } } },
+          { profile: { user: { email: { contains: params.search } } } },
+        ],
+      }
     : {};
-  const searchFilter = params.search ? {
-    OR: [
-      { referenceNumber: { contains: params.search } },
-      { profile: { fullName: { contains: params.search } } },
-      { profile: { phoneNumber: { contains: params.search } } },
-      { profile: { user: { email: { contains: params.search } } } },
-    ],
-  } : {};
-  return prisma.booking.count({ where: { ...dateFilter, ...statusFilter, ...channelFilter, ...courtFilter, ...searchFilter } });
+  return prisma.booking.count({
+    where: {
+      ...dateFilter,
+      ...statusFilter,
+      ...channelFilter,
+      ...courtFilter,
+      ...searchFilter,
+    },
+  });
 }
 
 /**
@@ -626,9 +667,9 @@ export interface CashierFilterFacets {
  * showed.
  */
 export async function countOutOfRangeUpcomingBookings(params: {
-  today: string;       // yyyy-MM-dd, venue-local
-  dateFrom: string;    // current window start (inclusive)
-  dateTo: string;      // current window end (inclusive in URL; DTO appends +1d)
+  today: string; // yyyy-MM-dd, venue-local
+  dateFrom: string; // current window start (inclusive)
+  dateTo: string; // current window end (inclusive in URL; DTO appends +1d)
 }): Promise<number> {
   const fromStart = new Date(params.dateFrom + 'T00:00:00.000Z');
   const toExclusive = new Date(
@@ -643,10 +684,7 @@ export async function countOutOfRangeUpcomingBookings(params: {
       // Two-range OR mirrors "before window" + "after window". The top-level
       // date gte still applies, so each OR branch is implicitly bounded on
       // the lower side.
-      OR: [
-        { date: { lt: fromStart } },
-        { date: { gte: toExclusive } },
-      ],
+      OR: [{ date: { lt: fromStart } }, { date: { gte: toExclusive } }],
     },
   });
 }
@@ -659,34 +697,47 @@ export async function countCashierFilterFacets(params: {
 }): Promise<CashierFilterFacets> {
   const baseWhere = (() => {
     const dateFilter = { date: cashierDateWhere(params) };
-    const statusFilter = params.statuses.length > 0 ? { status: { in: params.statuses } } : {};
+    const statusFilter =
+      params.statuses.length > 0 ? { status: { in: params.statuses } } : {};
     return { ...dateFilter, ...statusFilter };
   })();
 
-  const [onlineCount, walkinCount, statusGroups, courtGroups] = await Promise.all([
-    prisma.booking.count({ where: { ...baseWhere, profile: { userId: { not: null }, group: { slug: 'customers' } } } }),
-    prisma.booking.count({ where: { ...baseWhere, profile: { userId: null, group: { slug: 'walkins' } } } }),
-    prisma.booking.groupBy({
-      by: ['status'],
-      where: baseWhere,
-      _count: { _all: true },
-    }),
-    prisma.booking.groupBy({
-      by: ['courtId'],
-      where: baseWhere,
-      _count: { _all: true },
-      // Stable order — keep the same sort regardless of which filters
-      // are active so court pills don't reshuffle when the user picks one.
-    }),
-  ]);
+  const [onlineCount, walkinCount, statusGroups, courtGroups] =
+    await Promise.all([
+      prisma.booking.count({
+        where: {
+          ...baseWhere,
+          profile: { userId: { not: null }, group: { slug: 'customers' } },
+        },
+      }),
+      prisma.booking.count({
+        where: {
+          ...baseWhere,
+          profile: { userId: null, group: { slug: 'walkins' } },
+        },
+      }),
+      prisma.booking.groupBy({
+        by: ['status'],
+        where: baseWhere,
+        _count: { _all: true },
+      }),
+      prisma.booking.groupBy({
+        by: ['courtId'],
+        where: baseWhere,
+        _count: { _all: true },
+        // Stable order — keep the same sort regardless of which filters
+        // are active so court pills don't reshuffle when the user picks one.
+      }),
+    ]);
 
   const courtIds = courtGroups.map((g) => g.courtId);
-  const courts = courtIds.length > 0
-    ? await prisma.court.findMany({
-        where: { id: { in: courtIds } },
-        select: { id: true, name: true },
-      })
-    : [];
+  const courts =
+    courtIds.length > 0
+      ? await prisma.court.findMany({
+          where: { id: { in: courtIds } },
+          select: { id: true, name: true },
+        })
+      : [];
   const courtNameById = new Map(courts.map((c) => [c.id, c.name]));
 
   const statusMap: Record<BookingStatus, number> = {
@@ -719,7 +770,14 @@ export async function findCashierBookingByRef(
     where: { referenceNumber },
     include: {
       court: { select: { name: true, location: true } },
-      profile: { select: { fullName: true, phoneNumber: true, user: { select: { email: true } }, group: { select: { slug: true } } } },
+      profile: {
+        select: {
+          fullName: true,
+          phoneNumber: true,
+          user: { select: { email: true } },
+          group: { select: { slug: true } },
+        },
+      },
     },
   });
   if (!row) return null;
@@ -734,7 +792,8 @@ export async function markBookingCheckedIn(
     data: { status: BookingStatus.CHECKED_IN, checkedInAt: new Date() },
   });
   const updated = await findCashierBookingByRef(referenceNumber);
-  if (!updated) throw new Error('Booking ' + referenceNumber + ' not found after check-in');
+  if (!updated)
+    throw new Error('Booking ' + referenceNumber + ' not found after check-in');
   return updated;
 }
 
@@ -746,6 +805,7 @@ export async function markBookingNoShow(
     data: { status: BookingStatus.NO_SHOW, checkedInAt: null },
   });
   const updated = await findCashierBookingByRef(referenceNumber);
-  if (!updated) throw new Error('Booking ' + referenceNumber + ' not found after no-show');
+  if (!updated)
+    throw new Error('Booking ' + referenceNumber + ' not found after no-show');
   return updated;
 }
