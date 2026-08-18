@@ -13,12 +13,13 @@ import { ActionResult } from '@/lib/utils/action-result';
 export default async function CustomerDashboardPage() {
   const result = await getCustomerDashboardData();
 
-  if (result.type === ActionResult.UNAUTHORIZED) {
-    redirect(FORBIDDEN_PATH);
-  }
   if (result.type === ActionResult.UNEXPECTED) {
     throw new Error(result.message);
   }
+
+  // if (result.type !== ActionResult.SUCCESS) {
+  //   redirect(FORBIDDEN_PATH);
+  // }
 
   const {
     nextBooking,
