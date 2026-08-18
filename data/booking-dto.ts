@@ -4,6 +4,11 @@ import { BookingStatus, PaymentMethod } from '@/prisma/generated/prisma/enums';
 import type { Prisma } from '@/prisma/generated/prisma/client';
 import { formatDate, formatTime } from './dto-helpers';
 import { getYmdPht } from '@/lib/operating-hours';
+import {
+  todayInVenueTz,
+  buildPhtMidnightUtc,
+  nowPhtTimeString,
+} from '@/lib/cashier/sweep-expired-bookings';
 import type {
   BookingConfirmationDTO,
   BookingDTO,
@@ -371,6 +376,31 @@ export async function findCustomerPendingReviewCourts(
     }
   }
   return Array.from(seen.values());
+}
+
+/**
+ * Find CONFIRMED bookings whose play window has already ended (past date, or
+ * today's date with endTime <= now). Uses PHT for all date/time comparisons.
+ * Used by the bookings page to auto-flip expired bookings to NO_SHOW.
+ */
+export async function findExpiredConfirmedBookingsByUserId(
+  userId: string
+): Promise<{ id: string }[]> {
+  const todayYmd = todayInVenueTz();
+  const todayDate = buildPhtMidnightUtc(todayYmd);
+  const nowPhtTime = nowPhtTimeString(); // "HH:mm:ss" PHT
+
+  return prisma.booking.findMany({
+    where: {
+      status: BookingStatus.CONFIRMED,
+      profile: { userId },
+      OR: [
+        { date: { lt: todayDate } },
+        { date: todayDate, endTime: { lte: nowPhtTime } },
+      ],
+    },
+    select: { id: true },
+  });
 }
 
 export async function findCustomerBookingByRef(
