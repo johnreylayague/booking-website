@@ -3,7 +3,11 @@ import 'server-only';
 import { getSessionUserDTO, type SessionUserDTO } from '@/data/auth';
 import { getUserPermissions } from '@/data/permissions-dto';
 import { hasPermission } from '@/lib/utils/permissions';
-import { can, requirePermission, type RequirePermissionResult } from '@/services/permission-service';
+import {
+  can,
+  requirePermission,
+  type RequirePermissionResult,
+} from '@/services/permission-service';
 import { withErrorHandling } from '@/lib/queries/errors';
 import {
   findActivePageByPath,
@@ -19,7 +23,7 @@ import type {
 } from '@/lib/dto/page';
 import { PERMISSIONS } from '@/constants/permissions';
 import type { PaginatedResult } from '@/lib/types';
-import { ActionResult } from '@/lib/utils/action-result';
+import { ActionResult, type ServiceResult } from '@/lib/utils/action-result';
 
 /**
  * Page service — auth + business rules.
@@ -30,19 +34,24 @@ import { ActionResult } from '@/lib/utils/action-result';
  * pure data access — no auth, no throws.
  */
 
+export type PageAccessData = {
+  page: PageDTO;
+  user: SessionUserDTO;
+  perms: string[];
+};
+
 // ─────────────────────────────────────────────────────────────────────────────
 // Access gate
 // ─────────────────────────────────────────────────────────────────────────────
 
 /**
- * Pure data-access gate. Returns the matched page AND the session user on
- * success, so callers don't re-derive the session the gate already resolved.
- * Returns an inline discriminated union — never throws (except on UNEXPECTED).
+ * Pure data-access gate. Returns `ServiceResult<PageAccessData>` — matching
+ * the shape of `getCustomerBookingsPageData` and other service functions.
  *
  * Branch contract (matched by `app/(protected)/layout.tsx`):
- *   - `SUCCESS`          → page + user + perms returned
+ *   - `SUCCESS`          → data: { page, user, perms }
  *   - `UNAUTHORIZED`     → caller redirects to per-prefix login
- *   - `NO_MATCHING_PAGE` → caller redirects to role dashboard
+ *   - `NO_MATCHING_PAGE` → caller redirects to role dashboard; may carry `perms`
  *   - `FORBIDDEN`        → caller redirects to /forbidden
  *
  * Check order (matches the project's "session before permission" pattern):
@@ -57,12 +66,19 @@ import { ActionResult } from '@/lib/utils/action-result';
  * `app/(protected)/layout.tsx`, which shares its matcher scope with
  * `proxy.ts`. Public paths are not gated.
  */
-export async function requirePageAccess(pathname: string) {
+export async function requirePageAccess(
+  pathname: string
+): Promise<ServiceResult<PageAccessData | { perms: string[] }>> {
   try {
     // 1. Session check.
     const user = await getSessionUserDTO();
+
     if (!user) {
-      return { type: ActionResult.UNAUTHORIZED, pathname };
+      return {
+        type: ActionResult.UNAUTHORIZED,
+        data: null,
+        message: 'Please log in.',
+      };
     }
 
     // 2. Permission check — `getUserPermissions` is `cache()`-wrapped.
@@ -72,7 +88,11 @@ export async function requirePageAccess(pathname: string) {
     const page = await findActivePageByPath(pathname);
 
     if (!page) {
-      return { type: ActionResult.NO_MATCHING_PAGE, pathname, perms };
+      return {
+        type: ActionResult.NO_MATCHING_PAGE,
+        data: { perms },
+        message: `No active page matches "${pathname}".`,
+      };
     }
 
     // 4. Capability check. Exact key match on `page.requiredPermissionKey`.
@@ -81,16 +101,25 @@ export async function requirePageAccess(pathname: string) {
       if (!hasPermission(perms, key)) {
         return {
           type: ActionResult.FORBIDDEN,
-          message: `Missing permission "${key}"`,
+          data: null,
+          message: `Missing permission "${key}".`,
         };
       }
     }
 
-    return { type: ActionResult.SUCCESS, page, user, perms };
+    return {
+      type: ActionResult.SUCCESS,
+      data: { page, user, perms },
+      message: 'Access granted.',
+    };
   } catch (error) {
     return {
       type: ActionResult.UNEXPECTED,
-      message: error instanceof Error ? error.message : 'An unexpected error occurred.',
+      data: null,
+      message:
+        error instanceof Error
+          ? error.message
+          : 'An unexpected error occurred.',
     };
   }
 }
@@ -126,7 +155,9 @@ export async function getVisiblePagesForUser(userId: string | undefined) {
 /**
  * Admin: full list of pages (for the Pages tab). Gated by `pages.*`.
  */
-export async function getAllPagesForAdmin(): Promise<PageDTO[] | RequirePermissionResult> {
+export async function getAllPagesForAdmin(): Promise<
+  PageDTO[] | RequirePermissionResult
+> {
   const result = await requirePermission(PERMISSIONS.PAGES_ALL);
   if (result.type !== ActionResult.SUCCESS) {
     return result;

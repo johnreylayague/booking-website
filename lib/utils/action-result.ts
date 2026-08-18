@@ -41,8 +41,13 @@ export type BaseActionResult<TValidation extends object = object> =
  *
  * Unlike `BaseActionResult` (server-action results with `errors` on validation),
  * this carries a `data: T` payload on success and `data: null` on error branches.
+ *
+ * `perms` on `NO_MATCHING_PAGE` is optional — only needed by `layout.tsx` to
+ * determine the correct role dashboard for redirect.
  */
 export type ServiceResult<T> =
-  | { type: typeof ActionResult.SUCCESS;     data: T;    message: string }
-  | { type: typeof ActionResult.UNAUTHORIZED; data: null; message: string }
-  | { type: typeof ActionResult.UNEXPECTED;  data: null; message: string };
+  | { type: typeof ActionResult.SUCCESS;       data: T;                message: string }
+  | { type: typeof ActionResult.UNAUTHORIZED;  data: null;             message: string }
+  | { type: typeof ActionResult.FORBIDDEN;     data: null;             message: string }
+  | { type: typeof ActionResult.NO_MATCHING_PAGE; data: T; message: string }
+  | { type: typeof ActionResult.UNEXPECTED;    data: null;             message: string };
