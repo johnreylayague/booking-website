@@ -1,9 +1,8 @@
 import 'server-only';
 import { BookingStatus } from '@/prisma/generated/prisma/enums';
-import { ActionResult } from '@/lib/utils/action-result';
-import { getCustomerBookings } from '@/services/booking-service';
-import type { CustomerBookingDTO } from '@/data/booking-dto';
-import type { RequirePermissionResult } from '@/services/permission-service';
+import { ActionResult, type ServiceResult } from '@/lib/utils/action-result';
+import { getSessionUserDTO } from '@/data/auth';
+import { findCustomerBookings, type CustomerBookingDTO } from '@/data/booking-dto';
 
 export interface CustomerBookingsPageData {
   upcoming: CustomerBookingDTO[];
@@ -11,27 +10,35 @@ export interface CustomerBookingsPageData {
   cancelled: CustomerBookingDTO[];
 }
 
-/**
- * Customer bookings page — orchestrates the three booking tabs (upcoming,
- * past, cancelled) and the review-eligibility set for the past tab.
- *
- * All filter/sort logic lives here so the page component is a thin async
- * server component that only renders JSX.
- */
-export async function getCustomerBookingsPageData(): Promise<CustomerBookingsPageData | RequirePermissionResult> {
-  const result = await getCustomerBookings();
-  if (!('type' in result) || result.type !== ActionResult.SUCCESS) {
-    return result as RequirePermissionResult;
+export async function getCustomerBookingsPageData(): Promise<ServiceResult<CustomerBookingsPageData>> {
+  try {
+    const userResult = await getSessionUserDTO();
+    if (!userResult) {
+      return {
+        type: ActionResult.UNAUTHORIZED,
+        data: null,
+        message: 'Please log in to view your bookings.',
+      };
+    }
+
+    const allBookings = await findCustomerBookings(userResult.id);
+
+    const upcoming = allBookings.filter((b) => b.status === BookingStatus.CONFIRMED);
+    const past = allBookings.filter((b) => b.status === BookingStatus.COMPLETED);
+    const cancelled = allBookings.filter(
+      (b) => b.status === BookingStatus.CANCELLED || b.status === BookingStatus.REFUNDED
+    );
+
+    return {
+      type: ActionResult.SUCCESS,
+      data: { upcoming, past, cancelled },
+      message: 'Bookings loaded.',
+    };
+  } catch (error) {
+    return {
+      type: ActionResult.UNEXPECTED,
+      data: null,
+      message: error instanceof Error ? error.message : 'An unexpected error occurred.',
+    };
   }
-  const allBookings = result as unknown as CustomerBookingDTO[];
-
-  const upcoming = allBookings.filter(
-    (b) => b.status === BookingStatus.CONFIRMED
-  );
-  const past = allBookings.filter((b) => b.status === BookingStatus.COMPLETED);
-  const cancelled = allBookings.filter(
-    (b) => b.status === BookingStatus.CANCELLED || b.status === BookingStatus.REFUNDED
-  );
-
-  return { upcoming, past, cancelled };
 }
