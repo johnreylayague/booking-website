@@ -6,7 +6,7 @@ import { VENUE_TZ_OFFSET_MINUTES } from '@/lib/dto/booking';
  * todayInVenueTz — mirrors the page.tsx local helper.
  * Returns today's date as yyyy-MM-dd in Philippine Time (UTC+8).
  */
-function todayInVenueTz(): string {
+export function todayInVenueTz(): string {
   // Date.now() is unreliable on this host — use new Date() instance methods instead.
   // new Date().toISOString() gives correct UTC time; extract UTC components and
   // compute the PHT date by adding the offset.
@@ -29,7 +29,7 @@ function todayInVenueTz(): string {
 /**
  * Construct a UTC Date representing PHT midnight on the given yyyy-MM-dd.
  */
-function buildPhtMidnightUtc(ymd: string): Date {
+export function buildPhtMidnightUtc(ymd: string): Date {
   return new Date(`${ymd}T00:00:00+08:00`);
 }
 
@@ -104,7 +104,7 @@ function isPhtTimeBefore(
  * PHT-time math used in this file: `nowUtc + 8h`, mod 24 for the
  * hour, minute unchanged.
  */
-function nowPhtTimeString(): string {
+export function nowPhtTimeString(): string {
   const nowUtc = new Date();
   const utcH = nowUtc.getUTCHours();
   const utcM = nowUtc.getUTCMinutes();
