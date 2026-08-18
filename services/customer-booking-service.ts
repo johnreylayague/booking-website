@@ -1,6 +1,6 @@
 import 'server-only';
 import { ActionResult, type ServiceResult } from '@/lib/utils/action-result';
-import { getSessionUserDTO } from '@/data/auth';
+import { requireAuth } from '@/actions/auth-actions';
 import {
   findCustomerBookings,
   type CustomerBookingsByGroupDTO,
@@ -10,16 +10,9 @@ export type CustomerBookingsPageData = CustomerBookingsByGroupDTO;
 
 export async function getCustomerBookingsPageData(): Promise<ServiceResult<CustomerBookingsPageData>> {
   try {
-    const userResult = await getSessionUserDTO();
-    if (!userResult) {
-      return {
-        type: ActionResult.UNAUTHORIZED,
-        data: null,
-        message: 'Please log in to view your bookings.',
-      };
-    }
+    const user = await requireAuth();
 
-    const grouped = await findCustomerBookings(userResult.id);
+    const grouped = await findCustomerBookings(user.id);
 
     return {
       type: ActionResult.SUCCESS,
