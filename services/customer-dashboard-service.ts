@@ -4,6 +4,8 @@ import { getSessionUserDTO } from '@/data/auth';
 import {
   findCustomerNextBooking,
   findCustomerPendingReviewCourts,
+  findExpiredConfirmedBookingsByUserId,
+  markBookingsNoShowByIds,
 } from '@/data/booking-dto';
 import type { NextBookingData } from '@/lib/dto/booking';
 import { ActionResult } from '@/lib/utils/action-result';
@@ -29,9 +31,13 @@ export async function getCustomerDashboardData(): Promise<GetCustomerDashboardRe
       };
     }
 
-    // All filtering, sorting, and distinct-by logic lives in the data
-    // layer. The service just composes two queries and unpacks the result
-    // into the dashboard shape.
+    // Auto-flip: clear any past-dated CONFIRMED bookings so the next
+    // booking card never shows an expired booking.
+    const expired = await findExpiredConfirmedBookingsByUserId(userResult.id);
+    if (expired.length > 0) {
+      await markBookingsNoShowByIds(expired.map((b) => b.id));
+    }
+
     const [nextBooking, pendingReviewCourts] = await Promise.all([
       findCustomerNextBooking(userResult.id),
       findCustomerPendingReviewCourts(userResult.id, new Date()),
