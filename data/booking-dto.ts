@@ -234,10 +234,13 @@ export interface CustomerBookingDTO {
 }
 
 export async function findCustomerBookings(
-  userId: string
+  userId: string,
+  statuses?: BookingStatus[]
 ): Promise<CustomerBookingDTO[]> {
+  const statusFilter =
+    statuses && statuses.length > 0 ? { status: { in: statuses } } : {};
   const rows = await prisma.booking.findMany({
-    where: { profile: { userId } },
+    where: { profile: { userId }, ...statusFilter },
     orderBy: { date: 'desc' },
     include: {
       court: { select: { id: true, uuid: true, name: true, location: true } },
