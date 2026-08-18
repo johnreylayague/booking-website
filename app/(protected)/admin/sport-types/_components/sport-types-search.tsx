@@ -21,8 +21,8 @@ export function SportTypesSearch() {
     setSearchValue(searchParams.get('search') ?? '');
   }, [searchParams]);
 
-  // eslint-disable-next-line react-hooks/set-state-in-effect -- router.push updates URL state, not component state
-  // eslint-disable-next-line react-hooks/exhaustive-deps -- pathname/router are stable; debouncedSearch is the only trigger
+   
+   
   useEffect(() => {
     const params = new URLSearchParams(searchParams);
     if (debouncedSearch) {

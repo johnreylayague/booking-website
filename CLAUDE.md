@@ -43,23 +43,9 @@ npx playwright test              # E2E tests
 npx playwright test tests/<file> # Specific test file
 ```
 
-## Source of Truth: docs/workflow/
+## Code Format
 
-Detailed conventions live in `docs/workflow/`. Use this map:
-
-| Topic                                           | See                                        |
-| ----------------------------------------------- | ------------------------------------------ |
-| Tech stack, architecture, folder structure      | `docs/workflow/01-architecture.md`         |
-| Form patterns, server actions, schemas, naming  | `docs/workflow/03-developer-guide.md`      |
-| Design tokens, visual language                  | `docs/workflow/04-design-system.md`        |
-| Frontend UI patterns, accessibility             | `docs/workflow/05-frontend-conventions.md` |
-| Backend: server actions, Prisma, error handling | `docs/workflow/06-backend-conventions.md`  |
-| Security rules                                  | `docs/workflow/07-security.md`             |
-| All docs index                                  | `docs/workflow/09-index.md`                |
-
-## Before You Code
-
-Before any code change, check the relevant `docs/workflow/` doc for current conventions on that topic. Use the table above to find the right doc. Conventions in `docs/workflow/` take precedence over memory or default patterns.
+Follow `docs/notes/code-format.md` for all code changes. Use `add-code-format-rule` skill to append new rules.
 
 ## Security Flag Rules
 

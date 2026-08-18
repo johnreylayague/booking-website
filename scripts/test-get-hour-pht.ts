@@ -7,7 +7,7 @@ const cases: Case[] = [];
 function check(name: string, got: number, want: number): void {
   cases.push({ name, got, want });
   const ok = got === want;
-  // eslint-disable-next-line no-console
+   
   console.log(`${ok ? 'PASS' : 'FAIL'} ${name}  got=${got}  want=${want}`);
 }
 
@@ -26,7 +26,7 @@ check('PHT 23:59:59 → 23', getHourPhtFromTime(new Date('1970-01-01T23:59:59.00
 const nowPht = getCurrentPhtHour();
 const nowReasonable = nowPht >= 0 && nowPht <= 23;
 cases.push({ name: 'nowPht in 0..23', got: nowPht, want: nowReasonable ? nowPht : -1 });
-// eslint-disable-next-line no-console
+ 
 console.log(`${nowReasonable ? 'PASS' : 'FAIL'} nowPht in 0..23  got=${nowPht}`);
 
 // --- parsePhtTimeOfDay: should produce a Date whose UTC fields are PHT ---
@@ -38,9 +38,9 @@ check('parsePhtTimeOfDay 06:30 → 6', getHourPhtFromTime(parsePhtTimeOfDay('06:
 
 const failed = cases.filter((c) => c.got !== c.want);
 if (failed.length > 0) {
-  // eslint-disable-next-line no-console
+   
   console.error(`\n${failed.length} case(s) failed`);
   process.exit(1);
 }
-// eslint-disable-next-line no-console
+ 
 console.log(`\nAll ${cases.length} cases passed`);

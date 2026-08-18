@@ -29,7 +29,7 @@ export async function saveProfile(
   const data = result.data;
 
   try {
-    let profile = await getProfile();
+    const profile = await getProfile();
 
     if (!profile) {
       await createProfile(user.id, {

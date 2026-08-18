@@ -34,3 +34,15 @@ export type BaseActionResult<TValidation extends object = object> =
   | { type: typeof ActionResult.FORBIDDEN; message: string }
   | { type: typeof ActionResult.CONFLICT; message: string }
   | { type: typeof ActionResult.UNEXPECTED; message: string };
+
+/**
+ * Generic service-layer result — wraps any typed success payload `T`.
+ * Use for service functions that return `Promise<ServiceResult<T>>`.
+ *
+ * Unlike `BaseActionResult` (server-action results with `errors` on validation),
+ * this carries a `data: T` payload on success and `data: null` on error branches.
+ */
+export type ServiceResult<T> =
+  | { type: typeof ActionResult.SUCCESS;     data: T;    message: string }
+  | { type: typeof ActionResult.UNAUTHORIZED; data: null; message: string }
+  | { type: typeof ActionResult.UNEXPECTED;  data: null; message: string };
