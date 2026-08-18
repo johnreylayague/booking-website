@@ -1,14 +1,12 @@
 import 'server-only';
-import { BookingStatus } from '@/prisma/generated/prisma/enums';
 import { ActionResult, type ServiceResult } from '@/lib/utils/action-result';
 import { getSessionUserDTO } from '@/data/auth';
-import { findCustomerBookings, type CustomerBookingDTO } from '@/data/booking-dto';
+import {
+  findCustomerBookingsGrouped,
+  type CustomerBookingsByGroupDTO,
+} from '@/data/booking-dto';
 
-export interface CustomerBookingsPageData {
-  upcoming: CustomerBookingDTO[];
-  past: CustomerBookingDTO[];
-  cancelled: CustomerBookingDTO[];
-}
+export type CustomerBookingsPageData = CustomerBookingsByGroupDTO;
 
 export async function getCustomerBookingsPageData(): Promise<ServiceResult<CustomerBookingsPageData>> {
   try {
@@ -21,15 +19,11 @@ export async function getCustomerBookingsPageData(): Promise<ServiceResult<Custo
       };
     }
 
-    const [upcoming, past, cancelled] = await Promise.all([
-      findCustomerBookings(userResult.id, [BookingStatus.CONFIRMED]),
-      findCustomerBookings(userResult.id, [BookingStatus.COMPLETED]),
-      findCustomerBookings(userResult.id, [BookingStatus.CANCELLED, BookingStatus.REFUNDED]),
-    ]);
+    const grouped = await findCustomerBookingsGrouped(userResult.id);
 
     return {
       type: ActionResult.SUCCESS,
-      data: { upcoming, past, cancelled },
+      data: grouped,
       message: 'Bookings loaded.',
     };
   } catch (error) {
