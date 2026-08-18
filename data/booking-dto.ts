@@ -4,6 +4,9 @@ import { BookingStatus, PaymentMethod } from '@/prisma/generated/prisma/enums';
 import type { Prisma } from '@/prisma/generated/prisma/client';
 import { formatDate, formatTime } from './dto-helpers';
 import { getYmdPht } from '@/lib/operating-hours';
+import { format } from 'date-fns';
+import { TZDate } from '@date-fns/tz';
+import { VENUE_TZ } from '@/constants/timezone';
 import {
   todayInVenueTz,
   buildPhtMidnightUtc,
@@ -406,8 +409,7 @@ export async function findExpiredConfirmedBookingsByUserId(
 
   // Leg 2: today's rows past endTime — fetch in JS, filter in JS
   // (Prisma rejects TIME-column compare with raw "HH:mm:ss" strings)
-  const todayRows: { id: string; endTime: Date }[] =
-    await prisma.$queryRaw`
+  const todayRows: { id: string; endTime: Date }[] = await prisma.$queryRaw`
       SELECT id, endTime
       FROM booking
       WHERE DATE_FORMAT(date, '%Y-%m-%d') = ${todayYmd}
@@ -420,21 +422,22 @@ export async function findExpiredConfirmedBookingsByUserId(
     .filter((b) => isPhtTimeBefore(b.endTime, nowPhtTime))
     .map((b) => b.id);
 
-  return [
-    ...pastRows,
-    ...todayExpired.map((id) => ({ id })),
-  ];
+  return [...pastRows, ...todayExpired.map((id) => ({ id }))];
 }
 
 /**
- * Returns true when timeA < timeB, both "HH:mm:ss" PHT strings.
+ * Returns true when timeA (Date with UTC fields = PHT hour) is before
+ * timeB ("HH:mm:ss" PHT string). Both formatted via date-fns and compared
+ * as seconds-since-PHT-midnight.
  */
 function isPhtTimeBefore(timeA: Date, timeB: string): boolean {
-  const [ha, ma, sa] = timeA.toTimeString().slice(0, 8).split(':').map(Number);
-  const [hb, mb, sb] = timeB.split(':').map(Number);
-  if (ha !== hb) return ha < hb;
-  if (ma !== mb) return ma < mb;
-  return sa < sb;
+  const a = format(new TZDate(timeA.getTime(), VENUE_TZ), 'HH:mm:ss');
+  return secondsOfDay(a) < secondsOfDay(timeB);
+}
+
+function secondsOfDay(hms: string): number {
+  const [h, m, s] = hms.split(':').map(Number);
+  return h * 3600 + m * 60 + s;
 }
 
 export async function findCustomerBookingByRef(
