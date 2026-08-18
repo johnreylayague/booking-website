@@ -19,8 +19,14 @@ import type {
 } from '@/lib/dto/page';
 import { PERMISSIONS } from '@/constants/permissions';
 import type { PaginatedResult } from '@/lib/types';
-import { ActionResult } from '@/lib/utils/action-result';
-import { PageAccessResult } from '@/lib/utils/page-access-result';
+import { ActionResult, type ServiceResult } from '@/lib/utils/action-result';
+
+export type PageAccessData = {
+  page: PageNavDTO;
+  user: SessionUserDTO;
+  perms: string[];
+  pathname: string;
+};
 
 /**
  * Page service — auth + business rules.
@@ -38,20 +44,20 @@ import { PageAccessResult } from '@/lib/utils/page-access-result';
 /**
  * Pure data-access gate. Returns the matched page AND the session user on
  * success, so callers don't re-derive the session the gate already resolved.
- * Returns a `PageAccessResult` discriminated union — never throws.
+ * Returns a `ServiceResult<PageAccessData>` — never throws.
  *
  * Branch contract (matched by `app/(protected)/layout.tsx`):
- *   - `SUCCESS`          → page + user + perms returned
- *   - `UNAUTHORIZED`     → caller redirects to per-prefix login
- *   - `NO_MATCHING_PAGE` → caller redirects to role dashboard
- *   - `FORBIDDEN`        → caller redirects to /forbidden
+ *   - `SUCCESS`      → { page, user, perms, pathname } returned
+ *   - `UNAUTHORIZED` → no session, no matching page, or missing permission
+ *   - `UNEXPECTED`  → caller treats as fatal; throws
  *
  * Check order (matches the project's "session before permission" pattern):
  *   1. Session check.
- *   2. Page check — exact `pathPattern` match against ACTIVE pages only.
+ *   2. Permission check — `getUserPermissions` is `cache()`-wrapped.
+ *   3. Page check — exact `pathPattern` match against ACTIVE pages only.
  *      `pathPattern` is unique, so this is a single-row lookup; a missing
  *      row and a deactivated row are both treated as "no such page".
- *   3. Permission check via exact key match (`hasPermission`).
+ *   4. Permission check via exact key match (`hasPermission`).
  *
  * Invariant: callers must pass a pathname under a protected prefix
  * (`/admin/*`, `/staff/*`, `/customer/*`). The gate is only invoked from
@@ -60,35 +66,56 @@ import { PageAccessResult } from '@/lib/utils/page-access-result';
  */
 export async function requirePageAccess(
   pathname: string
-): Promise<PageAccessResult> {
-  // 1. Session check.
-  const user = await getSessionUserDTO();
-  if (!user) {
-    return { type: ActionResult.UNAUTHORIZED, pathname };
-  }
-
-  // 2. Permission check — `getUserPermissions` is `cache()`-wrapped.
-  const perms = await getUserPermissions(user.id);
-
-  // 3. Page check. Single-row lookup; `pathPattern` is @unique.
-  const page = await findActivePageByPath(pathname);
-
-  if (!page) {
-    return { type: ActionResult.NO_MATCHING_PAGE, pathname, perms };
-  }
-
-  // 4. Capability check. Exact key match on `page.requiredPermissionKey`.
-  if (page.requiredPermissionKey) {
-    const key = page.requiredPermissionKey;
-    if (!hasPermission(perms, key)) {
+): Promise<ServiceResult<PageAccessData>> {
+  try {
+    // 1. Session check.
+    const user = await getSessionUserDTO();
+    if (!user) {
       return {
-        type: ActionResult.FORBIDDEN,
-        message: `Missing permission "${key}"`,
+        type: ActionResult.UNAUTHORIZED,
+        data: null,
+        message: 'Please log in to continue.',
       };
     }
-  }
 
-  return { type: ActionResult.SUCCESS, page, user, perms };
+    // 2. Permission check — `getUserPermissions` is `cache()`-wrapped.
+    const perms = await getUserPermissions(user.id);
+
+    // 3. Page check. Single-row lookup; `pathPattern` is @unique.
+    const page = await findActivePageByPath(pathname);
+
+    if (!page) {
+      return {
+        type: ActionResult.UNAUTHORIZED,
+        data: null,
+        message: 'No page registered for this path.',
+      };
+    }
+
+    // 4. Capability check. Exact key match on `page.requiredPermissionKey`.
+    if (page.requiredPermissionKey) {
+      const key = page.requiredPermissionKey;
+      if (!hasPermission(perms, key)) {
+        return {
+          type: ActionResult.UNAUTHORIZED,
+          data: null,
+          message: `Missing permission "${key}"`,
+        };
+      }
+    }
+
+    return {
+      type: ActionResult.SUCCESS,
+      data: { page, user, perms, pathname },
+      message: 'Access granted.',
+    };
+  } catch (error) {
+    return {
+      type: ActionResult.UNEXPECTED,
+      data: null,
+      message: error instanceof Error ? error.message : 'An unexpected error occurred.',
+    };
+  }
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
