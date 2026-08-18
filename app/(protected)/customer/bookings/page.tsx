@@ -1,7 +1,7 @@
 import { redirect } from 'next/navigation';
 import { getCustomerBookingsPageData, type CustomerBookingsPageData } from '@/services/customer-booking-service';
 import { ActionResult } from '@/lib/utils/action-result';
-import { FORBIDDEN_PATH, loginRouteFor } from '@/constants/routes';
+import { FORBIDDEN_PATH } from '@/constants/routes';
 import { BookingCard } from './_components/booking-card';
 import { BookingsClient } from './_components/bookings-client';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
@@ -9,13 +9,14 @@ import { Empty, EmptyTitle, EmptyDescription } from '@/components/ui/empty';
 
 export default async function BookingsPage() {
   const result = await getCustomerBookingsPageData();
-  if (!('type' in result)) {
+  if (result.type === ActionResult.UNAUTHORIZED) {
     redirect(FORBIDDEN_PATH);
   }
-  if (result.type !== ActionResult.SUCCESS) {
-    redirect(FORBIDDEN_PATH);
+
+  if (result.type === ActionResult.UNEXPECTED) {
+    throw new Error(result.message);
   }
-  const { upcoming, past, cancelled } = result as unknown as CustomerBookingsPageData;
+  const { upcoming, past, cancelled } = result.data;
 
   return (
     <div className="container py-8">
