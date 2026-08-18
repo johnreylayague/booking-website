@@ -1,4 +1,5 @@
 import { BookingStatus, PaymentMethod } from '@/prisma/generated/prisma/enums';
+import type { CustomerBookingDTO } from '@/data/booking-dto';
 
 export type BookingStatusDTO = 'upcoming' | 'pending' | 'completed' | 'cancelled' | 'refunded';
 
@@ -97,6 +98,31 @@ export type CashierChannel = 'online' | 'walkin';
  * startAt / endAt are precomputed ISO strings (UTC) so the client
  * never has to parse date + time strings itself.
  */
+/**
+ * A court that a customer has at least one COMPLETED booking for — used by the
+ * customer dashboard to power the "Review now" CTA. Derived from
+ * `data/booking-dto.ts:findCustomerPendingReviewCourts`.
+ */
+export interface PendingReviewCourtDTO {
+  courtDbId: number;
+  courtName: string;
+}
+
+/**
+ * Bundle of data for the customer dashboard page: next booking summary,
+ * pending review count, and the first court awaiting a review.
+ *
+ * Exported here so other pages / future services can reuse the shape
+ * without importing from the service module.
+ */
+export interface NextBookingData {
+  nextBooking: CustomerBookingDTO | null;
+  pendingReviewCount: number;
+  firstCourt: PendingReviewCourtDTO | null;
+  firstName: string;
+  userFullName: string | null;
+}
+
 export interface CashierBookingRowDTO {
   id: string;
   referenceNumber: string;

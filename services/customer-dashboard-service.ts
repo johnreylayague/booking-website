@@ -5,20 +5,11 @@ import {
   findCustomerNextBooking,
   findCustomerPendingReviewCourts,
 } from '@/data/booking-dto';
-import type { CustomerBookingDTO } from '@/data/dto-types';
+import type { NextBookingData } from '@/lib/dto/booking';
+import { ActionResult } from '@/lib/utils/action-result';
+import type { ServiceResult } from '@/lib/utils/action-result';
 
-export interface NextBookingData {
-  nextBooking: CustomerBookingDTO | null;
-  pendingReviewCount: number;
-  firstCourt: { courtDbId: number; courtName: string } | null;
-  firstName: string;
-  userFullName: string | null;
-}
-
-export type GetCustomerDashboardResult =
-  | { type: 'success';  data: NextBookingData; message: 'Dashboard loaded.' }
-  | { type: 'unauthorized'; data: null; message: string }
-  | { type: 'unexpected';  data: null; message: string };
+export type GetCustomerDashboardResult = ServiceResult<NextBookingData>;
 
 /**
  * Customer dashboard — composes next booking, pending review count, and
@@ -31,7 +22,11 @@ export async function getCustomerDashboardData(): Promise<GetCustomerDashboardRe
   try {
     const userResult = await getSessionUserDTO();
     if (!userResult) {
-      return { type: 'unauthorized', data: null, message: 'Please log in to view your dashboard.' };
+      return {
+        type: ActionResult.UNAUTHORIZED,
+        data: null,
+        message: 'Please log in to view your dashboard.',
+      };
     }
 
     // All filtering, sorting, and distinct-by logic lives in the data
@@ -49,15 +44,24 @@ export async function getCustomerDashboardData(): Promise<GetCustomerDashboardRe
     const userFullName = userResult?.name ?? null;
 
     return {
-      type: 'success',
-      data: { nextBooking, pendingReviewCount, firstCourt, firstName, userFullName },
+      type: ActionResult.SUCCESS,
+      data: {
+        nextBooking,
+        pendingReviewCount,
+        firstCourt,
+        firstName,
+        userFullName,
+      },
       message: 'Dashboard loaded.',
     };
   } catch (error) {
     return {
-      type: 'unexpected',
+      type: ActionResult.UNEXPECTED,
       data: null,
-      message: error instanceof Error ? error.message : 'An unexpected error occurred.',
+      message:
+        error instanceof Error
+          ? error.message
+          : 'An unexpected error occurred.',
     };
   }
 }

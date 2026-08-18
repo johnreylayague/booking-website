@@ -19,6 +19,7 @@ import type {
   CashierRowStatus,
   ConfirmedBookingSlotDTO,
   OperatingHoursDTO,
+  PendingReviewCourtDTO,
 } from '@/lib/dto/booking';
 
 /**
@@ -316,7 +317,7 @@ export async function findCustomerNextBooking(
 export async function findCustomerPendingReviewCourts(
   userId: string,
   now: Date
-): Promise<{ courtDbId: number; courtName: string }[]> {
+): Promise<PendingReviewCourtDTO[]> {
   const rows = await prisma.booking.findMany({
     where: { profile: { userId }, status: BookingStatus.COMPLETED },
     orderBy: [{ date: 'asc' }, { startTime: 'asc' }],
