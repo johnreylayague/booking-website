@@ -37,7 +37,7 @@ import { ActionResult } from '@/lib/utils/action-result';
 /**
  * Pure data-access gate. Returns the matched page AND the session user on
  * success, so callers don't re-derive the session the gate already resolved.
- * Returns a `PageAccessResult` discriminated union — never throws.
+ * Returns an inline discriminated union — never throws (except on UNEXPECTED).
  *
  * Branch contract (matched by `app/(protected)/layout.tsx`):
  *   - `SUCCESS`          → page + user + perms returned
@@ -57,37 +57,42 @@ import { ActionResult } from '@/lib/utils/action-result';
  * `app/(protected)/layout.tsx`, which shares its matcher scope with
  * `proxy.ts`. Public paths are not gated.
  */
-export async function requirePageAccess(
-  pathname: string
-) {
-  // 1. Session check.
-  const user = await getSessionUserDTO();
-  if (!user) {
-    return { type: ActionResult.UNAUTHORIZED, pathname };
-  }
-
-  // 2. Permission check — `getUserPermissions` is `cache()`-wrapped.
-  const perms = await getUserPermissions(user.id);
-
-  // 3. Page check. Single-row lookup; `pathPattern` is @unique.
-  const page = await findActivePageByPath(pathname);
-
-  if (!page) {
-    return { type: ActionResult.NO_MATCHING_PAGE, pathname, perms };
-  }
-
-  // 4. Capability check. Exact key match on `page.requiredPermissionKey`.
-  if (page.requiredPermissionKey) {
-    const key = page.requiredPermissionKey;
-    if (!hasPermission(perms, key)) {
-      return {
-        type: ActionResult.FORBIDDEN,
-        message: `Missing permission "${key}"`,
-      };
+export async function requirePageAccess(pathname: string) {
+  try {
+    // 1. Session check.
+    const user = await getSessionUserDTO();
+    if (!user) {
+      return { type: ActionResult.UNAUTHORIZED, pathname };
     }
-  }
 
-  return { type: ActionResult.SUCCESS, page, user, perms };
+    // 2. Permission check — `getUserPermissions` is `cache()`-wrapped.
+    const perms = await getUserPermissions(user.id);
+
+    // 3. Page check. Single-row lookup; `pathPattern` is @unique.
+    const page = await findActivePageByPath(pathname);
+
+    if (!page) {
+      return { type: ActionResult.NO_MATCHING_PAGE, pathname, perms };
+    }
+
+    // 4. Capability check. Exact key match on `page.requiredPermissionKey`.
+    if (page.requiredPermissionKey) {
+      const key = page.requiredPermissionKey;
+      if (!hasPermission(perms, key)) {
+        return {
+          type: ActionResult.FORBIDDEN,
+          message: `Missing permission "${key}"`,
+        };
+      }
+    }
+
+    return { type: ActionResult.SUCCESS, page, user, perms };
+  } catch (error) {
+    return {
+      type: ActionResult.UNEXPECTED,
+      message: error instanceof Error ? error.message : 'An unexpected error occurred.',
+    };
+  }
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
