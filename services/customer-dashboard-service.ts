@@ -1,6 +1,6 @@
 // services/customer-dashboard-service.ts
 import 'server-only';
-import { getSessionUserDTO } from '@/data/auth';
+import { requireAuth } from '@/actions/auth-actions';
 import {
   findCustomerNextBooking,
   findCustomerPendingReviewCourts,
@@ -20,28 +20,21 @@ export type GetCustomerDashboardResult = ServiceResult<NextBookingData>;
  */
 export async function getCustomerDashboardData(): Promise<GetCustomerDashboardResult> {
   try {
-    const userResult = await getSessionUserDTO();
-    if (!userResult) {
-      return {
-        type: ActionResult.UNAUTHORIZED,
-        data: null,
-        message: 'Please log in to view your dashboard.',
-      };
-    }
+    const user = await requireAuth();
 
     // All filtering, sorting, and distinct-by logic lives in the data
     // layer. The service just composes two queries and unpacks the result
     // into the dashboard shape.
     const [nextBooking, pendingReviewCourts] = await Promise.all([
-      findCustomerNextBooking(userResult.id),
-      findCustomerPendingReviewCourts(userResult.id, new Date()),
+      findCustomerNextBooking(user.id),
+      findCustomerPendingReviewCourts(user.id, new Date()),
     ]);
 
     const pendingReviewCount = pendingReviewCourts.length;
     const firstCourt = pendingReviewCourts[0] ?? null;
 
-    const firstName = userResult?.name?.split(' ')[0] ?? 'there';
-    const userFullName = userResult?.name ?? null;
+    const firstName = user.name.split(' ')[0] ?? 'there';
+    const userFullName = user.name ?? null;
 
     return {
       type: ActionResult.SUCCESS,
