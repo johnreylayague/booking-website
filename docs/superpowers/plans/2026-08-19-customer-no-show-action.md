@@ -1,14 +1,35 @@
-# Customer Self No-Show Auto-Flip on Dashboard Refresh — Implementation Plan
+# Customer Self No-Show Auto-Flip on Bookings Page Load — Implementation Plan
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task.
 
-**Goal:** When the dashboard loads, if the "Next Booking" card shows a booking whose date is past today's date and is still CONFIRMED, auto-flip that booking to NO_SHOW and refresh.
+**Goal:** When `/customer/bookings` loads, scan the user's `status: CONFIRMED` bookings where the booking's end time has already passed (PHT). Flip those to `NO_SHOW` so they no longer appear in the "Upcoming" tab.
 
-**Architecture:** Dashboard service fetches the next booking; if past + CONFIRMED, the service flips it to NO_SHOW and re-fetches the next booking before returning. The "Next Booking" card then reflects either null (no more upcoming) or the next future booking.
+**Architecture:** Service layer detects expired-but-not-flipped CONFIRMED bookings for the user, flips them in one batch via `updateMany`, then re-fetches the grouped bookings before returning.
 
 **Tech Stack:** Next.js App Router, Prisma, ServiceResult pattern
 
 **Spec:** None — greenfield feature.
+
+---
+
+## Schema Verification (from MySQL `court_booking.booking`)
+
+| Column | Type | Notes |
+|---|---|---|
+| `date` | `DATE` | date-only |
+| `startTime` | `TIME` | `"HH:mm:ss"` — Prisma maps to a Date with UTC fields = PHT hour |
+| `endTime` | `TIME` | same as `startTime` |
+| `status` | `enum` | `'CONFIRMED' \| 'CANCELLED' \| 'COMPLETED' \| 'REFUNDED' \| 'CHECKED_IN' \| 'NO_SHOW'` |
+| `checkedInAt` | `datetime(3)` nullable | reset to `null` on no-show flip |
+
+**Timezone rule:** All wall-clock comparisons use **PHT (Asia/Manila, UTC+8)**. `endTime` stores PHT time-of-day. `date` stores PHT date.
+
+**Existing PHT helpers** — reuse from `lib/cashier/sweep-expired-bookings.ts`:
+- `todayInVenueTz(): string` → `"yyyy-MM-dd"` in PHT (line 9)
+- `buildPhtMidnightUtc(ymd: string): Date` → Date at PHT midnight (line 32)
+- `nowPhtTimeString(): string` → `"HH:mm:ss"` in PHT (line 107)
+
+These are currently module-private. **Task 1 exports them** so the data layer can import.
 
 ---
 
@@ -17,96 +38,156 @@
 | Layer | Folder | Responsibility |
 |---|---|---|
 | Data | `data/booking-dto.ts` | Raw Prisma queries — no auth, no business logic |
-| Service | `services/` | Auth + composes data layer + business rules (e.g. auto-flip past next booking) |
+| Service | `services/` | Auth + composes data layer + business rules |
 
-**Reference example:** `getCustomerDashboardData` in `services/customer-dashboard-service.ts:21`.
-
-**Why only the "Next Booking":** The dashboard only surfaces one booking — `findCustomerNextBooking` (data/booking-dto.ts:308) returns the soonest CONFIRMED booking for the user, ordered by `date ASC`. If that one is already past today, it should not be shown. Flipping it lets the next render either show a later upcoming booking or null.
+**Reference example:** `sweepExpiredBookingsToNoShow` in `lib/cashier/sweep-expired-bookings.ts:132` — same logic, cashier-side.
 
 ---
 
-## Task 1: Add `markBookingNoShowById` data function
+## Task 1: Export PHT helpers from `lib/cashier/sweep-expired-bookings.ts`
+
+**Files:**
+- Modify: `lib/cashier/sweep-expired-bookings.ts:9-33, 107-113`
+
+**Why:** The data layer needs `todayInVenueTz`, `buildPhtMidnightUtc`, and `nowPhtTimeString` to do timezone-correct comparisons. They're currently module-private — export them.
+
+**Change:**
+
+```ts
+// Add `export` to each function signature
+export function todayInVenueTz(): string { /* unchanged */ }
+export function buildPhtMidnightUtc(ymd: string): Date { /* unchanged */ }
+export function nowPhtTimeString(): string { /* unchanged */ }
+```
+
+Commit message: `refactor(cashier): export PHT time helpers for reuse`
+
+---
+
+## Task 2: Add `findExpiredConfirmedBookingsByUserId` data function
+
+**Files:**
+- Modify: `data/booking-dto.ts` (near line 308, beside `findCustomerNextBooking`)
+
+**Layer:** Data — read-only query.
+
+**Interface:**
+- `findExpiredConfirmedBookingsByUserId(userId: string): Promise<{ id: string }[]>`
+
+**Implementation:**
+
+```ts
+import {
+  todayInVenueTz,
+  buildPhtMidnightUtc,
+  nowPhtTimeString,
+} from '@/lib/cashier/sweep-expired-bookings';
+
+export async function findExpiredConfirmedBookingsByUserId(
+  userId: string
+): Promise<{ id: string }[]> {
+  const todayYmd = todayInVenueTz();
+  const todayDate = buildPhtMidnightUtc(todayYmd);
+  const nowPhtTime = nowPhtTimeString(); // "HH:mm:ss" PHT
+
+  return prisma.booking.findMany({
+    where: {
+      status: BookingStatus.CONFIRMED,
+      profile: { userId },
+      // Expired = (date < todayDate) OR (date == todayDate AND endTime <= nowPhtTime)
+      OR: [
+        { date: { lt: todayDate } },
+        {
+          // DATE_FORMAT lets us compare date as yyyy-MM-dd string.
+          date: todayDate,
+          endTime: { lte: nowPhtTime },
+        },
+      ],
+    },
+    select: { id: true },
+  });
+}
+```
+
+**Why each piece:**
+- `todayInVenueTz()` → today's date in PHT (avoids UTC-date mismatch around midnight PHT)
+- `buildPhtMidnightUtc(todayYmd)` → `Date` for Prisma's `date: { lt: ... }` compare
+- `nowPhtTimeString()` → `"HH:mm:ss"` PHT for Prisma's `endTime: { lte: ... }` compare
+- `lte` (not `lt`) so a booking ending exactly at `now` is correctly expired
+- `endTime` TIME compare receives the `"HH:mm:ss"` string directly — Prisma serializes as a TIME literal
+
+Commit message: `feat(booking): add findExpiredConfirmedBookingsByUserId with PHT compare`
+
+---
+
+## Task 3: Add `markBookingsNoShowByIds` data function
 
 **Files:**
 - Modify: `data/booking-dto.ts` (near line 800, beside existing `markBookingNoShow`)
 
-**Layer:** Data — raw update query.
+**Layer:** Data — bulk update query.
 
 **Interface:**
-- `markBookingNoShowById(bookingId: string): Promise<void>`
+- `markBookingsNoShowByIds(bookingIds: string[]): Promise<void>`
 
 ```ts
-export async function markBookingNoShowById(bookingId: string): Promise<void> {
-  await prisma.booking.update({
-    where: { id: bookingId },
+export async function markBookingsNoShowByIds(
+  bookingIds: string[]
+): Promise<void> {
+  if (bookingIds.length === 0) return;
+  await prisma.booking.updateMany({
+    where: { id: { in: bookingIds } },
     data: { status: BookingStatus.NO_SHOW, checkedInAt: null },
   });
 }
 ```
 
-Commit message: `feat(booking): add markBookingNoShowById for next-booking auto-flip`
+Commit message: `feat(booking): add markBookingsNoShowByIds for batch flip`
 
 ---
 
-## Task 2: Add auto-flip to `getCustomerDashboardData`
+## Task 4: Add auto-flip to `getCustomerBookingsPageData`
 
 **Files:**
-- Modify: `services/customer-dashboard-service.ts`
+- Modify: `services/customer-booking-service.ts`
 
 **Layer:** Service — composes data + applies business rule.
 
-**Behavior:** After fetching `nextBooking` via `findCustomerNextBooking`, check whether it is past today. If yes, flip it to NO_SHOW via `markBookingNoShowById`, then re-fetch `nextBooking` so the response reflects the flip. Then return the rest of the dashboard data.
+**Behavior:** Inside the service's `try` block (after the user check, before composing the response):
+1. Find the user's expired CONFIRMED bookings via `findExpiredConfirmedBookingsByUserId`.
+2. If any exist, batch-flip them via `markBookingsNoShowByIds`.
+3. Then call `findCustomerBookings` (the existing data function) so the response reflects the flip.
 
 **Interface (unchanged):**
-- `getCustomerDashboardData(): Promise<GetCustomerDashboardResult>`
+- `getCustomerBookingsPageData(): Promise<...>`
 
 **Implementation:**
 
 ```ts
-// inside the try block, after the user check, before the rest of the dashboard work:
+// inside the try block, after `if (!userResult) { ... }`, before the existing query:
 
-const today = new Date(new Date().toDateString());
-
-let nextBooking = await findCustomerNextBooking(userResult.id);
-
-if (nextBooking && new Date(nextBooking.date) < today) {
-  await markBookingNoShowById(nextBooking.id);
-  // Re-fetch so the dashboard reflects the flip (or null if no other upcoming)
-  nextBooking = await findCustomerNextBooking(userResult.id);
+const expired = await findExpiredConfirmedBookingsByUserId(userResult.id);
+if (expired.length > 0) {
+  await markBookingsNoShowByIds(expired.map((b) => b.id));
 }
 
-const pendingReviewCourts = await findCustomerPendingReviewCourts(
-  userResult.id,
-  new Date()
-);
-
-const pendingReviewCount = pendingReviewCourts.length;
-const firstCourt = pendingReviewCourts[0] ?? null;
-
-const firstName = userResult.name.split(' ')[0] ?? 'there';
-const userFullName = userResult.name;
-
-return {
-  type: ActionResult.SUCCESS,
-  data: { nextBooking, pendingReviewCount, firstCourt, firstName, userFullName },
-  message: 'Dashboard loaded.',
-};
+const grouped = await findCustomerBookings(userResult.id);
+const { upcoming, past, cancelled } = grouped;
 ```
 
-**Notes:**
-- Re-fetching `findCustomerNextBooking` after the flip picks up the next-future CONFIRMED booking (or `null`).
-- `markBookingNoShowById` failures bubble to the existing `try/catch → UNEXPECTED` branch.
-- `today` is computed via `new Date(new Date().toDateString())` to match the project's date-only convention (strips the time-of-day portion).
+**Note on tab placement of flipped bookings:** `findCustomerBookings` (data/booking-dto.ts:282-297) routes only `CONFIRMED` → `upcoming`. Flipped `NO_SHOW` bookings fall through to `cancelled` (the if-chain has no `NO_SHOW` branch). If you'd rather route NO_SHOW → past, add that branch in `findCustomerBookings` as part of this task. Default: keep current behaviour.
 
-Commit message: `feat(dashboard): auto-flip past CONFIRMED next booking to NO_SHOW`
+Commit message: `feat(customer-booking): auto-flip expired CONFIRMED bookings on bookings page load`
 
 ---
 
 ## Self-Review Checklist
 
-- [ ] `markBookingNoShowById` uses `booking.id` not `referenceNumber`
-- [ ] Auto-flip triggers only when `nextBooking.date < today` (not on future or completed bookings)
-- [ ] After flip, `nextBooking` is re-fetched so the response reflects the change
-- [ ] Flip failures bubble to the existing `try/catch → UNEXPECTED` branch (no extra error handling)
-- [ ] `userResult` is no longer optional — the `?.` chains on `name` are removed
-- [ ] No `!` non-null assertions
+- [ ] PHT helpers exported from `lib/cashier/sweep-expired-bookings.ts`
+- [ ] `findExpiredConfirmedBookingsByUserId` uses PHT helpers (not UTC-based `formatTime`)
+- [ ] `OR: [{ date: lt todayDate }, { date: todayDate, endTime: lte nowPhtTime }]` matches reference
+- [ ] TIME compare uses full `"HH:mm:ss"` string
+- [ ] `markBookingsNoShowByIds` short-circuits on empty array
+- [ ] Service composes the two data functions before the existing `findCustomerBookings` call
+- [ ] Flip failures bubble to existing `try/catch → UNEXPECTED` branch
+- [ ] Flipped bookings no longer appear in `upcoming`
