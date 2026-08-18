@@ -1,5 +1,8 @@
 import { redirect } from 'next/navigation';
-import { getCustomerBookingsPageData, type CustomerBookingsPageData } from '@/services/customer-booking-service';
+import {
+  getCustomerBookingsPageData,
+  type CustomerBookingsPageData,
+} from '@/services/customer-booking-service';
 import { ActionResult } from '@/lib/utils/action-result';
 import { FORBIDDEN_PATH } from '@/constants/routes';
 import { BookingCard } from './_components/booking-card';
@@ -9,13 +12,14 @@ import { Empty, EmptyTitle, EmptyDescription } from '@/components/ui/empty';
 
 export default async function BookingsPage() {
   const result = await getCustomerBookingsPageData();
-  if (result.type === ActionResult.UNAUTHORIZED) {
-    redirect(FORBIDDEN_PATH);
-  }
-
   if (result.type === ActionResult.UNEXPECTED) {
     throw new Error(result.message);
   }
+
+  if (result.type !== ActionResult.SUCCESS) {
+    redirect(FORBIDDEN_PATH);
+  }
+
   const { upcoming, past, cancelled } = result.data;
 
   return (
