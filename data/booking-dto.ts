@@ -407,16 +407,21 @@ export async function findExpiredConfirmedBookingsByUserId(
     select: { id: true },
   });
 
-  // Leg 2: today's rows past endTime — fetch in JS, filter in JS
-  // (Prisma rejects TIME-column compare with raw "HH:mm:ss" strings)
-  const todayRows: { id: string; endTime: Date }[] = await prisma.$queryRaw`
-      SELECT id, endTime
-      FROM booking
-      WHERE DATE_FORMAT(date, '%Y-%m-%d') = ${todayYmd}
-        AND status = 'CONFIRMED'
-        AND profileId IN (
-          SELECT id FROM profile WHERE userId = ${userId}
-        )`;
+  // Leg 2: today's rows past endTime — fetch today's bookings with a 24h
+  // window (handles both UTC-midnight and PHT-midnight writes within the same
+  // PHT calendar day — same pattern as findConfirmedBookingsForCourtDate).
+  // Filter endTime in JS because Prisma rejects TIME-column compare with
+  // raw "HH:mm:ss" strings.
+  const todayStart = phtMidnight(todayYmd);
+  const todayEnd = new Date(todayStart.getTime() + 24 * 60 * 60 * 1000);
+  const todayRows = await prisma.booking.findMany({
+    where: {
+      status: BookingStatus.CONFIRMED,
+      profile: { userId },
+      date: { gte: todayStart, lt: todayEnd },
+    },
+    select: { id: true, endTime: true },
+  });
 
   const todayExpired = todayRows
     .filter((b) => isPhtTimeBefore(b.endTime, nowPhtTime))
