@@ -2,17 +2,13 @@ import 'server-only';
 import { prisma } from '@/lib/prisma';
 import { BookingStatus, PaymentMethod } from '@/prisma/generated/prisma/enums';
 import type { Prisma } from '@/prisma/generated/prisma/client';
+import { Prisma as PrismaClient } from '@/prisma/generated/prisma/client';
 import { formatDate, formatTime } from './dto-helpers';
+import { getNextReferenceNumber } from '@/data/reference-sequence-dto';
 import { getYmdPht } from '@/lib/operating-hours';
-import { format, addDays } from 'date-fns';
+import { format, addDays, parseISO } from 'date-fns';
 import { TZDate } from '@date-fns/tz';
 import { TIME_ZONE } from '@/constants/timezone';
-import {
-  todayYmdPht,
-  phtMidnight,
-  nowHmsPht,
-  isPhtTimeBefore,
-} from '@/lib/utils/date-format';
 import type {
   BookingConfirmationDTO,
   BookingDTO,
@@ -38,6 +34,50 @@ import type {
  * Function naming: find* for single-row lookups, count* for count(),
  * aggregate* for aggregate(), create* for mutations.
  */
+
+// -- Internal building blocks ---------------------------------------------------
+
+/**
+ * Resolve a user's profile id. Every booking is FK-linked to Profile.
+ * Throws if no profile exists for the user.
+ */
+export async function findProfileIdByUserId(userId: string): Promise<number> {
+  const profile = await prisma.profile.findUnique({
+    where: { userId },
+    select: { id: true },
+  });
+  if (!profile) {
+    throw new Error('No profile linked to the current user.');
+  }
+  return profile.id;
+}
+
+/**
+ * Find all *active* bookings (CONFIRMED, CHECKED_IN, COMPLETED) for a court
+ * that overlap a given time interval on a given date.
+ *
+ * Standard interval overlap: (startA < endB) AND (endA > startB).
+ * Uses the UTC-anchored `startTime`/`endTime` values stored as `@db.Time(0)`
+ * (UTC midnight + PHT hour), matching the convention used everywhere else.
+ */
+export async function findOverlappingBookings(params: {
+  courtDbId: number;
+  date: Date;
+  startTime: Date;
+  endTime: Date;
+}): Promise<{ startTime: Date; endTime: Date }[]> {
+  const rows = await prisma.booking.findMany({
+    where: {
+      courtId: params.courtDbId,
+      date: params.date,
+      status: { in: ['CONFIRMED', 'CHECKED_IN', 'COMPLETED'] },
+      startTime: { lt: params.endTime },
+      endTime:   { gt: params.startTime },
+    },
+    select: { startTime: true, endTime: true },
+  });
+  return rows;
+}
 
 // -- Public DTO-returning queries -----------------------------------------------
 
@@ -225,6 +265,67 @@ export async function createBookingRecord(data: {
   return { referenceNumber: booking.referenceNumber };
 }
 
+export type CreateBookingInput = {
+  profileId: number;
+  idempotencyKey: string;
+  courtId: number;
+  date: Date;
+  startTime: Date;
+  endTime: Date;
+  subtotal: number;
+  convenienceFee: number;
+  total: number;
+  paymentMethod: PaymentMethod;
+};
+
+export async function createBooking(
+  input: CreateBookingInput
+): Promise<{ referenceNumber: string }> {
+  try {
+    const booking = await prisma.$transaction(async (tx) => {
+      const existing = await tx.booking.findUnique({
+        where: { idempotencyKey: input.idempotencyKey },
+      });
+
+      if (existing) {
+        return existing;
+      }
+
+      const referenceNumber = await getNextReferenceNumber(tx);
+
+      return tx.booking.create({
+        data: {
+          profileId: input.profileId,
+          idempotencyKey: input.idempotencyKey,
+          courtId: input.courtId,
+          date: input.date,
+          startTime: input.startTime,
+          endTime: input.endTime,
+          subtotal: input.subtotal,
+          convenienceFee: input.convenienceFee,
+          total: input.total,
+          paymentMethod: input.paymentMethod,
+          referenceNumber,
+        },
+      });
+    });
+    return { referenceNumber: booking.referenceNumber };
+  } catch (error) {
+    if (
+      error instanceof PrismaClient.PrismaClientKnownRequestError &&
+      error.code === 'P2002'
+    ) {
+      const existing = await prisma.booking.findUnique({
+        where: { idempotencyKey: input.idempotencyKey },
+      });
+      if (existing) {
+        return { referenceNumber: existing.referenceNumber };
+      }
+    }
+    throw error;
+  }
+}
+
 /**
  * Result of `data/booking-dto.ts:findCustomerBookings` — the shape the
  * customer "My Bookings" page renders per row. `status` is typed as
@@ -394,9 +495,15 @@ export async function findCustomerPendingReviewCourts(
 export async function findExpiredConfirmedBookingsByUserId(
   userId: string
 ): Promise<{ id: string }[]> {
-  const todayYmd = todayYmdPht();
-  const todayDate = phtMidnight(todayYmd);
-  const nowPhtTime = nowHmsPht();
+  // Inline PHT helpers — local so this function is self-contained.
+  const todayYmd = format(TZDate.tz(TIME_ZONE), 'yyyy-MM-dd');
+  const todayPhtMidnight = new TZDate(`${todayYmd}T00:00:00`, TIME_ZONE);
+  const nowPhtTime = format(TZDate.tz(TIME_ZONE), 'HH:mm:ss');
+
+  // UTC midnight of today — @db.Date has no timezone, so Prisma truncates
+  // the JS Date to UTC DATE. PHT midnight (16:00Z of previous day) would
+  // shift the boundary into yesterday.
+  const todayDate = new TZDate(todayYmd, 'UTC');
 
   // Leg 1: past-dated rows — Prisma handles DATE comparison directly
   const pastRows = await prisma.booking.findMany({
@@ -407,30 +514,46 @@ export async function findExpiredConfirmedBookingsByUserId(
     },
     select: { id: true },
   });
+  // THIS IS NOT DONE YET CALL OUT YET
+  // console.log(`
+  //     ----------------
+  //     ${JSON.stringify(pastRows)}
+  //    new Date: ${new Date('2026-08-19T00:00:00Z')}
+  //    todayDate: ${todayDate}
+  //    todayYmd:${todayYmd}
+  //    todayPhtMidnight:${todayPhtMidnight}
+  //     ----------------
+  //     `);
+  // Leg 2: today's rows past endTime — 24h window handles both UTC-midnight
+  // and PHT-midnight writes within the same PHT calendar day. endTime filter
+  // in JS because Prisma rejects TIME-column compare with raw "HH:mm:ss".
+  const todayEnd = addDays(todayPhtMidnight, 1);
 
-  // Leg 2: today's rows past endTime — fetch today's bookings with a 24h
-  // window (handles both UTC-midnight and PHT-midnight writes within the same
-  // PHT calendar day — same pattern as findConfirmedBookingsForCourtDate).
-  // Filter endTime in JS because Prisma rejects TIME-column compare with
-  // raw "HH:mm:ss" strings.
-  const todayStart = phtMidnight(todayYmd);
-  const todayEnd = addDays(todayStart, 1);
   const todayRows = await prisma.booking.findMany({
     where: {
       status: BookingStatus.CONFIRMED,
       profile: { userId },
-      date: { gte: todayStart, lt: todayEnd },
+      date: { gte: todayPhtMidnight, lt: todayEnd },
     },
     select: { id: true, endTime: true },
   });
 
   const todayExpired = todayRows
-    .filter((b) => isPhtTimeBefore(b.endTime, nowPhtTime))
+    .filter((b) => {
+      const aHms = format(
+        new TZDate(b.endTime.getTime(), TIME_ZONE),
+        'HH:mm:ss'
+      );
+      const baseDay = '1970-01-01T';
+      return (
+        parseISO(`${baseDay}${aHms}`).getTime() <
+        parseISO(`${baseDay}${nowPhtTime}`).getTime()
+      );
+    })
     .map((b) => b.id);
 
   return [...pastRows, ...todayExpired.map((id) => ({ id }))];
 }
-
 
 export async function findCustomerBookingByRef(
   referenceNumber: string,
