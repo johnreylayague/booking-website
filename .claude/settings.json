@@ -63,6 +63,17 @@
       }
     ],
     "TaskCompleted": [],
+    "UserPromptSubmit": [
+      {
+        "matcher": "",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "powershell.exe -NoProfile -ExecutionPolicy Bypass -File .claude/hooks/log-user-prompt.ps1"
+          }
+        ]
+      }
+    ],
     "SessionStart": [
       {
         "matcher": "",
