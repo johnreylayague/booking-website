@@ -6,12 +6,12 @@ import { formatDate, formatTime } from './dto-helpers';
 import { getYmdPht } from '@/lib/operating-hours';
 import { format } from 'date-fns';
 import { TZDate } from '@date-fns/tz';
-import { VENUE_TZ } from '@/constants/timezone';
 import {
-  todayInVenueTz,
-  buildPhtMidnightUtc,
-  nowPhtTimeString,
-} from '@/lib/cashier/sweep-expired-bookings';
+  TIME_ZONE,
+  todayYmdPht,
+  phtMidnight,
+  nowHmsPht,
+} from '@/lib/utils/date-format';
 import type {
   BookingConfirmationDTO,
   BookingDTO,
@@ -393,9 +393,12 @@ export async function findCustomerPendingReviewCourts(
 export async function findExpiredConfirmedBookingsByUserId(
   userId: string
 ): Promise<{ id: string }[]> {
-  const todayYmd = todayInVenueTz();
-  const todayDate = buildPhtMidnightUtc(todayYmd);
-  const nowPhtTime = nowPhtTimeString(); // "HH:mm:ss" PHT
+  const todayYmd = todayYmdPht();
+  console.log('──── todayYmd:', todayYmd);
+  const todayDate = phtMidnight(todayYmd);
+  console.log('──── todayDate:', todayDate.toISOString());
+  const nowPhtTime = nowHmsPht();
+  console.log('──── nowPhtTime:', nowPhtTime);
 
   // Leg 1: past-dated rows — Prisma handles DATE comparison directly
   const pastRows = await prisma.booking.findMany({
@@ -431,7 +434,7 @@ export async function findExpiredConfirmedBookingsByUserId(
  * as seconds-since-PHT-midnight.
  */
 function isPhtTimeBefore(timeA: Date, timeB: string): boolean {
-  const a = format(new TZDate(timeA.getTime(), VENUE_TZ), 'HH:mm:ss');
+  const a = format(new TZDate(timeA.getTime(), TIME_ZONE), 'HH:mm:ss');
   return secondsOfDay(a) < secondsOfDay(timeB);
 }
 

@@ -10,25 +10,28 @@
  * sees — never the terminal's own.
  */
 
-export const VENUE_TIME_ZONE = 'Asia/Manila';
-export const VENUE_LOCALE = 'en-PH';
+import { TZDate } from '@date-fns/tz';
+import { format } from 'date-fns';
 
-const dateFormatter = new Intl.DateTimeFormat(VENUE_LOCALE, {
-  timeZone: VENUE_TIME_ZONE,
+export const TIME_ZONE = 'Asia/Manila';
+export const LOCALE = 'en-PH';
+
+const dateFormatter = new Intl.DateTimeFormat(LOCALE, {
+  timeZone: TIME_ZONE,
   weekday: 'short',
   day: '2-digit',
   month: 'short',
   year: 'numeric',
 });
 
-const timeFormatter = new Intl.DateTimeFormat(VENUE_LOCALE, {
-  timeZone: VENUE_TIME_ZONE,
+const timeFormatter = new Intl.DateTimeFormat(LOCALE, {
+  timeZone: TIME_ZONE,
   hour: '2-digit',
   minute: '2-digit',
   hour12: false,
 });
 
-const pesoFormatter = new Intl.NumberFormat(VENUE_LOCALE, {
+const pesoFormatter = new Intl.NumberFormat(LOCALE, {
   minimumFractionDigits: 2,
   maximumFractionDigits: 2,
 });
@@ -49,4 +52,19 @@ export function formatVenueTime(date: Date): string {
  */
 export function formatPeso(amount: number): string {
   return pesoFormatter.format(amount);
+}
+
+/** Today as yyyy-MM-dd in PHT. */
+export function todayYmdPht(): string {
+  return format(TZDate.tz(TIME_ZONE), 'yyyy-MM-dd');
+}
+
+/** PHT midnight on the given yyyy-MM-dd. */
+export function phtMidnight(ymd: string): Date {
+  return new TZDate(`${ymd}T00:00:00`, TIME_ZONE);
+}
+
+/** Current time as HH:mm:ss in PHT. */
+export function nowHmsPht(): string {
+  return format(TZDate.tz(TIME_ZONE), 'HH:mm:ss');
 }

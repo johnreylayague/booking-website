@@ -1,23 +1,10 @@
-import { TZDate } from '@date-fns/tz';
-import { format } from 'date-fns';
 import { prisma } from '@/lib/prisma';
 import { BookingStatus } from '@/prisma/generated/prisma/enums';
-import { VENUE_TZ } from '@/constants/timezone';
-
-/**
- * Returns today's date as yyyy-MM-dd in Philippine Time.
- */
-export function todayInVenueTz(): string {
-  return format(TZDate.tz(VENUE_TZ), 'yyyy-MM-dd');
-}
-
-/**
- * Construct a Date representing PHT midnight on the given yyyy-MM-dd.
- * Prisma serializes via getTime() so it works as a `date: { lt: todayDate }` arg.
- */
-export function buildPhtMidnightUtc(ymd: string): Date {
-  return new TZDate(`${ymd}T00:00:00`, VENUE_TZ);
-}
+import {
+  todayYmdPht,
+  phtMidnight,
+  nowHmsPht,
+} from '@/lib/utils/date-format';
 
 /**
  * Statuses that the sweep can transition a booking INTO.
@@ -90,9 +77,6 @@ function isPhtTimeBefore(
  * PHT-time math used in this file: `nowUtc + 8h`, mod 24 for the
  * hour, minute unchanged.
  */
-export function nowPhtTimeString(): string {
-  return format(TZDate.tz(VENUE_TZ), 'HH:mm:ss');
-}
 
 /**
  * Sweep any booking whose play window has ended into a terminal status.
@@ -115,9 +99,9 @@ export async function sweepExpiredBookingsToNoShow(): Promise<{
   sweptToNoShow: number;
   sweptToCompleted: number;
 }> {
-  const todayYmd = todayInVenueTz();
-  const todayDate = buildPhtMidnightUtc(todayYmd);
-  const nowPhtTimeStr = nowPhtTimeString();
+  const todayYmd = todayYmdPht();
+  const todayDate = phtMidnight(todayYmd);
+  const nowPhtTimeStr = nowHmsPht();
 
   // ── Leg 1: past-dated active rows ───────────────────────────────────
   const pastExpired = await prisma.booking.findMany({
