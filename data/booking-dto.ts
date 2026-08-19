@@ -394,11 +394,8 @@ export async function findExpiredConfirmedBookingsByUserId(
   userId: string
 ): Promise<{ id: string }[]> {
   const todayYmd = todayYmdPht();
-  console.log('──── todayYmd:', todayYmd);
   const todayDate = phtMidnight(todayYmd);
-  console.log('──── todayDate:', todayDate.toISOString());
   const nowPhtTime = nowHmsPht();
-  console.log('──── nowPhtTime:', nowPhtTime);
 
   // Leg 1: past-dated rows — Prisma handles DATE comparison directly
   const pastRows = await prisma.booking.findMany({
