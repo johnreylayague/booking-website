@@ -6,6 +6,7 @@ import { getDayOfWeekPht } from '@/lib/operating-hours';
 import { requirePermission, type RequirePermissionResult } from '@/services/permission-service';
 import { ForbiddenError } from '@/lib/errors';
 import { ActionResult } from '@/lib/utils/action-result';
+import { parseISO } from 'date-fns';
 import {
   aggregateRevenueInRange,
   countAdminBookings,
@@ -396,9 +397,9 @@ export async function createBookingForUser(data: {
   // the literal PHT-anchored hour matches the stored `@db.Time(0)` value
   // (which is stored as `UTC midnight + PHT hour`). This mirrors the cashier
   // overlap query at `actions/cashier-booking-actions.ts:236`.
-  const newStart = new Date(`1970-01-01T${data.startTime}:00.000Z`);
-  const newEnd   = new Date(`1970-01-01T${data.endTime}:00.000Z`);
-  const date = new Date(`${data.date}T00:00:00.000Z`);
+  const newStart = parseISO(`1970-01-01T${data.startTime}:00.000Z`);
+  const newEnd   = parseISO(`1970-01-01T${data.endTime}:00.000Z`);
+  const date = parseISO(`${data.date}T00:00:00.000Z`);
   const overlapping = await prisma.booking.findMany({
     where: {
       courtId: data.courtDbId,
