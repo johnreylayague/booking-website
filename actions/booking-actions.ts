@@ -6,6 +6,7 @@ import {
   cancelBookingForUser,
 } from '@/services/booking-service';
 import { UnauthorizedError, ForbiddenError } from '@/lib/errors';
+import { PERMISSIONS } from '@/constants/permissions';
 import { PaymentMethod } from '@/prisma/generated/prisma/enums';
 import { TimeSlot } from '@/lib/types';
 import { revalidatePath } from 'next/cache';
@@ -60,26 +61,18 @@ export async function bookCourt(data: {
   }
 
   try {
-    const booking = await createBookingForUser(parsed.data);
-    if ('type' in booking) {
-      if (booking.type === ActionResult.UNAUTHORIZED) {
-        return {
-          type: ActionResult.UNAUTHORIZED,
-          message: 'Please log in to continue',
-        };
-      }
-      if (booking.type === ActionResult.FORBIDDEN) {
-        return {
-          type: ActionResult.FORBIDDEN,
-          message: booking.message,
-        };
-      }
-      // `RequirePermissionResult.SUCCESS` shouldn't occur — `requireAuth` already authenticated.
-      return {
-        type: ActionResult.UNEXPECTED,
-        message: 'An error occurred. Please try again.',
-      };
-    }
+    const booking = await createBookingForUser({
+      permissionKey: PERMISSIONS.BOOKINGS_CREATE,
+      courtDbId: parsed.data.courtDbId,
+      date: parsed.data.date,
+      startTime: parsed.data.startTime,
+      endTime: parsed.data.endTime,
+      subtotal: parsed.data.subtotal,
+      convenienceFee: parsed.data.convenienceFee,
+      total: parsed.data.total,
+      paymentMethod: parsed.data.paymentMethod,
+      idempotencyKey: parsed.data.idempotencyKey,
+    });
     revalidatePath('/bookings');
     return {
       type: ActionResult.SUCCESS,

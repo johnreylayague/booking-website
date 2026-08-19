@@ -3,8 +3,7 @@ import 'server-only';
 import { Prisma } from '@/prisma/generated/prisma/client';
 import { prisma } from '@/lib/prisma';
 import { getDayOfWeekPht } from '@/lib/operating-hours';
-import { requirePermission, type RequirePermissionResult } from '@/services/permission-service';
-import { ForbiddenError } from '@/lib/errors';
+import { ForbiddenError, UnauthorizedError } from '@/lib/errors';
 import { ActionResult } from '@/lib/utils/action-result';
 import { parseISO } from 'date-fns';
 import {
@@ -27,11 +26,19 @@ import {
   markBookingNoShow,
   updateBookingStatus,
   countOutOfRangeUpcomingBookings,
+  findProfileIdByUserId,
+  findOverlappingBookings,
+  createBooking,
   type CashierFilterFacets,
+  type CreateBookingInput,
 } from '@/data/booking-dto';
 import type { BookingConfirmationDTO, BookingDTO } from '@/data/dto-types';
 import type { CustomerBookingDTO } from '@/data/booking-dto';
 import { getNextReferenceNumber } from '@/data/reference-sequence-dto';
+import { requirePermission, type RequirePermissionResult } from '@/services/permission-service';
+import { getSessionUserDTO } from '@/data/auth';
+import { getUserPermissions } from '@/data/permissions-dto';
+import { hasPermission } from '@/lib/utils/permissions';
 import type {
   AdminBookingDetailDTO,
   CashierBookingRowDTO,
@@ -363,8 +370,9 @@ export async function getOutOfRangeUpcomingCount(params: {
 // Write use-cases
 // ─────────────────────────────────────────────────────────────────────────────
 
-/** Customer creates a booking. Requires a session. */
+/** Customer creates a booking. Auth is handled inline — no @/services/ imports. */
 export async function createBookingForUser(data: {
+  permissionKey: string;
   courtDbId: number;
   date: string;
   startTime: string;
@@ -374,46 +382,35 @@ export async function createBookingForUser(data: {
   total: number;
   paymentMethod: PaymentMethod;
   idempotencyKey: string;
-}): Promise<BookingDTO | RequirePermissionResult> {
-  const result = await requirePermission(PERMISSIONS.BOOKINGS_CREATE);
-  if (result.type !== ActionResult.SUCCESS) {
-    return result;
+}): Promise<BookingDTO> {
+  // ── Inline auth: session check + permission check ──────────────────────────
+  const session = await getSessionUserDTO();
+  if (!session) {
+    throw new UnauthorizedError('Unauthorized');
   }
-  const user = result.user;
-
-  // Resolve the customer's profile id (Int) from the authenticated user.
-  // Every booking is FK-linked to Profile, even for registered users.
-  const profile = await prisma.profile.findUnique({
-    where: { userId: user.id },
-    select: { id: true },
-  });
-  if (!profile) {
-    throw new Error('No profile linked to the current user.');
+  const perms = await getUserPermissions(session.id);
+  if (!hasPermission(perms, data.permissionKey)) {
+    throw new ForbiddenError(`Forbidden: missing permission "${data.permissionKey}"`);
   }
+  // ─────────────────────────────────────────────────────────────────────────
 
-  // ── Overlap detection: reject if any active booking occupies this interval ──
-  // Standard interval overlap: (startA < endB) AND (endA > startB).
-  // Anchor the date at UTC midnight and the times at UTC `HH:MM:SS.000Z` so
-  // the literal PHT-anchored hour matches the stored `@db.Time(0)` value
-  // (which is stored as `UTC midnight + PHT hour`). This mirrors the cashier
-  // overlap query at `actions/cashier-booking-actions.ts:236`.
+  // Resolve profile id
+  const profileId = await findProfileIdByUserId(session.id);
+
+  // ── Overlap detection ──────────────────────────────────────────────────────
   const newStart = parseISO(`1970-01-01T${data.startTime}:00.000Z`);
   const newEnd   = parseISO(`1970-01-01T${data.endTime}:00.000Z`);
-  const date = parseISO(`${data.date}T00:00:00.000Z`);
-  const overlapping = await prisma.booking.findMany({
-    where: {
-      courtId: data.courtDbId,
-      date,
-      status: { in: ['CONFIRMED', 'CHECKED_IN', 'COMPLETED'] },
-      startTime: { lt: newEnd },
-      endTime:   { gt: newStart },
-    },
-    select: { startTime: true, endTime: true },
+  const date     = parseISO(`${data.date}T00:00:00.000Z`);
+
+  const overlapping = await findOverlappingBookings({
+    courtDbId: data.courtDbId,
+    date,
+    startTime: newStart,
+    endTime: newEnd,
   });
 
   if (overlapping.length > 0) {
     const conflictHours = overlapping.flatMap((o) => {
-      // Stored hours are PHT-anchored (UTC midnight + PHT hour).
       const s = o.startTime.getUTCHours();
       const e = o.endTime.getUTCHours();
       return Array.from({ length: e - s }, (_, i) => `${s + i}:00`);
@@ -422,10 +419,10 @@ export async function createBookingForUser(data: {
       `Some hours were just booked (${conflictHours.join(', ')}). Please pick a different time.`
     );
   }
-  // ───────────────────────────────────────────────────────────────────────────
+  // ─────────────────────────────────────────────────────────────────────────
 
   const booking = await createBooking({
-    profileId: profile.id,
+    profileId,
     idempotencyKey: data.idempotencyKey,
     courtId: data.courtDbId,
     date,
@@ -438,66 +435,6 @@ export async function createBookingForUser(data: {
   });
 
   return { referenceNumber: booking.referenceNumber };
-}
-
-type CreateBookingInput = {
-  profileId: number;
-  idempotencyKey: string;
-  courtId: number;
-  date: Date;
-  startTime: Date;
-  endTime: Date;
-  subtotal: number;
-  convenienceFee: number;
-  total: number;
-  paymentMethod: PaymentMethod;
-};
-
-export async function createBooking(input: CreateBookingInput) {
-  try {
-    return await prisma.$transaction(async (tx) => {
-      const existing = await tx.booking.findUnique({
-        where: {
-          idempotencyKey: input.idempotencyKey,
-        },
-      });
-
-      if (existing) {
-        return existing;
-      }
-
-      const referenceNumber = await getNextReferenceNumber(tx);
-
-      return tx.booking.create({
-        data: {
-          profileId: input.profileId,
-          idempotencyKey: input.idempotencyKey,
-          courtId: input.courtId,
-          date: input.date,
-          startTime: input.startTime,
-          endTime: input.endTime,
-          subtotal: input.subtotal,
-          convenienceFee: input.convenienceFee,
-          total: input.total,
-          paymentMethod: input.paymentMethod,
-          referenceNumber,
-        },
-      });
-    });
-  } catch (error) {
-    if (
-      error instanceof Prisma.PrismaClientKnownRequestError &&
-      error.code === 'P2002'
-    ) {
-      const existing = await prisma.booking.findUnique({
-        where: { idempotencyKey: input.idempotencyKey },
-      });
-      if (existing) {
-        return existing;
-      }
-    }
-    throw error;
-  }
 }
 
 /**
