@@ -4,7 +4,7 @@ import { BookingStatus, PaymentMethod } from '@/prisma/generated/prisma/enums';
 import type { Prisma } from '@/prisma/generated/prisma/client';
 import { formatDate, formatTime } from './dto-helpers';
 import { getYmdPht } from '@/lib/operating-hours';
-import { format, addDays } from 'date-fns';
+import { format, addDays, parseISO } from 'date-fns';
 import { TZDate } from '@date-fns/tz';
 import { TIME_ZONE } from '@/constants/timezone';
 import {
@@ -433,16 +433,16 @@ export async function findExpiredConfirmedBookingsByUserId(
 /**
  * Returns true when timeA (Date with UTC fields = PHT hour) is before
  * timeB ("HH:mm:ss" PHT string). Both formatted via date-fns and compared
- * as seconds-since-PHT-midnight.
+ * via getTime() after anchoring to a fixed day.
  */
 function isPhtTimeBefore(timeA: Date, timeB: string): boolean {
-  const a = format(new TZDate(timeA.getTime(), TIME_ZONE), 'HH:mm:ss');
-  return secondsOfDay(a) < secondsOfDay(timeB);
-}
-
-function secondsOfDay(hms: string): number {
-  const [h, m, s] = hms.split(':').map(Number);
-  return h * 3600 + m * 60 + s;
+  const aHms = format(new TZDate(timeA.getTime(), TIME_ZONE), 'HH:mm:ss');
+  // Anchor both sides to a fixed date so the compare is purely time-of-day.
+  const baseDay = '1970-01-01T';
+  return (
+    parseISO(`${baseDay}${aHms}`).getTime() <
+    parseISO(`${baseDay}${timeB}`).getTime()
+  );
 }
 
 export async function findCustomerBookingByRef(
