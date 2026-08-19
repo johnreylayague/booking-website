@@ -11,7 +11,7 @@
  */
 
 import { TZDate } from '@date-fns/tz';
-import { format } from 'date-fns';
+import { format, parseISO } from 'date-fns';
 import { TIME_ZONE, LOCALE } from '@/constants/timezone';
 
 const dateFormatter = new Intl.DateTimeFormat(LOCALE, {
@@ -65,4 +65,18 @@ export function phtMidnight(ymd: string): Date {
 /** Current time as HH:mm:ss in PHT. */
 export function nowHmsPht(): string {
   return format(TZDate.tz(TIME_ZONE), 'HH:mm:ss');
+}
+
+/**
+ * Returns true when timeA (Date whose UTC fields encode a PHT hour) is
+ * strictly before timeB ("HH:mm:ss" PHT string). Both sides anchored to
+ * a fixed day for pure time-of-day compare.
+ */
+export function isPhtTimeBefore(timeA: Date, timeB: string): boolean {
+  const aHms = format(new TZDate(timeA.getTime(), TIME_ZONE), 'HH:mm:ss');
+  const baseDay = '1970-01-01T';
+  return (
+    parseISO(`${baseDay}${aHms}`).getTime() <
+    parseISO(`${baseDay}${timeB}`).getTime()
+  );
 }
