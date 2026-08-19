@@ -30,13 +30,15 @@ export async function getCustomerDashboardData(): Promise<GetCustomerDashboardRe
         message: 'Please log in to view your dashboard.',
       };
     }
-
+    
     // Auto-flip: clear any past-dated CONFIRMED bookings so the next
     // booking card never shows an expired booking.
     const expired = await findExpiredConfirmedBookingsByUserId(userResult.id);
-    if (expired.length > 0) {
-      await markBookingsNoShowByIds(expired.map((b) => b.id));
-    }
+
+    // THIS IS NOT DONE YET CALL OUT YET
+    // if (expired.length > 0) {
+    //   await markBookingsNoShowByIds(expired.map((b) => b.id));
+    // }
 
     const [nextBooking, pendingReviewCourts] = await Promise.all([
       findCustomerNextBooking(userResult.id),
