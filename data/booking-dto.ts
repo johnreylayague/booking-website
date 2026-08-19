@@ -4,7 +4,7 @@ import { BookingStatus, PaymentMethod } from '@/prisma/generated/prisma/enums';
 import type { Prisma } from '@/prisma/generated/prisma/client';
 import { formatDate, formatTime } from './dto-helpers';
 import { getYmdPht } from '@/lib/operating-hours';
-import { format } from 'date-fns';
+import { format, addDays } from 'date-fns';
 import { TZDate } from '@date-fns/tz';
 import { TIME_ZONE } from '@/constants/timezone';
 import {
@@ -413,7 +413,7 @@ export async function findExpiredConfirmedBookingsByUserId(
   // Filter endTime in JS because Prisma rejects TIME-column compare with
   // raw "HH:mm:ss" strings.
   const todayStart = phtMidnight(todayYmd);
-  const todayEnd = new Date(todayStart.getTime() + 24 * 60 * 60 * 1000);
+  const todayEnd = addDays(todayStart, 1);
   const todayRows = await prisma.booking.findMany({
     where: {
       status: BookingStatus.CONFIRMED,
