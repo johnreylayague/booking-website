@@ -1,4 +1,4 @@
-"use client";
+﻿"use client";
 
 import Image from "next/image";
 import { Carousel, CarouselContent, CarouselItem, CarouselNext, CarouselPrevious } from "@/components/ui/carousel";
@@ -17,7 +17,8 @@ export function ImageGallery({ images, courtName }: ImageGalleryProps) {
     <div className="aspect-[4/3] relative w-full">
       <Carousel>
         <CarouselContent>
-          {images.map((image, index) => (
+          {images.map((image, index) => {
+  return (
             <CarouselItem key={index}>
               <div className="relative aspect-[4/3]">
                 <Image
@@ -30,7 +31,8 @@ export function ImageGallery({ images, courtName }: ImageGalleryProps) {
                 />
               </div>
             </CarouselItem>
-          ))}
+          );
+})}
         </CarouselContent>
         {images.length > 1 && (
           <>
