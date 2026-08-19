@@ -3,7 +3,7 @@ import { getCourtDetailPageData } from '@/services/court-detail-service';
 import { ImageGallery } from './_components/image-gallery';
 import { ReviewCard } from './_components/review-card';
 import { ReviewSection } from './_components/review-section';
-import { BookingPanelClient } from '@/components/shared/booking-panel-client';
+import { BookingPanelClient } from './_components/booking-panel-client';
 import { Badge } from '@/components/ui/badge';
 import {
   Accordion,

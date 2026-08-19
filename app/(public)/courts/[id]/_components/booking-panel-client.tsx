@@ -5,8 +5,6 @@ import { useForm, FormProvider } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import type { Court } from '@/lib/types';
 
-// BookingPanelClient requires courtDbId (used for slot fetching + booking).
-// The Court type allows it to be optional for mock-data compatibility.
 interface CourtWithDbId extends Court {
   courtDbId: number;
 }
@@ -45,7 +43,6 @@ import { BookingConfirmation } from './booking-confirmation';
 import { getEndTime } from '@/lib/utils/time-utils';
 
 export function BookingPanelClient({ court }: { court: CourtWithDbId }) {
-  // ── Local state ──────────────────────────────────────────────────────────
   const [modalOpen, setModalOpen] = useState(false);
   const [step, setStep] = useState<'checkout' | 'confirmation'>('checkout');
   const [referenceNumber, setReferenceNumber] = useState<string | null>(null);
@@ -53,10 +50,8 @@ export function BookingPanelClient({ court }: { court: CourtWithDbId }) {
   const [slots, setSlots] = useState<TimeSlot[]>([]);
   const [selectedSlots, setSelectedSlots] = useState<TimeSlot[]>([]);
 
-  // ── Refs ─────────────────────────────────────────────────────────────────
   const idempotencyKeyRef = useRef<string>(crypto.randomUUID());
 
-  // ── React Hooks ───────────────────────────────────────────────────────────
   const router = useRouter();
   const { data: session, isPending: isSessionPending } =
     authClient.useSession();
@@ -79,16 +74,11 @@ export function BookingPanelClient({ court }: { court: CourtWithDbId }) {
     formState: { isSubmitting },
   } = methods;
 
-  // ── Derived values ────────────────────────────────────────────────────────
   const selectedDate = watch('date');
   const paymentMethod = watch('paymentMethod');
 
-  // Toggle-and-build-range slot selection (mirrors cashier time-slot-picker).
-  // Click adjacent slots to extend the range; non-adjacent clicks reset.
   const selectedSlotTimes = new Set(selectedSlots.map((s) => s.time));
 
-  // Build startTime/endTime/duration from the selected range. Empty
-  // selection → empty string sent to the action (server rejects).
   const selectedSorted = [...selectedSlots].sort((a, b) =>
     a.time.localeCompare(b.time)
   );
@@ -106,15 +96,11 @@ export function BookingPanelClient({ court }: { court: CourtWithDbId }) {
   const convenienceFee = Math.round(subtotal * CONVENIENCE_FEE_RATE);
   const total = subtotal + convenienceFee;
 
-  // ── Handlers ─────────────────────────────────────────────────────────────
   const handleDateSelect = async (date: Date | undefined) => {
     setValue('date', date, { shouldValidate: true });
     setValue('slot', undefined, { shouldValidate: true });
     setSelectedSlots([]);
     if (date) {
-      // Use PHT-anchored date so the slot lookup matches the cashier's
-      // PHT-anchored booking creation (PHT server midnight = UTC 16:00
-      // the previous day for legacy rows).
       const dateStr = getYmdPht(date);
       const generatedSlots = await getAvailableSlots(court.courtDbId, dateStr);
       setSlots(generatedSlots);
@@ -123,9 +109,6 @@ export function BookingPanelClient({ court }: { court: CourtWithDbId }) {
     }
   };
 
-  // Mirror of cashier time-slot-picker toggleHour: click unselected slot to
-  // start/extend the range (adjacent), non-adjacent click resets to one slot,
-  // clicking a selected slot removes it.
   const handleSlotToggle = (slot: TimeSlot) => {
     if (!slot.available) return;
 
@@ -143,13 +126,10 @@ export function BookingPanelClient({ court }: { court: CourtWithDbId }) {
       const max = Math.max(...prev.map((s) => Number(s.time.split(':')[0])));
       const slotHour = Number(slot.time.split(':')[0]);
 
-      // Adjacent downward
       if (slotHour === min - 1)
         return [...prev, slot].sort((a, b) => a.time.localeCompare(b.time));
-      // Adjacent upward
       if (slotHour === max + 1)
         return [...prev, slot].sort((a, b) => a.time.localeCompare(b.time));
-      // Non-adjacent → reset to single slot
       return [slot];
     });
   };
@@ -245,8 +225,6 @@ export function BookingPanelClient({ court }: { court: CourtWithDbId }) {
         return;
       }
     } catch (error) {
-      // Last-resort — bookCourt catches auth errors and the `unexpected` branch handles unknowns.
-      // Reaches here only for client-side failures (network, browser issue).
       showErrorToast(
         error instanceof Error
           ? error.message
