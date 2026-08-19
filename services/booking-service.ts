@@ -393,7 +393,7 @@ export async function createBookingForUser(data: {
     throw new ForbiddenError(`Forbidden: missing permission "${data.permissionKey}"`);
   }
   // ─────────────────────────────────────────────────────────────────────────
-
+  
   // Resolve profile id
   const profileId = await findProfileIdByUserId(session.id);
 
