@@ -13,7 +13,7 @@ const DEFAULT_PAGE_SIZE = 10;
 // Default span: today minus 1 calendar month → today, in venue local time.
 // `setMonth` naturally handles month-end overflow (Mar 31 → Feb 28/29).
 function venueToday(): Date {
-  // PHT (UTC+8) — see `lib/dto/booking.ts:VENUE_TZ_OFFSET_MINUTES`. The
+  // PHT (UTC+8) — see `@/constants/timezone`. The
   // server clock is UTC, so a PHT morning read would otherwise report
   // yesterday's date and pick up tomorrow morning rows.
   const shifted = new Date(

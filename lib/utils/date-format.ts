@@ -12,9 +12,7 @@
 
 import { TZDate } from '@date-fns/tz';
 import { format } from 'date-fns';
-
-export const TIME_ZONE = 'Asia/Manila';
-export const LOCALE = 'en-PH';
+import { TIME_ZONE, LOCALE } from '@/constants/timezone';
 
 const dateFormatter = new Intl.DateTimeFormat(LOCALE, {
   timeZone: TIME_ZONE,

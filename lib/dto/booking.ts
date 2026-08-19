@@ -76,14 +76,6 @@ export interface BlockedTimeDTO {
 }
 
 /**
- * Venue timezone offset from UTC, in minutes.
- * PHT = UTC+8 → 480 minutes.
- * Used to construct the inclusive [date 00:00, date+1 00:00) bounds
- * for date-filter queries and for the startAt / endAt ISO computation.
- */
-export const VENUE_TZ_OFFSET_MINUTES = 8 * 60;
-
-/**
  * UI-level row status. Mirrors BookingStatus 1:1 except for `upcoming`,
  * which is a derived state (status === CONFIRMED && startAt > now).
  * Stored as BookingStatus.CONFIRMED in the DB; resolved at the DTO layer.

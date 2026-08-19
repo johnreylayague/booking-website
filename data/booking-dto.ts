@@ -6,8 +6,8 @@ import { formatDate, formatTime } from './dto-helpers';
 import { getYmdPht } from '@/lib/operating-hours';
 import { format } from 'date-fns';
 import { TZDate } from '@date-fns/tz';
+import { TIME_ZONE } from '@/constants/timezone';
 import {
-  TIME_ZONE,
   todayYmdPht,
   phtMidnight,
   nowHmsPht,

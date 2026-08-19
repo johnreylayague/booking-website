@@ -5,7 +5,7 @@ import {
   getOutOfRangeUpcomingCountAction,
 } from '@/actions/cashier-booking-actions';
 import { BookingStatus } from '@/prisma/generated/prisma/enums';
-import { VENUE_TZ_OFFSET_MINUTES } from '@/lib/dto/booking';
+import { TIME_ZONE_OFFSET_MINUTES } from '@/constants/timezone';
 import { sweepExpiredBookingsToNoShow } from '@/lib/cashier/sweep-expired-bookings';
 import { addDays } from 'date-fns';
 import { isISODate } from '@/lib/parse/cashier-filters';
@@ -23,7 +23,7 @@ const DEFAULT_PAGE_SIZE = 10;
 const DEFAULT_UPCOMING_DAYS = 30;
 
 function todayInVenueTz(): string {
-  const shifted = new Date(Date.now() + VENUE_TZ_OFFSET_MINUTES * 60 * 1000);
+  const shifted = new Date(Date.now() + TIME_ZONE_OFFSET_MINUTES * 60 * 1000);
   return shifted.toISOString().split('T')[0];
 }
 

@@ -1,12 +1,12 @@
 import { redirect } from 'next/navigation';
 import { getReportOverviewAction } from '@/actions/report-actions';
-import { VENUE_TZ_OFFSET_MINUTES } from '@/lib/dto/booking';
+import { TIME_ZONE_OFFSET_MINUTES } from '@/constants/timezone';
 import { ReportsContent } from './_components/reports-content';
 
 // Venue-local "today" — the server runs in UTC but the venue is PHT (UTC+8),
 // so without shifting we'd report yesterday's date during PHT morning hours.
 function venueToday(): Date {
-  return new Date(Date.now() + VENUE_TZ_OFFSET_MINUTES * 60 * 1000);
+  return new Date(Date.now() + TIME_ZONE_OFFSET_MINUTES * 60 * 1000);
 }
 
 // Default span: today minus 1 calendar month → today, in venue local time.
