@@ -25,10 +25,7 @@ import { format } from 'date-fns';
 import { formatPeso } from '@/lib/utils/date-format';
 import { enUS } from 'date-fns/locale';
 import { getYmdPht } from '@/lib/operating-hours';
-import {
-  Dialog,
-  DialogContent,
-} from '@/components/ui/dialog';
+import { Dialog, DialogContent } from '@/components/ui/dialog';
 import { CONVENIENCE_FEE_RATE } from '@/constants/booking';
 import { showErrorToast, showFormError } from '@/lib/utils/toast-utils';
 import { authClient } from '@/lib/auth-client';
@@ -61,7 +58,8 @@ export function BookingPanelClient({ court }: { court: CourtWithDbId }) {
 
   // ── React Hooks ───────────────────────────────────────────────────────────
   const router = useRouter();
-  const { data: session, isPending: isSessionPending } = authClient.useSession();
+  const { data: session, isPending: isSessionPending } =
+    authClient.useSession();
 
   const methods = useForm<BookingFormData>({
     resolver: zodResolver(bookingFormSchema),
@@ -92,7 +90,7 @@ export function BookingPanelClient({ court }: { court: CourtWithDbId }) {
   // Build startTime/endTime/duration from the selected range. Empty
   // selection → empty string sent to the action (server rejects).
   const selectedSorted = [...selectedSlots].sort((a, b) =>
-    a.time.localeCompare(b.time),
+    a.time.localeCompare(b.time)
   );
   const selectedStartTime = selectedSorted[0]?.time ?? '';
   const selectedEndTime =
@@ -141,22 +139,16 @@ export function BookingPanelClient({ court }: { court: CourtWithDbId }) {
 
       if (prev.length === 0) return [slot];
 
-      const min = Math.min(
-        ...prev.map((s) => Number(s.time.split(':')[0])),
-      );
-      const max = Math.max(
-        ...prev.map((s) => Number(s.time.split(':')[0])),
-      );
+      const min = Math.min(...prev.map((s) => Number(s.time.split(':')[0])));
+      const max = Math.max(...prev.map((s) => Number(s.time.split(':')[0])));
       const slotHour = Number(slot.time.split(':')[0]);
 
       // Adjacent downward
-      if (slotHour === min - 1) return [...prev, slot].sort((a, b) =>
-        a.time.localeCompare(b.time),
-      );
+      if (slotHour === min - 1)
+        return [...prev, slot].sort((a, b) => a.time.localeCompare(b.time));
       // Adjacent upward
-      if (slotHour === max + 1) return [...prev, slot].sort((a, b) =>
-        a.time.localeCompare(b.time),
-      );
+      if (slotHour === max + 1)
+        return [...prev, slot].sort((a, b) => a.time.localeCompare(b.time));
       // Non-adjacent → reset to single slot
       return [slot];
     });
@@ -183,7 +175,7 @@ export function BookingPanelClient({ court }: { court: CourtWithDbId }) {
     if (isSessionPending) {
       showErrorToast('Please wait, still loading...');
       return;
-    };
+    }
     if (session?.user) {
       setModalOpen(true);
     } else {
@@ -195,7 +187,11 @@ export function BookingPanelClient({ court }: { court: CourtWithDbId }) {
     if (!data.date || selectedSlots.length === 0 || !data.paymentMethod) {
       if (!data.date) showErrorToast('Date is required');
       if (selectedSlots.length === 0) showErrorToast('Time slot is required');
-      if (!data.paymentMethod) setError('paymentMethod', { message: 'Payment method is required', type: 'required' });
+      if (!data.paymentMethod)
+        setError('paymentMethod', {
+          message: 'Payment method is required',
+          type: 'required',
+        });
       return;
     }
     try {
@@ -251,7 +247,11 @@ export function BookingPanelClient({ court }: { court: CourtWithDbId }) {
     } catch (error) {
       // Last-resort — bookCourt catches auth errors and the `unexpected` branch handles unknowns.
       // Reaches here only for client-side failures (network, browser issue).
-      showErrorToast(error instanceof Error ? error.message : 'Booking failed. Please try again.');
+      showErrorToast(
+        error instanceof Error
+          ? error.message
+          : 'Booking failed. Please try again.'
+      );
     }
   });
 
@@ -282,10 +282,10 @@ export function BookingPanelClient({ court }: { court: CourtWithDbId }) {
         />
 
         {selectedDate && slots.length > 0 && (
-          <> 
-            <div className="space-y-2"> 
+          <>
+            <div className="space-y-2">
               <h4 className="text-sm font-medium">Available Time Slots</h4>
-              <div className="grid grid-cols-3 gap-2"> 
+              <div className="grid grid-cols-3 gap-2">
                 {slots.map((slot) => {
                   return (
                     <Button
@@ -327,9 +327,7 @@ export function BookingPanelClient({ court }: { court: CourtWithDbId }) {
                     </span>
                   </div>
                   <div className="flex justify-between">
-                    <span className="text-muted-foreground">
-                      Duration
-                    </span>
+                    <span className="text-muted-foreground">Duration</span>
                     <span>
                       {selectedDuration} hour{selectedDuration === 1 ? '' : 's'}
                     </span>
