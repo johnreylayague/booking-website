@@ -1,9 +1,16 @@
 ﻿import { CourtCard } from '@/components/shared/court-card';
 import { Empty, EmptyTitle, EmptyDescription } from '@/components/ui/empty';
 import { getLandingPageData } from '@/services/landing-service';
+import { ActionResult } from '@/lib/utils/action-result';
 
 export default async function HomePage() {
-  const { stats: statsData, courts } = await getLandingPageData();
+  const result = await getLandingPageData();
+
+  if (result.type === ActionResult.UNEXPECTED) {
+    throw new Error(result.message);
+  }
+
+  const { stats: statsData, courts } = result.data;
 
   return (
     <div className="container py-8">

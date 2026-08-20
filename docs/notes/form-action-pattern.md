@@ -1,0 +1,272 @@
+# Form Action Pattern (Generic Template)
+
+## Overview
+
+The canonical pattern for any client form that mutates server-side state through a Next.js server action.
+
+Replace `<feature>` with the form's domain (e.g. `login`, `signup`, `booking`, `profile`, `court`). The same four files, the same discriminated-union return, the same guard-style handling — only the names and branch payloads change.
+
+**Applies to:** every form that calls a `'use server'` action. The login family (`staff`/`cashier`/`admin`/`customer`) and `bookCourt` are the canonical examples; new forms must match.
+
+---
+
+## 1. The four files
+
+```
+lib/schemas/<feature>-schema.ts        ← Zod schema + result union
+actions/<feature>-actions.ts            ← 'use server' action (the transport)
+app/(<route>)/<feature>/_components/
+  <feature>-form.tsx                   ← 'use client' form (RHF + zodResolver)
+(consumer)                             ← page.tsx / layout.tsx / server-component caller
+```
+
+`actions/` is the **transport layer**; `services/` (if any business logic) calls `data/`. The form calls the action directly — never the service.
+
+---
+
+## 2. Flow tree
+
+```
+[onSubmit]                              <feature>-form.tsx
+  └─ useForm + zodResolver              client-side validation (RHF)
+       └─ action(data)                  <feature>-actions.ts:1 ('use server')
+            └─ schema.safeParse         re-validate (server is source of truth)
+                 └─ return <FeatureFormState>   4-branch union
+                      └─ if (result.type === ActionResult.*)  per-branch UI
+                           ├─ SUCCESS     → side effect + router.push(<route>) + router.refresh
+                           ├─ VALIDATION  → setError per field (or showFormError)
+                           ├─ UNAUTHORIZED → toast / existing AlertDialog
+                           └─ UNEXPECTED  → toast
+```
+
+The form's `onSubmit` runs **inside** `handleSubmit`; `formState.isSubmitting` drives the submit-button pending state (per `docs/notes/code-format.md#14`). Do not wrap in `useTransition`.
+
+---
+
+## 3. Schema — `lib/schemas/<feature>-schema.ts`
+
+```ts
+import { z } from 'zod';
+import {
+  SuccessResult,
+  ValidationResult,
+  UnauthorizedResult,
+  UnexpectedResult,
+} from '@/lib/utils/action-result';
+
+// # 1. Zod schema — single source of truth for input shape + validation rules.
+export const <feature>Schema = z.object({
+  // <fields>
+});
+export type <Feature>FormData = z.infer<typeof <feature>Schema>;
+
+// # 2. Field-error shape — one entry per schema key.
+export type <Feature>FieldErrors = {
+  [K in keyof <Feature>FormData]?: string[];
+};
+
+// # 3. Discriminated union — one branch per outcome the action returns.
+export type <Feature>FormState =
+  | SuccessResult<<Feature>Payload>
+  | ValidationResult<<Feature>FieldErrors>
+  | UnauthorizedResult
+  | UnexpectedResult;
+```
+
+See `lib/utils/action-result.ts` for the per-branch type definitions. Compose only the branches the action actually returns (drop `VALIDATION`/`UNAUTHORIZED`/`UNEXPECTED` etc. that don't apply).
+
+---
+
+## 4. Action — `actions/<feature>-actions.ts`
+
+```ts
+'use server';
+
+import { revalidatePath } from 'next/cache'; // when applicable
+import { z } from 'zod';
+import { ActionResult } from '@/lib/utils/action-result';
+import {
+  <feature>Schema,
+  type <Feature>FormData,
+  type <Feature>FormState, // ← declared in the schema, imported here for visibility
+} from '@/lib/schemas/<feature>-schema';
+
+// # Promise<<Feature>FormState> — placed at top of action for visibility.
+// # The return type is the first thing you see; the body only fills details.
+// # See lib/schemas/<feature>-schema.ts for the canonical per-branch union.
+export async function <featureAction>(
+  data: <Feature>FormData
+): Promise<<Feature>FormState> {
+  // # 1. Validate. Return VALIDATION — never throw for bad input.
+  const parsed = <feature>Schema.safeParse(data);
+  if (!parsed.success) {
+    return {
+      type: ActionResult.VALIDATION,
+      message: 'Please fix the highlighted fields',
+      errors: z.flattenError(parsed.error).fieldErrors as <Feature>FieldErrors,
+    };
+  }
+
+  // # 2. Run the work. Catch expected errors; map to UNAUTHORIZED/UNEXPECTED.
+  try {
+    // <do work, possibly calling services/<feature>-service.ts>
+    return {
+      type: ActionResult.SUCCESS,
+      data: { /* payload */ },
+      message: '<human-readable success message>',
+    };
+  } catch (error) {
+    console.error('<featureAction> failed:', error);
+    return {
+      type: ActionResult.UNEXPECTED,
+      data: null,
+      message: 'An unexpected error occurred. Please try again.',
+    };
+  }
+}
+```
+
+**Rules** (per `docs/notes/code-format.md`):
+- `'use server'` at the top — the file is the transport.
+- Return value, never throw — TS class info is lost across the boundary.
+- `redirect()` does **not** belong here (rule #9). The client navigates via `router.push` + `router.refresh`.
+- For Better Auth failures, branch on `isAPIError(error)` and return `UNAUTHORIZED`.
+
+---
+
+## 5. Form — `app/(<route>)/<feature>/_components/<feature>-form.tsx`
+
+```tsx
+'use client';
+
+import { useForm } from 'react-hook-form';
+import { zodResolver } from '@hookform/resolvers/zod';
+import { useRouter } from 'next/navigation';
+import { ActionResult } from '@/lib/utils/action-result';
+import { showErrorToast, showFormError } from '@/lib/utils/toast-utils';
+import { <featureAction> } from '@/actions/<feature>-actions';
+import { <feature>Schema, type <Feature>FormData } from '@/lib/schemas/<feature>-schema';
+
+export function <Feature>Form() {
+  // ── Local state ──────────────────────────────────────────────────────────
+  const [showPassword, setShowPassword] = useState(false); // example
+
+  // ── React Hooks ───────────────────────────────────────────────────────────
+  const { handleSubmit, control, setError, formState: { isSubmitting } } =
+    useForm<<Feature>FormData>({ resolver: zodResolver(<feature>Schema) });
+  const router = useRouter();
+
+  // ── Handlers ─────────────────────────────────────────────────────────────
+  const onSubmit = handleSubmit(async (data: <Feature>FormData) => {
+    try {
+      const result = await <featureAction>(data);
+
+      // # Guard-style if (not switch) — project style.
+      if (result.type === ActionResult.VALIDATION) {
+        showFormError(result.message);
+        Object.entries(result.errors).forEach(([field, messages]) => {
+          if (Array.isArray(messages)) {
+            messages.forEach((message) => {
+              setError(field as keyof <Feature>FormData, { message, type: 'server' });
+            });
+          }
+        });
+        return;
+      }
+
+      if (result.type === ActionResult.UNAUTHORIZED) {
+        showErrorToast(result.message);
+        return;
+      }
+
+      if (result.type === ActionResult.UNEXPECTED) {
+        showErrorToast(result.message);
+        return;
+      }
+
+      // # SUCCESS — narrowed by elimination.
+      router.push('/<success-route>');
+      router.refresh();
+    } catch (error) {
+      // # Outer try/catch — only for browser/network failures.
+      showErrorToast(
+        error instanceof Error ? error.message : 'Action failed. Please try again.'
+      );
+    }
+  });
+
+  return (
+    <form onSubmit={onSubmit} className="space-y-4">
+      {/* <Controller>... per field */}
+      <Button type="submit" disabled={isSubmitting} className="w-full">
+        {isSubmitting ? 'Submitting...' : 'Submit'}
+      </Button>
+    </form>
+  );
+}
+```
+
+**Rules** (per `docs/notes/code-format.md`):
+- Use `formState.isSubmitting` for the submit-pending UI (rule #14). Do **not** wrap in `useTransition`.
+- Type guards use `ActionResult.*` constants — never string literals (matches `docs/notes/layered-architecture.md`).
+- Handlers above `return` (rule #11). State/hooks grouped at top (rule #12).
+- `Object.entries(result.errors)` only runs on `VALIDATION` — TS narrows the union before the loop.
+
+---
+
+## 6. Type-guard table
+
+| `result.type` | Client action |
+|---|---|
+| `ActionResult.SUCCESS` | Side effect (set state, advance step) + `router.push(<route>)` + `router.refresh()` |
+| `ActionResult.VALIDATION` | `showFormError(result.message)`, then `setError(field, { message, type: 'server' })` per field |
+| `ActionResult.UNAUTHORIZED` | `showErrorToast(result.message)`. Do **not** auto-redirect — reuse an existing `AlertDialog` if the user is mid-flow. |
+| `ActionResult.FORBIDDEN` | `showErrorToast(result.message)` |
+| `ActionResult.NOT_FOUND` | `showErrorToast(result.message)` (or `notFound()` from a server caller) |
+| `ActionResult.CONFLICT` | `showFormError(result.message)` + `setError` per field |
+| `ActionResult.UNEXPECTED` | `showErrorToast(result.message)` |
+
+Only handle the branches the action actually returns. With a narrow union, TS narrows `result.data` after the last explicit guard — no `!== SUCCESS` fallback needed.
+
+---
+
+## 7. Variations
+
+- **Server-side navigation** — if the action must `redirect()` (e.g. after a destructive op), call `redirect()` from the page/layout, not the action. The action returns a branch; the caller decides navigation.
+- **Side effects** — `revalidatePath('<route>')` belongs inside the action after successful mutation, before `return SUCCESS`.
+- **Files / uploads** — pass `FormData` instead of a typed object; the action's `schema.safeParse(formData)` parses it. The form builds `FormData` with `Object.entries(data).forEach(([k, v]) => formData.set(k, v ?? ''))`.
+- **Confirmation dialogs** — for destructive actions, gate the `onSubmit` body with a confirm state before calling the action.
+- **Multi-step forms** — `result.data` on `SUCCESS` carries the next-step payload (e.g. `{ referenceNumber }`); the client advances `step` state instead of `router.push`.
+
+---
+
+## 8. Anti-patterns
+
+- **String-literal discriminators** — `if (result.type === 'success')`. Use `ActionResult.SUCCESS`. See `docs/superpowers/plans/2026-08-21-customer-login-form-layered-alignment.md` for the cleanup pattern.
+- **Property-presence discrimination** — `if (result?.errors)` (current admin/staff/cashier login form style). Brittle: silent fall-through on non-validation branches. Switch to `result.type === ActionResult.VALIDATION`.
+- **`useTransition` wrapping RHF submit** — flicker between `isPending` and `isSubmitting`. Use `formState.isSubmitting` only (rule #14).
+- **Throwing from the action** for known failure modes — TS class info is lost across the boundary; client sees plain `Error`. Return a branch instead.
+- **`redirect()` inside the action** — violates rule #9 (`redirect()` lives in pages/layouts). The client navigates.
+- **Auto-redirect on `UNAUTHORIZED`** — the user is mid-flow. Reuse an existing `AlertDialog` or `showErrorToast`.
+- **Helper-unwrapping the result** — `unwrap(result)`. Inline the per-branch guards so the union stays visible at the call site.
+- **`as` casts on `result.data`** — let TS narrow. If narrowing is awkward, the union is too wide; trim it.
+- **Skipping the outer `try/catch`** — needed for browser/network failures that the action cannot catch.
+
+---
+
+## 9. Reference examples
+
+| Feature | Action | Form | Schema |
+|---|---|---|---|
+| Customer login | `actions/auth-actions.ts:121` | `app/(public)/auth/customer/_components/customer-login-form.tsx` | `lib/schemas/auth-schema.ts` |
+| Court booking | `actions/booking-actions.ts` | `components/shared/booking-panel-client.tsx` | `lib/schemas/booking-schema.ts` |
+| RBAC admin CRUD | `actions/rbac/*-actions.ts` | `app/(protected)/admin/rbac/...` | `lib/schemas/rbac-schema.ts` (separate `RbacFormState` shape — see `actions/rbac/action-utils.ts`) |
+
+---
+
+## 10. Related
+
+- `docs/notes/layered-architecture.md` — result-union narrowing, `ActionResult` constants.
+- `docs/notes/code-format.md#14` — `formState.isSubmitting` rule.
+- `docs/notes/code-format.md#9` — `redirect()` placement rule.
+- `docs/superpowers/plans/2026-08-21-customer-login-form-layered-alignment.md` — converting string-literal guards to `ActionResult.*`.

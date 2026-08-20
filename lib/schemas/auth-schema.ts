@@ -29,19 +29,9 @@ export type SignupFieldErrors = {
   [K in keyof SignupFormData]?: string[];
 };
 
-// Discriminated union result types — mirror server-action-client-flow.md §1
-export type LoginFormState =
-  | SuccessResult<Record<string, never>>
-  | ValidationResult<LoginFieldErrors>
-  | UnauthorizedResult
-  | UnexpectedResult;
-
 export type SignupFormState =
   | SuccessResult<Record<string, never>>
   | ValidationResult<SignupFieldErrors>
   | UnauthorizedResult
   | UnexpectedResult;
-
-/** Union for shared usage */
-export type AuthFormState = LoginFormState | SignupFormState;
 

@@ -7,11 +7,16 @@ import { revalidatePath } from 'next/cache';
 import { redirect } from 'next/navigation';
 import { z } from 'zod';
 import {
+  SuccessResult,
+  ValidationResult,
+  UnauthorizedResult,
+  UnexpectedResult,
+} from '@/lib/utils/action-result';
+import {
   loginSchema,
   signupSchema,
   type LoginFormData,
   type LoginFieldErrors,
-  type LoginFormState,
   type SignupFormData,
   type SignupFieldErrors,
   type SignupFormState,
@@ -106,13 +111,20 @@ export async function signup(data: SignupFormData): Promise<SignupFormState> {
   }
 }
 
+// LoginFormState — placed at top of function for visibility
+type LoginFormState =
+  | SuccessResult<null>
+  | ValidationResult<LoginFieldErrors>
+  | UnauthorizedResult
+  | UnexpectedResult;
+
 export async function login(data: LoginFormData): Promise<LoginFormState> {
   const parsed = loginSchema.safeParse(data);
   if (!parsed.success) {
     return {
       type: ActionResult.VALIDATION,
       message: 'Please fix the highlighted fields',
-      errors: z.flattenError(parsed.error).fieldErrors as LoginFieldErrors,
+      errors: z.flattenError(parsed.error).fieldErrors,
     };
   }
 
@@ -122,22 +134,17 @@ export async function login(data: LoginFormData): Promise<LoginFormState> {
     });
     return {
       type: ActionResult.SUCCESS,
-      data: {},
+      data: null,
       message: 'Logged in.',
     };
   } catch (error) {
     if (isAPIError(error)) {
-      console.error('Login failed:', {
-        message: error.message,
-        status: error.status,
-      });
       return {
         type: ActionResult.UNAUTHORIZED,
         data: null,
         message: error.message,
       };
     }
-    console.error('Unexpected login error:', error);
     return {
       type: ActionResult.UNEXPECTED,
       data: null,

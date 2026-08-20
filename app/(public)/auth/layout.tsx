@@ -37,16 +37,28 @@ export default async function AuthLayout({
 
   const perms = await getUserPermissions(user.id);
 
-  if (pathname.startsWith(`/auth${PROTECTED_PREFIXES.ADMIN}`) && hasPermission(perms, AUTH_PERMISSIONS.ADMIN_ACCESS)) {
+  if (
+    pathname.startsWith(`/auth${PROTECTED_PREFIXES.ADMIN}`) &&
+    hasPermission(perms, AUTH_PERMISSIONS.ADMIN_ACCESS)
+  ) {
     redirect(AUTH_DASHBOARDS.ADMIN);
   }
-  if (pathname.startsWith(`/auth${PROTECTED_PREFIXES.STAFF}`) && hasPermission(perms, AUTH_PERMISSIONS.STAFF_ACCESS)) {
+  if (
+    pathname.startsWith(`/auth${PROTECTED_PREFIXES.STAFF}`) &&
+    hasPermission(perms, AUTH_PERMISSIONS.STAFF_ACCESS)
+  ) {
     redirect(AUTH_DASHBOARDS.STAFF);
   }
-  if (pathname.startsWith(`/auth${PROTECTED_PREFIXES.CASHIER}`) && hasPermission(perms, AUTH_PERMISSIONS.CASHIER_ACCESS)) {
+  if (
+    pathname.startsWith(`/auth${PROTECTED_PREFIXES.CASHIER}`) &&
+    hasPermission(perms, AUTH_PERMISSIONS.CASHIER_ACCESS)
+  ) {
     redirect(AUTH_DASHBOARDS.CASHIER);
   }
-  if (pathname.startsWith(`/auth${PROTECTED_PREFIXES.CUSTOMER}`) && hasPermission(perms, AUTH_PERMISSIONS.CUSTOMER_ACCESS)) {
+  if (
+    pathname.startsWith(`/auth${PROTECTED_PREFIXES.CUSTOMER}`) &&
+    hasPermission(perms, AUTH_PERMISSIONS.CUSTOMER_ACCESS)
+  ) {
     redirect(AUTH_DASHBOARDS.CUSTOMER);
   }
 

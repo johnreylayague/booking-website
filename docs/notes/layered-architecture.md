@@ -200,6 +200,8 @@ const { nextBooking } = unwrapDashboardResult(await getCustomerDashboardData());
 
 ### ✅ Do — inline unwrap with typed type guards
 
+Each branch the service actually returns gets one explicit guard. After the last `throw`, TS narrows `result.data` to the `SUCCESS` branch — no fallback `!== SUCCESS` check is needed (narrow unions make it dead code).
+
 ```tsx
 const result = await getCustomerDashboardData();
 
@@ -208,9 +210,6 @@ if (result.type === ActionResult.UNAUTHORIZED) {
 }
 if (result.type === ActionResult.UNEXPECTED) {
   throw new Error(result.message);
-}
-if (result.type !== ActionResult.SUCCESS) {
-  throw new Error('Unexpected error');
 }
 
 const {
@@ -222,6 +221,18 @@ const {
 } = result.data;
 ```
 
+Two-branch union (`SuccessResult<T> | UnexpectedResult`):
+
+```tsx
+const result = await getCustomerBookingsPageData();
+
+if (result.type === ActionResult.UNEXPECTED) {
+  throw new Error(result.message);
+}
+
+const { upcoming, past, cancelled } = result.data;
+```
+
 ---
 
 ## Why
@@ -231,3 +242,4 @@ const {
 - **Logic visible in service** — filtering, arithmetic, and transformations are written inline where the service function is called.
 - **Honest narrowing** — each service declares the branches it actually returns; consumers narrow against a tight union, not a wider shared one.
 - **Typed result union** — `data` + `message` always accessible at page level, no abstraction hiding the shape.
+- **Tight unions drop dead guards** — with narrow per-branch unions, the `!== SUCCESS` fallback check is dead code; TS narrows `result.data` after the explicit per-branch `throw`s.
