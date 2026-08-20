@@ -5,7 +5,7 @@ import { prisma } from '@/lib/prisma';
 import { headers } from 'next/headers';
 import { revalidatePath } from 'next/cache';
 import { redirect } from 'next/navigation';
-import { z } from 'zod';
+import { email, z } from 'zod';
 import {
   SuccessResult,
   ValidationResult,
@@ -120,6 +120,7 @@ type LoginFormState =
 
 export async function login(data: LoginFormData): Promise<LoginFormState> {
   const parsed = loginSchema.safeParse(data);
+
   if (!parsed.success) {
     return {
       type: ActionResult.VALIDATION,

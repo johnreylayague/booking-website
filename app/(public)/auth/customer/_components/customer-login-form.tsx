@@ -41,7 +41,6 @@ export function CustomerLoginForm() {
       }
 
       if (result.type === ActionResult.VALIDATION) {
-        showFormError(result.message);
         Object.entries(result.errors).forEach(([field, messages]) => {
           if (!Array.isArray(messages)) return;
           messages.forEach((message) => {
@@ -65,10 +64,9 @@ export function CustomerLoginForm() {
       }
     } catch (error) {
       // Reaches here only for browser/network failures (the action won't catch them).
+      // Across the server/client boundary, class identity is lost — use `as Error` and fall back.
       showErrorToast(
-        error instanceof Error
-          ? error.message
-          : 'Login failed. Please try again.'
+        (error as Error)?.message ?? 'Login failed. Please try again.'
       );
     }
   });

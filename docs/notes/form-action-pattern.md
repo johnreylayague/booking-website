@@ -162,14 +162,19 @@ export function <Feature>Form() {
       const result = await <featureAction>(data);
 
       // # Guard-style if (not switch) — project style.
+      // # SUCCESS first — TS narrows the union as each branch is handled.
+      if (result.type === ActionResult.SUCCESS) {
+        router.push('/<success-route>');
+        router.refresh();
+        return;
+      }
+
       if (result.type === ActionResult.VALIDATION) {
-        showFormError(result.message);
         Object.entries(result.errors).forEach(([field, messages]) => {
-          if (Array.isArray(messages)) {
-            messages.forEach((message) => {
-              setError(field as keyof <Feature>FormData, { message, type: 'server' });
-            });
-          }
+          if (!Array.isArray(messages)) return;
+          messages.forEach((message) => {
+            setError(field as keyof <Feature>FormData, { message, type: 'server' });
+          });
         });
         return;
       }
@@ -183,14 +188,11 @@ export function <Feature>Form() {
         showErrorToast(result.message);
         return;
       }
-
-      // # SUCCESS — narrowed by elimination.
-      router.push('/<success-route>');
-      router.refresh();
     } catch (error) {
       // # Outer try/catch — only for browser/network failures.
+      // # Across the server/client boundary, class identity is lost — use `as Error` and fall back.
       showErrorToast(
-        error instanceof Error ? error.message : 'Action failed. Please try again.'
+        (error as Error)?.message ?? 'Action failed. Please try again.'
       );
     }
   });
