@@ -2,6 +2,8 @@ import 'server-only';
 import { cache } from 'react';
 import { headers } from 'next/headers';
 import { auth } from '@/lib/auth';
+import { prisma } from '@/lib/prisma';
+import { ProfileStatus } from '@/prisma/generated/prisma/enums';
 
 /**
  * Cached session lookup — avoids repeated getSession calls within a request.
@@ -10,6 +12,42 @@ import { auth } from '@/lib/auth';
 export const getCurrentSession = cache(async () => {
   return auth.api.getSession({ headers: await headers() });
 });
+
+export async function setupCustomerProfile(
+  userId: string,
+  data: { fullName: string; email: string; phoneNumber: string }
+) {
+  return prisma.$transaction(async (tx) => {
+    const profile = await tx.profile.create({
+      data: {
+        userId,
+        fullName: data.fullName,
+        email: data.email,
+        phoneNumber: data.phoneNumber,
+        profileStatus: ProfileStatus.ACTIVE,
+      },
+    });
+
+    const customersGroup = await tx.group.findUnique({
+      where: { slug: 'customers' },
+    });
+
+    if (customersGroup) {
+      await tx.userGroup.upsert({
+        where: { userId_groupId: { userId, groupId: customersGroup.id } },
+        update: {},
+        create: { userId, groupId: customersGroup.id },
+      });
+
+      await tx.profile.update({
+        where: { uuid: profile.uuid },
+        data: { groupId: customersGroup.id },
+      });
+    }
+
+    return profile;
+  });
+}
 
 /**
  * Slim session-user DTO. Same shape as `SessionUserDTO` in lib/dto/user.ts —

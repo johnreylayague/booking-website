@@ -1,6 +1,6 @@
 import 'server-only';
 import { QueryError } from '@/lib/errors';
-import { getProfile } from '@/lib/queries/profile';
+import { getProfile } from '@/data/profile';
 
 export interface CustomerProfileData {
   profile: Awaited<ReturnType<typeof getProfile>>;

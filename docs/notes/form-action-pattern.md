@@ -29,7 +29,7 @@ app/(<route>)/<feature>/_components/
 ```
 [onSubmit]                              <feature>-form.tsx
   └─ useForm + zodResolver              client-side validation (RHF)
-       └─ action(data)                  <feature>-actions.ts:1 ('use server')
+       └─ action(data)                  <feature>-actions.ts ('use server')
             └─ schema.safeParse         re-validate (server is source of truth)
                  └─ return <FeatureFormState>   4-branch union
                       └─ if (result.type === ActionResult.*)  per-branch UI
@@ -65,12 +65,8 @@ export type <Feature>FieldErrors = {
   [K in keyof <Feature>FormData]?: string[];
 };
 
-// # 3. Discriminated union — one branch per outcome the action returns.
-export type <Feature>FormState =
-  | SuccessResult<<Feature>Payload>
-  | ValidationResult<<Feature>FieldErrors>
-  | UnauthorizedResult
-  | UnexpectedResult;
+// # 3. Discriminated union — declared at the top of the ACTION file, not here.
+// # See §4. The schema file owns the input shape and field-error type only.
 ```
 
 See `lib/utils/action-result.ts` for the per-branch type definitions. Compose only the branches the action actually returns (drop `VALIDATION`/`UNAUTHORIZED`/`UNEXPECTED` etc. that don't apply).
@@ -88,12 +84,19 @@ import { ActionResult } from '@/lib/utils/action-result';
 import {
   <feature>Schema,
   type <Feature>FormData,
-  type <Feature>FormState, // ← declared in the schema, imported here for visibility
+  type <Feature>FieldErrors,
 } from '@/lib/schemas/<feature>-schema';
+
+// # <Feature>FormState — declared locally, directly above the action, so the
+// # full set of outcomes is visible without opening another file.
+type <Feature>FormState =
+  | SuccessResult<<Feature>Payload>
+  | ValidationResult<<Feature>FieldErrors>
+  | UnauthorizedResult
+  | UnexpectedResult;
 
 // # Promise<<Feature>FormState> — placed at top of action for visibility.
 // # The return type is the first thing you see; the body only fills details.
-// # See lib/schemas/<feature>-schema.ts for the canonical per-branch union.
 export async function <featureAction>(
   data: <Feature>FormData
 ): Promise<<Feature>FormState> {
@@ -244,7 +247,7 @@ Only handle the branches the action actually returns. With a narrow union, TS na
 
 ## 8. Anti-patterns
 
-- **String-literal discriminators** — `if (result.type === 'success')`. Use `ActionResult.SUCCESS`. See `docs/superpowers/plans/2026-08-21-customer-login-form-layered-alignment.md` for the cleanup pattern.
+- **String-literal discriminators** — `if (result.type === 'success')`. Use `ActionResult.SUCCESS`.
 - **Property-presence discrimination** — `if (result?.errors)` (current admin/staff/cashier login form style). Brittle: silent fall-through on non-validation branches. Switch to `result.type === ActionResult.VALIDATION`.
 - **`useTransition` wrapping RHF submit** — flicker between `isPending` and `isSubmitting`. Use `formState.isSubmitting` only (rule #14).
 - **Throwing from the action** for known failure modes — TS class info is lost across the boundary; client sees plain `Error`. Return a branch instead.
@@ -258,11 +261,14 @@ Only handle the branches the action actually returns. With a narrow union, TS na
 
 ## 9. Reference examples
 
+File paths only — **never line numbers**. This doc is a format guide, not a
+mirror of the code; line references rot on the next edit.
+
 | Feature | Action | Form | Schema |
 |---|---|---|---|
-| Customer login | `actions/auth-actions.ts:121` | `app/(public)/auth/customer/_components/customer-login-form.tsx` | `lib/schemas/auth-schema.ts` |
+| Customer login / signup | `actions/auth-actions.ts` | `app/(public)/auth/customer/_components/` | `lib/schemas/auth-schema.ts` |
 | Court booking | `actions/booking-actions.ts` | `components/shared/booking-panel-client.tsx` | `lib/schemas/booking-schema.ts` |
-| RBAC admin CRUD | `actions/rbac/*-actions.ts` | `app/(protected)/admin/rbac/...` | `lib/schemas/rbac-schema.ts` (separate `RbacFormState` shape — see `actions/rbac/action-utils.ts`) |
+| RBAC admin CRUD | `actions/rbac/*-actions.ts` | `app/(protected)/admin/rbac/` | `lib/schemas/rbac-schema.ts` (separate `RbacFormState` shape — see `actions/rbac/action-utils.ts`) |
 
 ---
 
@@ -271,4 +277,3 @@ Only handle the branches the action actually returns. With a narrow union, TS na
 - `docs/notes/layered-architecture.md` — result-union narrowing, `ActionResult` constants.
 - `docs/notes/code-format.md#14` — `formState.isSubmitting` rule.
 - `docs/notes/code-format.md#9` — `redirect()` placement rule.
-- `docs/superpowers/plans/2026-08-21-customer-login-form-layered-alignment.md` — converting string-literal guards to `ActionResult.*`.

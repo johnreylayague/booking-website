@@ -19,7 +19,7 @@ import {
 import { buildSuccess, buildValidationError, mapErrorToFormState } from './action-utils';
 import { auth } from '@/lib/auth';
 import { isAPIError } from 'better-auth/api';
-import { createProfile } from '@/lib/queries/profile';
+import { createProfile } from '@/data/profile';
 import { ProfileStatus } from '@/prisma/generated/prisma/enums';
 
 async function verifyGroupIdsExist(

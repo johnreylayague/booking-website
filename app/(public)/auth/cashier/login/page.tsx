@@ -1,4 +1,4 @@
-import { CashierLoginForm } from "./_components/cashier-login-form";
+import { CashierLoginForm } from './_components/cashier-login-form';
 
 export default function CashierLoginPage() {
   return (

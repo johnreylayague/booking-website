@@ -5,7 +5,7 @@ import { prisma } from '@/lib/prisma';
 import { headers } from 'next/headers';
 import { revalidatePath } from 'next/cache';
 import { redirect } from 'next/navigation';
-import { email, z } from 'zod';
+import { z } from 'zod';
 import {
   SuccessResult,
   ValidationResult,
@@ -19,16 +19,24 @@ import {
   type LoginFieldErrors,
   type SignupFormData,
   type SignupFieldErrors,
-  type SignupFormState,
 } from '@/lib/schemas/auth-schema';
 import { ActionResult } from '@/lib/utils/action-result';
-import { createProfile } from '@/lib/queries/profile';
-import { ProfileStatus } from '@/prisma/generated/prisma/enums';
 import { isAPIError } from 'better-auth/api';
-import { getSessionUserDTO, type SessionUserDTO } from '@/data/auth';
+import {
+  getSessionUserDTO,
+  type SessionUserDTO,
+  setupCustomerProfile,
+} from '@/data/auth';
 import { can } from '@/services/permission-service';
 import { FORBIDDEN_PATH } from '@/constants/routes';
 import { PERMISSIONS } from '@/constants/permissions';
+
+// SignupFormState — declared locally for visibility (mirrors LoginFormState pattern)
+type SignupFormState =
+  | SuccessResult<null>
+  | ValidationResult<SignupFieldErrors>
+  | UnauthorizedResult
+  | UnexpectedResult;
 
 export async function signup(data: SignupFormData): Promise<SignupFormState> {
   const parsed = signupSchema.safeParse(data);
@@ -36,79 +44,90 @@ export async function signup(data: SignupFormData): Promise<SignupFormState> {
     return {
       type: ActionResult.VALIDATION,
       message: 'Please fix the highlighted fields',
-      errors: z.flattenError(parsed.error).fieldErrors as SignupFieldErrors,
+      errors: z.flattenError(parsed.error).fieldErrors,
     };
   }
 
   const { email, password, name, phone } = parsed.data;
 
+  // Tracks the better-auth user so a later failure can roll it back.
+  let userId: string | null = null;
+
   try {
     const userResult = await auth.api.signUpEmail({
       body: { email, password, name },
     });
-
-    const user =
-      userResult.user ?? (await prisma.user.findUnique({ where: { email } }));
-
-    if (!user) {
-      console.error('Signup: Better Auth returned no user');
-      return {
-        type: ActionResult.UNEXPECTED,
-        data: null,
-        message: 'Failed to create user. Please try again.',
-      };
-    }
-
-    const profile = await createProfile(user.id, {
-      fullName: name,
-      email,
-      phoneNumber: phone || '',
-      profileStatus: ProfileStatus.ACTIVE,
-    });
-
-    const customersGroup = await prisma.group.findUnique({
-      where: { slug: 'customers' },
-    });
-
-    if (customersGroup) {
-      await prisma.userGroup.upsert({
-        where: {
-          userId_groupId: { userId: user.id, groupId: customersGroup.id },
-        },
-        update: {},
-        create: { userId: user.id, groupId: customersGroup.id },
-      });
-
-      await prisma.profile.update({
-        where: { uuid: profile.uuid },
-        data: { groupId: customersGroup.id },
-      });
-    }
-
-    return {
-      type: ActionResult.SUCCESS,
-      data: {},
-      message: 'Account created.',
-    };
+    userId = userResult.user?.id ?? null;
   } catch (error) {
     if (isAPIError(error)) {
-      console.error('Signup failed:', {
-        message: error.message,
-        status: error.status,
-      });
       return {
         type: ActionResult.UNAUTHORIZED,
         data: null,
         message: error.message,
       };
     }
-    console.error('Unexpected signup error:', error);
     return {
       type: ActionResult.UNEXPECTED,
       data: null,
       message: 'An unexpected error occurred. Please try again.',
     };
   }
+
+  if (!userId) {
+    return {
+      type: ActionResult.UNEXPECTED,
+      data: null,
+      message: 'Failed to create user. Please try again.',
+    };
+  }
+
+  // better-auth returns a synthetic user (fake id, no DB row) when the email is
+  // already taken — anti-enumeration. Surface it as a field error instead.
+  const realUser = await prisma.user.findUnique({
+    where: { id: userId },
+    select: { id: true },
+  });
+
+  if (!realUser) {
+    return {
+      type: ActionResult.VALIDATION,
+      message: 'Email already registered',
+      errors: { email: ['Email already registered'] },
+    };
+  }
+
+  let profileFailed = false;
+
+  try {
+    await setupCustomerProfile(userId, {
+      fullName: name,
+      email,
+      phoneNumber: phone || '',
+    });
+  } catch (error) {
+    profileFailed = true;
+  }
+
+  if (profileFailed) {
+    // Roll back the better-auth user; cascade removes its account row.
+    try {
+      await prisma.user.delete({ where: { id: userId } });
+    } catch {
+      // Best-effort cleanup — never mask the original failure.
+    }
+
+    return {
+      type: ActionResult.UNEXPECTED,
+      data: null,
+      message: 'Failed to create account. Please try again.',
+    };
+  }
+
+  return {
+    type: ActionResult.SUCCESS,
+    data: null,
+    message: 'Account created.',
+  };
 }
 
 // LoginFormState — placed at top of function for visibility
@@ -163,15 +182,8 @@ export async function logout(): Promise<void> {
     revalidatePath('/');
   } catch (error) {
     if (isAPIError(error)) {
-      console.error('Logout failed:', {
-        message: error.message,
-        status: error.status,
-      });
-
       return;
     }
-
-    console.error('Unexpected logout error:', error);
   }
 }
 
