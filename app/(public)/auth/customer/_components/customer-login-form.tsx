@@ -5,11 +5,8 @@ import { zodResolver } from '@hookform/resolvers/zod';
 import { useRouter } from 'next/navigation';
 import { login } from '@/actions/auth-actions';
 import { loginSchema, type LoginFormData } from '@/lib/schemas/auth-schema';
-import {
-  Field,
-  FieldLabel,
-  FieldError,
-} from '@/components/ui/field';
+import { ActionResult } from '@/lib/utils/action-result';
+import { Field, FieldLabel, FieldError } from '@/components/ui/field';
 import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
 import { EyeIcon, EyeOffIcon } from 'lucide-react';
@@ -17,7 +14,12 @@ import { useState } from 'react';
 import { showErrorToast, showFormError } from '@/lib/utils/toast-utils';
 
 export function CustomerLoginForm() {
-  const { handleSubmit, control, setError, formState: { isSubmitting } } = useForm<LoginFormData>({
+  const {
+    handleSubmit,
+    control,
+    setError,
+    formState: { isSubmitting },
+  } = useForm<LoginFormData>({
     resolver: zodResolver(loginSchema),
     defaultValues: {
       email: 'layaquejohnrey@gmail.com',
@@ -32,13 +34,13 @@ export function CustomerLoginForm() {
     try {
       const result = await login(data);
 
-      if (result.type === 'success') {
+      if (result.type === ActionResult.SUCCESS) {
         router.push('/');
         router.refresh();
         return;
       }
 
-      if (result.type === 'validation') {
+      if (result.type === ActionResult.VALIDATION) {
         showFormError(result.message);
         Object.entries(result.errors).forEach(([field, messages]) => {
           if (!Array.isArray(messages)) return;
@@ -52,18 +54,22 @@ export function CustomerLoginForm() {
         return;
       }
 
-      if (result.type === 'unauthorized') {
+      if (result.type === ActionResult.UNAUTHORIZED) {
         showErrorToast(result.message);
         return;
       }
 
-      if (result.type === 'unexpected') {
+      if (result.type === ActionResult.UNEXPECTED) {
         showErrorToast(result.message);
         return;
       }
     } catch (error) {
       // Reaches here only for browser/network failures (the action won't catch them).
-      showErrorToast(error instanceof Error ? error.message : 'Login failed. Please try again.');
+      showErrorToast(
+        error instanceof Error
+          ? error.message
+          : 'Login failed. Please try again.'
+      );
     }
   });
 
