@@ -13,6 +13,13 @@ export const TIME_ZONE = 'Asia/Manila';
 export const LOCALE = 'en-PH';
 
 /**
+ * Locale used when `toLocaleDateString` must produce the ISO-style
+ * `yyyy-MM-dd` shape regardless of host defaults. Distinct from `LOCALE`
+ * (en-PH) which renders Philippine-format dates.
+ */
+export const DATE_FORMAT_LOCALE = 'en-CA';
+
+/**
  * PHT offset in minutes. Kept as a derived value of `TIME_ZONE` (UTC+8 = 480
  * minutes) for the few places that still need to shift a UTC instant
  * manually — prefer `TZDate` from `@date-fns/tz` instead.

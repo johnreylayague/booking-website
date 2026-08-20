@@ -1,7 +1,7 @@
 import { prisma } from '@/lib/prisma';
 import { Court, PaginationParams, PaginatedResult } from '@/lib/types';
 import { parseJsonStringArray, parseJsonCoordinates } from '@/data/court-dto';
-import { formatTimeOfDay } from '@/data/dto-helpers';
+import { formatTimeOfDay } from '@/lib/utils/date-pht';
 
 export async function getSportTypeByUuid(uuid: string) {
   return prisma.sportType.findUnique({ where: { uuid } });

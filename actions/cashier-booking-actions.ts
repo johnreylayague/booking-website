@@ -37,8 +37,8 @@ import {
   getHourPhtFromTime,
   getDayOfWeekPht,
   parsePhtTimeOfDay,
-  getYmdPht,
 } from '@/lib/operating-hours';
+import { getYmdPht } from '@/lib/utils/date-pht';
 import { getAvailableHoursForPhtDay } from '@/lib/operating-hours-server';
 
 export async function searchCustomersForCashier(

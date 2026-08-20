@@ -22,7 +22,7 @@ import { Separator } from '@/components/ui/separator';
 import { format } from 'date-fns';
 import { formatPeso } from '@/lib/utils/date-format';
 import { enUS } from 'date-fns/locale';
-import { getYmdPht } from '@/lib/operating-hours';
+import { getYmdPht } from '@/lib/utils/date-pht';
 import { Dialog, DialogContent } from '@/components/ui/dialog';
 import { CONVENIENCE_FEE_RATE } from '@/constants/booking';
 import { showErrorToast, showFormError } from '@/lib/utils/toast-utils';

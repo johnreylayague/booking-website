@@ -36,20 +36,43 @@ export type BaseActionResult<TValidation extends object = object> =
   | { type: typeof ActionResult.CONFLICT; message: string }
   | { type: typeof ActionResult.UNEXPECTED; message: string };
 
-/**
- * Generic service-layer result — wraps any typed success payload `T`.
- * Use for service functions that return `Promise<ServiceResult<T>>`.
- *
- * Unlike `BaseActionResult` (server-action results with `errors` on validation),
- * this carries a `data: T` payload on success and `data: null` on error branches.
- *
- * `perms` on `NO_MATCHING_PAGE` is optional — only needed by `layout.tsx` to
- * determine the correct role dashboard for redirect.
- */
-export type ServiceResult<T> =
-  | { type: typeof ActionResult.SUCCESS;       data: T;                message: string }
-  | { type: typeof ActionResult.UNAUTHORIZED;  data: null;             message: string }
-  | { type: typeof ActionResult.FORBIDDEN;     data: null;             message: string }
-  | { type: typeof ActionResult.NO_MATCHING_PAGE; data: T; message: string }
-  | { type: typeof ActionResult.NOT_FOUND;    data: null;             message: string }
-  | { type: typeof ActionResult.UNEXPECTED;    data: null;             message: string };
+// Shared per-branch result shapes — compose these into service-specific
+// discriminated unions. Each service declares the exact branches it returns,
+// giving honest narrowing at every consumer without forcing a shared `T`
+// across all branches.
+export type SuccessResult<T> = {
+  type: typeof ActionResult.SUCCESS;
+  data: T;
+  message: string;
+};
+
+export type UnauthorizedResult = {
+  type: typeof ActionResult.UNAUTHORIZED;
+  data: null;
+  message: string;
+};
+
+export type ForbiddenResult = {
+  type: typeof ActionResult.FORBIDDEN;
+  data: null;
+  message: string;
+};
+
+/** Page-access branch — generic because carried `data` varies per caller. */
+export type NoMatchingPageResult<T> = {
+  type: typeof ActionResult.NO_MATCHING_PAGE;
+  data: T;
+  message: string;
+};
+
+export type NotFoundResult = {
+  type: typeof ActionResult.NOT_FOUND;
+  data: null;
+  message: string;
+};
+
+export type UnexpectedResult = {
+  type: typeof ActionResult.UNEXPECTED;
+  data: null;
+  message: string;
+};

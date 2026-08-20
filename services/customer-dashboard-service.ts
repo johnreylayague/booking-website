@@ -9,9 +9,16 @@ import {
 } from '@/data/booking-dto';
 import type { NextBookingData } from '@/lib/dto/booking';
 import { ActionResult } from '@/lib/utils/action-result';
-import type { ServiceResult } from '@/lib/utils/action-result';
+import type {
+  SuccessResult,
+  UnauthorizedResult,
+  UnexpectedResult,
+} from '@/lib/utils/action-result';
 
-export type GetCustomerDashboardResult = ServiceResult<NextBookingData>;
+export type GetCustomerDashboardResult =
+  | SuccessResult<NextBookingData>
+  | UnauthorizedResult
+  | UnexpectedResult;
 
 /**
  * Customer dashboard — composes next booking, pending review count, and

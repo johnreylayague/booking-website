@@ -1,8 +1,9 @@
 import 'server-only';
 import { prisma } from '@/lib/prisma';
 import { BookingStatus } from '@/prisma/generated/prisma/enums';
-import { formatTimeOfDay } from './dto-helpers';
-import { getYmdPht } from '@/lib/operating-hours';
+import { getYmdPht, formatTimeOfDay } from '@/lib/utils/date-pht';
+import { TZDate } from '@date-fns/tz';
+import { TIME_ZONE } from '@/constants/timezone';
 
 export async function getReviewsDTO(courtDbId: number) {
   const reviews = await prisma.review.findMany({
@@ -41,9 +42,10 @@ export async function createReviewRecord(data: {
 
 export async function findUserPastBookingsForCourt(
   courtDbId: number,
-  userId: string,
-  now: Date
+  userId: string
 ): Promise<{ id: string; date: string; endTime: string }[]> {
+  const now = new TZDate(new Date(), TIME_ZONE);
+
   const rows = await prisma.booking.findMany({
     where: {
       courtId: courtDbId,
@@ -64,7 +66,7 @@ export async function findUserPastBookingsForCourt(
   for (const b of rows) {
     const dateStr = getYmdPht(b.date);
     const timeStr = formatTimeOfDay(b.endTime);
-    const bookingEnd = new Date(`${dateStr}T${timeStr}:00+08:00`);
+    const bookingEnd = new TZDate(`${dateStr}T${timeStr}`, TIME_ZONE);
     if (bookingEnd < now) {
       pastBookings.push({
         id: b.id,

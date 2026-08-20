@@ -31,11 +31,15 @@ export function computePendingCount(courts: Court[]) {
 ### ✅ Do — inline filtering/arithmetic in service
 
 ```ts
-export async function getCustomerDashboardData(): Promise<ServiceResult<...>> {
+export async function getCustomerDashboardData(): Promise<GetCustomerDashboardResult> {
   try {
     const userResult = await getSessionUserDTO(); // ← from data/
     if (!userResult) {
-      return { type: ActionResult.UNAUTHORIZED, data: null, message: 'Please log in.' };
+      return {
+        type: ActionResult.UNAUTHORIZED,
+        data: null,
+        message: 'Please log in.',
+      };
     }
 
     const nextBooking = await findCustomerNextBooking(userResult.id); // ← query in data/
@@ -138,25 +142,52 @@ if (!court) {
 
 ---
 
-## ServiceResult<T> Variants
+## Result Types — Composable Per-Branch
 
-Pick the variant that matches the failure mode. Each carries a human-readable `message`.
+Each service returns a **narrow union of per-branch result types** composed from `@/lib/utils/action-result`. No generic `ServiceResult<T>` — services declare the exact branches they emit.
 
-| Variant | `data` | When to use |
+### Shared types
+
+| Type | `data` | When to use |
 | --- | --- | --- |
-| `SUCCESS` | `T` | Happy path. |
-| `UNAUTHORIZED` | `null` | No session / signed-out. |
-| `FORBIDDEN` | `null` | Authenticated but lacks permission. |
-| `NO_MATCHING_PAGE` | `T` | Page-access flow (e.g. `page-service.ts` → `layout.tsx` role redirect). Carries a typed payload (e.g. `perms`) so consumers can route. |
-| `NOT_FOUND` | `null` | Generic resource missing (e.g. `court-detail-service.ts` → `notFound()`). Use when the failure is "no row" — not page-access. |
-| `UNEXPECTED` | `null` | Thrown/unhandled — wraps the `try/catch` body. |
+| `SuccessResult<T>` | `T` | Happy path. `T` is the page-data payload. |
+| `UnauthorizedResult` | `null` | No session / signed-out. |
+| `ForbiddenResult` | `null` | Authenticated but lacks permission. |
+| `NoMatchingPageResult<T>` | `T` | Page-access flow (e.g. `page-service.ts` → `layout.tsx` role redirect). Carries a typed payload (e.g. `perms`) so consumers can route. |
+| `NotFoundResult` | `null` | Generic resource missing (e.g. `court-detail-service.ts` → `notFound()`). Use when the failure is "no row" — not page-access. |
+| `UnexpectedResult` | `null` | Thrown/unhandled — wraps the `try/catch` body. |
 | `VALIDATION` / `CONFLICT` / `OUT_OF_HOURS` | (action-layer) | Server-action results only; see `BaseActionResult`. |
+
+### Composing a service result
+
+Pick only the branches the function actually returns. Example — `court-detail-service.ts`:
+
+```ts
+import type {
+  SuccessResult,
+  NotFoundResult,
+  UnexpectedResult,
+} from '@/lib/utils/action-result';
+
+export type GetCourtDetailPageResult =
+  | SuccessResult<CourtDetailPageData>
+  | NotFoundResult
+  | UnexpectedResult;
+```
+
+Example — `customer-booking-service.ts` (auth-gated, can never return `UNAUTHORIZED`):
+
+```ts
+export type GetCustomerBookingsPageResult =
+  | SuccessResult<CustomerBookingsPageData>
+  | UnexpectedResult;
+```
 
 Rule of thumb: if `data` would be meaningless, choose a `data: null` variant instead of fabricating one with `as`.
 
 ---
 
-## Page — Unwrap `ServiceResult<T>` Inline
+## Page — Unwrap Result Union Inline
 
 Call the service, then immediately destructure with type guards. No helper to extract data — unwrap inline at every call site.
 
@@ -198,4 +229,5 @@ const {
 - **Consistency** — strict one-way chain, no skipping layers.
 - **Queries in data/** — Prisma queries live in `data/`, not scattered in services.
 - **Logic visible in service** — filtering, arithmetic, and transformations are written inline where the service function is called.
-- **Typed `ServiceResult<T>`** — `data` + `message` always accessible at page level, no abstraction hiding the shape.
+- **Honest narrowing** — each service declares the branches it actually returns; consumers narrow against a tight union, not a wider shared one.
+- **Typed result union** — `data` + `message` always accessible at page level, no abstraction hiding the shape.

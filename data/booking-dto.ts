@@ -5,7 +5,7 @@ import type { Prisma } from '@/prisma/generated/prisma/client';
 import { Prisma as PrismaClient } from '@/prisma/generated/prisma/client';
 import { formatDate, formatTime } from './dto-helpers';
 import { getNextReferenceNumber } from '@/data/reference-sequence-dto';
-import { getYmdPht } from '@/lib/operating-hours';
+import { getYmdPht } from '@/lib/utils/date-pht';
 import { format, addDays, parseISO } from 'date-fns';
 import { TZDate } from '@date-fns/tz';
 import { TIME_ZONE } from '@/constants/timezone';

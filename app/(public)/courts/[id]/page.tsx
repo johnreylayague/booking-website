@@ -39,10 +39,6 @@ export default async function CourtDetailPage({
     throw new Error(result.message);
   }
 
-  if (result.type !== ActionResult.SUCCESS) {
-    throw new Error('Unexpected error');
-  }
-
   const { court, isEligible, reviews } = result.data;
 
   return (

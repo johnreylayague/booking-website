@@ -1,7 +1,7 @@
 import 'server-only';
 import { prisma } from '@/lib/prisma';
 import type { CourtDTO } from './dto-types';
-import { formatTimeOfDay } from './dto-helpers';
+import { formatTimeOfDay } from '@/lib/utils/date-pht';
 
 /**
  * Court DTO — pure data access.

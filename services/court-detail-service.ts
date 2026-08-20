@@ -3,12 +3,13 @@ import type { Court } from '@/lib/types';
 import type { Review } from '@/lib/types';
 import { getCourtById } from '@/lib/queries/court';
 import { getSessionUserDTO } from '@/data/auth';
-import {
-  getReviewsDTO,
-  findUserPastBookingsForCourt,
-} from '@/data/review-dto';
+import { getReviewsDTO, findUserPastBookingsForCourt } from '@/data/review-dto';
 import { ActionResult } from '@/lib/utils/action-result';
-import type { ServiceResult } from '@/lib/utils/action-result';
+import type {
+  SuccessResult,
+  NotFoundResult,
+  UnexpectedResult,
+} from '@/lib/utils/action-result';
 
 type CourtWithDbId = Court & { courtDbId: number };
 
@@ -21,9 +22,12 @@ export interface CourtDetailPageData {
 /**
  * Fetch all data for the public court detail page.
  * Orchestrates court lookup, user eligibility, and reviews.
- * Returns ServiceResult so the page can unwrap inline with type guards.
+ * Returns a narrow union so the page can unwrap inline with type guards.
  */
-export type GetCourtDetailPageResult = ServiceResult<CourtDetailPageData>;
+export type GetCourtDetailPageResult =
+  | SuccessResult<CourtDetailPageData>
+  | NotFoundResult
+  | UnexpectedResult;
 
 export async function getCourtDetailPageData(
   uuid: string
@@ -43,8 +47,7 @@ export async function getCourtDetailPageData(
     if (user) {
       const pastBookings = await findUserPastBookingsForCourt(
         court.courtDbId,
-        user.id,
-        new Date()
+        user.id
       );
       isEligible = pastBookings.length > 0;
     }
@@ -62,7 +65,9 @@ export async function getCourtDetailPageData(
       type: ActionResult.UNEXPECTED,
       data: null,
       message:
-        error instanceof Error ? error.message : 'An unexpected error occurred.',
+        error instanceof Error
+          ? error.message
+          : 'An unexpected error occurred.',
     };
   }
 }

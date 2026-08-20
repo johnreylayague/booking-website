@@ -1,5 +1,6 @@
 import 'server-only';
-import { ActionResult, type ServiceResult } from '@/lib/utils/action-result';
+import { ActionResult } from '@/lib/utils/action-result';
+import type { SuccessResult, UnexpectedResult } from '@/lib/utils/action-result';
 import { requireAuth } from '@/actions/auth-actions';
 import {
   findCustomerBookings,
@@ -10,7 +11,11 @@ import {
 
 export type CustomerBookingsPageData = CustomerBookingsByGroupDTO;
 
-export async function getCustomerBookingsPageData(): Promise<ServiceResult<CustomerBookingsPageData>> {
+export type GetCustomerBookingsPageResult =
+  | SuccessResult<CustomerBookingsPageData>
+  | UnexpectedResult;
+
+export async function getCustomerBookingsPageData(): Promise<GetCustomerBookingsPageResult> {
   try {
     const user = await requireAuth();
 

@@ -23,7 +23,14 @@ import type {
 } from '@/lib/dto/page';
 import { PERMISSIONS } from '@/constants/permissions';
 import type { PaginatedResult } from '@/lib/types';
-import { ActionResult, type ServiceResult } from '@/lib/utils/action-result';
+import { ActionResult } from '@/lib/utils/action-result';
+import type {
+  SuccessResult,
+  UnauthorizedResult,
+  ForbiddenResult,
+  NoMatchingPageResult,
+  UnexpectedResult,
+} from '@/lib/utils/action-result';
 
 /**
  * Page service — auth + business rules.
@@ -45,8 +52,9 @@ export type PageAccessData = {
 // ─────────────────────────────────────────────────────────────────────────────
 
 /**
- * Pure data-access gate. Returns `ServiceResult<PageAccessData>` — matching
- * the shape of `getCustomerBookingsPageData` and other service functions.
+ * Pure data-access gate. Returns a narrow union composed of shared
+ * per-branch result types — matching the shape of `getCustomerBookingsPageData`
+ * and other service functions.
  *
  * Branch contract (matched by `app/(protected)/layout.tsx`):
  *   - `SUCCESS`          → data: { page, user, perms }
@@ -66,9 +74,16 @@ export type PageAccessData = {
  * `app/(protected)/layout.tsx`, which shares its matcher scope with
  * `proxy.ts`. Public paths are not gated.
  */
+export type RequirePageAccessResult =
+  | SuccessResult<PageAccessData>
+  | UnauthorizedResult
+  | NoMatchingPageResult<{ perms: string[] }>
+  | ForbiddenResult
+  | UnexpectedResult;
+
 export async function requirePageAccess(
   pathname: string
-): Promise<ServiceResult<PageAccessData | { perms: string[] }>> {
+): Promise<RequirePageAccessResult> {
   try {
     // 1. Session check.
     const user = await getSessionUserDTO();
