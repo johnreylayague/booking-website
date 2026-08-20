@@ -1,13 +1,14 @@
 import 'server-only';
 import type { Court } from '@/lib/types';
 import type { Review } from '@/lib/types';
-import { QueryError } from '@/lib/errors';
 import { getCourtById } from '@/lib/queries/court';
 import { getSessionUserDTO } from '@/data/auth';
 import {
   getReviewsDTO,
   findUserPastBookingsForCourt,
 } from '@/data/review-dto';
+import { ActionResult } from '@/lib/utils/action-result';
+import type { ServiceResult } from '@/lib/utils/action-result';
 
 type CourtWithDbId = Court & { courtDbId: number };
 
@@ -20,12 +21,13 @@ export interface CourtDetailPageData {
 /**
  * Fetch all data for the public court detail page.
  * Orchestrates court lookup, user eligibility, and reviews.
- * Wraps query errors in a typed QueryError so the page-level
- * error boundary can handle them uniformly.
+ * Returns ServiceResult so the page can unwrap inline with type guards.
  */
+export type GetCourtDetailPageResult = ServiceResult<CourtDetailPageData>;
+
 export async function getCourtDetailPageData(
   uuid: string
-): Promise<CourtDetailPageData> {
+): Promise<GetCourtDetailPageResult> {
   let court: CourtWithDbId;
   let isEligible = false;
   let reviews: Review[] = [];
@@ -33,12 +35,19 @@ export async function getCourtDetailPageData(
   try {
     court = await getCourtById(uuid) as CourtWithDbId;
     if (!court) {
-      throw new QueryError(`Court not found: ${uuid}`);
+      return {
+        type: ActionResult.NO_MATCHING_PAGE,
+        data: null as unknown as CourtDetailPageData,
+        message: `Court not found: ${uuid}`,
+      };
     }
   } catch (error) {
-    throw new QueryError(
-      `getCourtDetailPageData failed (court): ${error instanceof Error ? error.message : String(error)}`
-    );
+    return {
+      type: ActionResult.UNEXPECTED,
+      data: null,
+      message:
+        error instanceof Error ? error.message : 'An unexpected error occurred.',
+    };
   }
 
   const user = await getSessionUserDTO();
@@ -64,5 +73,9 @@ export async function getCourtDetailPageData(
     reviews = [];
   }
 
-  return { court, isEligible, reviews };
+  return {
+    type: ActionResult.SUCCESS,
+    data: { court, isEligible, reviews },
+    message: 'Court loaded.',
+  };
 }
