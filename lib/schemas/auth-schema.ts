@@ -1,5 +1,10 @@
 import { z } from 'zod';
-import { BaseActionResult } from '@/lib/utils/action-result';
+import type {
+  SuccessResult,
+  ValidationResult,
+  UnauthorizedResult,
+  UnexpectedResult,
+} from '@/lib/utils/action-result';
 
 export const loginSchema = z.object({
   email: z.string({ message: "Email is required" }).email({ message: "Invalid email address" }),
@@ -25,9 +30,18 @@ export type SignupFieldErrors = {
 };
 
 // Discriminated union result types — mirror server-action-client-flow.md §1
-export type LoginFormState = BaseActionResult<LoginFieldErrors>;
-export type SignupFormState = BaseActionResult<SignupFieldErrors>;
+export type LoginFormState =
+  | SuccessResult<Record<string, never>>
+  | ValidationResult<LoginFieldErrors>
+  | UnauthorizedResult
+  | UnexpectedResult;
 
-// Union for shared usage
+export type SignupFormState =
+  | SuccessResult<Record<string, never>>
+  | ValidationResult<SignupFieldErrors>
+  | UnauthorizedResult
+  | UnexpectedResult;
+
+/** Union for shared usage */
 export type AuthFormState = LoginFormState | SignupFormState;
 

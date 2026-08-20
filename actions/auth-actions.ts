@@ -42,12 +42,14 @@ export async function signup(data: SignupFormData): Promise<SignupFormState> {
       body: { email, password, name },
     });
 
-    const user = userResult.user ?? (await prisma.user.findUnique({ where: { email } }));
+    const user =
+      userResult.user ?? (await prisma.user.findUnique({ where: { email } }));
 
     if (!user) {
       console.error('Signup: Better Auth returned no user');
       return {
         type: ActionResult.UNEXPECTED,
+        data: null,
         message: 'Failed to create user. Please try again.',
       };
     }
@@ -78,18 +80,27 @@ export async function signup(data: SignupFormData): Promise<SignupFormState> {
       });
     }
 
-    return { type: ActionResult.SUCCESS };
+    return {
+      type: ActionResult.SUCCESS,
+      data: {},
+      message: 'Account created.',
+    };
   } catch (error) {
     if (isAPIError(error)) {
       console.error('Signup failed:', {
         message: error.message,
         status: error.status,
       });
-      return { type: ActionResult.UNAUTHORIZED, message: error.message };
+      return {
+        type: ActionResult.UNAUTHORIZED,
+        data: null,
+        message: error.message,
+      };
     }
     console.error('Unexpected signup error:', error);
     return {
       type: ActionResult.UNEXPECTED,
+      data: null,
       message: 'An unexpected error occurred. Please try again.',
     };
   }
@@ -109,18 +120,27 @@ export async function login(data: LoginFormData): Promise<LoginFormState> {
     await auth.api.signInEmail({
       body: parsed.data,
     });
-    return { type: ActionResult.SUCCESS };
+    return {
+      type: ActionResult.SUCCESS,
+      data: {},
+      message: 'Logged in.',
+    };
   } catch (error) {
     if (isAPIError(error)) {
       console.error('Login failed:', {
         message: error.message,
         status: error.status,
       });
-      return { type: ActionResult.UNAUTHORIZED, message: error.message };
+      return {
+        type: ActionResult.UNAUTHORIZED,
+        data: null,
+        message: error.message,
+      };
     }
     console.error('Unexpected login error:', error);
     return {
       type: ActionResult.UNEXPECTED,
+      data: null,
       message: 'An unexpected error occurred. Please try again.',
     };
   }
