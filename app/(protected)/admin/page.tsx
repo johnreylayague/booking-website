@@ -16,27 +16,28 @@ import {
   TableHeader,
   TableRow,
 } from '@/components/ui/table';
-import { getAdminDashboardDataAction } from '@/actions/admin-actions';
+import { getAdminDashboardData } from '@/services/booking-service';
 import { ForbiddenPageError, SessionExpiredError } from '@/lib/errors';
+import { ActionResult } from '@/lib/utils/action-result';
 import { StatCard } from './_components/stat-card';
 import { getStatusBadgeVariant } from './_lib/status-badge';
 
 export default async function AdminDashboardPage() {
-  const result = await getAdminDashboardDataAction();
+  const result = await getAdminDashboardData();
 
-  // Discriminated union narrowing — mirrors server-action-client-flow.md pattern.
-  if (result.type === 'unauthorized') {
+  // Discriminated union narrowing — mirrors layered-architecture.md pattern.
+  if (result.type === ActionResult.UNAUTHORIZED) {
     // Throw typed error so error.tsx can branch on error.name and render
     // "Session expired" with a "Sign in again" link (no retry — would fail the
     // same way).
     throw new SessionExpiredError(result.message);
   }
-  if (result.type === 'forbidden') {
+  if (result.type === ActionResult.FORBIDDEN) {
     // Throw typed error so error.tsx can branch on error.name and render
     // "Access denied" with a "Go home" link (no retry — permission won't change).
     throw new ForbiddenPageError(result.message);
   }
-  if (result.type === 'unexpected') {
+  if (result.type === ActionResult.UNEXPECTED) {
     // Throw with result.message so error.tsx logs the real reason to the
     // server console and shows "Try Again" for potentially-transient failures.
     throw new Error(result.message);
@@ -49,7 +50,7 @@ export default async function AdminDashboardPage() {
   // NOTE: test will fail while any of the above are uncommented.
   // ─────────────────────────────────────────────────────────────
 
-  const data = result.data;
+  const { data } = result;
 
   return (
     <div className="space-y-8">

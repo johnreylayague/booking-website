@@ -4,7 +4,13 @@ import { Prisma } from '@/prisma/generated/prisma/client';
 import { prisma } from '@/lib/prisma';
 import { getDayOfWeekPht } from '@/lib/operating-hours';
 import { ForbiddenError, UnauthorizedError } from '@/lib/errors';
-import { ActionResult } from '@/lib/utils/action-result';
+import {
+  ActionResult,
+  SuccessResult,
+  UnauthorizedResult,
+  ForbiddenResult,
+  UnexpectedResult,
+} from '@/lib/utils/action-result';
 import { parseISO } from 'date-fns';
 import {
   aggregateRevenueInRange,
@@ -77,44 +83,79 @@ export async function getBookingForView(
 
 
 
+/** Result union for the admin dashboard — composed from per-branch types. */
+export type GetAdminDashboardResult =
+  | SuccessResult<DashboardDataDTO>
+  | UnauthorizedResult
+  | ForbiddenResult
+  | UnexpectedResult;
+
 /** Admin dashboard — orchestrates 5 DTO queries and composes the result. */
-export async function getAdminDashboardData(): Promise<DashboardDataDTO | RequirePermissionResult> {
-  const result = await requirePermission(AUTH_PERMISSIONS.ADMIN_ACCESS);
-  if (result.type !== ActionResult.SUCCESS) {
-    return result;
+export async function getAdminDashboardData(): Promise<GetAdminDashboardResult> {
+  // Inline auth — services must not call other services. Use @/data/* directly.
+  const session = await getSessionUserDTO();
+  if (!session) {
+    return {
+      type: ActionResult.UNAUTHORIZED,
+      data: null,
+      message: 'Unauthorized',
+    };
+  }
+  const perms = await getUserPermissions(session.id);
+  if (!hasPermission(perms, AUTH_PERMISSIONS.ADMIN_ACCESS)) {
+    return {
+      type: ActionResult.FORBIDDEN,
+      data: null,
+      message: `Forbidden: missing permission "${AUTH_PERMISSIONS.ADMIN_ACCESS}"`,
+    };
   }
 
-  const today = new Date();
-  today.setHours(0, 0, 0, 0);
-  const tomorrow = new Date(today.getTime() + 24 * 60 * 60 * 1000);
-  const todayRange = { date: { gte: today, lt: tomorrow } };
+  try {
+    const today = new Date();
+    today.setHours(0, 0, 0, 0);
+    const tomorrow = new Date(today.getTime() + 24 * 60 * 60 * 1000);
+    const todayRange = { date: { gte: today, lt: tomorrow } };
 
-  const [
-    todaysBookingsCount,
-    todaysRevenueSum,
-    totalCourts,
-    upcomingCount,
-    recentBookings,
-  ] = await Promise.all([
-    countBookingsInRange(todayRange),
-    aggregateRevenueInRange(todayRange),
-    countTotalCourts(),
-    countBookingsInRange({
-      status: 'CONFIRMED' as const,
-      date: { gte: today },
-    }),
-    findRecentBookings(5), // already returns AdminBookingDTO[]
-  ]);
+    const [
+      todaysBookingsCount,
+      todaysRevenueSum,
+      totalCourts,
+      upcomingCount,
+      recentBookings,
+    ] = await Promise.all([
+      countBookingsInRange(todayRange),
+      aggregateRevenueInRange(todayRange),
+      countTotalCourts(),
+      countBookingsInRange({
+        status: 'CONFIRMED' as const,
+        date: { gte: today },
+      }),
+      findRecentBookings(5), // already returns AdminBookingDTO[]
+    ]);
 
-  return {
-    todaysBookings: todaysBookingsCount,
-    todaysRevenue: todaysRevenueSum._sum.total
-      ? Number(todaysRevenueSum._sum.total)
-      : 0,
-    totalCourts,
-    upcomingBookings: upcomingCount,
-    recentBookings, // pass through; DTO already mapped
-  };
+    return {
+      type: ActionResult.SUCCESS,
+      data: {
+        todaysBookings: todaysBookingsCount,
+        todaysRevenue: todaysRevenueSum._sum.total
+          ? Number(todaysRevenueSum._sum.total)
+          : 0,
+        totalCourts,
+        upcomingBookings: upcomingCount,
+        recentBookings, // pass through; DTO already mapped
+      },
+      message: 'Admin dashboard loaded.',
+    };
+  } catch (error) {
+    return {
+      type: ActionResult.UNEXPECTED,
+      data: null,
+      message:
+        error instanceof Error
+          ? error.message
+          : 'An unexpected error occurred.',
+    };
+  }
 }
 
 /** Paginated admin bookings list. */
