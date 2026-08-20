@@ -28,45 +28,12 @@ export type GetCourtDetailPageResult = ServiceResult<CourtDetailPageData>;
 export async function getCourtDetailPageData(
   uuid: string
 ): Promise<GetCourtDetailPageResult> {
+  let court: CourtWithDbId;
+  let isEligible = false;
+  let reviews: Review[] = [];
+
   try {
-    const court = await getCourtById(uuid) as CourtWithDbId;
-    if (!court) {
-      return {
-        type: ActionResult.NO_MATCHING_PAGE,
-        data: null as unknown as CourtDetailPageData,
-        message: `Court not found: ${uuid}`,
-      };
-    }
-
-    let isEligible = false;
-    let reviews: Review[] = [];
-
-    const user = await getSessionUserDTO();
-    if (user) {
-      try {
-        const pastBookings = await findUserPastBookingsForCourt(
-          court.courtDbId,
-          user.id,
-          new Date()
-        );
-        isEligible = pastBookings.length > 0;
-      } catch {
-        isEligible = false;
-      }
-    }
-
-    try {
-      const rawReviews = await getReviewsDTO(court.courtDbId);
-      reviews = rawReviews.map((r) => ({ ...r, comment: r.comment ?? '' }));
-    } catch {
-      reviews = [];
-    }
-
-    return {
-      type: ActionResult.SUCCESS,
-      data: { court, isEligible, reviews },
-      message: 'Court loaded.',
-    };
+    court = await getCourtById(uuid) as CourtWithDbId;
   } catch (error) {
     return {
       type: ActionResult.UNEXPECTED,
@@ -75,4 +42,31 @@ export async function getCourtDetailPageData(
         error instanceof Error ? error.message : 'An unexpected error occurred.',
     };
   }
+
+  if (!court) {
+    return {
+      type: ActionResult.NO_MATCHING_PAGE,
+      data: null as unknown as CourtDetailPageData,
+      message: `Court not found: ${uuid}`,
+    };
+  }
+
+  const user = await getSessionUserDTO();
+  if (user) {
+    const pastBookings = await findUserPastBookingsForCourt(
+      court.courtDbId,
+      user.id,
+      new Date()
+    ).catch(() => []);
+    isEligible = pastBookings.length > 0;
+  }
+
+  const rawReviews = await getReviewsDTO(court.courtDbId).catch(() => []);
+  reviews = rawReviews.map((r) => ({ ...r, comment: r.comment ?? '' }));
+
+  return {
+    type: ActionResult.SUCCESS,
+    data: { court, isEligible, reviews },
+    message: 'Court loaded.',
+  };
 }
