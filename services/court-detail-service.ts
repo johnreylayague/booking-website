@@ -28,12 +28,8 @@ export type GetCourtDetailPageResult = ServiceResult<CourtDetailPageData>;
 export async function getCourtDetailPageData(
   uuid: string
 ): Promise<GetCourtDetailPageResult> {
-  let court: CourtWithDbId;
-  let isEligible = false;
-  let reviews: Review[] = [];
-
   try {
-    court = await getCourtById(uuid) as CourtWithDbId;
+    const court = await getCourtById(uuid) as CourtWithDbId;
     if (!court) {
       return {
         type: ActionResult.NO_MATCHING_PAGE,
@@ -41,6 +37,36 @@ export async function getCourtDetailPageData(
         message: `Court not found: ${uuid}`,
       };
     }
+
+    let isEligible = false;
+    let reviews: Review[] = [];
+
+    const user = await getSessionUserDTO();
+    if (user) {
+      try {
+        const pastBookings = await findUserPastBookingsForCourt(
+          court.courtDbId,
+          user.id,
+          new Date()
+        );
+        isEligible = pastBookings.length > 0;
+      } catch {
+        isEligible = false;
+      }
+    }
+
+    try {
+      const rawReviews = await getReviewsDTO(court.courtDbId);
+      reviews = rawReviews.map((r) => ({ ...r, comment: r.comment ?? '' }));
+    } catch {
+      reviews = [];
+    }
+
+    return {
+      type: ActionResult.SUCCESS,
+      data: { court, isEligible, reviews },
+      message: 'Court loaded.',
+    };
   } catch (error) {
     return {
       type: ActionResult.UNEXPECTED,
@@ -49,33 +75,4 @@ export async function getCourtDetailPageData(
         error instanceof Error ? error.message : 'An unexpected error occurred.',
     };
   }
-
-  const user = await getSessionUserDTO();
-  if (user) {
-    try {
-      const pastBookings = await findUserPastBookingsForCourt(
-        court.courtDbId,
-        user.id,
-        new Date()
-      );
-      isEligible = pastBookings.length > 0;
-    } catch {
-      // Past-bookings check failure is non-fatal — user simply can't review
-      isEligible = false;
-    }
-  }
-
-  try {
-    const rawReviews = await getReviewsDTO(court.courtDbId);
-    reviews = rawReviews.map((r) => ({ ...r, comment: r.comment ?? '' }));
-  } catch {
-    // Reviews failure is non-fatal — show page without reviews
-    reviews = [];
-  }
-
-  return {
-    type: ActionResult.SUCCESS,
-    data: { court, isEligible, reviews },
-    message: 'Court loaded.',
-  };
 }
