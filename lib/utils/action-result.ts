@@ -14,6 +14,7 @@ export const ActionResult = {
   UNAUTHORIZED: 'unauthorized',
   FORBIDDEN: 'forbidden',
   NO_MATCHING_PAGE: 'no_matching_page',
+  NOT_FOUND: 'not_found',
   CONFLICT: 'conflict',
   OUT_OF_HOURS: 'out_of_hours',
   UNEXPECTED: 'unexpected',
@@ -50,4 +51,5 @@ export type ServiceResult<T> =
   | { type: typeof ActionResult.UNAUTHORIZED;  data: null;             message: string }
   | { type: typeof ActionResult.FORBIDDEN;     data: null;             message: string }
   | { type: typeof ActionResult.NO_MATCHING_PAGE; data: T; message: string }
+  | { type: typeof ActionResult.NOT_FOUND;    data: null;             message: string }
   | { type: typeof ActionResult.UNEXPECTED;    data: null;             message: string };

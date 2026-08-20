@@ -29,11 +29,11 @@ export async function getCourtDetailPageData(
   uuid: string
 ): Promise<GetCourtDetailPageResult> {
   try {
-    const court = await getCourtById(uuid) as CourtWithDbId;
+    const court = await getCourtById(uuid);
     if (!court) {
       return {
-        type: ActionResult.NO_MATCHING_PAGE,
-        data: null as unknown as CourtDetailPageData,
+        type: ActionResult.NOT_FOUND,
+        data: null,
         message: `Court not found: ${uuid}`,
       };
     }

@@ -31,24 +31,128 @@ export function computePendingCount(courts: Court[]) {
 ### ✅ Do — inline filtering/arithmetic in service
 
 ```ts
-export async function getCustomerDashboardData(userId: number) {
-  const userResult = await getSessionUserDTO(); // ← from data/
-  const nextBooking = await findCustomerNextBooking(userResult.id); // ← query in data/
-  const pendingReviewCourts = await findCustomerPendingReviewCourts(userResult.id, new Date()); // ← query in data/
+export async function getCustomerDashboardData(): Promise<ServiceResult<...>> {
+  try {
+    const userResult = await getSessionUserDTO(); // ← from data/
+    if (!userResult) {
+      return { type: ActionResult.UNAUTHORIZED, data: null, message: 'Please log in.' };
+    }
 
-  // ✅ inline filtering
-  const pendingReviewCount = pendingReviewCourts.length;
+    const nextBooking = await findCustomerNextBooking(userResult.id); // ← query in data/
+    const pendingReviewCourts = await findCustomerPendingReviewCourts(userResult.id, new Date()); // ← query in data/
 
-  // ✅ inline array logic
-  const firstCourt = pendingReviewCourts[0] ?? null;
+    // ✅ inline filtering
+    const pendingReviewCount = pendingReviewCourts.length;
 
-  // ✅ inline arithmetic
-  const total = selectedDuration * court.pricePerHour;
+    // ✅ inline array logic
+    const firstCourt = pendingReviewCourts[0] ?? null;
 
-  // ✅ inline transformation
-  const firstName = userResult?.name?.split(' ')[0] ?? 'there';
+    // ✅ inline arithmetic
+    const total = selectedDuration * court.pricePerHour;
+
+    // ✅ inline transformation
+    const firstName = userResult?.name?.split(' ')[0] ?? 'there';
+
+    return {
+      type: ActionResult.SUCCESS,
+      data: { nextBooking, pendingReviewCount, firstCourt, firstName },
+      message: 'Dashboard loaded.',
+    };
+  } catch (error) {
+    return {
+      type: ActionResult.UNEXPECTED,
+      data: null,
+      message:
+        error instanceof Error ? error.message : 'An unexpected error occurred.',
+    };
+  }
+}
+
+### ❌ Don't — nest try/catch around each step
+
+```ts
+// ❌ each step has its own try/catch
+try {
+  const user = await getSessionUserDTO();
+  try {
+    const court = await getCourtById(uuid);
+    // ...
+  } catch {
+    // ...
+  }
+} catch {
+  // ...
 }
 ```
+
+### ✅ Do — one try/catch wrapping the whole flow
+
+```ts
+try {
+  const user = await getSessionUserDTO();
+  const court = await getCourtById(uuid);
+  // ...
+  return {
+    type: ActionResult.SUCCESS,
+    data: { /* ... */ },
+    message: 'Loaded.',
+  };
+} catch (error) {
+  return {
+    type: ActionResult.UNEXPECTED,
+    data: null,
+    message: error instanceof Error ? error.message : 'An unexpected error occurred.',
+  };
+}
+```
+
+### ❌ Don't — `as` cast to force types
+
+```ts
+// ❌ force a nullable return into a non-null shape
+const court = (await getCourtById(uuid)) as CourtWithDbId;
+
+// ❌ double-cast null to satisfy `data: T`
+return {
+  type: ActionResult.NO_MATCHING_PAGE,
+  data: null as unknown as CourtDetailPageData,
+  message: '...',
+};
+```
+
+### ✅ Do — let TS narrow; use `NOT_FOUND` for null data
+
+```ts
+// ✅ trust the narrow after the null guard
+const court = await getCourtById(uuid);
+if (!court) {
+  return {
+    type: ActionResult.NOT_FOUND, // data: null is part of the contract
+    data: null,
+    message: `Court not found: ${uuid}`,
+  };
+}
+// court is now non-null — use directly
+```
+```
+
+---
+
+## ServiceResult<T> Variants
+
+Pick the variant that matches the failure mode. Each carries a human-readable `message`.
+
+| Variant | `data` | When to use |
+| --- | --- | --- |
+| `SUCCESS` | `T` | Happy path. |
+| `UNAUTHORIZED` | `null` | No session / signed-out. |
+| `FORBIDDEN` | `null` | Authenticated but lacks permission. |
+| `NO_MATCHING_PAGE` | `T` | Page-access flow (e.g. `page-service.ts` → `layout.tsx` role redirect). Carries a typed payload (e.g. `perms`) so consumers can route. |
+| `NOT_FOUND` | `null` | Generic resource missing (e.g. `court-detail-service.ts` → `notFound()`). Use when the failure is "no row" — not page-access. |
+| `UNEXPECTED` | `null` | Thrown/unhandled — wraps the `try/catch` body. |
+| `VALIDATION` / `CONFLICT` / `OUT_OF_HOURS` | (action-layer) | Server-action results only; see `BaseActionResult`. |
+
+Rule of thumb: if `data` would be meaningless, choose a `data: null` variant instead of fabricating one with `as`.
 
 ---
 

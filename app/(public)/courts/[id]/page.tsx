@@ -31,9 +31,14 @@ export default async function CourtDetailPage({
   const { id } = await params;
   const result = await getCourtDetailPageData(id);
 
-  if (result.type === ActionResult.NO_MATCHING_PAGE) {
+  if (result.type === ActionResult.NOT_FOUND) {
     notFound();
   }
+
+  if (result.type === ActionResult.UNEXPECTED) {
+    throw new Error(result.message);
+  }
+
   if (result.type !== ActionResult.SUCCESS) {
     throw new Error('Unexpected error');
   }
