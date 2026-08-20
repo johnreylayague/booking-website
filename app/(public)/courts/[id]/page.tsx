@@ -1,5 +1,6 @@
 import { notFound } from 'next/navigation';
 import { getCourtDetailPageData } from '@/services/court-detail-service';
+import { ActionResult } from '@/lib/utils/action-result';
 import { ImageGallery } from './_components/image-gallery';
 import { ReviewCard } from './_components/review-card';
 import { ReviewSection } from './_components/review-section';
@@ -28,11 +29,16 @@ export default async function CourtDetailPage({
   params: Promise<{ id: string }>;
 }) {
   const { id } = await params;
-  const { court, isEligible, reviews } = await getCourtDetailPageData(id);
+  const result = await getCourtDetailPageData(id);
 
-  if (!court) {
+  if (result.type === ActionResult.NO_MATCHING_PAGE) {
     notFound();
   }
+  if (result.type === ActionResult.UNEXPECTED) {
+    throw new Error(result.message);
+  }
+
+  const { court, isEligible, reviews } = result.data as Exclude<typeof result.data, null>;
 
   return (
     <div className="container py-6">
