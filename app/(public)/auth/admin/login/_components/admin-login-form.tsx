@@ -2,23 +2,23 @@
 
 import { useForm, Controller } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
-import { useTransition } from 'react';
 import { useRouter } from 'next/navigation';
 import { loginSchema, type LoginFormData } from '@/lib/schemas/auth-schema';
 import { login } from '@/actions/auth-actions';
+import { ActionResult } from '@/lib/utils/action-result';
 import { Field, FieldLabel, FieldError } from '@/components/ui/field';
 import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
 import { EyeIcon, EyeOffIcon } from 'lucide-react';
 import { useState } from 'react';
-import { showFormError } from '@/lib/utils/toast-utils';
+import { showErrorToast } from '@/lib/utils/toast-utils';
 
 export function AdminLoginForm() {
   const {
     handleSubmit,
     control,
     setError,
-    formState: { errors },
+    formState: { isSubmitting },
   } = useForm<LoginFormData>({
     resolver: zodResolver(loginSchema),
     defaultValues: {
@@ -27,42 +27,46 @@ export function AdminLoginForm() {
     },
   });
 
-  const [isPending, startTransition] = useTransition();
   const router = useRouter();
   const [showPassword, setShowPassword] = useState(false);
 
   const onSubmit = handleSubmit(async (data: LoginFormData) => {
-    startTransition(async () => {
-      const formData = new FormData();
-      Object.entries(data).forEach(([key, value]) => {
-        if (value != null) formData.set(key, value);
-      });
+    try {
+      const result = await login(data);
 
-      const result = await login(formData);
-
-      if (result?.errors?.form) {
-        const msgs = result.errors?.form;
-        if (msgs?.length) showFormError(msgs.join(' '));
+      if (result.type === ActionResult.SUCCESS) {
+        router.push('/admin');
+        router.refresh();
         return;
       }
 
-      if (result?.errors) {
+      if (result.type === ActionResult.VALIDATION) {
         Object.entries(result.errors).forEach(([field, messages]) => {
-          if (Array.isArray(messages)) {
-            messages.forEach((message) => {
-              setError(field as keyof LoginFormData, {
-                message,
-                type: 'server',
-              });
+          if (!Array.isArray(messages)) return;
+          messages.forEach((message) => {
+            setError(field as keyof LoginFormData, {
+              message,
+              type: 'server',
             });
-          }
+          });
         });
         return;
       }
 
-      router.push('/admin');
-      router.refresh();
-    });
+      if (result.type === ActionResult.UNAUTHORIZED) {
+        showErrorToast(result.message);
+        return;
+      }
+
+      if (result.type === ActionResult.UNEXPECTED) {
+        showErrorToast(result.message);
+        return;
+      }
+    } catch (error) {
+      showErrorToast(
+        (error as Error)?.message ?? 'Login failed. Please try again.'
+      );
+    }
   });
 
   return (
@@ -118,8 +122,8 @@ export function AdminLoginForm() {
         )}
       />
 
-      <Button type="submit" disabled={isPending} className="w-full">
-        {isPending ? 'Logging in...' : 'Login as Admin'}
+      <Button type="submit" disabled={isSubmitting} className="w-full">
+        {isSubmitting ? 'Logging in...' : 'Login as Admin'}
       </Button>
     </form>
   );
