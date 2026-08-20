@@ -12,40 +12,41 @@ page.tsx  →  services/  →  data/
 
 ---
 
-## Service Functions — Inline All Data Logic
+## Service Functions — Inline Filtering, Arithmetic, Transformations
 
-All Prisma queries, DTO mapping, and date computations live **inside** the service function body. No delegation to `@/data/booking-dto/*` helper files from a service.
+Queries stay in `data/` files. The service function calls data-layer functions and performs **filtering, arithmetic, and transformations** inline — not extracted to helper files.
 
-Package imports (`date-fns`, Prisma client, etc.) used inline within the function.
-
-### ❌ Don't — delegation to external DTO helper
+### ❌ Don't — extract filtering/arithmetic to a helper
 
 ```ts
-import { findCustomerNextBooking } from '@/data/booking-dto';
+// ❌ service calls a helper instead of inline logic
+const pendingCount = computePendingCount(pendingReviewCourts);
 
-export async function getCustomerDashboardData(userId: number) {
-  // ❌ external helper hides the query
-  const nextBooking = await findCustomerNextBooking(userId);
+// helpers/compute-pending-count.ts
+export function computePendingCount(courts: Court[]) {
+  return courts.filter(...).length; // ← logic hidden in another file
 }
 ```
 
-### ✅ Do — inline query inside service
+### ✅ Do — inline filtering/arithmetic in service
 
 ```ts
 export async function getCustomerDashboardData(userId: number) {
-  // ✅ inline Prisma call — query visible here
-  const nextBooking = await db.booking.findFirst({
-    where: { userId, status: 'CONFIRMED' },
-    orderBy: { date: 'asc' },
-  });
+  const userResult = await getSessionUserDTO(); // ← from data/
+  const nextBooking = await findCustomerNextBooking(userResult.id); // ← query in data/
+  const pendingReviewCourts = await findCustomerPendingReviewCourts(userResult.id, new Date()); // ← query in data/
 
-  // ✅ inline date logic
-  const reviewable = await db.booking.findMany({
-    where: { userId, status: 'COMPLETED' },
-  });
-  const pending = reviewable.filter((b) =>
-    isAfter(new Date(), addDays(new Date(b.date), 14))
-  );
+  // ✅ inline filtering
+  const pendingReviewCount = pendingReviewCourts.length;
+
+  // ✅ inline array logic
+  const firstCourt = pendingReviewCourts[0] ?? null;
+
+  // ✅ inline arithmetic
+  const total = selectedDuration * court.pricePerHour;
+
+  // ✅ inline transformation
+  const firstName = userResult?.name?.split(' ')[0] ?? 'there';
 }
 ```
 
@@ -91,6 +92,6 @@ const {
 ## Why
 
 - **Consistency** — strict one-way chain, no skipping layers.
-- **Single responsibility per layer** — page is thin JSX, service is orchestration, data is queries.
-- **No hidden logic** — all data logic is visible inside the service function.
+- **Queries in data/** — Prisma queries live in `data/`, not scattered in services.
+- **Logic visible in service** — filtering, arithmetic, and transformations are written inline where the service function is called.
 - **Typed `ServiceResult<T>`** — `data` + `message` always accessible at page level, no abstraction hiding the shape.
