@@ -20,20 +20,20 @@ export const ActionResult = {
   UNEXPECTED: 'unexpected',
 } as const;
 
-export type ActionResultType =
-  (typeof ActionResult)[keyof typeof ActionResult];
+export type ActionResultType = (typeof ActionResult)[keyof typeof ActionResult];
 
 /**
- * Generic discriminated result; concrete actions narrow the data payload per branch.
- * NOTE: `NO_MATCHING_PAGE` is intentionally excluded — it is page-access-specific
- * and not a general server-action result. Use `PageAccessResult` for page access flows.
+ * Generic discriminated result; prefer composing narrow unions from the per-branch
+ * types above (`SuccessResult<T>`, `ValidationResult<T>`, etc.) for new code.
+ * `BaseActionResult<TValidation>` remains for legacy callers.
+ * NOTE: `NO_MATCHING_PAGE` is intentionally excluded — page-access only.
  */
 export type BaseActionResult<TValidation extends object = object> =
   | { type: typeof ActionResult.SUCCESS }
-  | { type: typeof ActionResult.VALIDATION; message: string; errors: TValidation }
+  | ValidationResult<TValidation>
   | { type: typeof ActionResult.UNAUTHORIZED; message: string }
   | { type: typeof ActionResult.FORBIDDEN; message: string }
-  | { type: typeof ActionResult.CONFLICT; message: string }
+  | ConflictResult<TValidation>
   | { type: typeof ActionResult.UNEXPECTED; message: string };
 
 // Shared per-branch result shapes — compose these into service-specific
@@ -75,4 +75,18 @@ export type UnexpectedResult = {
   type: typeof ActionResult.UNEXPECTED;
   data: null;
   message: string;
+};
+
+/** Per-branch result type — VALIDATION carries `errors: TValidation`. */
+export type ValidationResult<TValidation> = {
+  type: typeof ActionResult.VALIDATION;
+  message: string;
+  errors: TValidation;
+};
+
+/** Per-branch result type — CONFLICT carries `errors: TConflict`. */
+export type ConflictResult<TConflict> = {
+  type: typeof ActionResult.CONFLICT;
+  message: string;
+  errors: TConflict;
 };
