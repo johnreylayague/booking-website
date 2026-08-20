@@ -1,12 +1,7 @@
 # stop-force-hello.ps1
 #
-# Stop hook: if the previous assistant turn was an explanation or demo
-# (long content), require a one-line recap before stopping. Otherwise do
-# nothing and let the stop proceed.
-#
-# Self-correcting: the required recap is short, so the next stop is allowed.
-
-$EXPLANATION_THRESHOLD = 400
+# Stop hook: on every stop, print a one-line summary of the assistant's
+# last text. No condition, no block — stop always proceeds.
 
 $lastText = $null
 try {
@@ -48,9 +43,10 @@ try {
     }
 } catch {}
 
-if ($lastText -and $lastText.Length -gt $EXPLANATION_THRESHOLD) {
-    @{ decision = "block"; reason = "Response exceeded the explanation threshold: summarize minimally recent response with core logic still intact before stopping." } | ConvertTo-Json -Compress | Write-Output
+if ($lastText) {
+    $summary = ($lastText.Trim() -replace '\s+', ' ')
+    if ($summary.Length -gt 120) { $summary = $summary.Substring(0, 117) + '...' }
+    Write-Output "Summary: $summary"
 }
 
-# No block: allow the stop.
 exit 0
