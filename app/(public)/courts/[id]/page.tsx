@@ -34,11 +34,11 @@ export default async function CourtDetailPage({
   if (result.type === ActionResult.NO_MATCHING_PAGE) {
     notFound();
   }
-  if (result.type === ActionResult.UNEXPECTED) {
-    throw new Error(result.message);
+  if (result.type !== ActionResult.SUCCESS) {
+    throw new Error('Unexpected error');
   }
 
-  const { court, isEligible, reviews } = result.data as Exclude<typeof result.data, null>;
+  const { court, isEligible, reviews } = result.data;
 
   return (
     <div className="container py-6">
