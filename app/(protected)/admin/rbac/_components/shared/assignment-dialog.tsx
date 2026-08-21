@@ -11,7 +11,7 @@ import {
   DialogTitle,
   DialogTrigger,
 } from '@/components/ui/dialog';
-import { showSuccessToast, showErrorToast } from '@/lib/utils/toast-utils';
+import { showSuccessToast, showErrorToast } from '@/utils/toast-utils';
 import type { RbacFormState } from '@/app/(protected)/admin/rbac/_schema/rbac-schema';
 import {
   CheckboxAssignmentList,

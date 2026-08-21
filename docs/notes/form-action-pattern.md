@@ -52,7 +52,7 @@ import {
   ValidationResult,
   UnauthorizedResult,
   UnexpectedResult,
-} from '@/lib/utils/action-result';
+} from '@/utils/action-result';
 
 // # 1. Zod schema — single source of truth for input shape + validation rules.
 export const <feature>Schema = z.object({
@@ -80,7 +80,7 @@ See `lib/utils/action-result.ts` for the per-branch type definitions. Compose on
 
 import { revalidatePath } from 'next/cache'; // when applicable
 import { z } from 'zod';
-import { ActionResult } from '@/lib/utils/action-result';
+import { ActionResult } from '@/utils/action-result';
 import {
   <feature>Schema,
   type <Feature>FormData,
@@ -145,8 +145,8 @@ export async function <featureAction>(
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useRouter } from 'next/navigation';
-import { ActionResult } from '@/lib/utils/action-result';
-import { showErrorToast, showFormError } from '@/lib/utils/toast-utils';
+import { ActionResult } from '@/utils/action-result';
+import { showErrorToast, showFormError } from '@/utils/toast-utils';
 import { <featureAction> } from '@/actions/<feature>-actions';
 import { <feature>Schema, type <Feature>FormData } from '@/lib/schemas/<feature>-schema';
 

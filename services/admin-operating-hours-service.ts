@@ -3,7 +3,7 @@ import { prisma } from '@/lib/prisma';
 import { ensureOperatingHoursInvariant } from '@/data/operating-hours-invariant';
 import { getOperatingHoursGroupedByCourt } from '@/data/availability-dto';
 import type { OperatingHoursByCourtDTO } from '@/data/availability-dto';
-import { ActionResult } from '@/lib/utils/action-result';
+import { ActionResult } from '@/utils/action-result';
 
 export interface AdminOperatingHoursPageData {
   grouped: OperatingHoursByCourtDTO[];

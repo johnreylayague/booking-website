@@ -1,7 +1,7 @@
 'use client';
 
-import { pad2 } from '@/lib/utils/number-format';
-import { hasGap } from '@/lib/utils/array-helpers';
+import { pad2 } from '@/utils/number-format';
+import { hasGap } from '@/utils/array-helpers';
 
 type Props = {
   courtName: string;

@@ -1,9 +1,9 @@
 import 'server-only';
 
 import { getSessionUserDTO, type SessionUserDTO } from '@/data/auth';
-import { hasPermission } from '@/lib/utils/permissions';
+import { hasPermission } from '@/utils/permissions';
 import { getUserPermissions } from '@/data/permissions-dto';
-import { ActionResult } from '@/lib/utils/action-result';
+import { ActionResult } from '@/utils/action-result';
 
 /**
  * Discriminated union returned by requirePermission.

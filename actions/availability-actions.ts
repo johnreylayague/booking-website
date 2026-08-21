@@ -9,7 +9,7 @@ import {
 } from '@/services/availability-service';
 import type { CourtDTO, BlockedSlotDTO } from '@/data/availability';
 import { requireAuth } from '@/actions/auth-actions';
-import { ActionResult } from '@/lib/utils/action-result';
+import { ActionResult } from '@/utils/action-result';
 
 /**
  * Discriminated result for read actions. Lets callers distinguish

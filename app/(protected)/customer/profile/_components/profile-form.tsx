@@ -4,7 +4,7 @@ import { useForm, Controller } from 'react-hook-form';
 import { useTransition } from 'react';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { saveProfile } from '@/actions/profile-actions';
-import { showSuccessToast, showFormError } from '@/lib/utils/toast-utils';
+import { showSuccessToast, showFormError } from '@/utils/toast-utils';
 import {
   profileFormSchema,
   type ProfileFormData,

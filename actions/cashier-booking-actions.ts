@@ -18,7 +18,7 @@ import {
   getCashierFilterFacets,
   getOutOfRangeUpcomingCount,
 } from '@/services/booking-service';
-import { ActionResult } from '@/lib/utils/action-result';
+import { ActionResult } from '@/utils/action-result';
 import type {
   CashierBookingRowDTO,
   CashierRowStatus,
@@ -36,8 +36,8 @@ import {
   getHourPhtFromTime,
   getDayOfWeekPht,
   parsePhtTimeOfDay,
-} from '@/lib/utils/operating-hours-pht';
-import { getYmdPht } from '@/lib/utils/date-pht';
+} from '@/utils/operating-hours-pht';
+import { getYmdPht } from '@/utils/date-pht';
 import { getAvailableHoursForPhtDay } from '@/data/availability-dto';
 
 export async function searchCustomersForCashier(

@@ -8,7 +8,7 @@ import { ChevronLeftIcon, LogOutIcon, UserIcon } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { Badge } from '@/components/ui/badge';
 import { logout } from '@/actions/auth-actions';
-import { getPageIcon } from '@/lib/utils/page-icons';
+import { getPageIcon } from '@/utils/page-icons';
 
 interface AdminSidebarProps {
   /**

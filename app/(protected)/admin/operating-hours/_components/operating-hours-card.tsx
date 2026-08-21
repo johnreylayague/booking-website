@@ -1,7 +1,7 @@
 ﻿import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { DAYS } from '@/constants/booking';
 import { OperatingHoursEditButton } from './operating-hours-edit-button';
-import { formatSlotLabel } from '@/lib/utils/operating-hours';
+import { formatSlotLabel } from '@/utils/operating-hours';
 import type { OperatingHoursByCourtDTO } from '@/data/availability-dto';
 
 interface OperatingHoursCardProps {

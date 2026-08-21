@@ -1,7 +1,7 @@
 import 'server-only';
 
 import { parseLocalDate, parseTimeOfDay } from '@/data/dto-helpers';
-import { ActionResult } from '@/lib/utils/action-result';
+import { ActionResult } from '@/utils/action-result';
 import { requirePermission, type RequirePermissionResult } from '@/services/permission-service';
 import { PERMISSIONS } from '@/constants/permissions';
 import {

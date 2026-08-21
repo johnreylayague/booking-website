@@ -2,7 +2,7 @@ import 'server-only';
 
 import { getSessionUserDTO, type SessionUserDTO } from '@/data/auth';
 import { getUserPermissions } from '@/data/permissions-dto';
-import { hasPermission } from '@/lib/utils/permissions';
+import { hasPermission } from '@/utils/permissions';
 import {
   can,
   requirePermission,
@@ -22,14 +22,14 @@ import type {
 } from '@/data/page';
 import { PERMISSIONS } from '@/constants/permissions';
 import type { PaginatedResult } from '@/data/pagination';
-import { ActionResult } from '@/lib/utils/action-result';
+import { ActionResult } from '@/utils/action-result';
 import type {
   SuccessResult,
   UnauthorizedResult,
   ForbiddenResult,
   NoMatchingPageResult,
   UnexpectedResult,
-} from '@/lib/utils/action-result';
+} from '@/utils/action-result';
 
 /**
  * Page service — auth + business rules.

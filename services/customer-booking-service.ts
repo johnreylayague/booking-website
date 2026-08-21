@@ -1,6 +1,6 @@
 import 'server-only';
-import { ActionResult } from '@/lib/utils/action-result';
-import type { SuccessResult, UnexpectedResult } from '@/lib/utils/action-result';
+import { ActionResult } from '@/utils/action-result';
+import type { SuccessResult, UnexpectedResult } from '@/utils/action-result';
 import { requireAuth } from '@/actions/auth-actions';
 import {
   findCustomerBookings,

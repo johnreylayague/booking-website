@@ -1,7 +1,7 @@
 'use server';
 
 import { getReportOverview } from '@/services/report-service';
-import { ActionResult } from '@/lib/utils/action-result';
+import { ActionResult } from '@/utils/action-result';
 import type { ReportOverview } from '@/services/report-service';
 
 export type ReportActionState =

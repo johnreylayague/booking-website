@@ -67,7 +67,7 @@ Every new or edited client form must:
 - Start the file with `'use client';`.
 - Import `useState` and `useTransition` from `react`, `useForm` and `Controller` from `react-hook-form`, and `zodResolver` from `@hookform/resolvers/zod`.
 - Import the action from `@/actions/<feature>-actions`.
-- Import `showSuccessToast`, `showErrorToast`, and `showFormError` from `@/lib/utils/toast-utils`; do not import `sonner`'s `toast` directly.
+- Import `showSuccessToast`, `showErrorToast`, and `showFormError` from `@/utils/toast-utils`; do not import `sonner`'s `toast` directly.
 - Import the RHF schema and inferred form type from `@/lib/schemas/<feature>-schema`.
 - Initialize `useForm<<Feature>FormData>({ resolver: zodResolver(<feature>FormSchema), defaultValues: ... })`.
 - Use `const [isPending, startTransition] = useTransition();` and call `startTransition(async () => { ... })` from the submit handler.

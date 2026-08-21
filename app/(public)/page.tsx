@@ -1,7 +1,7 @@
 ﻿import { CourtCard } from './_components/court-card';
 import { Empty, EmptyTitle, EmptyDescription } from '@/components/ui/empty';
 import { getLandingPageData } from '@/services/landing-service';
-import { ActionResult } from '@/lib/utils/action-result';
+import { ActionResult } from '@/utils/action-result';
 
 export default async function HomePage() {
   const result = await getLandingPageData();

@@ -1,5 +1,5 @@
 import type { Prisma } from '@/prisma/generated/prisma/client';
-import { hasPermission } from '@/lib/utils/permissions';
+import { hasPermission } from '@/utils/permissions';
 import { PERMISSIONS } from '@/constants/permissions';
 import {
   fetchGroupRoleIds,

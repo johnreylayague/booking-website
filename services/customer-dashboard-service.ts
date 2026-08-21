@@ -8,12 +8,12 @@ import {
   markBookingsNoShowByIds,
 } from '@/data/booking-dto';
 import type { NextBookingData } from '@/data/booking';
-import { ActionResult } from '@/lib/utils/action-result';
+import { ActionResult } from '@/utils/action-result';
 import type {
   SuccessResult,
   UnauthorizedResult,
   UnexpectedResult,
-} from '@/lib/utils/action-result';
+} from '@/utils/action-result';
 
 export type GetCustomerDashboardResult =
   | SuccessResult<NextBookingData>

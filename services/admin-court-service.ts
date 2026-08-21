@@ -6,7 +6,7 @@ import type { SportTypeOption } from '@/data/sport-type-dto';
 import { getCourts } from '@/data/court-dto';
 import { getVenues } from '@/data/venue-dto';
 import { getSportTypes } from '@/data/sport-type-dto';
-import { ActionResult } from '@/lib/utils/action-result';
+import { ActionResult } from '@/utils/action-result';
 
 export interface AdminCourtsPageData {
   courts: CourtDTO[];

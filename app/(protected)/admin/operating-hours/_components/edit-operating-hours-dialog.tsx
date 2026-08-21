@@ -4,7 +4,7 @@ import { useForm, Controller } from 'react-hook-form';
 import { useState, useTransition } from 'react';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useRouter } from 'next/navigation';
-import { showErrorToast, showEditSuccess } from '@/lib/utils/toast-utils';
+import { showErrorToast, showEditSuccess } from '@/utils/toast-utils';
 import { Button } from '@/components/ui/button';
 import { Switch } from '@/components/ui/switch';
 import {
@@ -31,7 +31,7 @@ import {
   operatingHoursFormSchema,
   type OperatingHoursFormData,
 } from '@/app/(protected)/admin/operating-hours/_schema/operating-hours-schema';
-import { ActionResult } from '@/lib/utils/action-result';
+import { ActionResult } from '@/utils/action-result';
 import { DAYS } from '@/constants/booking';
 
 interface EditOperatingHoursDialogProps {

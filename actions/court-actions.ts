@@ -12,7 +12,7 @@ import {
   type CourtDeleteState,
 } from '@/app/(protected)/admin/courts/_schema/court-schema';
 import { requireAuth } from '@/actions/auth-actions';
-import { ActionResult } from '@/lib/utils/action-result';
+import { ActionResult } from '@/utils/action-result';
 import { saveFile, validateImage, deleteFile } from '@/services/upload';
 import { ROUTES } from '@/constants/routes-paths';
 

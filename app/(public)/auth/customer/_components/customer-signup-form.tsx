@@ -4,7 +4,7 @@ import { useForm, Controller } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { signup } from '@/actions/auth-actions';
 import { signupSchema, type SignupFormData } from '@/app/(public)/auth/_schema/auth-schema';
-import { ActionResult } from '@/lib/utils/action-result';
+import { ActionResult } from '@/utils/action-result';
 import {
   Field,
   FieldLabel,
@@ -19,7 +19,7 @@ import {
   showErrorToast,
   showFormError,
   showSuccessToast,
-} from '@/lib/utils/toast-utils';
+} from '@/utils/toast-utils';
 
 interface CustomerSignupFormProps {
   /** Called after a successful signup so the parent tabs can switch to Login. */

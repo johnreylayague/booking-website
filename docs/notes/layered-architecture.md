@@ -144,7 +144,7 @@ if (!court) {
 
 ## Result Types — Composable Per-Branch
 
-Each service returns a **narrow union of per-branch result types** composed from `@/lib/utils/action-result`. No generic `ServiceResult<T>` — services declare the exact branches they emit.
+Each service returns a **narrow union of per-branch result types** composed from `@/utils/action-result`. No generic `ServiceResult<T>` — services declare the exact branches they emit.
 
 ### Shared types
 
@@ -167,7 +167,7 @@ import type {
   SuccessResult,
   NotFoundResult,
   UnexpectedResult,
-} from '@/lib/utils/action-result';
+} from '@/utils/action-result';
 
 export type GetCourtDetailPageResult =
   | SuccessResult<CourtDetailPageData>

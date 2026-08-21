@@ -7,7 +7,7 @@ import { CustomerFilledState } from './customer-filled-state';
 import { CustomerSearchPanel } from './customer-search-panel';
 import { PaymentEmptyState } from './payment-empty-state';
 import { PaymentFilledState } from './payment-filled-state';
-import { pad2 } from '@/lib/utils/number-format';
+import { pad2 } from '@/utils/number-format';
 
 // ─── Types ───────────────────────────────────────────────────────────────────
 

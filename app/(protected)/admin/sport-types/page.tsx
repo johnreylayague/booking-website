@@ -9,7 +9,7 @@ import { SportTypesPaginationClient } from './_components/sport-types-pagination
 import { SportTypesSearch } from './_components/sport-types-search';
 import { SportTypesTable } from './_components/sport-types-table';
 import { getAdminSportTypePageData } from '@/services/admin-sport-type-service';
-import { ActionResult } from '@/lib/utils/action-result';
+import { ActionResult } from '@/utils/action-result';
 
 interface PageProps {
   searchParams: Promise<{

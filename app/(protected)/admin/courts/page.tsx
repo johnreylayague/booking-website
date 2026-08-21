@@ -9,7 +9,7 @@ import { DataTablePagination } from '@/app/(protected)/admin/_components/paginat
 import { CourtsSearch } from './_components/courts-search';
 import { CourtsTable } from './_components/courts-table';
 import { getAdminCourtsPageData } from '@/services/admin-court-service';
-import { ActionResult } from '@/lib/utils/action-result';
+import { ActionResult } from '@/utils/action-result';
 
 interface PageProps {
   searchParams: Promise<{

@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { ActionResult } from '@/lib/utils/action-result';
+import { ActionResult } from '@/utils/action-result';
 
 export const reviewFormSchema = z.object({
   courtDbId: z.number({ message: 'Invalid court' }),

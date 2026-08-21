@@ -5,7 +5,7 @@ import { PermissionsTab } from './_components/permissions-tab';
 import { GroupsTab } from './_components/groups-tab';
 import { UsersTab } from './_components/users-tab';
 import { getAdminRbacPageData } from '@/services/admin-rbac-service';
-import { ActionResult } from '@/lib/utils/action-result';
+import { ActionResult } from '@/utils/action-result';
 
 interface PageProps {
   searchParams: Promise<{

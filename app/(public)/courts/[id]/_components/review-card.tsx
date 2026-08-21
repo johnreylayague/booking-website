@@ -1,5 +1,5 @@
 import { StarIcon } from 'lucide-react';
-import { formatVenueDate } from '@/lib/utils/date-format';
+import { formatVenueDate } from '@/utils/date-format';
 import type { ReviewDTO } from '@/data/review-dto';
 
 interface ReviewCardProps {

@@ -3,8 +3,8 @@
 import { useState, useRef, useTransition } from 'react';
 import { useForm, Controller } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
-import { showEditSuccess, showErrorToast } from '@/lib/utils/toast-utils';
-import { ActionResult } from '@/lib/utils/action-result';
+import { showEditSuccess, showErrorToast } from '@/utils/toast-utils';
+import { ActionResult } from '@/utils/action-result';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';

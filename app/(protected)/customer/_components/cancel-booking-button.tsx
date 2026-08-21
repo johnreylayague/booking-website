@@ -9,7 +9,7 @@ import {
   cancelBookingFormSchema,
   type CancelBookingFormData,
 } from '@/app/(protected)/customer/_schema/cancel-booking-schema';
-import { showErrorToast, showSuccessToast } from '@/lib/utils/toast-utils';
+import { showErrorToast, showSuccessToast } from '@/utils/toast-utils';
 import { Button } from '@/components/ui/button';
 import {
   AlertDialog,

@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { ActionResult } from '@/lib/utils/action-result';
+import { ActionResult } from '@/utils/action-result';
 
 // # 1. RHF input schema (zodResolver on client)
 export const cancelBookingFormSchema = z.object({

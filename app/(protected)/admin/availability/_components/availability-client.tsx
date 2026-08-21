@@ -21,8 +21,8 @@ import {
 } from '@/components/ui/card';
 import { Field, FieldError, FieldLabel } from '@/components/ui/field';
 import { cn } from '@/lib/utils';
-import { showErrorToast } from '@/lib/utils/toast-utils';
-import { ActionResult } from '@/lib/utils/action-result';
+import { showErrorToast } from '@/utils/toast-utils';
+import { ActionResult } from '@/utils/action-result';
 import {
   getCourtsAction,
   getBlockedSlotsAction,

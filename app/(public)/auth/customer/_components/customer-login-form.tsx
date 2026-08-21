@@ -5,13 +5,13 @@ import { zodResolver } from '@hookform/resolvers/zod';
 import { useRouter } from 'next/navigation';
 import { login } from '@/actions/auth-actions';
 import { loginSchema, type LoginFormData } from '@/app/(public)/auth/_schema/auth-schema';
-import { ActionResult } from '@/lib/utils/action-result';
+import { ActionResult } from '@/utils/action-result';
 import { Field, FieldLabel, FieldError } from '@/components/ui/field';
 import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
 import { EyeIcon, EyeOffIcon } from 'lucide-react';
 import { useState } from 'react';
-import { showErrorToast, showFormError } from '@/lib/utils/toast-utils';
+import { showErrorToast, showFormError } from '@/utils/toast-utils';
 
 export function CustomerLoginForm() {
   const {

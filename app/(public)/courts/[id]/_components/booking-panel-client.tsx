@@ -20,12 +20,12 @@ import { Calendar } from '@/components/ui/calendar';
 import { Button } from '@/components/ui/button';
 import { Separator } from '@/components/ui/separator';
 import { format } from 'date-fns';
-import { formatPeso } from '@/lib/utils/date-format';
+import { formatPeso } from '@/utils/date-format';
 import { enUS } from 'date-fns/locale';
-import { getYmdPht } from '@/lib/utils/date-pht';
+import { getYmdPht } from '@/utils/date-pht';
 import { Dialog, DialogContent } from '@/components/ui/dialog';
 import { CONVENIENCE_FEE_RATE } from '@/constants/booking';
-import { showErrorToast, showFormError } from '@/lib/utils/toast-utils';
+import { showErrorToast, showFormError } from '@/utils/toast-utils';
 import { authClient } from '@/lib/auth-client';
 import {
   AlertDialog,
@@ -40,7 +40,7 @@ import {
 import { useRouter } from 'next/navigation';
 import { CheckoutFormContent } from './booking-checkout-form';
 import { BookingConfirmation } from './booking-confirmation';
-import { getEndTime } from '@/lib/utils/time-utils';
+import { getEndTime } from '@/utils/time-utils';
 
 export function BookingPanelClient({ court }: { court: CourtWithDbId }) {
   const [modalOpen, setModalOpen] = useState(false);

@@ -8,7 +8,7 @@ import { getCustomerDashboardData } from '@/services/customer-dashboard-service'
 import { FORBIDDEN_PATH } from '@/constants/routes';
 import { NextBookingCard } from './_components/next-booking-card';
 import { PendingReviewsCard } from './_components/pending-reviews-card';
-import { ActionResult } from '@/lib/utils/action-result';
+import { ActionResult } from '@/utils/action-result';
 
 export default async function CustomerDashboardPage() {
   const result = await getCustomerDashboardData();

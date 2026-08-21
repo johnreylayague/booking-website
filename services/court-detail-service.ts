@@ -4,12 +4,12 @@ import type { ReviewDTO } from '@/data/review-dto';
 import { getCourtById } from '@/data/court-dto';
 import { getSessionUserDTO } from '@/data/auth';
 import { getReviewsDTO, findUserPastBookingsForCourt } from '@/data/review-dto';
-import { ActionResult } from '@/lib/utils/action-result';
+import { ActionResult } from '@/utils/action-result';
 import type {
   SuccessResult,
   NotFoundResult,
   UnexpectedResult,
-} from '@/lib/utils/action-result';
+} from '@/utils/action-result';
 
 type CourtWithDbId = CourtDTO & { courtDbId: number };
 

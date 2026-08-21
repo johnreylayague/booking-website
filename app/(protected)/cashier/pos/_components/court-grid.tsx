@@ -3,7 +3,7 @@
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip';
-import { getHourPhtFromTime, getCurrentPhtHour } from '@/lib/utils/operating-hours-pht';
+import { getHourPhtFromTime, getCurrentPhtHour } from '@/utils/operating-hours-pht';
 
 type CourtStatus = 'available' | 'booked' | 'in-use' | 'closed' | 'outside-hours';
 

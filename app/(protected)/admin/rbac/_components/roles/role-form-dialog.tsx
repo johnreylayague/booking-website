@@ -27,7 +27,7 @@ import {
   addRole,
   updateRole,
 } from '@/actions/role-actions';
-import { showSuccessToast, showErrorToast } from '@/lib/utils/toast-utils';
+import { showSuccessToast, showErrorToast } from '@/utils/toast-utils';
 import type { RoleListDTO } from '@/data/rbac';
 
 interface RoleFormDialogProps {

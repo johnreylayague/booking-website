@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { ActionResult } from '@/lib/utils/action-result';
+import { ActionResult } from '@/utils/action-result';
 
 export const bookingFormSchema = z.object({
   date: z.date({ message: 'Please select a date' }).optional(),

@@ -3,7 +3,7 @@ import {
   getCustomerBookingsPageData,
   type CustomerBookingsPageData,
 } from '@/services/customer-booking-service';
-import { ActionResult } from '@/lib/utils/action-result';
+import { ActionResult } from '@/utils/action-result';
 import { FORBIDDEN_PATH } from '@/constants/routes';
 import { BookingCard } from './_components/booking-card';
 import { BookingsClient } from './_components/bookings-client';

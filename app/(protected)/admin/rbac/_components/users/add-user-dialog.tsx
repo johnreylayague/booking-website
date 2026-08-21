@@ -16,7 +16,7 @@ import {
 } from '@/components/ui/dialog';
 import { Field, FieldLabel, FieldError } from '@/components/ui/field';
 import { Tabs, TabsList, TabsTrigger, TabsContent } from '@/components/ui/tabs';
-import { showSuccessToast, showErrorToast } from '@/lib/utils/toast-utils';
+import { showSuccessToast, showErrorToast } from '@/utils/toast-utils';
 import {
   adminCreateUserSchema,
   type AdminCreateUserData,

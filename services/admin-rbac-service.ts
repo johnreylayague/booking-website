@@ -27,7 +27,7 @@ import type {
 } from '@/data/rbac';
 import {
   ActionResult,
-} from '@/lib/utils/action-result';
+} from '@/utils/action-result';
 
 type RbacTab = 'roles' | 'permissions' | 'groups' | 'users';
 

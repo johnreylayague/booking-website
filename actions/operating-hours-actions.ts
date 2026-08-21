@@ -8,7 +8,7 @@ import {
   type OperatingHoursFormState,
 } from '@/app/(protected)/admin/operating-hours/_schema/operating-hours-schema';
 import { requireAuth } from '@/actions/auth-actions';
-import { ActionResult } from '@/lib/utils/action-result';
+import { ActionResult } from '@/utils/action-result';
 import { ROUTES } from '@/constants/routes-paths';
 
 export async function updateOperatingHours(

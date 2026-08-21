@@ -1,7 +1,7 @@
 import { getCustomerProfileData } from '@/services/customer-profile-service';
 import { ProfileForm } from './_components/profile-form';
 import { ProfileStatus } from '@/prisma/generated/prisma/enums';
-import { ActionResult } from '@/lib/utils/action-result';
+import { ActionResult } from '@/utils/action-result';
 
 export default async function ProfilePage() {
   const result = await getCustomerProfileData();

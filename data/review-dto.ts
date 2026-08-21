@@ -1,7 +1,7 @@
 import 'server-only';
 import { prisma } from '@/lib/prisma';
 import { BookingStatus } from '@/prisma/generated/prisma/enums';
-import { getYmdPht, formatTimeOfDay } from '@/lib/utils/date-pht';
+import { getYmdPht, formatTimeOfDay } from '@/utils/date-pht';
 import { TZDate } from '@date-fns/tz';
 import { TIME_ZONE } from '@/constants/timezone';
 

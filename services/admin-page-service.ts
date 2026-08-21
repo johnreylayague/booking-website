@@ -3,7 +3,7 @@ import type { PageDTO } from '@/data/page';
 import type { PermissionOption } from '@/data/rbac';
 import { getPagesForAdminPage } from '@/services/page-service';
 import { getPermissionsLookup } from '@/data/permissions-dto';
-import { ActionResult } from '@/lib/utils/action-result';
+import { ActionResult } from '@/utils/action-result';
 
 export interface AdminPageServiceData {
   pages: PageDTO[];

@@ -1,7 +1,7 @@
 'server-only';
 
 import { requirePermission, type RequirePermissionResult } from './permission-service';
-import { ActionResult } from '@/lib/utils/action-result';
+import { ActionResult } from '@/utils/action-result';
 import { PERMISSIONS } from '@/constants/permissions';
 import {
   aggregateRevenueByRange,

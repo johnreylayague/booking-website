@@ -1,7 +1,7 @@
 import { OperatingHoursSearch } from './_components/operating-hours-search';
 import { OperatingHoursGrid } from './_components/operating-hours-grid';
 import { getAdminOperatingHoursPageData } from '@/services/admin-operating-hours-service';
-import { ActionResult } from '@/lib/utils/action-result';
+import { ActionResult } from '@/utils/action-result';
 
 interface PageProps {
   searchParams: Promise<{ search?: string }>;

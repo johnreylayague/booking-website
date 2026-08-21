@@ -4,8 +4,8 @@ import type { CourtDTO } from '@/data/court-dto';
 import { getLandingStatsDTO, getLandingCourtsDTO } from '@/data/landing-dto';
 import { LANDING_STAT_ITEMS } from '@/constants/landing-stats';
 import { getStatIcon } from '@/constants/stat-icons';
-import { ActionResult } from '@/lib/utils/action-result';
-import type { SuccessResult, UnexpectedResult } from '@/lib/utils/action-result';
+import { ActionResult } from '@/utils/action-result';
+import type { SuccessResult, UnexpectedResult } from '@/utils/action-result';
 
 export interface LandingStatTile {
   label: string;

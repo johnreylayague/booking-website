@@ -35,8 +35,8 @@ import {
   type PageFormState,
 } from '@/app/(protected)/admin/pages/_schema/page-schema';
 import { addPage, updatePage } from '@/actions/page-actions';
-import { showSuccessToast, showErrorToast } from '@/lib/utils/toast-utils';
-import { PAGE_ICONS, getPageIcon } from '@/lib/utils/page-icons';
+import { showSuccessToast, showErrorToast } from '@/utils/toast-utils';
+import { PAGE_ICONS, getPageIcon } from '@/utils/page-icons';
 import type { PageDTO } from '@/data/page';
 import type { PermissionOption } from '@/data/rbac';
 

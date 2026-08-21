@@ -16,7 +16,7 @@ import {
   setUserRolesSchema,
   type RbacFormState,
 } from '@/app/(protected)/admin/rbac/_schema/rbac-schema';
-import { buildSuccess, buildValidationError, mapErrorToFormState } from '@/lib/utils/action-utils';
+import { buildSuccess, buildValidationError, mapErrorToFormState } from '@/utils/action-utils';
 import { auth } from '@/lib/auth';
 import { isAPIError } from 'better-auth/api';
 import { createProfile } from '@/data/profile';

@@ -2,7 +2,7 @@ import 'server-only';
 
 import { Prisma } from '@/prisma/generated/prisma/client';
 import { prisma } from '@/lib/prisma';
-import { getDayOfWeekPht } from '@/lib/utils/operating-hours-pht';
+import { getDayOfWeekPht } from '@/utils/operating-hours-pht';
 import {
   ActionResult,
   SuccessResult,
@@ -10,7 +10,7 @@ import {
   ForbiddenResult,
   NotFoundResult,
   UnexpectedResult,
-} from '@/lib/utils/action-result';
+} from '@/utils/action-result';
 import { parseISO } from 'date-fns';
 import {
   aggregateRevenueInRange,
@@ -44,7 +44,7 @@ import { getNextReferenceNumber } from '@/data/reference-sequence-dto';
 import { requirePermission } from '@/services/permission-service';
 import { getSessionUserDTO } from '@/data/auth';
 import { getUserPermissions } from '@/data/permissions-dto';
-import { hasPermission } from '@/lib/utils/permissions';
+import { hasPermission } from '@/utils/permissions';
 import type {
   AdminBookingDetailDTO,
   CashierBookingRowDTO,

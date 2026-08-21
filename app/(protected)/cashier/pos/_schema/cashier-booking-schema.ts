@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { ActionResult } from '@/lib/utils/action-result';
+import { ActionResult } from '@/utils/action-result';
 
 export const createWalkInProfileSchema = z.object({
   fullName: z.string().min(2, 'Name is too short'),

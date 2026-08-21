@@ -9,12 +9,12 @@ import { CheckoutCard } from './checkout-card';
 import { WalkInDialog } from './modals/walk-in-dialog';
 import { PaymentDialog } from './modals/payment-dialog';
 import { createCashierBooking } from '@/actions/cashier-booking-actions';
-import { showSuccessToast, showErrorToast } from '@/lib/utils/toast-utils';
-import { getHourPhtFromTime, getCurrentPhtHour } from '@/lib/utils/operating-hours-pht';
-import { ActionResult } from '@/lib/utils/action-result';
+import { showSuccessToast, showErrorToast } from '@/utils/toast-utils';
+import { getHourPhtFromTime, getCurrentPhtHour } from '@/utils/operating-hours-pht';
+import { ActionResult } from '@/utils/action-result';
 import type { PaymentFormData } from '@/app/(protected)/cashier/pos/_schema/cashier-booking-schema';
 import type { CashierTodaySnapshot } from '@/data/cashier-booking-dto';
-import { pad2 } from '@/lib/utils/number-format';
+import { pad2 } from '@/utils/number-format';
 
 type Props = {
   snapshot: CashierTodaySnapshot;

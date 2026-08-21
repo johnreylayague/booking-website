@@ -7,7 +7,7 @@ import {
   reviewCreateSchema,
   ReviewFormState,
 } from '@/components/shared/_schema/review-schema';
-import { ActionResult } from '@/lib/utils/action-result';
+import { ActionResult } from '@/utils/action-result';
 import { ROUTES } from '@/constants/routes-paths';
 
 export async function submitReview(data: {

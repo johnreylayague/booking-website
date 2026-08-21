@@ -3,7 +3,7 @@ import 'server-only';
 import { CashierTodaySnapshot, getCashierTodaySnapshot } from '@/data/cashier-booking-dto';
 import { requirePermission } from '@/services/permission-service';
 import { PERMISSIONS } from '@/constants/permissions';
-import { ActionResult } from '@/lib/utils/action-result';
+import { ActionResult } from '@/utils/action-result';
 
 export type GetPosTodaySnapshotResult =
   | { type: typeof ActionResult.SUCCESS; data: CashierTodaySnapshot; message: string }

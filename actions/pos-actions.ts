@@ -1,7 +1,7 @@
 'use server';
 
 import { getPosTodaySnapshot } from '@/services/cashier-pos-service';
-import { ActionResult } from '@/lib/utils/action-result';
+import { ActionResult } from '@/utils/action-result';
 
 export async function fetchPosTodaySnapshot() {
   const result = await getPosTodaySnapshot();

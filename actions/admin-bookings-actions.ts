@@ -4,7 +4,7 @@
 import { getAdminBookingsPage } from '@/services/booking-service';
 import type { AdminBookingDetailDTO } from '@/data/booking';
 import { requireAuth } from '@/actions/auth-actions';
-import { ActionResult } from '@/lib/utils/action-result';
+import { ActionResult } from '@/utils/action-result';
 
 export async function getAdminBookingsAction(params: {
   page: number;

@@ -8,7 +8,7 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/u
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Field, FieldLabel, FieldError } from '@/components/ui/field';
-import { showErrorToast } from '@/lib/utils/toast-utils';
+import { showErrorToast } from '@/utils/toast-utils';
 import {
   paymentFormSchema,
   type PaymentFormData,

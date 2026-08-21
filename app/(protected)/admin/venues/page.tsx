@@ -9,7 +9,7 @@ import { VenuesPaginationClient } from './_components/venues-pagination-client';
 import { VenuesSearch } from './_components/venues-search';
 import { VenuesTable } from './_components/venues-table';
 import { getAdminVenuePageData } from '@/services/admin-venue-service';
-import { ActionResult } from '@/lib/utils/action-result';
+import { ActionResult } from '@/utils/action-result';
 
 interface PageProps {
   searchParams: Promise<{

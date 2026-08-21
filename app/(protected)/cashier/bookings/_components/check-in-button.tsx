@@ -9,8 +9,8 @@ import {
   TooltipTrigger,
 } from '@/components/ui/tooltip';
 import { checkInBookingAction } from '@/actions/cashier-booking-actions';
-import { ActionResult } from '@/lib/utils/action-result';
-import { showSuccessToast, showFormError } from '@/lib/utils/toast-utils';
+import { ActionResult } from '@/utils/action-result';
+import { showSuccessToast, showFormError } from '@/utils/toast-utils';
 
 export function CheckInButton({
   referenceNumber,

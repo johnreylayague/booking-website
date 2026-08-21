@@ -1,6 +1,6 @@
 import 'server-only';
 import { getProfile } from '@/data/profile';
-import { ActionResult } from '@/lib/utils/action-result';
+import { ActionResult } from '@/utils/action-result';
 
 export interface CustomerProfileData {
   profile: Awaited<ReturnType<typeof getProfile>>;

@@ -3,7 +3,7 @@
 import { useForm, Controller } from 'react-hook-form';
 import { useTransition } from 'react';
 import { zodResolver } from '@hookform/resolvers/zod';
-import { showErrorToast, showSportTypeEditSuccess } from '@/lib/utils/toast-utils';
+import { showErrorToast, showSportTypeEditSuccess } from '@/utils/toast-utils';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import {

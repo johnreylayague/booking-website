@@ -4,7 +4,7 @@ import { Prisma } from '@/prisma/generated/prisma/client';
 import { prisma } from '@/lib/prisma';
 import { requirePermission, type RequirePermissionResult } from '@/services/permission-service';
 import { PERMISSIONS } from '@/constants/permissions';
-import { ActionResult } from '@/lib/utils/action-result';
+import { ActionResult } from '@/utils/action-result';
 
 
 /**

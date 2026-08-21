@@ -27,7 +27,7 @@ import {
   addGroup,
   updateGroup,
 } from '@/actions/group-actions';
-import { showSuccessToast, showErrorToast } from '@/lib/utils/toast-utils';
+import { showSuccessToast, showErrorToast } from '@/utils/toast-utils';
 import type { GroupListDTO } from '@/data/rbac';
 
 interface GroupFormDialogProps {

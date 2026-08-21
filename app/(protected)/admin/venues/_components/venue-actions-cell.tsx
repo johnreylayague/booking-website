@@ -5,7 +5,7 @@ import { PencilIcon, Trash2Icon, Loader2 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { EditVenueDialog } from './edit-venue-dialog';
 import { deleteVenue } from '@/actions/venue-actions';
-import { showVenueDeleteSuccess, showErrorToast } from '@/lib/utils/toast-utils';
+import { showVenueDeleteSuccess, showErrorToast } from '@/utils/toast-utils';
 import type { Venue } from '@/data/venue-dto';
 
 interface VenueActionsCellProps {

@@ -11,7 +11,7 @@ import {
   ValidationResult,
   UnauthorizedResult,
   UnexpectedResult,
-} from '@/lib/utils/action-result';
+} from '@/utils/action-result';
 import {
   loginSchema,
   signupSchema,
@@ -20,7 +20,7 @@ import {
   type SignupFormData,
   type SignupFieldErrors,
 } from '@/app/(public)/auth/_schema/auth-schema';
-import { ActionResult } from '@/lib/utils/action-result';
+import { ActionResult } from '@/utils/action-result';
 import { isAPIError } from 'better-auth/api';
 import {
   getSessionUserDTO,

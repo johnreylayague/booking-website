@@ -1,6 +1,6 @@
 import { type SessionUserDTO } from '@/data/auth';
 import { requirePageAccess } from '@/services/page-service';
-import { ActionResult } from '@/lib/utils/action-result';
+import { ActionResult } from '@/utils/action-result';
 import { PROTECTED_PREFIXES } from '@/constants/routes';
 import { GuestNavbar } from './guest-navbar';
 import { AuthedNavbar } from './authed-navbar';

@@ -3,7 +3,7 @@
 import { useForm, Controller } from 'react-hook-form';
 import { useTransition } from 'react';
 import { zodResolver } from '@hookform/resolvers/zod';
-import { showErrorToast, showSuccessToast } from '@/lib/utils/toast-utils';
+import { showErrorToast, showSuccessToast } from '@/utils/toast-utils';
 import { addVenue } from '@/actions/venue-actions';
 import {
   venueFormSchema,

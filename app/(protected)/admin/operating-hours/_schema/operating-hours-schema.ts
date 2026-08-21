@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { ActionResult } from '@/lib/utils/action-result';
+import { ActionResult } from '@/utils/action-result';
 
 // ─── RHF input schema (friendly messages) ─────────────────────────────────────
 // hours: RHF checkboxes already coerce to numbers; schema validates array shape.

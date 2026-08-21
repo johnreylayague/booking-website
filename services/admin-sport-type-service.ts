@@ -1,7 +1,7 @@
 import 'server-only';
 import type { SportType } from '@/data/sport-type-dto';
 import { getSportTypesPaginated } from '@/data/sport-type-dto';
-import { ActionResult } from '@/lib/utils/action-result';
+import { ActionResult } from '@/utils/action-result';
 
 export interface AdminSportTypePageData {
   sportTypes: SportType[];

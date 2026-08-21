@@ -19,7 +19,7 @@ import {
   cancelBookingInputSchema,
   CancelBookingFormState,
 } from '@/app/(protected)/customer/_schema/cancel-booking-schema';
-import { ActionResult } from '@/lib/utils/action-result';
+import { ActionResult } from '@/utils/action-result';
 import { requireAuth } from '@/actions/auth-actions';
 
 export async function getAvailableSlots(

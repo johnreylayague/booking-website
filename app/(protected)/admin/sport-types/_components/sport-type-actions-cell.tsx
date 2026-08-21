@@ -5,7 +5,7 @@ import { PencilIcon, Trash2Icon, Loader2 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { EditSportTypeDialog } from './edit-sport-type-dialog';
 import { deleteSportType } from '@/actions/sport-type-actions';
-import { showSportTypeDeleteSuccess, showErrorToast } from '@/lib/utils/toast-utils';
+import { showSportTypeDeleteSuccess, showErrorToast } from '@/utils/toast-utils';
 import type { SportType } from '@/data/sport-type-dto';
 
 interface SportTypeActionsCellProps {

@@ -1,7 +1,7 @@
 import 'server-only';
 import type { Venue } from '@/data/venue-dto';
 import { getVenuesPaginated } from '@/data/venue-dto';
-import { ActionResult } from '@/lib/utils/action-result';
+import { ActionResult } from '@/utils/action-result';
 
 export interface AdminVenuePageData {
   venues: Venue[];

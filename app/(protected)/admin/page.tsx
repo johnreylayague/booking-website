@@ -17,7 +17,7 @@ import {
   TableRow,
 } from '@/components/ui/table';
 import { getAdminDashboardData } from '@/services/booking-service';
-import { ActionResult } from '@/lib/utils/action-result';
+import { ActionResult } from '@/utils/action-result';
 import { StatCard } from './_components/stat-card';
 import { getStatusBadgeVariant } from './_lib/status-badge';
 

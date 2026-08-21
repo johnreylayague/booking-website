@@ -4,7 +4,7 @@ import type {
   ValidationResult,
   UnauthorizedResult,
   UnexpectedResult,
-} from '@/lib/utils/action-result';
+} from '@/utils/action-result';
 
 export const loginSchema = z.object({
   email: z.string({ message: "Email is required" }).email({ message: "Invalid email address" }),

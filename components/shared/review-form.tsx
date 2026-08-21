@@ -8,7 +8,7 @@ import { useState } from 'react';
 import { submitReview } from '@/actions/review-actions';
 import { reviewFormSchema } from '@/components/shared/_schema/review-schema';
 import { authClient } from '@/lib/auth-client';
-import { showErrorToast, showSuccessToast } from '@/lib/utils/toast-utils';
+import { showErrorToast, showSuccessToast } from '@/utils/toast-utils';
 import { Button } from '@/components/ui/button';
 import { Textarea } from '@/components/ui/textarea';
 import { Label } from '@/components/ui/label';

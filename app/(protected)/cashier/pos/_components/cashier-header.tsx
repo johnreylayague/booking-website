@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from 'react';
 import { Badge } from '@/components/ui/badge';
-import { formatVenueDate, formatVenueTime } from '@/lib/utils/date-format';
+import { formatVenueDate, formatVenueTime } from '@/utils/date-format';
 
 export function CashierHeader() {
   // The date is deterministic once locale and timezone are pinned, so the

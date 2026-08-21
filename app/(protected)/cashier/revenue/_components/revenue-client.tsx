@@ -28,7 +28,7 @@ import { BookingsPaginationClient } from '../../bookings/_components/bookings-pa
 import { FilterStrip, type ActiveFilters } from '../../bookings/_components/filter-strip';
 import { PaymentStatusCell } from '../../bookings/_components/payment-status-cell';
 import { ReportsDateRange } from '../../dashboard/_components/reports-date-range';
-import { formatPeso } from '@/lib/utils/date-format';
+import { formatPeso } from '@/utils/date-format';
 import { cn } from '@/lib/utils';
 import type { RevenueTotals } from '@/actions/revenue-actions';
 

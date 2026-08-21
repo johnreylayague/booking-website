@@ -5,7 +5,7 @@ import { Separator } from '@/components/ui/separator';
 import { Button } from '@/components/ui/button';
 import { PaymentMethod } from '@/prisma/generated/prisma/enums';
 import { format } from 'date-fns';
-import { formatPeso } from '@/lib/utils/date-format';
+import { formatPeso } from '@/utils/date-format';
 
 interface BookingConfirmationProps {
   courtName: string;

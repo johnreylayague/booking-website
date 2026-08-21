@@ -1,6 +1,6 @@
 import { notFound } from 'next/navigation';
 import { getCourtDetailPageData } from '@/services/court-detail-service';
-import { ActionResult } from '@/lib/utils/action-result';
+import { ActionResult } from '@/utils/action-result';
 import { ImageGallery } from './_components/image-gallery';
 import { ReviewCard } from './_components/review-card';
 import { ReviewSection } from './_components/review-section';

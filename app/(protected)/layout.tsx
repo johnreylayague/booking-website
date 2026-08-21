@@ -4,8 +4,8 @@ import { FORBIDDEN_PATH, loginRouteFor } from '@/constants/routes';
 import { requirePageAccess } from '@/services/page-service';
 import { AUTH_PERMISSIONS } from '@/constants/auth-permissions';
 import { AUTH_DASHBOARDS } from '@/constants/auth-dashboards';
-import { hasPermission } from '@/lib/utils/permissions';
-import { ActionResult } from '@/lib/utils/action-result';
+import { hasPermission } from '@/utils/permissions';
+import { ActionResult } from '@/utils/action-result';
 /**
  * Single shared layout for all protected sections (/admin/**, /staff/**, /customer/**).
  *

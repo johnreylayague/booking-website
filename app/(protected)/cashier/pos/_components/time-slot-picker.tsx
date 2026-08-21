@@ -4,7 +4,7 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip';
 import { CheckIcon } from 'lucide-react';
 import { cn } from '@/lib/utils';
-import { pad2 } from '@/lib/utils/number-format';
+import { pad2 } from '@/utils/number-format';
 
 type Props = {
   courtUuid: string;

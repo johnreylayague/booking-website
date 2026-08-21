@@ -24,7 +24,7 @@ import {
   addPermission,
   updatePermission,
 } from '@/actions/permission-actions';
-import { showSuccessToast, showErrorToast } from '@/lib/utils/toast-utils';
+import { showSuccessToast, showErrorToast } from '@/utils/toast-utils';
 import type { PermissionDTO } from '@/data/rbac';
 
 interface PermissionFormDialogProps {

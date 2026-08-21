@@ -3,7 +3,7 @@
 import { useState, useRef, useCallback } from 'react';
 import { X, ImageIcon, Plus } from 'lucide-react';
 import { Button } from '@/components/ui/button';
-import { showErrorToast } from '@/lib/utils/toast-utils';
+import { showErrorToast } from '@/utils/toast-utils';
 
 const MAX_BYTES = 5 * 1024 * 1024; // 5 MB per file
 

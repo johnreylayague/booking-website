@@ -3,7 +3,7 @@
 import { useState, useTransition } from 'react';
 import { useRouter, usePathname, useSearchParams } from 'next/navigation';
 import { format } from 'date-fns';
-import { formatPeso } from '@/lib/utils/date-format';
+import { formatPeso } from '@/utils/date-format';
 import { RefreshCwIcon } from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';

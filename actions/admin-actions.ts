@@ -4,7 +4,7 @@
 import { getAdminDashboardData } from '@/services/booking-service';
 import { DashboardDataDTO } from '@/data/booking';
 import { requireAuth } from '@/actions/auth-actions';
-import { ActionResult } from '@/lib/utils/action-result';
+import { ActionResult } from '@/utils/action-result';
 
 /** Discriminated union result — mirrors the server-action-client-flow.md pattern. */
 export type AdminDashboardFormState =

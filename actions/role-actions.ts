@@ -17,7 +17,7 @@ import {
   setRolePermissionsSchema,
   type RbacFormState,
 } from '@/app/(protected)/admin/rbac/_schema/rbac-schema';
-import { buildSuccess, buildValidationError, mapErrorToFormState } from '@/lib/utils/action-utils';
+import { buildSuccess, buildValidationError, mapErrorToFormState } from '@/utils/action-utils';
 import { ROUTES } from '@/constants/routes-paths';
 
 export async function addRole(formData: FormData): Promise<RbacFormState> {

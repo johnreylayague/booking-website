@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { ActionResult } from '@/lib/utils/action-result';
+import { ActionResult } from '@/utils/action-result';
 
 // # 1. RHF input schema (zodResolver on client) — uses friendly messages
 export const courtFormSchema = z.object({

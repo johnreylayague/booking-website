@@ -7,7 +7,7 @@ import { Label } from '@/components/ui/label';
 import { Separator } from '@/components/ui/separator';
 import { Button } from '@/components/ui/button';
 import { format } from 'date-fns';
-import { formatPeso } from '@/lib/utils/date-format';
+import { formatPeso } from '@/utils/date-format';
 import { BookingFormData } from '@/app/(public)/courts/[id]/_schema/booking-schema';
 import { Field, FieldLabel, FieldError } from '@/components/ui/field';
 
