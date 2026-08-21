@@ -80,18 +80,24 @@ $tmpDiff = Join-Path $tmpDir ("diff-" + [Guid]::NewGuid().ToString('N') + ".txt"
 $promptBody = "Files changed:`n$stat`n`nFull diff:`n$fullDiff"
 [System.IO.File]::WriteAllText($tmpDiff, $promptBody, [System.Text.Encoding]::UTF8)
 
-# 7. Ask `claude -p` (Haiku) for a Conventional Commits message.
+# 7. Ask `claude -p` for a Conventional Commits message.
+#    Pass arguments as an ARRAY (not a joined string) so PowerShell quotes
+#    each element — `Start-Process` with a flat string collapses spaces and
+#    garbles multi-word values like `--system-prompt`. We also omit `--model`
+#    because this hook runs against whatever default the local `claude` CLI
+#    is configured with; the upstream `MiniMax-M2.7` provider ignores common
+#    aliases (haiku, sonnet, opus) and prints `unrecognized_model`, but still
+#    serves the request, so passing one is pure noise.
 $systemPrompt = "You write git commit messages in Conventional Commits format. Output ONLY the commit message — no markdown fences, no preamble, no explanation. First line: <type>(<scope>): <subject>. Type is one of feat, fix, refactor, docs, style, test, chore, perf, build, ci. Subject is imperative mood, lowercase, no trailing period, max 72 chars. Optional body lines separated by blank lines."
 
 $promptText = "Generate a commit message for these staged changes: @$tmpDiff"
 
 $claudeArgs = @(
     '-p'
-    '--model', 'haiku'
     '--output-format', 'text'
     '--system-prompt', $systemPrompt
     $promptText
-) -join ' '
+)
 
 $tmpOut = Join-Path $tmpDir ("out-" + [Guid]::NewGuid().ToString('N') + ".txt")
 $tmpErr = Join-Path $tmpDir ("err-" + [Guid]::NewGuid().ToString('N') + ".txt")
