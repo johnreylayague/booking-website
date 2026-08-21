@@ -169,10 +169,12 @@ if (-not $aiMessage) {
 } else {
     $message = $aiMessage
 }
+"final-msg: '$message'" | Out-File -FilePath $debugLog -Append -Encoding utf8
 
 # 9. Commit. Same autocrlf guard as `git add` above.
 $LASTEXITCODE = 0
 & git -C $gitRoot -c core.autocrlf=false commit -m $message 1>$null 2>&1
+"post-commit-exit: $LASTEXITCODE" | Out-File -FilePath $debugLog -Append -Encoding utf8
 if ($LASTEXITCODE -ne 0) {
     [Console]::Error.WriteLine("[auto-commit] git commit failed (exit $LASTEXITCODE)")
     exit 0
