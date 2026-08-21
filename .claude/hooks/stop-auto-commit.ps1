@@ -122,8 +122,10 @@ try {
 }
 
 $aiMessage = $null
+Add-Content "C:\Users\Johnrey\AppData\Local\Temp\ac-trace.log" "hook-run pid=$PID ts=$([DateTime]::Now.ToString('HH:mm:ss.fff'))"
 if ($null -ne $proc) {
     $exited = $proc.WaitForExit(45000)  # 45s hard timeout
+    Add-Content "C:\Users\Johnrey\AppData\Local\Temp\ac-trace.log" "claude-exited=$exited code=$($proc.ExitCode)"
     if (-not $exited) {
         try { $proc.Kill() } catch {}
         [Console]::Error.WriteLine("[auto-commit] claude timed out; using fallback message")
@@ -165,6 +167,7 @@ if (-not $aiMessage) {
 } else {
     $message = $aiMessage
 }
+Add-Content "C:\Users\Johnrey\AppData\Local\Temp\ac-trace.log" "msg=$($message.Substring(0, [Math]::Min(80, $message.Length)))"
 
 # 9. Commit. Same autocrlf guard as `git add` above.
 $LASTEXITCODE = 0
