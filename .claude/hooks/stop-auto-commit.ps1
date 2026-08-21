@@ -71,32 +71,32 @@ if ($fullDiff.Length -gt $maxBytes) {
     $truncated = $false
 }
 
-# 6. Write diff + stat to a temp file so the prompt can reference it via
-#    @file without hitting the Windows command-line length cap.
+# 6. Write the full system prompt (instructions + diff) to a temp file.
+#    We use `--system-prompt-file` instead of inline args because:
+#      (a) `claude -p` does NOT expand @file references in print mode (the
+#          `@/path` is treated as a literal path and refused as out-of-scope).
+#      (b) The diff can easily exceed the Windows command-line length cap
+#          (~32KB), but reading from a file is unbounded.
 $tmpDir = Join-Path $env:TEMP "claude-auto-commit"
 if (-not (Test-Path $tmpDir)) { New-Item -ItemType Directory -Path $tmpDir | Out-Null }
-$tmpDiff = Join-Path $tmpDir ("diff-" + [Guid]::NewGuid().ToString('N') + ".txt")
+$tmpPrompt = Join-Path $tmpDir ("prompt-" + [Guid]::NewGuid().ToString('N') + ".txt")
 
-$promptBody = "Files changed:`n$stat`n`nFull diff:`n$fullDiff"
-[System.IO.File]::WriteAllText($tmpDiff, $promptBody, [System.Text.Encoding]::UTF8)
+$systemFile = "You write git commit messages in Conventional Commits format. Output ONLY the commit message text, no markdown fences, no preamble, no explanation. First line must look like: type(scope): subject. Allowed types: feat, fix, refactor, docs, style, test, chore, perf, build, ci. Subject is imperative mood, lowercase, no trailing period, max 72 chars. Optional body lines after a blank line.`n`nUse ONLY the diff below to compose the message. Do not invent context.`n`nFiles changed:`n$stat`n`nFull diff:`n$fullDiff"
+[System.IO.File]::WriteAllText($tmpPrompt, $systemFile, [System.Text.Encoding]::UTF8)
 
 # 7. Ask `claude -p` for a Conventional Commits message.
 #    Pass arguments as an ARRAY (not a joined string) so PowerShell quotes
 #    each element — `Start-Process` with a flat string collapses spaces and
 #    garbles multi-word values like `--system-prompt`. We also omit `--model`
 #    because this hook runs against whatever default the local `claude` CLI
-#    is configured with; the upstream `MiniMax-M2.7` provider ignores common
+#    is configured with; the upstream MiniMax provider ignores common
 #    aliases (haiku, sonnet, opus) and prints `unrecognized_model`, but still
 #    serves the request, so passing one is pure noise.
-$systemPrompt = "You write git commit messages in Conventional Commits format. Output ONLY the commit message — no markdown fences, no preamble, no explanation. First line: <type>(<scope>): <subject>. Type is one of feat, fix, refactor, docs, style, test, chore, perf, build, ci. Subject is imperative mood, lowercase, no trailing period, max 72 chars. Optional body lines separated by blank lines."
-
-$promptText = "Generate a commit message for these staged changes: @$tmpDiff"
-
 $claudeArgs = @(
     '-p'
     '--output-format', 'text'
-    '--system-prompt', $systemPrompt
-    $promptText
+    '--system-prompt-file', $tmpPrompt
+    'Generate a Conventional Commits message for the diff in your system prompt.'
 )
 
 $tmpOut = Join-Path $tmpDir ("out-" + [Guid]::NewGuid().ToString('N') + ".txt")
@@ -111,7 +111,7 @@ try {
                           -RedirectStandardError $tmpErr `
                           -PassThru
 } catch {
-    Remove-Item -Force -ErrorAction SilentlyContinue $tmpDiff, $tmpOut, $tmpErr
+    Remove-Item -Force -ErrorAction SilentlyContinue $tmpPrompt, $tmpOut, $tmpErr
     # Fall through to static message below.
 }
 
@@ -151,7 +151,7 @@ if ($null -ne $proc) {
     }
 }
 
-Remove-Item -Force -ErrorAction SilentlyContinue $tmpDiff, $tmpOut, $tmpErr
+Remove-Item -Force -ErrorAction SilentlyContinue $tmpPrompt, $tmpOut, $tmpErr
 
 # 8. Choose the final commit message. Fallback is today's static text.
 if (-not $aiMessage) {
