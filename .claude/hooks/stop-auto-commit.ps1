@@ -71,6 +71,10 @@ if ($fullDiff.Length -gt $maxBytes) {
     $truncated = $false
 }
 
+# DEBUG: log what we have
+$debugLog = Join-Path $env:TEMP "claude-auto-commit\debug.log"
+"diff-bytes=$($fullDiff.Length) stat=[$stat]" | Out-File -FilePath $debugLog -Append -Encoding utf8
+
 # 6. Write the full system prompt (instructions + diff) to a temp file.
 #    We use `--system-prompt-file` instead of inline args because:
 #      (a) `claude -p` does NOT expand @file references in print mode (the
@@ -110,7 +114,9 @@ try {
                           -RedirectStandardOutput $tmpOut `
                           -RedirectStandardError $tmpErr `
                           -PassThru
+    "spawned pid=$($proc.Id)" | Out-File -FilePath $debugLog -Append -Encoding utf8
 } catch {
+    "spawn failed: $_" | Out-File -FilePath $debugLog -Append -Encoding utf8
     Remove-Item -Force -ErrorAction SilentlyContinue $tmpPrompt, $tmpOut, $tmpErr
     # Fall through to static message below.
 }
@@ -118,6 +124,7 @@ try {
 $aiMessage = $null
 if ($null -ne $proc) {
     $exited = $proc.WaitForExit(45000)  # 45s hard timeout
+    "exited=$exited code=$($proc.ExitCode)" | Out-File -FilePath $debugLog -Append -Encoding utf8
     if (-not $exited) {
         try { $proc.Kill() } catch {}
         [Console]::Error.WriteLine("[auto-commit] claude timed out; using fallback message")
@@ -136,6 +143,7 @@ if ($null -ne $proc) {
         $subject = ($cleaned -split "`r?`n" | Where-Object { $_.Trim() -ne '' } | Select-Object -First 1).Trim()
 
         if ($subject -and $subject.Length -le 200 -and $subject -notmatch '^(Here is|Sure|OK|Commit message:)') {
+            "subject-ok: '$subject'" | Out-File -FilePath $debugLog -Append -Encoding utf8
             $body = ($cleaned -split "`r?`n", 2)[1]
             if ($body) { $body = $body.TrimEnd() }
             if ($body) {
@@ -144,6 +152,8 @@ if ($null -ne $proc) {
                 $aiMessage = "$subject`n`nCo-Authored-By: Claude <noreply@anthropic.com>"
             }
         } else {
+            "subject-rejected: '$subject' (len=$(if($subject){$subject.Length}else{0}))" | Out-File -FilePath $debugLog -Append -Encoding utf8
+            "rawOut=[$rawOut]" | Out-File -FilePath $debugLog -Append -Encoding utf8
             if ($rawErr) {
                 [Console]::Error.WriteLine("[auto-commit] claude output rejected; using fallback")
             }
