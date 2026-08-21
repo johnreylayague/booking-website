@@ -2,7 +2,7 @@
 
 import { useState } from 'react';
 import { useRouter } from 'next/navigation';
-import { ReviewBanner } from '@/components/shared/review-banner';
+import { ReviewBanner } from './review-banner';
 import { ReviewDialog } from '@/components/shared/review-dialog';
 
 interface ReviewSectionProps {

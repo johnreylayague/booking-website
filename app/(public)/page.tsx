@@ -1,4 +1,4 @@
-﻿import { CourtCard } from '@/components/shared/court-card';
+﻿import { CourtCard } from './_components/court-card';
 import { Empty, EmptyTitle, EmptyDescription } from '@/components/ui/empty';
 import { getLandingPageData } from '@/services/landing-service';
 import { ActionResult } from '@/lib/utils/action-result';
