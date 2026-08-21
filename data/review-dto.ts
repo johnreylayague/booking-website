@@ -75,9 +75,7 @@ export async function findUserPastBookingsForCourt(
       courtId: courtDbId,
       profile: { userId },
       status: BookingStatus.COMPLETED,
-      AND: [
-        { date: { lt: now } },
-      ],
+      AND: [{ date: { lt: now } }],
     },
     select: {
       id: true,
@@ -85,6 +83,7 @@ export async function findUserPastBookingsForCourt(
       endTime: true,
     },
   });
+
   const pastBookings: { id: string; date: string; endTime: string }[] = [];
 
   for (const b of rows) {
