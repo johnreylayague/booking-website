@@ -21,18 +21,26 @@
 #     static message so no work is lost.
 #   * Validate the AI output: non-empty, < 200 chars, first line is a
 #     plausible subject. Anything else -> fall back.
-#   * Recursion guard: the inner `claude -p` subprocess would otherwise
-#     fire its OWN Stop hook (which is also us). Setting
-#     `CLAUDE_AUTO_COMMIT_NESTED=1` before spawning, and checking it at
-#     the top of the script, breaks the cycle.
+#   * Recursion break: Claude Code fires a Stop hook with stdin JSON
+#     containing `stop_hook_active: true` whenever the hook itself stopped
+#     Claude (i.e. nested invocation). Reading that field and bailing is
+#     the canonical way to avoid infinite recursion.
 
 [CmdletBinding()]
 param()
 
 $ErrorActionPreference = 'Stop'
 
-# 0. Recursion guard — see header.
-if ($env:CLAUDE_AUTO_COMMIT_NESTED -eq '1') { exit 0 }
+# 0. Read the Stop hook payload from stdin and bail on nested invocation.
+#    Claude Code passes JSON via stdin; `stop_hook_active=true` means a
+#    Stop hook already ran (and is what we'd otherwise re-trigger by
+#    spawning `claude -p`).
+$stdinPayload = ''
+if ([Console]::IsInputRedirected) {
+    $reader = [Console]::In
+    $stdinPayload = $reader.ReadToEnd()
+}
+if ($stdinPayload -match '"stop_hook_active"\s*:\s*true') { exit 0 }
 
 # 1. Resolve the worktree root from this script's location.
 $scriptDir = $PSScriptRoot
@@ -88,9 +96,8 @@ $systemFile = "You write git commit messages in Conventional Commits format. Out
 # 7. Ask `claude -p` for the message.
 #    Pass arguments as an ARRAY (not a joined string) so PowerShell quotes
 #    each element — `Start-Process` with a flat string collapses spaces.
-#    Set the recursion guard env var BEFORE spawning so the inner
-#    `claude`'s own Stop hook exits silently.
-$env:CLAUDE_AUTO_COMMIT_NESTED = '1'
+#    The recursion break is handled at the top of this script via the
+#    `stop_hook_active` field from the Stop hook's stdin payload.
 $claudeArgs = @(
     '-p'
     '--output-format', 'text'
@@ -111,7 +118,6 @@ try {
                           -PassThru
 } catch {
     Remove-Item -Force -ErrorAction SilentlyContinue $tmpPrompt, $tmpOut, $tmpErr
-    Remove-Item Env:\CLAUDE_AUTO_COMMIT_NESTED -ErrorAction SilentlyContinue
     # Fall through to static message below.
 }
 
@@ -136,7 +142,6 @@ if ($null -ne $proc) {
         $subject = ($cleaned -split "`r?`n" | Where-Object { $_.Trim() -ne '' } | Select-Object -First 1).Trim()
 
         if ($subject -and $subject.Length -le 200 -and $subject -notmatch '^(Here is|Sure|OK|Commit message:)') {
-            Add-Content "C:\Users\Johnrey\AppData\Local\Temp\ac-debug.log" "subject=[$subject]"
             $body = ($cleaned -split "`r?`n", 2)[1]
             if ($body) { $body = $body.TrimEnd() }
             if ($body) {
@@ -153,7 +158,6 @@ if ($null -ne $proc) {
 }
 
 Remove-Item -Force -ErrorAction SilentlyContinue $tmpPrompt, $tmpOut, $tmpErr
-Remove-Item Env:\CLAUDE_AUTO_COMMIT_NESTED -ErrorAction SilentlyContinue
 
 # 8. Choose the final commit message. Fallback is today's static text.
 if (-not $aiMessage) {
