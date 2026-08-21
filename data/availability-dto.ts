@@ -1,7 +1,7 @@
 // data/availability-dto.ts
 import 'server-only';
 import { prisma } from '@/lib/prisma';
-import type { CourtDTO, BlockedSlotDTO } from '@/lib/dto/availability';
+import type { CourtDTO, BlockedSlotDTO } from '@/data/availability';
 
 /**
  * Availability DTO — pure data access.

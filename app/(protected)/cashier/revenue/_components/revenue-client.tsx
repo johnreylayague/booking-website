@@ -22,7 +22,7 @@ import {
   TableFooter,
 } from '@/components/ui/table';
 import { BookingStatus } from '@/prisma/generated/prisma/enums';
-import type { CashierBookingRowDTO } from '@/lib/dto/booking';
+import type { CashierBookingRowDTO } from '@/data/booking';
 import type { CashierFilterFacets } from '@/data/booking-dto';
 import { BookingsPaginationClient } from '../../bookings/_components/bookings-pagination-client';
 import { FilterStrip, type ActiveFilters } from '../../bookings/_components/filter-strip';

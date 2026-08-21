@@ -11,7 +11,7 @@ import {
   hasAtLeastOneRbacManager,
   isSystemGroupSlug,
   RbacPolicyError,
-} from '@/lib/auth/rbac-policy';
+} from '@/services/rbac-policy';
 import { ROUTES } from '@/constants/routes-paths';
 import {
   groupFormSchema,
@@ -19,7 +19,7 @@ import {
   setGroupRolesSchema,
   setGroupMembersSchema,
   type RbacFormState,
-} from '@/lib/schemas/rbac-schema';
+} from '@/app/(protected)/admin/rbac/_schema/rbac-schema';
 import { buildSuccess, buildValidationError, mapErrorToFormState } from './action-utils';
 
 export async function addGroup(formData: FormData): Promise<RbacFormState> {

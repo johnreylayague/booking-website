@@ -7,7 +7,7 @@ import {
   createBlockedSlot,
   deleteBlockedSlot,
 } from '@/services/availability-service';
-import type { CourtDTO, BlockedSlotDTO } from '@/lib/dto/availability';
+import type { CourtDTO, BlockedSlotDTO } from '@/data/availability';
 import { requireAuth } from '@/actions/auth-actions';
 import { ForbiddenError, UnauthorizedError } from '@/lib/errors';
 import { ActionResult } from '@/lib/utils/action-result';

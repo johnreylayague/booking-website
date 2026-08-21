@@ -22,7 +22,7 @@ import {
   DialogTrigger,
 } from "@/components/ui/dialog";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
-import type { AdminBookingDetailDTO } from "@/lib/dto/booking";
+import type { AdminBookingDetailDTO } from "@/data/booking";
 import { getStatusBadgeVariant } from "../_lib/status-badge";
 
 function BookingDetailsDialog({ booking }: { booking: AdminBookingDetailDTO }) {

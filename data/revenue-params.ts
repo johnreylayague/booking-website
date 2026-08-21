@@ -4,7 +4,7 @@ import {
   parseCsvInts,
   parseStatuses,
   type ChannelFilter,
-} from '@/lib/parse/cashier-filters';
+} from '@/data/cashier-filters';
 
 /**
  * Parses the URL query params the revenue page and its Excel export route

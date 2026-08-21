@@ -10,13 +10,13 @@ import {
   hasAtLeastOneRbacManager,
   isSystemRoleSlug,
   RbacPolicyError,
-} from '@/lib/auth/rbac-policy';
+} from '@/services/rbac-policy';
 import {
   roleFormSchema,
   roleEditSchema,
   setRolePermissionsSchema,
   type RbacFormState,
-} from '@/lib/schemas/rbac-schema';
+} from '@/app/(protected)/admin/rbac/_schema/rbac-schema';
 import { buildSuccess, buildValidationError, mapErrorToFormState } from './action-utils';
 import { ROUTES } from '@/constants/routes-paths';
 

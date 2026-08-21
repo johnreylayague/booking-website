@@ -1,6 +1,6 @@
 import 'server-only';
 import { prisma } from '@/lib/prisma';
-import { getDayOfWeekPht } from '@/lib/operating-hours';
+import { getDayOfWeekPht } from '@/lib/utils/operating-hours-pht';
 import { getYmdPht } from '@/lib/utils/date-pht';
 
 export type CourtForClient = {

@@ -18,7 +18,7 @@ import { updateSportType } from '@/actions/sport-type-actions';
 import {
   sportTypeFormSchema,
   type SportTypeFormData,
-} from '@/lib/schemas/sport-type-schema';
+} from '@/app/(protected)/admin/sport-types/_schema/sport-type-schema';
 import type { SportType } from '@/data/sport-type-dto';
 
 interface EditSportTypeDialogProps {

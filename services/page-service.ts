@@ -20,9 +20,9 @@ import type {
   PageNavByPath,
   PageNavDTO,
   PageRbacCapabilities,
-} from '@/lib/dto/page';
+} from '@/data/page';
 import { PERMISSIONS } from '@/constants/permissions';
-import type { PaginatedResult } from '@/lib/types';
+import type { PaginatedResult } from '@/data/dto-types';
 import { ActionResult } from '@/lib/utils/action-result';
 import type {
   SuccessResult,

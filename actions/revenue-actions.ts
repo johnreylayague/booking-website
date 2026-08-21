@@ -12,9 +12,9 @@ import {
   countCashierFilterFacets,
   findCashierBookingsForDate,
 } from '@/data/booking-dto';
-import type { CashierBookingRowDTO } from '@/lib/dto/booking';
+import type { CashierBookingRowDTO } from '@/data/booking';
 import type { CashierFilterFacets } from '@/data/booking-dto';
-import { buildRevenueWhere } from '@/lib/revenue/where';
+import { buildRevenueWhere } from '@/data/revenue-where';
 
 export type RevenueChannelFilter = 'online' | 'walkin';
 

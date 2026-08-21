@@ -30,7 +30,7 @@ import { updateOperatingHours } from '@/actions/operating-hours-actions';
 import {
   operatingHoursFormSchema,
   type OperatingHoursFormData,
-} from '@/lib/schemas/operating-hours-schema';
+} from '@/app/(protected)/admin/operating-hours/_schema/operating-hours-schema';
 import { ActionResult } from '@/lib/utils/action-result';
 import { DAYS } from '@/constants/booking';
 

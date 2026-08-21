@@ -1,65 +1,68 @@
 # stop-print-summary.ps1
+# Stop hook: always print a brief recap of the last assistant message as a
+# systemMessage so the user sees a summary after every response.
 #
-# Stop hook: on every stop, print a summary of the assistant's last response.
-# Reads the latest assistant text from the transcript and emits a one-line
-# summary. Never blocks the stop.
+# Input  (stdin JSON) : { "transcript_path": "...", ... }
+# Output (stdout JSON): { "systemMessage": "[Recap] ..." }
+# Exits 0 silently if the transcript is missing or has no assistant text.
 
-$lastText = $null
+[CmdletBinding()]
+param()
+
+# 1. Read the Stop hook payload from stdin.
+$rawInput = [Console]::In.ReadToEnd()
+if ([string]::IsNullOrWhiteSpace($rawInput)) { exit 0 }
+
 try {
-    $inputJson = [Console]::In.ReadToEnd()
-    if (-not [string]::IsNullOrWhiteSpace($inputJson)) {
-        $payload = $inputJson | ConvertFrom-Json
-        $transcriptPath = $payload.transcript_path
-        if ($transcriptPath -and (Test-Path $transcriptPath)) {
-            $lines = @(Get-Content $transcriptPath -Tail 50 -ErrorAction SilentlyContinue)
-            foreach ($line in $lines) {
-                if ([string]::IsNullOrWhiteSpace($line)) { continue }
-                $entry = $null
-                try { $entry = $line | ConvertFrom-Json } catch { continue }
-                $isAssistant = ($entry.PSObject.Properties['role'] -and $entry.role -eq 'assistant') -or
-                               ($entry.PSObject.Properties['type'] -and $entry.type -eq 'assistant')
-                if (-not $isAssistant) { continue }
-                $content = $null
-                if ($entry.PSObject.Properties['content']) {
-                    $content = $entry.content
-                } elseif ($entry.PSObject.Properties['message'] -and $entry.message.PSObject.Properties['content']) {
-                    $content = $entry.message.content
-                }
-                if ($null -eq $content) { continue }
-                $text = $null
-                if ($content -is [array]) {
-                    $pieces = @()
-                    foreach ($block in $content) {
-                        if ($block.PSObject.Properties['type'] -and $block.type -eq 'text' -and $block.PSObject.Properties['text']) {
-                            $pieces += [string]$block.text
-                        }
-                    }
-                    $text = $pieces -join "`n"
-                } else {
-                    $text = [string]$content
-                }
-                if ($text) { $lastText = $text }
-            }
-        }
-    }
-} catch {}
-
-if ($lastText) {
-    # Summarize: collapse whitespace, take up to 400 chars, break at last space
-    # to avoid cutting mid-word. Falls back to first 200 chars if no space found.
-    $collapsed = ($lastText.Trim() -replace '\s+', ' ')
-    $summary = $collapsed
-    if ($summary.Length -gt 400) {
-        $summary = $summary.Substring(0, 400)
-        $lastSpace = $summary.LastIndexOf(' ')
-        if ($lastSpace -gt 200) {
-            $summary = $summary.Substring(0, $lastSpace)
-        } else {
-            $summary = $summary.Substring(0, 200)
-        }
-        $summary += '...'
-    }
-    Write-Output "Summary: $summary"
+    $hookInput = $rawInput | ConvertFrom-Json -ErrorAction Stop
+} catch {
+    exit 0
 }
 
+$transcriptPath = $hookInput.transcript_path
+if (-not $transcriptPath -or -not (Test-Path -LiteralPath $transcriptPath)) {
+    exit 0
+}
+
+# 2. Walk the JSONL transcript and capture the last assistant text block.
+$lastAssistantText = $null
+try {
+    Get-Content -LiteralPath $transcriptPath -ErrorAction Stop | ForEach-Object {
+        $line = $_.Trim()
+        if ([string]::IsNullOrEmpty($line)) { return }
+        $entry = $null
+        try { $entry = $line | ConvertFrom-Json -ErrorAction Stop } catch { return }
+        if ($entry.type -ne 'assistant') { return }
+        if (-not $entry.message -or -not $entry.message.content) { return }
+
+        $text = ($entry.message.content |
+            Where-Object { $_.type -eq 'text' -and $_.text } |
+            ForEach-Object { $_.text }) -join "`n"
+        if (-not [string]::IsNullOrWhiteSpace($text)) {
+            $script:lastAssistantText = $text
+        }
+    }
+} catch {
+    exit 0
+}
+
+if ([string]::IsNullOrWhiteSpace($lastAssistantText)) { exit 0 }
+
+# 3. Build a short recap by splitting on sentence boundaries and showing
+#    the first + last sentences (or a single sentence / 200-char slice).
+$normalized = ($lastAssistantText -replace '\s+', ' ').Trim()
+$parts = @([regex]::Split($normalized, '(?<=[.!?])\s+') | Where-Object { $_ })
+
+if ($parts.Count -ge 2) {
+    $recap = "[Recap] $($parts[0].Trim()) ... $($parts[-1].Trim())"
+} elseif ($parts.Count -eq 1) {
+    $recap = "[Recap] $($parts[0].Trim())"
+} else {
+    $cap = if ($normalized.Length -gt 200) { $normalized.Substring(0, 200) + '...' } else { $normalized }
+    $recap = "[Recap] $cap"
+}
+
+# 4. Emit the recap as a systemMessage.
+$payload = @{ systemMessage = $recap }
+[Console]::Out.WriteLine(($payload | ConvertTo-Json -Compress))
 exit 0

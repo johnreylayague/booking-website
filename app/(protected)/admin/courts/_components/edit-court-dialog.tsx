@@ -27,14 +27,14 @@ import { updateCourt } from '@/actions/court-actions';
 import {
   courtFormSchema,
   type CourtFormData,
-} from '@/lib/schemas/court-schema';
-import type { Court } from '@/lib/types';
+} from '@/app/(protected)/admin/courts/_schema/court-schema';
+import type { CourtDTO } from '@/data/dto-types';
 import type { VenueOption } from '@/data/venue-dto';
 import type { SportTypeOption } from '@/data/sport-type-dto';
 import { ImageUploadField } from './image-upload-field';
 
 interface EditCourtDialogProps {
-  court: Court;
+  court: CourtDTO;
   venues: VenueOption[];
   sportTypes: SportTypeOption[];
   open: boolean;

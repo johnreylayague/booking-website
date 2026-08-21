@@ -113,7 +113,7 @@ export function parseJsonCoordinates(
   }
   return undefined;
 }
-import type { Court, PaginatedResult, PaginationParams } from '@/lib/types';
+import type { PaginatedResult, PaginationParams } from '@/data/dto-types';
 
 /**
  * Sport-type lookup by UUID. Used by court-actions to resolve form data.
@@ -138,7 +138,7 @@ export async function getVenueByUuid(uuid: string) {
  */
 export async function getCourts(
   params: PaginationParams
-): Promise<PaginatedResult<Court>> {
+): Promise<PaginatedResult<CourtDTO>> {
   const { page, pageSize, search } = params;
   const skip = (page - 1) * pageSize;
 
@@ -167,12 +167,12 @@ export async function getCourts(
     prisma.court.count({ where }),
   ]);
 
-  const items: Court[] = courts.map((court) => ({
+  const items: CourtDTO[] = courts.map((court) => ({
     id: court.uuid,
     uuid: court.uuid,
     courtDbId: court.id,
     name: court.name,
-    sport: court.sportType.name.toLowerCase() as Court['sport'],
+    sport: court.sportType.name.toLowerCase() as CourtDTO['sport'],
     sportTypeDbId: court.sportTypeId,
     sportTypeUuid: court.sportType.uuid,
     sportTypeName: court.sportType.name,
@@ -217,7 +217,7 @@ export async function getCourts(
  */
 export async function getCourtById(
   uuid: string
-): Promise<(Court & { courtDbId: number }) | null> {
+): Promise<CourtDTO | null> {
   const court = await prisma.court.findUnique({
     where: { uuid },
     include: {
@@ -236,7 +236,7 @@ export async function getCourtById(
     uuid: court.uuid,
     courtDbId: court.id,
     name: court.name,
-    sport: court.sportType.name.toLowerCase() as Court['sport'],
+    sport: court.sportType.name.toLowerCase() as CourtDTO['sport'],
     sportTypeDbId: court.sportTypeId,
     sportTypeUuid: court.sportType.uuid,
     sportTypeName: court.sportType.name,

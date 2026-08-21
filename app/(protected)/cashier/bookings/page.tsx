@@ -8,7 +8,7 @@ import { BookingStatus } from '@/prisma/generated/prisma/enums';
 import { TIME_ZONE_OFFSET_MINUTES } from '@/constants/timezone';
 import { sweepExpiredBookingsToNoShow } from '@/services/cashier-sweep-service';
 import { addDays } from 'date-fns';
-import { isISODate } from '@/lib/parse/cashier-filters';
+import { isISODate } from '@/data/cashier-filters';
 import { BookingsTabsClient } from './_components/bookings-tabs-client';
 import type {
   CashierFilterFacets,

@@ -3,18 +3,17 @@
 import { useRef, useState } from 'react';
 import { useForm, FormProvider } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
-import type { Court } from '@/lib/types';
+import type { CourtDTO, TimeSlot } from '@/data/dto-types';
 
-interface CourtWithDbId extends Court {
+interface CourtWithDbId extends CourtDTO {
   courtDbId: number;
 }
 import { getAvailableSlots, bookCourt } from '@/actions/booking-actions';
-import { TimeSlot } from '@/lib/types';
 import {
   bookingFormSchema,
   type BookingFormData,
   type BookingFieldErrorEntries,
-} from '@/lib/schemas/booking-schema';
+} from '@/app/(public)/courts/[id]/_schema/booking-schema';
 import { Card, CardContent, CardHeader } from '@/components/ui/card';
 import { Calendar } from '@/components/ui/calendar';
 import { Button } from '@/components/ui/button';

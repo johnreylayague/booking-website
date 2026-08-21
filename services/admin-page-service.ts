@@ -1,6 +1,6 @@
 import 'server-only';
-import type { PageDTO } from '@/lib/dto/page';
-import type { PermissionOption } from '@/lib/dto/rbac';
+import type { PageDTO } from '@/data/page';
+import type { PermissionOption } from '@/data/rbac';
 import { QueryError } from '@/lib/errors';
 import { getPagesForAdminPage } from '@/services/page-service';
 import { getPermissionsLookup } from '@/data/permissions-dto';

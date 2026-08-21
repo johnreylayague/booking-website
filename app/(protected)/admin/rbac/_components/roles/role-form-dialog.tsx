@@ -22,13 +22,13 @@ import {
   type RoleFormData,
   type RoleEditData,
   type RbacFormState,
-} from '@/lib/schemas/rbac-schema';
+} from '@/app/(protected)/admin/rbac/_schema/rbac-schema';
 import {
   addRole,
   updateRole,
 } from '@/actions/rbac/role-actions';
 import { showSuccessToast, showErrorToast } from '@/lib/utils/toast-utils';
-import type { RoleListDTO } from '@/lib/dto/rbac';
+import type { RoleListDTO } from '@/data/rbac';
 
 interface RoleFormDialogProps {
   mode: 'add' | 'edit';

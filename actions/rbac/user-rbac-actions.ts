@@ -8,14 +8,14 @@ import {
   assertCurrentUserRetainsManagement,
   hasAtLeastOneRbacManager,
   RbacPolicyError,
-} from '@/lib/auth/rbac-policy';
+} from '@/services/rbac-policy';
 import type { Prisma } from '@/prisma/generated/prisma/client';
 import {
   adminCreateUserSchema,
   setUserGroupsSchema,
   setUserRolesSchema,
   type RbacFormState,
-} from '@/lib/schemas/rbac-schema';
+} from '@/app/(protected)/admin/rbac/_schema/rbac-schema';
 import { buildSuccess, buildValidationError, mapErrorToFormState } from './action-utils';
 import { auth } from '@/lib/auth';
 import { isAPIError } from 'better-auth/api';

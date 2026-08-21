@@ -1,6 +1,5 @@
 import 'server-only';
-import type { Court } from '@/lib/types';
-import type { Review } from '@/lib/types';
+import type { CourtDTO, ReviewDTO } from '@/data/dto-types';
 import { getCourtById } from '@/data/court-dto';
 import { getSessionUserDTO } from '@/data/auth';
 import { getReviewsDTO, findUserPastBookingsForCourt } from '@/data/review-dto';
@@ -11,12 +10,12 @@ import type {
   UnexpectedResult,
 } from '@/lib/utils/action-result';
 
-type CourtWithDbId = Court & { courtDbId: number };
+type CourtWithDbId = CourtDTO & { courtDbId: number };
 
 export interface CourtDetailPageData {
   court: CourtWithDbId;
   isEligible: boolean;
-  reviews: Review[];
+  reviews: ReviewDTO[];
 }
 
 /**

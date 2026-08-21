@@ -5,7 +5,7 @@ import {
   getRevenueTotalsAction,
 } from '@/actions/revenue-actions';
 import { RevenueClient } from './_components/revenue-client';
-import { isISODate } from '@/lib/parse/cashier-filters';
+import { isISODate } from '@/data/cashier-filters';
 import type { CashierFilterFacets } from '@/data/booking-dto';
 
 const DEFAULT_PAGE_SIZE = 10;
@@ -76,7 +76,7 @@ export default async function CashierRevenuePage({ searchParams }: PageProps) {
   );
 
   // Use the shared parser so the page and the export route can never drift.
-  const { parseCashierFilterParams } = await import('@/lib/revenue/params');
+  const { parseCashierFilterParams } = await import('@/data/revenue-params');
   const { channel, statuses, courtIds } = parseCashierFilterParams(params);
 
   // Fetch rows + facets + range totals in parallel. The revenue page is

@@ -36,8 +36,8 @@ import {
  * schema change required.
  *
  * `lib/queries/pages.ts` returns the icon key in `PageNavDTO.icon` and
- * `PageDTO.icon`. `components/admin/admin-sidebar.tsx` resolves it via
- * `getPageIcon()` and renders the resulting component.
+ * `PageDTO.icon`. `app/(protected)/admin/_components/admin-sidebar.tsx`
+ * resolves it via `getPageIcon()` and renders the resulting component.
  */
 export const PAGE_ICONS = {
   dashboard: LayoutDashboard,

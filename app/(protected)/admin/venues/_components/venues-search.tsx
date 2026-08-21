@@ -4,7 +4,7 @@ import { Search } from 'lucide-react';
 import { Input } from '@/components/ui/input';
 import { useEffect, useState } from 'react';
 import { useRouter, usePathname, useSearchParams } from 'next/navigation';
-import { useDebounce } from '@/lib/hooks';
+import { useDebounce } from '@/hooks/use-debounce';
 
 export function VenuesSearch() {
   const router = useRouter();

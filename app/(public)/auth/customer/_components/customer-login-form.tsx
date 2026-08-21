@@ -4,7 +4,7 @@ import { useForm, Controller } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useRouter } from 'next/navigation';
 import { login } from '@/actions/auth-actions';
-import { loginSchema, type LoginFormData } from '@/lib/schemas/auth-schema';
+import { loginSchema, type LoginFormData } from '@/app/(public)/auth/_schema/auth-schema';
 import { ActionResult } from '@/lib/utils/action-result';
 import { Field, FieldLabel, FieldError } from '@/components/ui/field';
 import { Input } from '@/components/ui/input';

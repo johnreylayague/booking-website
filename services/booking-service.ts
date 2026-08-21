@@ -2,7 +2,7 @@ import 'server-only';
 
 import { Prisma } from '@/prisma/generated/prisma/client';
 import { prisma } from '@/lib/prisma';
-import { getDayOfWeekPht } from '@/lib/operating-hours';
+import { getDayOfWeekPht } from '@/lib/utils/operating-hours-pht';
 import { ForbiddenError, UnauthorizedError } from '@/lib/errors';
 import {
   ActionResult,
@@ -50,11 +50,11 @@ import type {
   CashierBookingRowDTO,
   CashierRowStatus,
   DashboardDataDTO,
-} from '@/lib/dto/booking';
+} from '@/data/booking';
 import { PERMISSIONS } from '@/constants/permissions';
 import { AUTH_PERMISSIONS } from '@/constants/auth-permissions';
 import { BookingStatus, PaymentMethod } from '@/prisma/generated/prisma/enums';
-import type { TimeSlot } from '@/lib/types';
+import type { TimeSlot } from '@/data/dto-types';
 
 /**
  * Booking service — auth + orchestration layer.

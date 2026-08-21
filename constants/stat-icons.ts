@@ -3,7 +3,7 @@ import { CircleDot, MapPin, Trophy, Star } from 'lucide-react';
 
 /**
  * Icon key → lucide-react component. Used by the public landing-page stat
- * tiles (constants/landing-stats.ts). Same shape as lib/icons/page-icons.ts
+ * tiles (constants/landing-stats.ts). Same shape as lib/utils/page-icons.ts
  * — separate registry because these are stat tiles, not sidebar entries.
  *
  * Adding a new stat tile icon = one entry here, no other change.

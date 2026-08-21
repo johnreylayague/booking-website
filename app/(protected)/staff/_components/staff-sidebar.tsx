@@ -8,17 +8,16 @@ import { ChevronLeftIcon, LogOutIcon, UserIcon } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { Badge } from '@/components/ui/badge';
 import { logout } from '@/actions/auth-actions';
-import { getPageIcon } from '@/lib/icons/page-icons';
+import { getPageIcon } from '@/lib/utils/page-icons';
 
-interface AdminSidebarProps {
+interface StaffSidebarProps {
   /**
-   * Server-computed list of admin hrefs the user can access.
-   * If omitted, no entries are shown (the server layout always passes
-   * a permission-filtered list now that getVisiblePagesForUser is strict).
+   * Server-computed list of staff hrefs the user can access.
+   * If omitted, no entries are shown.
    */
   visibleHrefs?: string[];
   /**
-   * Server-computed list of admin pages with display labels and icon keys.
+   * Server-computed list of staff pages with display labels and icon keys.
    * Used to render labels and resolve icons from the database (Page table).
    */
   pages?: Array<{
@@ -36,12 +35,12 @@ interface AdminSidebarProps {
   userEmail?: string;
 }
 
-export function AdminSidebar({
+export function StaffSidebar({
   visibleHrefs,
   pages,
   userName,
   userEmail,
-}: AdminSidebarProps) {
+}: StaffSidebarProps) {
   const pathname = usePathname();
 
   const entries = (visibleHrefs ?? [])
@@ -57,14 +56,14 @@ export function AdminSidebar({
     <aside className="w-64 border-r bg-card min-h-screen p-4 flex flex-col">
       <div className="flex items-center gap-2 mb-8">
         <span className="text-xl font-semibold">CourtAccess</span>
-        <Badge variant="secondary">Admin</Badge>
+        <Badge variant="secondary">Staff</Badge>
       </div>
 
       <nav className="flex flex-col gap-1 flex-1">
         {entries.map(({ href, label, Icon }) => {
           const isActive =
-            href === '/admin'
-              ? pathname === '/admin'
+            href === '/staff'
+              ? pathname === '/staff'
               : pathname.startsWith(href);
 
           return (
@@ -121,7 +120,7 @@ function LogoutButton() {
   const handleLogout = () => {
     startTransition(async () => {
       await logout();
-      router.replace('/auth/admin/login');
+      router.replace('/auth/staff/login');
       router.refresh();
     });
   };

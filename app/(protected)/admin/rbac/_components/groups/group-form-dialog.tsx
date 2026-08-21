@@ -22,13 +22,13 @@ import {
   type GroupFormData,
   type GroupEditData,
   type RbacFormState,
-} from '@/lib/schemas/rbac-schema';
+} from '@/app/(protected)/admin/rbac/_schema/rbac-schema';
 import {
   addGroup,
   updateGroup,
 } from '@/actions/rbac/group-actions';
 import { showSuccessToast, showErrorToast } from '@/lib/utils/toast-utils';
-import type { GroupListDTO } from '@/lib/dto/rbac';
+import type { GroupListDTO } from '@/data/rbac';
 
 interface GroupFormDialogProps {
   mode: 'add' | 'edit';

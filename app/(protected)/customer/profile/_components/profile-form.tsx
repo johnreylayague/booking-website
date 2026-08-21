@@ -8,7 +8,7 @@ import { showSuccessToast, showFormError } from '@/lib/utils/toast-utils';
 import {
   profileFormSchema,
   type ProfileFormData,
-} from '@/lib/schemas/profile-schema';
+} from '@/app/(protected)/customer/profile/_schema/profile-schema';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Field, FieldLabel, FieldError } from '@/components/ui/field';

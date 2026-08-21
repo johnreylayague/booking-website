@@ -7,12 +7,12 @@ import { EditCourtDialog } from './edit-court-dialog';
 import { deleteCourt } from '@/actions/court-actions';
 import { showDeleteSuccess, showErrorToast } from '@/lib/utils/toast-utils';
 import { ActionResult } from '@/lib/utils/action-result';
-import type { Court } from '@/lib/types';
+import type { CourtDTO } from '@/data/dto-types';
 import type { VenueOption } from '@/data/venue-dto';
 import type { SportTypeOption } from '@/data/sport-type-dto';
 
 interface CourtActionsCellProps {
-  court: Court;
+  court: CourtDTO;
   venues: VenueOption[];
   sportTypes: SportTypeOption[];
 }

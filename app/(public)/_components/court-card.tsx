@@ -2,15 +2,21 @@
 
 import Link from "next/link";
 import Image from "next/image";
-import { Court } from "@/lib/types";
-import { sportLabels } from "@/lib/mock-data";
+import type { CourtDTO, SportType } from "@/data/dto-types";
 import { Badge } from "@/components/ui/badge";
 import { formatPeso } from "@/lib/utils/date-format";
 import { MapPinIcon, StarIcon } from "lucide-react";
 
 interface CourtCardProps {
-  court: Court;
+  court: CourtDTO;
 }
+
+const sportLabels: Record<SportType, string> = {
+  tennis: 'Tennis',
+  basketball: 'Basketball',
+  badminton: 'Badminton',
+  pickleball: 'Pickleball',
+};
 
 const DEFAULT_IMAGE = "https://images.unsplash.com/photo-1544620347-c4fd4a3d5957?w=800";
 

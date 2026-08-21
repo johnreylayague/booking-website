@@ -1,9 +1,9 @@
-import { Review } from '@/lib/types';
 import { StarIcon } from 'lucide-react';
 import { formatVenueDate } from '@/lib/utils/date-format';
+import type { ReviewDTO } from '@/data/dto-types';
 
 interface ReviewCardProps {
-  review: Review;
+  review: ReviewDTO;
 }
 
 export function ReviewCard({ review }: ReviewCardProps) {

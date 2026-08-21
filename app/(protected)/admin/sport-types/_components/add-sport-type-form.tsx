@@ -8,7 +8,7 @@ import { addSportType } from '@/actions/sport-type-actions';
 import {
   sportTypeFormSchema,
   type SportTypeFormData,
-} from '@/lib/schemas/sport-type-schema';
+} from '@/app/(protected)/admin/sport-types/_schema/sport-type-schema';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Field, FieldLabel, FieldError } from '@/components/ui/field';

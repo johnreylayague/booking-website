@@ -1,6 +1,6 @@
 import 'server-only';
 import { prisma } from '@/lib/prisma';
-import type { Court, PaginatedResult } from '@/lib/types';
+import type { CourtDTO, PaginatedResult } from '@/data/dto-types';
 import { parseJsonStringArray, parseJsonCoordinates } from './court-dto';
 
 export interface LandingStatsDTO {
@@ -28,7 +28,7 @@ export async function getLandingStatsDTO(): Promise<LandingStatsDTO> {
   };
 }
 
-export type LandingCourtsPageDTO = PaginatedResult<Court>;
+export type LandingCourtsPageDTO = PaginatedResult<CourtDTO>;
 
 export async function getLandingCourtsDTO(params: {
   page: number;
@@ -53,12 +53,12 @@ export async function getLandingCourtsDTO(params: {
     prisma.court.count(),
   ]);
 
-  const items: Court[] = courts.map((court) => ({
+  const items: CourtDTO[] = courts.map((court) => ({
     id: court.uuid,
     uuid: court.uuid,
     courtDbId: court.id,
     name: court.name,
-    sport: court.sportType.name.toLowerCase() as Court['sport'],
+    sport: court.sportType.name.toLowerCase() as CourtDTO['sport'],
     sportTypeDbId: court.sportTypeId,
     sportTypeUuid: court.sportType.uuid,
     sportTypeName: court.sportType.name,

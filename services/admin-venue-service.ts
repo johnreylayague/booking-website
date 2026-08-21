@@ -1,5 +1,5 @@
 import 'server-only';
-import type { PaginatedResult } from '@/lib/types';
+import type { PaginatedResult } from '@/data/dto-types';
 import type { Venue } from '@/data/venue-dto';
 import { QueryError } from '@/lib/errors';
 import { getVenuesPaginated } from '@/data/venue-dto';

@@ -1,6 +1,6 @@
 'use client';
 
-import type { RbacFormState } from '@/lib/schemas/rbac-schema';
+import type { RbacFormState } from '@/app/(protected)/admin/rbac/_schema/rbac-schema';
 import { showErrorToast } from '@/lib/utils/toast-utils';
 
 type AnySetError = (name: string, error: { type: string; message: string }) => void;

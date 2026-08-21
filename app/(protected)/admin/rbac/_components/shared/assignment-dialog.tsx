@@ -12,7 +12,7 @@ import {
   DialogTrigger,
 } from '@/components/ui/dialog';
 import { showSuccessToast, showErrorToast } from '@/lib/utils/toast-utils';
-import type { RbacFormState } from '@/lib/schemas/rbac-schema';
+import type { RbacFormState } from '@/app/(protected)/admin/rbac/_schema/rbac-schema';
 import {
   CheckboxAssignmentList,
   type AssignmentItem,

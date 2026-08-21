@@ -1,4 +1,4 @@
-import { CashierSidebar } from '@/components/cashier/cashier-sidebar';
+import { CashierSidebar } from '@/app/(protected)/cashier/_components/cashier-sidebar';
 import { getSessionUserDTO } from '@/data/auth';
 import { getVisiblePagesForUser } from '@/services/page-service';
 

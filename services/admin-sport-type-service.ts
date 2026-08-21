@@ -1,5 +1,5 @@
 import 'server-only';
-import type { PaginatedResult } from '@/lib/types';
+import type { PaginatedResult } from '@/data/dto-types';
 import type { SportType } from '@/data/sport-type-dto';
 import { QueryError } from '@/lib/errors';
 import { getSportTypesPaginated } from '@/data/sport-type-dto';

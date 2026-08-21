@@ -6,7 +6,7 @@ import { Star } from 'lucide-react';
 import Link from 'next/link';
 import { useState } from 'react';
 import { submitReview } from '@/actions/review-actions';
-import { reviewFormSchema } from '@/lib/schemas/review-schema';
+import { reviewFormSchema } from '@/components/shared/_schema/review-schema';
 import { authClient } from '@/lib/auth-client';
 import { showErrorToast, showSuccessToast } from '@/lib/utils/toast-utils';
 import { Button } from '@/components/ui/button';

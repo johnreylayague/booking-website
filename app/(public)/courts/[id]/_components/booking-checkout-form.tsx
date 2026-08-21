@@ -8,7 +8,7 @@ import { Separator } from '@/components/ui/separator';
 import { Button } from '@/components/ui/button';
 import { format } from 'date-fns';
 import { formatPeso } from '@/lib/utils/date-format';
-import { BookingFormData } from '@/lib/schemas/booking-schema';
+import { BookingFormData } from '@/app/(public)/courts/[id]/_schema/booking-schema';
 import { Field, FieldLabel, FieldError } from '@/components/ui/field';
 
 interface CheckoutFormContentProps {

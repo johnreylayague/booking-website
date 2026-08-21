@@ -36,7 +36,7 @@ export async function getSportTypeDTO(
   };
 }
 
-import type { PaginatedResult, PaginationParams } from '@/lib/types';
+import type { PaginatedResult, PaginationParams } from '@/data/dto-types';
 
 /**
  * Slim sport-type DTO for select / dropdown consumers. Just uuid + name.
@@ -44,18 +44,6 @@ import type { PaginatedResult, PaginationParams } from '@/lib/types';
 export interface SportTypeOption {
   uuid: string;
   name: string;
-}
-
-/**
- * Full sport-type row DTO for the admin sport-types table.
- * `courtCount` is denormalized via `_count`.
- */
-export interface SportType {
-  id: string;
-  uuid: string;
-  name: string;
-  description?: string;
-  courtCount: number;
 }
 
 /**
@@ -71,6 +59,18 @@ export async function getSportTypes(): Promise<SportTypeOption[]> {
     uuid,
     name,
   }));
+}
+
+/**
+ * Full sport-type row DTO for the admin sport-types table.
+ * `courtCount` is denormalized via `_count`.
+ */
+export interface SportType {
+  id: string;
+  uuid: string;
+  name: string;
+  description?: string;
+  courtCount: number;
 }
 
 /**

@@ -19,13 +19,13 @@ import {
   permissionFormSchema,
   type PermissionFormData,
   type RbacFormState,
-} from '@/lib/schemas/rbac-schema';
+} from '@/app/(protected)/admin/rbac/_schema/rbac-schema';
 import {
   addPermission,
   updatePermission,
 } from '@/actions/rbac/permission-actions';
 import { showSuccessToast, showErrorToast } from '@/lib/utils/toast-utils';
-import type { PermissionDTO } from '@/lib/dto/rbac';
+import type { PermissionDTO } from '@/data/rbac';
 
 interface PermissionFormDialogProps {
   mode: 'add' | 'edit';

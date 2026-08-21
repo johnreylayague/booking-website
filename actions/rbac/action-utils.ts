@@ -5,8 +5,8 @@
 
 import 'server-only';
 import { revalidatePath } from 'next/cache';
-import type { RbacFormState } from '@/lib/schemas/rbac-schema';
-import { RbacPolicyError } from '@/lib/auth/rbac-policy';
+import type { RbacFormState } from '@/app/(protected)/admin/rbac/_schema/rbac-schema';
+import { RbacPolicyError } from '@/services/rbac-policy';
 import { ROUTES } from '@/constants/routes-paths';
 
 /**

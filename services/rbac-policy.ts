@@ -1,6 +1,12 @@
 import type { Prisma } from '@/prisma/generated/prisma/client';
 import { hasPermission } from '@/lib/utils/permissions';
 import { PERMISSIONS } from '@/constants/permissions';
+import {
+  fetchGroupRoleIds,
+  fetchManagerCandidates,
+  fetchRolePermissionKeys,
+  fetchUserGroupAndRoleIds,
+} from '@/data/rbac-policy-dto';
 
 /**
  * RBAC policy — single source of truth for safety rules governing
@@ -119,13 +125,7 @@ export async function computeEffectiveAccess(
     proposedRoleIds?: readonly number[];
   }
 ): Promise<EffectiveAccess> {
-  const current = await tx.user.findUnique({
-    where: { id: userId },
-    select: {
-      userGroups: { select: { groupId: true } },
-      userRoles: { select: { roleId: true } },
-    },
-  });
+  const current = await fetchUserGroupAndRoleIds(tx, userId);
 
   if (!current) {
     return {
@@ -135,29 +135,17 @@ export async function computeEffectiveAccess(
     };
   }
 
-  const groupIds = options?.proposedGroupIds ?? current.userGroups.map((ug) => ug.groupId);
-  const roleIds = options?.proposedRoleIds ?? current.userRoles.map((ur) => ur.roleId);
+  const groupIds = options?.proposedGroupIds ?? current.groupIds;
+  const roleIds = options?.proposedRoleIds ?? current.roleIds;
 
   // Roles reachable via groups
-  const groupRoles = groupIds.length
-    ? await tx.groupRole.findMany({
-        where: { groupId: { in: [...groupIds] } },
-        select: { roleId: true },
-      })
-    : [];
+  const groupRoles = await fetchGroupRoleIds(tx, groupIds);
 
-  const allRoleIds = [...new Set([...roleIds, ...groupRoles.map((gr) => gr.roleId)])];
+  const allRoleIds = [...new Set([...roleIds, ...groupRoles])];
 
-  const rolePermissions = allRoleIds.length
-    ? await tx.rolePermission.findMany({
-        where: { roleId: { in: allRoleIds } },
-        select: { permission: { select: { key: true } } },
-      })
-    : [];
+  const permissionKeys = await fetchRolePermissionKeys(tx, allRoleIds);
 
-  const permissions = new Set<string>(
-    rolePermissions.map((rp) => rp.permission.key as string)
-  );
+  const permissions = new Set<string>(permissionKeys);
 
   return {
     permissions,
@@ -184,18 +172,7 @@ export async function hasAtLeastOneRbacManager(
   // All users who currently have rbac.* in their effective permissions
   // (direct or via groups). We check post-state rather than pre-state to
   // detect a demotion.
-  const managers = await tx.user.findMany({
-    where: options.excludeUserId ? { id: { not: options.excludeUserId } } : {},
-    select: {
-      id: true,
-      userGroups: {
-        select: { groupId: true },
-      },
-      userRoles: {
-        select: { roleId: true },
-      },
-    },
-  });
+  const managers = await fetchManagerCandidates(tx, options);
 
   for (const user of managers) {
     const access = await computeEffectiveAccess(tx, user.id);

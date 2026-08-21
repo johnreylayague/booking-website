@@ -4,7 +4,7 @@ import { useEffect, useState } from 'react';
 import { SearchIcon } from 'lucide-react';
 import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
-import { useDebounce } from '@/lib/hooks';
+import { useDebounce } from '@/hooks/use-debounce';
 import { searchCustomersForCashier } from '@/actions/cashier-booking-actions';
 
 type CustomerItem = {

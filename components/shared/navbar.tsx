@@ -17,7 +17,7 @@ export async function Navbar() {
 
   if (access.type === ActionResult.SUCCESS) {
     // data is PageAccessData on SUCCESS — safe to assert.
-    user = (access.data as import('@/services/page-service').PageAccessData).user;
+    user = access.data.user;
   } else if (
     access.type === ActionResult.UNAUTHORIZED ||
     access.type === ActionResult.FORBIDDEN

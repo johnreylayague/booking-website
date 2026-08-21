@@ -8,7 +8,7 @@ import { cancelBooking } from '@/actions/booking-actions';
 import {
   cancelBookingFormSchema,
   type CancelBookingFormData,
-} from '@/lib/schemas/cancel-booking-schema';
+} from '@/app/(protected)/customer/_schema/cancel-booking-schema';
 import { showErrorToast, showSuccessToast } from '@/lib/utils/toast-utils';
 import { Button } from '@/components/ui/button';
 import {

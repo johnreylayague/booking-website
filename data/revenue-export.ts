@@ -1,6 +1,6 @@
 import 'server-only';
 import ExcelJS from 'exceljs';
-import type { CashierBookingRowDTO } from '@/lib/dto/booking';
+import type { CashierBookingRowDTO } from '@/data/booking';
 import type { BookingStatus, PaymentMethod } from '@/prisma/generated/prisma/enums';
 import type { RevenueTotals } from '@/actions/revenue-actions';
 

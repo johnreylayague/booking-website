@@ -1,5 +1,5 @@
 import 'server-only';
-import type { Court, PaginatedResult, PaginationParams } from '@/lib/types';
+import type { CourtDTO, PaginatedResult, PaginationParams } from '@/data/dto-types';
 import type { VenueOption } from '@/data/venue-dto';
 import type { SportTypeOption } from '@/data/sport-type-dto';
 import { QueryError } from '@/lib/errors';
@@ -8,7 +8,7 @@ import { getVenues } from '@/data/venue-dto';
 import { getSportTypes } from '@/data/sport-type-dto';
 
 export interface AdminCourtsPageData {
-  courts: Court[];
+  courts: CourtDTO[];
   total: number;
   totalPages: number;
   venues: VenueOption[];
@@ -16,7 +16,7 @@ export interface AdminCourtsPageData {
 }
 
 export async function getAdminCourtsPageData(params: PaginationParams): Promise<AdminCourtsPageData> {
-  let courtsResult: PaginatedResult<Court>;
+  let courtsResult: PaginatedResult<CourtDTO>;
   let venues: VenueOption[];
   let sportTypes: SportTypeOption[];
 

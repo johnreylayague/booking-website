@@ -23,7 +23,7 @@ import { ActionResult } from '@/lib/utils/action-result';
 import type {
   CashierBookingRowDTO,
   CashierRowStatus,
-} from '@/lib/dto/booking';
+} from '@/data/booking';
 import {
   createCashierBookingInputSchema,
   searchCustomerInputSchema,
@@ -31,13 +31,13 @@ import {
   type CreateCashierBookingInput,
   type CreateCashierBookingResult,
   type CreateWalkInProfileResult,
-} from '@/lib/schemas/cashier-booking-schema';
+} from '@/app/(protected)/cashier/pos/_schema/cashier-booking-schema';
 import {
   isWithinOperatingHours,
   getHourPhtFromTime,
   getDayOfWeekPht,
   parsePhtTimeOfDay,
-} from '@/lib/operating-hours';
+} from '@/lib/utils/operating-hours-pht';
 import { getYmdPht } from '@/lib/utils/date-pht';
 import { getAvailableHoursForPhtDay } from '@/data/availability-dto';
 

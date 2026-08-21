@@ -1,4 +1,4 @@
-'use client';
+﻿'use client';
 
 import { useMemo, useState, useTransition } from 'react';
 import { useForm, Controller, type Resolver } from 'react-hook-form';
@@ -33,12 +33,12 @@ import {
   type PageFormData,
   type PageUpdateData,
   type PageFormState,
-} from '@/lib/schemas/page-schema';
+} from '@/app/(protected)/admin/pages/_schema/page-schema';
 import { addPage, updatePage } from '@/actions/rbac/page-actions';
 import { showSuccessToast, showErrorToast } from '@/lib/utils/toast-utils';
-import { PAGE_ICONS, getPageIcon } from '@/lib/icons/page-icons';
-import type { PageDTO } from '@/lib/dto/page';
-import type { PermissionOption } from '@/lib/dto/rbac';
+import { PAGE_ICONS, getPageIcon } from '@/lib/utils/page-icons';
+import type { PageDTO } from '@/data/page';
+import type { PermissionOption } from '@/data/rbac';
 
 interface PageFormDialogProps {
   mode: 'add' | 'edit';
@@ -61,17 +61,19 @@ export function PageFormDialog({ mode, page, permissionsLookup }: PageFormDialog
   // server action already exchange keys, so this avoids any id↔key mapping.
   const permissionItems: AssignmentItem[] = useMemo(
     () =>
-      permissionsLookup.map((p) => ({
+      permissionsLookup.map((p) => {
+  return ({
         id: p.key,
         label: `${p.resource}.${p.action}`,
         secondary: p.key,
         group: p.resource,
-      })),
+      });
+}),
     [permissionsLookup]
   );
 
   // Single source of truth for icon choices: derives from PAGE_ICONS so
-  // adding a new key to lib/icons/page-icons.ts automatically appears
+  // adding a new key to lib/utils/page-icons.ts automatically appears
   // in the dropdown.
   const iconOptions = useMemo(() => Object.keys(PAGE_ICONS), []);
 

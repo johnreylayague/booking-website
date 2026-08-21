@@ -7,12 +7,12 @@ import {
   TableRow,
 } from '@/components/ui/table';
 import { CourtActionsCell } from './court-actions-cell';
-import type { Court } from '@/lib/types';
+import type { CourtDTO } from '@/data/dto-types';
 import type { VenueOption } from '@/data/venue-dto';
 import type { SportTypeOption } from '@/data/sport-type-dto';
 
 interface CourtsTableProps {
-  courts: Court[];
+  courts: CourtDTO[];
   venues: VenueOption[];
   sportTypes: SportTypeOption[];
   search: string;

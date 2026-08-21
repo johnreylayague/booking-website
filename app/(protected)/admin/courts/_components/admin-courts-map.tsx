@@ -3,7 +3,7 @@
 import { useSearchParams } from 'next/navigation';
 import { useMemo } from 'react';
 import { MapPinIcon } from 'lucide-react';
-import type { Court } from '@/lib/types';
+import type { CourtDTO } from '@/data/dto-types';
 
 interface VenueForMap {
   uuid: string;
@@ -13,12 +13,12 @@ interface VenueForMap {
 }
 
 interface AdminCourtsMapProps {
-  courts: Court[];
+  courts: CourtDTO[];
   venues: VenueForMap[];
 }
 
 type DisplayableEntry = {
-  court: Court;
+  court: CourtDTO;
   lat: number;
   lng: number;
   venue?: VenueForMap;

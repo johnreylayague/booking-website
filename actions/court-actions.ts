@@ -10,11 +10,11 @@ import {
   parseCourtCoordinates,
   type CourtFormState,
   type CourtDeleteState,
-} from '@/lib/schemas/court-schema';
+} from '@/app/(protected)/admin/courts/_schema/court-schema';
 import { requireAuth } from '@/actions/auth-actions';
 import { UnauthorizedError, ForbiddenError } from '@/lib/errors';
 import { ActionResult } from '@/lib/utils/action-result';
-import { saveFile, validateImage, deleteFile } from '@/lib/storage/upload';
+import { saveFile, validateImage, deleteFile } from '@/services/upload';
 import { ROUTES } from '@/constants/routes-paths';
 
 interface AddCourtData {

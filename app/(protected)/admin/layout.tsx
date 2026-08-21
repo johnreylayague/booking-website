@@ -1,4 +1,4 @@
-import { AdminSidebar } from '@/components/admin/admin-sidebar';
+import { AdminSidebar } from '@/app/(protected)/admin/_components/admin-sidebar';
 import { getSessionUserDTO } from '@/data/auth';
 import { getVisiblePagesForUser } from '@/services/page-service';
 

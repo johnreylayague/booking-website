@@ -12,7 +12,7 @@ import { showErrorToast } from '@/lib/utils/toast-utils';
 import {
   paymentFormSchema,
   type PaymentFormData,
-} from '@/lib/schemas/cashier-booking-schema';
+} from '@/app/(protected)/cashier/pos/_schema/cashier-booking-schema';
 
 type PaymentMethod = 'CASH' | 'GCASH' | 'MAYA';
 

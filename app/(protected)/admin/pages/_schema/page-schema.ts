@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { PAGE_ICONS, type PageIconKey } from '@/lib/icons/page-icons';
+import { PAGE_ICONS, type PageIconKey } from '@/lib/utils/page-icons';
 
 const PAGE_ICON_KEYS = Object.keys(PAGE_ICONS) as [PageIconKey, ...PageIconKey[]];
 

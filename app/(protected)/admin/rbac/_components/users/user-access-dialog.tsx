@@ -15,7 +15,7 @@ import { Tabs, TabsList, TabsTrigger, TabsContent } from '@/components/ui/tabs';
 import { setUserGroups, setUserRoles } from '@/actions/rbac/user-rbac-actions';
 import { fetchUserDirectAccessAction } from '@/actions/rbac/rbac-read';
 import { showSuccessToast, showErrorToast } from '@/lib/utils/toast-utils';
-import type { GroupOption, RoleOption, UserAssignmentsDTO } from '@/lib/dto/rbac';
+import type { GroupOption, RoleOption, UserAssignmentsDTO } from '@/data/rbac';
 import {
   CheckboxAssignmentList,
   type AssignmentItem,

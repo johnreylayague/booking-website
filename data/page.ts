@@ -25,7 +25,7 @@ export interface PageDTO {
   isActive: boolean;
   /**
    * Lucide-react icon key (e.g. "dashboard", "shield"). Resolved to a
-   * React component by `lib/icons/page-icons.ts`. Null falls back to
+   * React component by `lib/utils/page-icons.ts`. Null falls back to
    * `LayoutDashboard` in the sidebar.
    */
   icon: string | null;

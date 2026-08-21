@@ -295,7 +295,7 @@ async function main() {
       sortOrder: number;
       /**
        * Lucide-react icon key. Resolved client-side by
-       * `lib/icons/page-icons.ts`. Null falls back to LayoutDashboard.
+       * `lib/utils/page-icons.ts`. Null falls back to LayoutDashboard.
        * See README.md → "Page icons" for the available keys.
        */
       icon: string | null;

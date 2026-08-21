@@ -25,7 +25,7 @@ import type {
   ConfirmedBookingSlotDTO,
   OperatingHoursDTO,
   PendingReviewCourtDTO,
-} from '@/lib/dto/booking';
+} from '@/data/booking';
 
 /**
  * Booking DTO -- pure data access.
@@ -824,21 +824,6 @@ export async function countCashierBookingsForDate(params: {
 }
 
 /**
- * Faceted counts for the cashier filter strip. Given the BASE date range
- * (already resolved by the tab — today or upcoming), this returns the
- * distribution of matching bookings across CHANNEL, STATUS, and COURT.
- *
- * "Base" means the date + tab filter, but NOT the user's selected
- * CHANNEL/STATUS/COURT filters — so a cashier can see "Online (12), Walk-in (3)"
- * before clicking, and the numbers stay stable as they toggle.
- */
-export interface CashierFilterFacets {
-  channel: { online: number; walkin: number };
-  status: Record<BookingStatus, number>;
-  courts: { courtId: number; courtName: string; count: number }[];
-}
-
-/**
  * Count CONFIRMED bookings on/after venue-local today that fall OUTSIDE the
  * given [dateFrom, dateTo] window. Used by the cashier Upcoming tab to surface
  * a "you have N bookings just outside this range" banner — e.g. an Online
@@ -869,6 +854,21 @@ export async function countOutOfRangeUpcomingBookings(params: {
       OR: [{ date: { lt: fromStart } }, { date: { gte: toExclusive } }],
     },
   });
+}
+
+/**
+ * Faceted counts for the cashier filter strip. Given the BASE date range
+ * (already resolved by the tab — today or upcoming), this returns the
+ * distribution of matching bookings across CHANNEL, STATUS, and COURT.
+ *
+ * "Base" means the date + tab filter, but NOT the user's selected
+ * CHANNEL/STATUS/COURT filters — so a cashier can see "Online (12), Walk-in (3)"
+ * before clicking, and the numbers stay stable as they toggle.
+ */
+export interface CashierFilterFacets {
+  channel: { online: number; walkin: number };
+  status: Record<BookingStatus, number>;
+  courts: { courtId: number; courtName: string; count: number }[];
 }
 
 export async function countCashierFilterFacets(params: {

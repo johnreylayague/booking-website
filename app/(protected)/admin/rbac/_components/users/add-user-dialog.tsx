@@ -21,13 +21,13 @@ import {
   adminCreateUserSchema,
   type AdminCreateUserData,
   type RbacFormState,
-} from '@/lib/schemas/rbac-schema';
+} from '@/app/(protected)/admin/rbac/_schema/rbac-schema';
 import { createUserAsAdmin } from '@/actions/rbac/user-rbac-actions';
 import {
   CheckboxAssignmentList,
   type AssignmentItem,
 } from '../shared/checkbox-assignment-list';
-import type { GroupOption, RoleOption } from '@/lib/dto/rbac';
+import type { GroupOption, RoleOption } from '@/data/rbac';
 
 interface AddUserDialogProps {
   groupsLookup: GroupOption[];

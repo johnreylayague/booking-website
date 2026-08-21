@@ -9,17 +9,17 @@ import { UnauthorizedError, ForbiddenError } from '@/lib/errors';
 import { PERMISSIONS } from '@/constants/permissions';
 import { ROUTES } from '@/constants/routes-paths';
 import { PaymentMethod } from '@/prisma/generated/prisma/enums';
-import { TimeSlot } from '@/lib/types';
+import { TimeSlot } from '@/data/dto-types';
 import { revalidatePath } from 'next/cache';
 import { z } from 'zod';
 import {
   bookCourtSchema,
   BookCourtFormState,
-} from '@/lib/schemas/booking-schema';
+} from '@/app/(public)/courts/[id]/_schema/booking-schema';
 import {
   cancelBookingInputSchema,
   CancelBookingFormState,
-} from '@/lib/schemas/cancel-booking-schema';
+} from '@/app/(protected)/customer/_schema/cancel-booking-schema';
 import { ActionResult } from '@/lib/utils/action-result';
 import { requireAuth } from '@/actions/auth-actions';
 

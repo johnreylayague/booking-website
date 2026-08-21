@@ -13,8 +13,28 @@
  */
 
 import type { Decimal } from '@prisma/client/runtime/client';
-import type { SportType } from '@/lib/types';
 import type { BookingStatus } from '@/prisma/generated/prisma/enums';
+
+export type SportType = 'tennis' | 'basketball' | 'badminton' | 'pickleball';
+
+export interface TimeSlot {
+  time: string;
+  available: boolean;
+}
+
+export interface PaginationParams {
+  page: number;
+  pageSize: number;
+  search?: string;
+}
+
+export interface PaginatedResult<T> {
+  items: T[];
+  total: number;
+  page: number;
+  pageSize: number;
+  totalPages: number;
+}
 
 /**
  * Result of `data/booking-dto.ts:aggregateRevenueInRange` — the only

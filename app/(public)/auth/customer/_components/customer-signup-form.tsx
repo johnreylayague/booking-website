@@ -3,7 +3,7 @@
 import { useForm, Controller } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { signup } from '@/actions/auth-actions';
-import { signupSchema, type SignupFormData } from '@/lib/schemas/auth-schema';
+import { signupSchema, type SignupFormData } from '@/app/(public)/auth/_schema/auth-schema';
 import { ActionResult } from '@/lib/utils/action-result';
 import {
   Field,

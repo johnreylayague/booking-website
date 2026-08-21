@@ -1,5 +1,5 @@
 // scripts/test-get-hour-pht.ts
-import { getHourPhtFromTime, getCurrentPhtHour } from '@/lib/operating-hours';
+import { getHourPhtFromTime, getCurrentPhtHour } from '@/lib/utils/operating-hours-pht';
 
 type Case = { name: string; got: number; want: number };
 const cases: Case[] = [];
@@ -31,7 +31,7 @@ console.log(`${nowReasonable ? 'PASS' : 'FAIL'} nowPht in 0..23  got=${nowPht}`)
 
 // --- parsePhtTimeOfDay: should produce a Date whose UTC fields are PHT ---
 // (round-trip check covers the parse path used by createCashierBooking)
-import { parsePhtTimeOfDay } from '@/lib/operating-hours';
+import { parsePhtTimeOfDay } from '@/lib/utils/operating-hours-pht';
 const parsed = parsePhtTimeOfDay('22:00');
 check('parsePhtTimeOfDay 22:00 → 22', getHourPhtFromTime(parsed), 22);
 check('parsePhtTimeOfDay 06:30 → 6', getHourPhtFromTime(parsePhtTimeOfDay('06:30')), 6);

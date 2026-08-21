@@ -35,7 +35,7 @@ export async function getVenueDTO(uuid: string): Promise<VenueDTO | null> {
   };
 }
 
-import type { PaginatedResult, PaginationParams } from '@/lib/types';
+import type { PaginatedResult, PaginationParams } from '@/data/dto-types';
 
 /**
  * Venue option DTO — slim shape used by select / dropdown consumers
@@ -49,22 +49,6 @@ export interface VenueOption {
   address: string;
   location: string;
   coordinates?: { lat: number; lng: number };
-}
-
-/**
- * Full Venue row DTO for the admin venues table — includes created/updated
- * timestamps and courtCount. Search matches name / address / location.
- */
-export interface Venue {
-  id: string;
-  uuid: string;
-  name: string;
-  address: string;
-  location: string;
-  coordinates?: { lat: number; lng: number };
-  createdAt: Date;
-  updatedAt: Date;
-  courtCount: number;
 }
 
 /**
@@ -87,6 +71,22 @@ export async function getVenues(): Promise<VenueOption[]> {
       lng: number;
     } | undefined,
   }));
+}
+
+/**
+ * Full Venue row DTO for the admin venues table — includes created/updated
+ * timestamps and courtCount. Search matches name / address / location.
+ */
+export interface Venue {
+  id: string;
+  uuid: string;
+  name: string;
+  address: string;
+  location: string;
+  coordinates?: { lat: number; lng: number };
+  createdAt: Date;
+  updatedAt: Date;
+  courtCount: number;
 }
 
 /**

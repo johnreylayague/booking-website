@@ -3,7 +3,7 @@
 import { useEffect, useState } from 'react';
 import { deleteGroup } from '@/actions/rbac/group-actions';
 import { fetchGroupDetailAction } from '@/actions/rbac/rbac-read';
-import type { GroupListDTO, RbacCapabilities, RoleOption, UserLookupDTO } from '@/lib/dto/rbac';
+import type { GroupListDTO, RbacCapabilities, RoleOption, UserLookupDTO } from '@/data/rbac';
 import { ConfirmDeleteDialog } from '../shared/confirm-delete-dialog';
 import { GroupFormDialog } from './group-form-dialog';
 import { GroupRolesDialog } from './group-roles-dialog';

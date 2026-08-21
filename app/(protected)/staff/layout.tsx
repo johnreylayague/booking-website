@@ -1,4 +1,4 @@
-import { StaffSidebar } from '@/components/staff/staff-sidebar';
+import { StaffSidebar } from '@/app/(protected)/staff/_components/staff-sidebar';
 import { getSessionUserDTO } from '@/data/auth';
 import { getVisiblePagesForUser } from '@/services/page-service';
 

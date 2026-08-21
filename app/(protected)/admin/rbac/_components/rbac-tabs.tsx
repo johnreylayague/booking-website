@@ -3,7 +3,7 @@
 import { useRouter } from 'next/navigation';
 import { useTransition } from 'react';
 import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs';
-import type { RbacTab } from '@/lib/schemas/rbac-schema';
+import type { RbacTab } from '@/app/(protected)/admin/rbac/_schema/rbac-schema';
 
 interface RbacTabsProps {
   activeTab: RbacTab;
