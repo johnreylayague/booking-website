@@ -268,7 +268,7 @@ mirror of the code; line references rot on the next edit.
 |---|---|---|---|
 | Customer login / signup | `actions/auth-actions.ts` | `app/(public)/auth/customer/_components/` | `lib/schemas/auth-schema.ts` |
 | Court booking | `actions/booking-actions.ts` | `components/shared/booking-panel-client.tsx` | `lib/schemas/booking-schema.ts` |
-| RBAC admin CRUD | `actions/*-actions.ts` (group/role/permission/user-rbac) | `app/(protected)/admin/rbac/` | `lib/schemas/rbac-schema.ts` (separate `RbacFormState` shape — see `utils/action-utils.ts`) |
+| RBAC admin CRUD | `actions/*-actions.ts` (group/role/permission/user-rbac) | `app/(protected)/admin/rbac/` | `lib/schemas/rbac-schema.ts` (separate `RbacFormState` shape — see `lib/utils/action-utils.ts`) |
 
 ---
 

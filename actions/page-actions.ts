@@ -10,7 +10,7 @@ import {
   pageUpdateSchema,
   type PageFormState,
 } from '@/app/(protected)/admin/pages/_schema/page-schema';
-import { buildSuccess, buildValidationError, mapErrorToFormState } from '@/utils/action-utils';
+import { buildSuccess, buildValidationError, mapErrorToFormState } from '@/lib/utils/action-utils';
 import { ROUTES } from '@/constants/routes-paths';
 
 /**
