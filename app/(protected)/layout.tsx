@@ -6,7 +6,6 @@ import { AUTH_PERMISSIONS } from '@/constants/auth-permissions';
 import { AUTH_DASHBOARDS } from '@/constants/auth-dashboards';
 import { hasPermission } from '@/lib/utils/permissions';
 import { ActionResult } from '@/lib/utils/action-result';
-
 /**
  * Single shared layout for all protected sections (/admin/**, /staff/**, /customer/**).
  *

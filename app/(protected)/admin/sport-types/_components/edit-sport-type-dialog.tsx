@@ -19,7 +19,7 @@ import {
   sportTypeFormSchema,
   type SportTypeFormData,
 } from '@/lib/schemas/sport-type-schema';
-import type { SportType } from '@/lib/queries/sport-type';
+import type { SportType } from '@/data/sport-type-dto';
 
 interface EditSportTypeDialogProps {
   sportType: SportType;

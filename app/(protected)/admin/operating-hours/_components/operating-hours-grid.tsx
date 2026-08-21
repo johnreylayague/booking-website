@@ -2,7 +2,7 @@
 
 import { OperatingHoursCard } from './operating-hours-card';
 import Link from 'next/link';
-import type { OperatingHoursByCourtDTO } from '@/lib/queries/operating-hours';
+import type { OperatingHoursByCourtDTO } from '@/data/availability-dto';
 
 interface OperatingHoursGridProps {
   grouped: OperatingHoursByCourtDTO[];

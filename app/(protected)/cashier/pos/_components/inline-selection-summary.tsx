@@ -1,23 +1,13 @@
 'use client';
 
-function pad(n: number): string {
-  return String(n).padStart(2, '0');
-}
+import { pad2 } from '@/lib/utils/number-format';
+import { hasGap } from '@/lib/utils/array-helpers';
 
 type Props = {
   courtName: string;
   hours: number[];
   ratePerHour: number;
 };
-
-function hasGap(hours: number[]): boolean {
-  if (hours.length < 2) return false;
-  const sorted = [...hours].sort((a, b) => a - b);
-  for (let i = 1; i < sorted.length; i++) {
-    if (sorted[i] !== sorted[i - 1] + 1) return true;
-  }
-  return false;
-}
 
 export function InlineSelectionSummary({ courtName, hours, ratePerHour }: Props) {
   const sorted = [...hours].sort((a, b) => a - b);
@@ -26,7 +16,7 @@ export function InlineSelectionSummary({ courtName, hours, ratePerHour }: Props)
   const duration = hours.length;
   const total = Number(ratePerHour) * duration;
 
-  const timeRange = `${pad(start)}:00–${pad(end)}:00`;
+  const timeRange = `${pad2(start)}:00–${pad2(end)}:00`;
   const hasGapWarning = hasGap(hours);
 
   return (

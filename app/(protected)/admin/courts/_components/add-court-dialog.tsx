@@ -11,8 +11,8 @@ import {
   DialogTrigger,
 } from '@/components/ui/dialog';
 import { AddCourtForm } from './add-court-form';
-import type { VenueOption } from '@/lib/queries/venue';
-import type { SportTypeOption } from '@/lib/queries/sport-type';
+import type { VenueOption } from '@/data/venue-dto';
+import type { SportTypeOption } from '@/data/sport-type-dto';
 
 interface AddCourtDialogProps {
   venues: VenueOption[];

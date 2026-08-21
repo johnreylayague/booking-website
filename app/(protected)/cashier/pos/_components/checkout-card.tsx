@@ -7,6 +7,7 @@ import { CustomerFilledState } from './customer-filled-state';
 import { CustomerSearchPanel } from './customer-search-panel';
 import { PaymentEmptyState } from './payment-empty-state';
 import { PaymentFilledState } from './payment-filled-state';
+import { pad2 } from '@/lib/utils/number-format';
 
 // ─── Types ───────────────────────────────────────────────────────────────────
 
@@ -40,10 +41,6 @@ type Props = {
 
 // ─── Helpers ─────────────────────────────────────────────────────────────────
 
-function pad(n: number): string {
-  return String(n).padStart(2, '0');
-}
-
 function Section({ title, children }: { title: string; children: React.ReactNode }) {
   return (
     <div className="space-y-2">
@@ -63,7 +60,7 @@ function BookingDetails({ selection, date }: { selection: Selection; date: strin
   // Guard against the empty-hours case: without this, `start` is `undefined`
   // and `end` is `NaN`, rendering `undefined:00–NaN:00` in the time range.
   const hasHours = hours.length > 0 && Number.isFinite(start) && Number.isFinite(end);
-  const timeRange = hasHours ? `${pad(start!)}:00–${pad(end!)}:00` : '—';
+  const timeRange = hasHours ? `${pad2(start!)}:00–${pad2(end!)}:00` : '—';
   const durationLabel = hasHours ? `${duration} ${duration === 1 ? 'hour' : 'hours'}` : '—';
   const rateLabel = `₱${Number(ratePerHour).toFixed(2)}`;
   const totalLabel = `₱${total.toFixed(2)}`;

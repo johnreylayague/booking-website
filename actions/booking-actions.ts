@@ -7,6 +7,7 @@ import {
 } from '@/services/booking-service';
 import { UnauthorizedError, ForbiddenError } from '@/lib/errors';
 import { PERMISSIONS } from '@/constants/permissions';
+import { ROUTES } from '@/constants/routes-paths';
 import { PaymentMethod } from '@/prisma/generated/prisma/enums';
 import { TimeSlot } from '@/lib/types';
 import { revalidatePath } from 'next/cache';
@@ -123,8 +124,8 @@ export async function cancelBooking(
       userId: user.id,
       referenceNumber: parsed.data.referenceNumber,
     });
-    revalidatePath('/customer');
-    revalidatePath('/customer/bookings');
+    revalidatePath(ROUTES.CUSTOMER_HOME);
+    revalidatePath(ROUTES.CUSTOMER_BOOKINGS);
     return {
       type: ActionResult.SUCCESS,
       data: { referenceNumber: parsed.data.referenceNumber },

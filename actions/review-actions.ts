@@ -9,6 +9,7 @@ import {
   ReviewFormState,
 } from '@/lib/schemas/review-schema';
 import { ActionResult } from '@/lib/utils/action-result';
+import { ROUTES } from '@/constants/routes-paths';
 
 export async function submitReview(data: {
   courtDbId: number;
@@ -46,7 +47,7 @@ export async function submitReview(data: {
       };
     }
     revalidatePath(`/courts/${parsed.data.courtDbId}`);
-    revalidatePath('/customer/bookings');
+    revalidatePath(ROUTES.CUSTOMER_BOOKINGS);
     return {
       type: ActionResult.SUCCESS,
       reviewId: result.reviewId,

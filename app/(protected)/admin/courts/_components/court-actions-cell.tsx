@@ -8,8 +8,8 @@ import { deleteCourt } from '@/actions/court-actions';
 import { showDeleteSuccess, showErrorToast } from '@/lib/utils/toast-utils';
 import { ActionResult } from '@/lib/utils/action-result';
 import type { Court } from '@/lib/types';
-import type { VenueOption } from '@/lib/queries/venue';
-import type { SportTypeOption } from '@/lib/queries/sport-type';
+import type { VenueOption } from '@/data/venue-dto';
+import type { SportTypeOption } from '@/data/sport-type-dto';
 
 interface CourtActionsCellProps {
   court: Court;

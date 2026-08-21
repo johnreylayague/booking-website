@@ -1,7 +1,7 @@
 import 'server-only';
 import type { Court } from '@/lib/types';
 import type { Review } from '@/lib/types';
-import { getCourtById } from '@/lib/queries/court';
+import { getCourtById } from '@/data/court-dto';
 import { getSessionUserDTO } from '@/data/auth';
 import { getReviewsDTO, findUserPastBookingsForCourt } from '@/data/review-dto';
 import { ActionResult } from '@/lib/utils/action-result';

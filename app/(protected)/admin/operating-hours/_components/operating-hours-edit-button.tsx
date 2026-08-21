@@ -4,7 +4,7 @@ import { useState } from 'react';
 import { PencilIcon } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { EditOperatingHoursDialog } from './edit-operating-hours-dialog';
-import type { OperatingHoursDTO } from '@/lib/queries/operating-hours';
+import type { OperatingHoursDTO } from '@/data/availability-dto';
 
 interface OperatingHoursEditButtonProps {
   operatingHour: OperatingHoursDTO;

@@ -2,7 +2,7 @@
 
 import { requireActionPermission } from '@/actions/auth-actions';
 import { PERMISSIONS } from '@/constants/permissions';
-import { getRoleById, getGroupById, getUserDirectAccess } from '@/lib/queries/rbac';
+import { getRoleById, getGroupById, getUserDirectAccess } from '@/data/permissions-dto';
 
 /**
  * Thin server-action wrappers around read queries so client components

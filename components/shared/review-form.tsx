@@ -19,7 +19,11 @@ interface ReviewFormProps {
   onSubmitted: () => void;
 }
 
-export function ReviewForm({ courtDbId, courtName, onSubmitted }: ReviewFormProps) {
+export function ReviewForm({
+  courtDbId,
+  courtName,
+  onSubmitted,
+}: ReviewFormProps) {
   const { data: session } = authClient.useSession();
   const [hoveredStar, setHoveredStar] = useState(0);
   const [selectedStar, setSelectedStar] = useState(0);
@@ -45,7 +49,9 @@ export function ReviewForm({ courtDbId, courtName, onSubmitted }: ReviewFormProp
   if (!session) {
     return (
       <div className="flex flex-col items-center gap-3 py-4">
-        <p className="text-sm text-muted-foreground">Log in to write a review</p>
+        <p className="text-sm text-muted-foreground">
+          Log in to write a review
+        </p>
         <Link
           href="/auth/customer?tab=login"
           className="inline-flex shrink-0 items-center justify-center rounded-lg border border-transparent bg-clip-padding text-sm font-medium whitespace-nowrap transition-all outline-none select-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 active:not-aria-[haspopup]:translate-y-px disabled:pointer-events-none disabled:opacity-50 aria-invalid:border-destructive aria-invalid:ring-3 aria-invalid:ring-destructive/20 dark:aria-invalid:border-destructive/50 dark:aria-invalid:ring-destructive/40 bg-primary text-primary-foreground hover:bg-primary/80 h-8 gap-1.5 px-2.5"
@@ -56,13 +62,24 @@ export function ReviewForm({ courtDbId, courtName, onSubmitted }: ReviewFormProp
     );
   }
 
-  async function onSubmit(data: { courtDbId: number; rating: number; comment?: string }) {
+  async function onSubmit(data: {
+    courtDbId: number;
+    rating: number;
+    comment?: string;
+  }) {
     if (data.rating < 1) {
-      setError('rating', { message: 'Please select a star rating before submitting.', type: 'required' });
+      setError('rating', {
+        message: 'Please select a star rating before submitting.',
+        type: 'required',
+      });
       return;
     }
 
-    const result = await submitReview({ courtDbId: data.courtDbId, rating: data.rating, comment: data.comment });
+    const result = await submitReview({
+      courtDbId: data.courtDbId,
+      rating: data.rating,
+      comment: data.comment,
+    });
 
     if (result.type === 'validation') {
       for (const [field, messages] of Object.entries(result.errors)) {
@@ -74,7 +91,11 @@ export function ReviewForm({ courtDbId, courtName, onSubmitted }: ReviewFormProp
       }
       return;
     }
-    if (result.type === 'unexpected' || result.type === 'unauthorized' || result.type === 'forbidden') {
+    if (
+      result.type === 'unexpected' ||
+      result.type === 'unauthorized' ||
+      result.type === 'forbidden'
+    ) {
       showErrorToast(result.message);
       return;
     }
@@ -90,31 +111,33 @@ export function ReviewForm({ courtDbId, courtName, onSubmitted }: ReviewFormProp
         <Label>Rating</Label>
         <div className="mt-2 flex gap-1">
           {[1, 2, 3, 4, 5].map((star) => {
-  return (
-            <button
-              key={star}
-              type="button"
-              onClick={() => {
-                setSelectedStar(star);
-                setValue('rating', star, { shouldValidate: true });
-              }}
-              onMouseEnter={() => setHoveredStar(star)}
-              onMouseLeave={() => setHoveredStar(0)}
-              className="rounded p-0.5 transition-colors hover:bg-muted"
-            >
-              <Star
-                className={`size-6 transition-colors ${
-                  star <= (hoveredStar || selectedStar)
-                    ? 'fill-current text-amber-500'
-                    : 'text-muted-foreground/30'
-                }`}
-              />
-            </button>
-          );
-})}
+            return (
+              <button
+                key={star}
+                type="button"
+                onClick={() => {
+                  setSelectedStar(star);
+                  setValue('rating', star, { shouldValidate: true });
+                }}
+                onMouseEnter={() => setHoveredStar(star)}
+                onMouseLeave={() => setHoveredStar(0)}
+                className="rounded p-0.5 transition-colors hover:bg-muted"
+              >
+                <Star
+                  className={`size-6 transition-colors ${
+                    star <= (hoveredStar || selectedStar)
+                      ? 'fill-current text-amber-500'
+                      : 'text-muted-foreground/30'
+                  }`}
+                />
+              </button>
+            );
+          })}
         </div>
         {errors.rating && (
-          <p className="mt-1 text-xs text-destructive">{errors.rating.message}</p>
+          <p className="mt-1 text-xs text-destructive">
+            {errors.rating.message}
+          </p>
         )}
       </div>
 
@@ -133,7 +156,9 @@ export function ReviewForm({ courtDbId, courtName, onSubmitted }: ReviewFormProp
           </span>
         </div>
         {errors.comment && (
-          <p className="mt-1 text-xs text-destructive">{errors.comment.message}</p>
+          <p className="mt-1 text-xs text-destructive">
+            {errors.comment.message}
+          </p>
         )}
       </div>
 

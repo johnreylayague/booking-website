@@ -1,8 +1,8 @@
 import 'server-only';
 import type { PaginatedResult } from '@/lib/types';
-import type { SportType } from '@/lib/queries/sport-type';
+import type { SportType } from '@/data/sport-type-dto';
 import { QueryError } from '@/lib/errors';
-import { getSportTypesPaginated } from '@/lib/queries/sport-type';
+import { getSportTypesPaginated } from '@/data/sport-type-dto';
 
 export interface AdminSportTypePageData {
   sportTypes: SportType[];

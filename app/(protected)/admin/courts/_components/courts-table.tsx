@@ -8,8 +8,8 @@ import {
 } from '@/components/ui/table';
 import { CourtActionsCell } from './court-actions-cell';
 import type { Court } from '@/lib/types';
-import type { VenueOption } from '@/lib/queries/venue';
-import type { SportTypeOption } from '@/lib/queries/sport-type';
+import type { VenueOption } from '@/data/venue-dto';
+import type { SportTypeOption } from '@/data/sport-type-dto';
 
 interface CourtsTableProps {
   courts: Court[];

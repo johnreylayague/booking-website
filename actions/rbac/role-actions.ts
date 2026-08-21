@@ -18,6 +18,7 @@ import {
   type RbacFormState,
 } from '@/lib/schemas/rbac-schema';
 import { buildSuccess, buildValidationError, mapErrorToFormState } from './action-utils';
+import { ROUTES } from '@/constants/routes-paths';
 
 export async function addRole(formData: FormData): Promise<RbacFormState> {
   await requireActionPermission(PERMISSIONS.RBAC_CREATE);
@@ -144,7 +145,7 @@ export async function deleteRole(roleId: number): Promise<RbacFormState> {
       await tx.role.delete({ where: { id: roleId } });
     });
 
-    revalidatePath('/admin/rbac');
+    revalidatePath(ROUTES.ADMIN_RBAC);
     return { success: true, message: 'Role deleted successfully' };
   } catch (err) {
     return mapErrorToFormState(err);

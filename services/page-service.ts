@@ -8,7 +8,7 @@ import {
   requirePermission,
   type RequirePermissionResult,
 } from '@/services/permission-service';
-import { withErrorHandling } from '@/lib/queries/errors';
+import { withErrorHandling } from '@/lib/utils/db-error';
 import {
   findActivePageByPath,
   findAllActivePages,

@@ -12,6 +12,7 @@ import {
   type VenueDeleteState,
 } from '@/lib/schemas/venue-schema';
 import { requireAuth } from '@/actions/auth-actions';
+import { ROUTES } from '@/constants/routes-paths';
 
 async function getVenueDbId(uuid: string): Promise<number> {
   const venue = await prisma.venue.findUnique({ where: { uuid } });
@@ -102,7 +103,7 @@ export async function addVenue(
       },
     });
 
-    revalidatePath('/admin/venues');
+    revalidatePath(ROUTES.ADMIN_VENUES);
 
     return {
       type: ActionResult.SUCCESS,
@@ -161,7 +162,7 @@ export async function updateVenue(
       },
     });
 
-    revalidatePath('/admin/venues');
+    revalidatePath(ROUTES.ADMIN_VENUES);
 
     return {
       type: ActionResult.SUCCESS,
@@ -212,7 +213,7 @@ export async function deleteVenue(
       where: { uuid: venueUuid },
     });
 
-    revalidatePath('/admin/venues');
+    revalidatePath(ROUTES.ADMIN_VENUES);
 
     return { type: ActionResult.SUCCESS, uuid: venueUuid };
   } catch (error) {

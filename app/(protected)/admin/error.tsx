@@ -7,6 +7,7 @@ import { Alert, AlertTitle, AlertDescription } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { Card, CardContent } from '@/components/ui/card';
+import { ROUTES } from '@/constants/routes-paths';
 
 export default function AdminError({
   error,
@@ -34,7 +35,7 @@ export default function AdminError({
         </Alert>
         <div className="mt-6">
           <Link
-            href="/auth/admin/login"
+            href={ROUTES.AUTH_ADMIN_LOGIN}
             className="inline-flex h-9 items-center justify-center rounded-md bg-primary px-4 text-sm font-medium text-primary-foreground hover:bg-primary/90"
           >
             Sign in again

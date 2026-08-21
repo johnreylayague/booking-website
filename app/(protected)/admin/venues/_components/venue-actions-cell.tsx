@@ -6,7 +6,7 @@ import { Button } from '@/components/ui/button';
 import { EditVenueDialog } from './edit-venue-dialog';
 import { deleteVenue } from '@/actions/venue-actions';
 import { showVenueDeleteSuccess, showErrorToast } from '@/lib/utils/toast-utils';
-import type { Venue } from '@/lib/queries/venue';
+import type { Venue } from '@/data/venue-dto';
 
 interface VenueActionsCellProps {
   venue: Venue;

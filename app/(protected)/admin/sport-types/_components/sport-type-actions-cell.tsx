@@ -6,7 +6,7 @@ import { Button } from '@/components/ui/button';
 import { EditSportTypeDialog } from './edit-sport-type-dialog';
 import { deleteSportType } from '@/actions/sport-type-actions';
 import { showSportTypeDeleteSuccess, showErrorToast } from '@/lib/utils/toast-utils';
-import type { SportType } from '@/lib/queries/sport-type';
+import type { SportType } from '@/data/sport-type-dto';
 
 interface SportTypeActionsCellProps {
   sportType: SportType;

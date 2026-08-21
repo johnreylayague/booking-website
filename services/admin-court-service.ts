@@ -1,11 +1,11 @@
 import 'server-only';
 import type { Court, PaginatedResult, PaginationParams } from '@/lib/types';
-import type { VenueOption } from '@/lib/queries/venue';
-import type { SportTypeOption } from '@/lib/queries/sport-type';
+import type { VenueOption } from '@/data/venue-dto';
+import type { SportTypeOption } from '@/data/sport-type-dto';
 import { QueryError } from '@/lib/errors';
-import { getCourts } from '@/lib/queries/court';
-import { getVenues } from '@/lib/queries/venue';
-import { getSportTypes } from '@/lib/queries/sport-type';
+import { getCourts } from '@/data/court-dto';
+import { getVenues } from '@/data/venue-dto';
+import { getSportTypes } from '@/data/sport-type-dto';
 
 export interface AdminCourtsPageData {
   courts: Court[];

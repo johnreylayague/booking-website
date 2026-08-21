@@ -1,6 +1,6 @@
-import type { OperatingHoursWindow } from '@/lib/operating-hours-server';
+import type { OperatingHoursWindow } from '@/data/availability-dto';
 
-export type { OperatingHoursWindow } from '@/lib/operating-hours-server';
+export type { OperatingHoursWindow } from '@/data/availability-dto';
 
 // PHT-aware helpers (safe in client and server).
 

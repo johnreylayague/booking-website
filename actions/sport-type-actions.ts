@@ -12,6 +12,7 @@ import {
   type SportTypeDeleteState,
 } from '@/lib/schemas/sport-type-schema';
 import { requireAuth } from '@/actions/auth-actions';
+import { ROUTES } from '@/constants/routes-paths';
 
 async function getSportTypeDbId(uuid: string): Promise<number> {
   const sportType = await prisma.sportType.findUnique({ where: { uuid } });
@@ -41,7 +42,7 @@ export async function addSportType(
       },
     });
 
-    revalidatePath('/admin/sport-types');
+    revalidatePath(ROUTES.ADMIN_SPORT_TYPES);
 
     return {
       type: ActionResult.SUCCESS,
@@ -105,7 +106,7 @@ export async function updateSportType(
       },
     });
 
-    revalidatePath('/admin/sport-types');
+    revalidatePath(ROUTES.ADMIN_SPORT_TYPES);
 
     return {
       type: ActionResult.SUCCESS,
@@ -169,7 +170,7 @@ export async function deleteSportType(
       where: { uuid: sportTypeUuid },
     });
 
-    revalidatePath('/admin/sport-types');
+    revalidatePath(ROUTES.ADMIN_SPORT_TYPES);
 
     return { type: ActionResult.SUCCESS, uuid: sportTypeUuid };
   } catch (error) {

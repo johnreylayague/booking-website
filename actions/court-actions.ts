@@ -1,6 +1,6 @@
 'use server';
 
-import { getSportTypeByUuid, getVenueByUuid } from '@/lib/queries/court';
+import { getSportTypeByUuid, getVenueByUuid } from '@/data/court-dto';
 import { parseJsonStringArray } from '@/data/court-dto';
 import { prisma } from '@/lib/prisma';
 import { revalidatePath } from 'next/cache';
@@ -15,6 +15,7 @@ import { requireAuth } from '@/actions/auth-actions';
 import { UnauthorizedError, ForbiddenError } from '@/lib/errors';
 import { ActionResult } from '@/lib/utils/action-result';
 import { saveFile, validateImage, deleteFile } from '@/lib/storage/upload';
+import { ROUTES } from '@/constants/routes-paths';
 
 interface AddCourtData {
   name: string;
@@ -182,10 +183,10 @@ export async function addCourt(formData: FormData): Promise<CourtFormState> {
       };
     }
 
-    revalidatePath('/admin/courts');
-    revalidatePath('/admin/operating-hours');
-    revalidatePath('/cashier/pos');
-    revalidatePath('/cashier/bookings');
+    revalidatePath(ROUTES.ADMIN_COURTS);
+    revalidatePath(ROUTES.ADMIN_OPERATING_HOURS);
+    revalidatePath(ROUTES.CASHIER_POS);
+    revalidatePath(ROUTES.CASHIER_BOOKINGS);
 
     return {
       type: ActionResult.SUCCESS,
@@ -353,7 +354,7 @@ export async function updateCourt(
       },
     });
 
-    revalidatePath('/admin/courts');
+    revalidatePath(ROUTES.ADMIN_COURTS);
 
     return {
       type: ActionResult.SUCCESS,
@@ -399,7 +400,7 @@ export async function deleteCourt(
       where: { uuid: courtUuid },
     });
 
-    revalidatePath('/admin/courts');
+    revalidatePath(ROUTES.ADMIN_COURTS);
 
     return { type: ActionResult.SUCCESS, uuid: courtUuid };
   } catch (error) {

@@ -14,6 +14,7 @@ import { getHourPhtFromTime, getCurrentPhtHour } from '@/lib/operating-hours';
 import { ActionResult } from '@/lib/utils/action-result';
 import type { PaymentFormData } from '@/lib/schemas/cashier-booking-schema';
 import type { CashierTodaySnapshot } from '@/data/cashier-booking-dto';
+import { pad2 } from '@/lib/utils/number-format';
 
 type Props = {
   snapshot: CashierTodaySnapshot;
@@ -29,10 +30,6 @@ type Customer =
       kind: 'walkIn';
       data: { id: number; uuid: string; fullName: string; phoneNumber: string | null };
     };
-
-function pad(n: number): string {
-  return String(n).padStart(2, '0');
-}
 
 export function CashierDashboardClient({ snapshot }: Props) {
   const router = useRouter();
@@ -116,8 +113,8 @@ export function CashierDashboardClient({ snapshot }: Props) {
           return {
             courtName: selectedCourt.name,
             date: snapshot.date,
-            startTime: `${pad(earliest)}:00`,
-            endTime: `${pad(latest + 1)}:00`,
+            startTime: `${pad2(earliest)}:00`,
+            endTime: `${pad2(latest + 1)}:00`,
             duration: selectedHours.length,
             ratePerHour: Number(selectedCourt.pricePerHour),
           };

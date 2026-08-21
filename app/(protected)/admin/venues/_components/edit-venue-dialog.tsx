@@ -19,7 +19,7 @@ import {
   venueFormSchema,
   type VenueFormData,
 } from '@/lib/schemas/venue-schema';
-import type { Venue } from '@/lib/queries/venue';
+import type { Venue } from '@/data/venue-dto';
 
 interface EditVenueDialogProps {
   venue: Venue;

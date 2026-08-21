@@ -12,6 +12,7 @@ import {
 } from '@/lib/auth/rbac-policy';
 import { permissionFormSchema, type RbacFormState } from '@/lib/schemas/rbac-schema';
 import { buildSuccess, buildValidationError, mapErrorToFormState } from './action-utils';
+import { ROUTES } from '@/constants/routes-paths';
 
 export async function addPermission(
   formData: FormData
@@ -154,7 +155,7 @@ export async function deletePermission(permissionId: number): Promise<RbacFormSt
       await tx.permission.delete({ where: { id: permissionId } });
     });
 
-    revalidatePath('/admin/rbac');
+    revalidatePath(ROUTES.ADMIN_RBAC);
     return { success: true, message: 'Permission deleted successfully' };
   } catch (err) {
     return mapErrorToFormState(err);

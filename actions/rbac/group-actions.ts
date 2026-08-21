@@ -12,6 +12,7 @@ import {
   isSystemGroupSlug,
   RbacPolicyError,
 } from '@/lib/auth/rbac-policy';
+import { ROUTES } from '@/constants/routes-paths';
 import {
   groupFormSchema,
   groupEditSchema,
@@ -136,7 +137,7 @@ export async function deleteGroup(groupId: number): Promise<RbacFormState> {
       await tx.group.delete({ where: { id: groupId } });
     });
 
-    revalidatePath('/admin/rbac');
+    revalidatePath(ROUTES.ADMIN_RBAC);
     return { success: true, message: 'Group deleted successfully' };
   } catch (err) {
     return mapErrorToFormState(err);

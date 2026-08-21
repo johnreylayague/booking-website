@@ -1,8 +1,8 @@
 import 'server-only';
 import type { PaginatedResult } from '@/lib/types';
-import type { Venue } from '@/lib/queries/venue';
+import type { Venue } from '@/data/venue-dto';
 import { QueryError } from '@/lib/errors';
-import { getVenuesPaginated } from '@/lib/queries/venue';
+import { getVenuesPaginated } from '@/data/venue-dto';
 
 export interface AdminVenuePageData {
   venues: Venue[];

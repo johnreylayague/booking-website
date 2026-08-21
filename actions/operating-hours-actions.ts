@@ -10,6 +10,7 @@ import {
 import { requireAuth } from '@/actions/auth-actions';
 import { ActionResult } from '@/lib/utils/action-result';
 import { UnauthorizedError, ForbiddenError } from '@/lib/errors';
+import { ROUTES } from '@/constants/routes-paths';
 
 export async function updateOperatingHours(
   uuid: string,
@@ -83,9 +84,9 @@ export async function updateOperatingHours(
     return { type: ActionResult.UNEXPECTED, message: 'An error occurred. Please try again.' };
   }
 
-  revalidatePath('/admin/operating-hours');
-  revalidatePath('/cashier/pos');
-  revalidatePath('/cashier/bookings');
+  revalidatePath(ROUTES.ADMIN_OPERATING_HOURS);
+  revalidatePath(ROUTES.CASHIER_POS);
+  revalidatePath(ROUTES.CASHIER_BOOKINGS);
 
   return { type: ActionResult.SUCCESS };
 }

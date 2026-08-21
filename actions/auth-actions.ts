@@ -29,6 +29,7 @@ import {
 } from '@/data/auth';
 import { can } from '@/services/permission-service';
 import { FORBIDDEN_PATH } from '@/constants/routes';
+import { ROUTES } from '@/constants/routes-paths';
 import { PERMISSIONS } from '@/constants/permissions';
 
 // SignupFormState — declared locally for visibility (mirrors LoginFormState pattern)
@@ -208,7 +209,7 @@ export async function logout(): Promise<void> {
 export async function requireAuth(): Promise<SessionUserDTO> {
   const user = await getSessionUserDTO();
   if (!user) {
-    redirect('/auth/login');
+    redirect(ROUTES.AUTH_LOGIN);
   }
   return user;
 }

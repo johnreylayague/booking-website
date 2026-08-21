@@ -11,6 +11,7 @@ import {
   type PageFormState,
 } from '@/lib/schemas/page-schema';
 import { buildSuccess, buildValidationError, mapErrorToFormState } from './action-utils';
+import { ROUTES } from '@/constants/routes-paths';
 
 /**
  * Resolve a permission key (e.g. "pages.rbac") to the surrogate id stored
@@ -125,7 +126,7 @@ export async function updatePage(
         icon: data.icon?.trim() ? data.icon : null,
       },
     });
-    revalidatePath('/admin/pages');
+    revalidatePath(ROUTES.ADMIN_PAGES);
     return { success: true, message: 'Page updated successfully' };
   } catch (err) {
     return mapErrorToFormState(err);
@@ -141,7 +142,7 @@ export async function deletePage(pageId: number): Promise<PageFormState> {
 
   try {
     await prisma.page.delete({ where: { id: pageId } });
-    revalidatePath('/admin/pages');
+    revalidatePath(ROUTES.ADMIN_PAGES);
     return { success: true, message: 'Page deleted successfully' };
   } catch (err) {
     return mapErrorToFormState(err);

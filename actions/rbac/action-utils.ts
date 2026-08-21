@@ -7,6 +7,7 @@ import 'server-only';
 import { revalidatePath } from 'next/cache';
 import type { RbacFormState } from '@/lib/schemas/rbac-schema';
 import { RbacPolicyError } from '@/lib/auth/rbac-policy';
+import { ROUTES } from '@/constants/routes-paths';
 
 /**
  * Map a thrown error to a stable RbacFormState.
@@ -60,7 +61,7 @@ export function mapErrorToFormState(
  * Build a success result and revalidate the RBAC page.
  */
 export function buildSuccess(message: string): RbacFormState {
-  revalidatePath('/admin/rbac');
+  revalidatePath(ROUTES.ADMIN_RBAC);
   return { success: true, message };
 }
 

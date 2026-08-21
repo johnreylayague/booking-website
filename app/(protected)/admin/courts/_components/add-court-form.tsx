@@ -22,8 +22,8 @@ import {
 } from '@/components/ui/select';
 import { Field, FieldLabel, FieldError } from '@/components/ui/field';
 import { Loader2 } from 'lucide-react';
-import type { VenueOption } from '@/lib/queries/venue';
-import type { SportTypeOption } from '@/lib/queries/sport-type';
+import type { VenueOption } from '@/data/venue-dto';
+import type { SportTypeOption } from '@/data/sport-type-dto';
 import { ImageUploadField } from './image-upload-field';
 
 interface AddCourtFormProps {

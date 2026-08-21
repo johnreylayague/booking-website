@@ -39,7 +39,7 @@ import {
   parsePhtTimeOfDay,
 } from '@/lib/operating-hours';
 import { getYmdPht } from '@/lib/utils/date-pht';
-import { getAvailableHoursForPhtDay } from '@/lib/operating-hours-server';
+import { getAvailableHoursForPhtDay } from '@/data/availability-dto';
 
 export async function searchCustomersForCashier(
   input: unknown

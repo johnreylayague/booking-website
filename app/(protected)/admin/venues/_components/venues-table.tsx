@@ -6,7 +6,7 @@ import {
   TableRow,
 } from '@/components/ui/table';
 import { VenueActionsCell } from './venue-actions-cell';
-import type { Venue } from '@/lib/queries/venue';
+import type { Venue } from '@/data/venue-dto';
 
 interface VenuesTableProps {
   venues: Venue[];

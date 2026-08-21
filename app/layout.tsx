@@ -1,3 +1,8 @@
+// Every route in this app is request-dependent (session-aware Navbar,
+// per-page access gates, role-based auth redirects), so the whole tree
+// renders dynamically.
+export const dynamic = 'force-dynamic';
+
 import type { Metadata } from 'next';
 import { Geist, Geist_Mono, Syne } from 'next/font/google';
 import { TooltipProvider } from '@/components/ui/tooltip';

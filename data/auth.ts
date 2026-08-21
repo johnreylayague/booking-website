@@ -10,7 +10,11 @@ import { ProfileStatus } from '@/prisma/generated/prisma/enums';
  * This discourages passing session through Server Component trees.
  */
 export const getCurrentSession = cache(async () => {
-  return auth.api.getSession({ headers: await headers() });
+  const session = await auth.api.getSession({
+    headers: await headers(),
+  });
+
+  return session;
 });
 
 export async function setupCustomerProfile(

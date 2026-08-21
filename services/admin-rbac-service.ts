@@ -12,7 +12,7 @@ import {
   getRolesLookup,
   getGroupsLookup,
   getUsersLookup,
-} from '@/lib/queries/rbac';
+} from '@/data/permissions-dto';
 import type {
   PermissionOption,
   RoleOption,

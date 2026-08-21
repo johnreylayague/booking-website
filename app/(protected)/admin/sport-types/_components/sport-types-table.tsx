@@ -6,7 +6,7 @@ import {
   TableRow,
 } from '@/components/ui/table';
 import { SportTypeActionsCell } from './sport-type-actions-cell';
-import type { SportType } from '@/lib/queries/sport-type';
+import type { SportType } from '@/data/sport-type-dto';
 
 interface SportTypesTableProps {
   sportTypes: SportType[];

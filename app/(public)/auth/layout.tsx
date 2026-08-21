@@ -24,6 +24,9 @@ import { PROTECTED_PREFIXES } from '@/constants/routes';
  *
  * `redirect()` throws NEXT_REDIRECT — must be called BEFORE the JSX return.
  */
+
+
+
 export default async function AuthLayout({
   children,
 }: {
