@@ -1,4 +1,4 @@
-'use client';
+﻿'use client';
 
 import { useEffect, useState, useTransition } from 'react';
 import { Loader2 } from 'lucide-react';
@@ -12,8 +12,8 @@ import {
   DialogTrigger,
 } from '@/components/ui/dialog';
 import { Tabs, TabsList, TabsTrigger, TabsContent } from '@/components/ui/tabs';
-import { setUserGroups, setUserRoles } from '@/actions/rbac/user-rbac-actions';
-import { fetchUserDirectAccessAction } from '@/actions/rbac/rbac-read';
+import { setUserGroups, setUserRoles } from '@/actions/user-rbac-actions';
+import { fetchUserDirectAccessAction } from '@/actions/rbac-read';
 import { showSuccessToast, showErrorToast } from '@/lib/utils/toast-utils';
 import type { GroupOption, RoleOption, UserAssignmentsDTO } from '@/data/rbac';
 import {
@@ -61,17 +61,21 @@ export function UserAccessDialog({
     };
   }, [open, user.id]);
 
-  const groupItems: AssignmentItem[] = groupsLookup.map((g) => ({
+  const groupItems: AssignmentItem[] = groupsLookup.map((g) => {
+  return ({
     id: g.id,
     label: g.name,
     secondary: g.slug,
-  }));
+  });
+});
 
-  const roleItems: AssignmentItem[] = rolesLookup.map((r) => ({
+  const roleItems: AssignmentItem[] = rolesLookup.map((r) => {
+  return ({
     id: r.id,
     label: r.name,
     secondary: r.slug,
-  }));
+  });
+});
 
   const handleSave = () => {
     if (!access) return;

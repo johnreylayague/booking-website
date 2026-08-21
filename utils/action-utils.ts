@@ -1,7 +1,7 @@
 // NOTE: no `'use server'` directive here — this file only exports
-// helper functions used by the server action files in this folder,
-// not actions themselves. The `'use server'` files import these
-// helpers and remain the only server-action endpoints.
+// helper functions used by the RBAC server actions, not actions
+// themselves. The `'use server'` files import these helpers and
+// remain the only server-action endpoints.
 
 import 'server-only';
 import { revalidatePath } from 'next/cache';

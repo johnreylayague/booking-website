@@ -1,7 +1,7 @@
-'use client';
+﻿'use client';
 
 import { UsersIcon } from 'lucide-react';
-import { setGroupMembers } from '@/actions/rbac/group-actions';
+import { setGroupMembers } from '@/actions/group-actions';
 import type { GroupListDTO, UserLookupDTO } from '@/data/rbac';
 import type { AssignmentItem } from '../shared/checkbox-assignment-list';
 import { AssignmentDialog } from '../shared/assignment-dialog';
@@ -17,11 +17,13 @@ export function GroupUsersDialog({
   selectedUserIds,
   usersLookup,
 }: GroupUsersDialogProps) {
-  const items: AssignmentItem[] = usersLookup.map((u) => ({
+  const items: AssignmentItem[] = usersLookup.map((u) => {
+  return ({
     id: u.id,
     label: u.name,
     secondary: u.email,
-  }));
+  });
+});
 
   return (
     <AssignmentDialog

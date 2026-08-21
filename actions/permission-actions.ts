@@ -11,7 +11,7 @@ import {
   policyError,
 } from '@/services/rbac-policy';
 import { permissionFormSchema, type RbacFormState } from '@/app/(protected)/admin/rbac/_schema/rbac-schema';
-import { buildSuccess, buildValidationError, mapErrorToFormState } from './action-utils';
+import { buildSuccess, buildValidationError, mapErrorToFormState } from '@/utils/action-utils';
 import { ROUTES } from '@/constants/routes-paths';
 
 export async function addPermission(

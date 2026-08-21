@@ -23,7 +23,7 @@ import {
 import {
   addPermission,
   updatePermission,
-} from '@/actions/rbac/permission-actions';
+} from '@/actions/permission-actions';
 import { showSuccessToast, showErrorToast } from '@/lib/utils/toast-utils';
 import type { PermissionDTO } from '@/data/rbac';
 

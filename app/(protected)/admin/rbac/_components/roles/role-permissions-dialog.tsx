@@ -1,8 +1,8 @@
-'use client';
+﻿'use client';
 
 import { KeyRoundIcon } from 'lucide-react';
 
-import { setRolePermissions } from '@/actions/rbac/role-actions';
+import { setRolePermissions } from '@/actions/role-actions';
 import type { PermissionOption, RoleListDTO } from '@/data/rbac';
 import type { AssignmentItem } from '../shared/checkbox-assignment-list';
 import { AssignmentDialog } from '../shared/assignment-dialog';
@@ -18,12 +18,14 @@ export function RolePermissionsDialog({
   selectedPermissionIds,
   permissionsLookup,
 }: RolePermissionsDialogProps) {
-  const items: AssignmentItem[] = permissionsLookup.map((p) => ({
+  const items: AssignmentItem[] = permissionsLookup.map((p) => {
+  return ({
     id: p.id,
     label: `${p.resource}.${p.action}`,
     secondary: p.key,
     group: p.resource,
-  }));
+  });
+});
 
   return (
     <AssignmentDialog

@@ -1,8 +1,8 @@
 'use client';
 
 import { useEffect, useState } from 'react';
-import { deleteGroup } from '@/actions/rbac/group-actions';
-import { fetchGroupDetailAction } from '@/actions/rbac/rbac-read';
+import { deleteGroup } from '@/actions/group-actions';
+import { fetchGroupDetailAction } from '@/actions/rbac-read';
 import type { GroupListDTO, RbacCapabilities, RoleOption, UserLookupDTO } from '@/data/rbac';
 import { ConfirmDeleteDialog } from '../shared/confirm-delete-dialog';
 import { GroupFormDialog } from './group-form-dialog';

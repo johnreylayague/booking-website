@@ -371,7 +371,7 @@ model Page {
   /// Optional permission gate. NULL = no permission check. FK to
   /// auth_permission.id. onDelete: Restrict prevents deleting a permission
   /// a page depends on (closes the integrity hole at
-  /// lib/actions/rbac/permission-actions.ts:131-139).
+  /// lib/actions/permission-actions.ts:131-139).
   requiredPermissionId Int?
   parent               Page?         @relation("PageHierarchy", fields: [parentId], references: [id])
   children             Page[]        @relation("PageHierarchy")

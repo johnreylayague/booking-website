@@ -1,7 +1,7 @@
-'use client';
+﻿'use client';
 
 import { ShieldIcon } from 'lucide-react';
-import { setGroupRoles } from '@/actions/rbac/group-actions';
+import { setGroupRoles } from '@/actions/group-actions';
 import type { GroupListDTO, RoleOption } from '@/data/rbac';
 import type { AssignmentItem } from '../shared/checkbox-assignment-list';
 import { AssignmentDialog } from '../shared/assignment-dialog';
@@ -17,11 +17,13 @@ export function GroupRolesDialog({
   selectedRoleIds,
   rolesLookup,
 }: GroupRolesDialogProps) {
-  const items: AssignmentItem[] = rolesLookup.map((r) => ({
+  const items: AssignmentItem[] = rolesLookup.map((r) => {
+  return ({
     id: r.id,
     label: r.name,
     secondary: r.slug,
-  }));
+  });
+});
 
   return (
     <AssignmentDialog

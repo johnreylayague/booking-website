@@ -1,6 +1,6 @@
 'use client';
 
-import { deletePermission } from '@/actions/rbac/permission-actions';
+import { deletePermission } from '@/actions/permission-actions';
 import type { PermissionDTO, RbacCapabilities } from '@/data/rbac';
 import { ConfirmDeleteDialog } from '../shared/confirm-delete-dialog';
 import { PermissionFormDialog } from './permission-form-dialog';

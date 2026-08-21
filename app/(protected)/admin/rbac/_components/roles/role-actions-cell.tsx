@@ -1,8 +1,8 @@
 'use client';
 
 import { useEffect, useState } from 'react';
-import { deleteRole } from '@/actions/rbac/role-actions';
-import { fetchRoleDetailAction } from '@/actions/rbac/rbac-read';
+import { deleteRole } from '@/actions/role-actions';
+import { fetchRoleDetailAction } from '@/actions/rbac-read';
 import type { PermissionOption, RbacCapabilities, RoleListDTO } from '@/data/rbac';
 import { ConfirmDeleteDialog } from '../shared/confirm-delete-dialog';
 import { RoleFormDialog } from './role-form-dialog';

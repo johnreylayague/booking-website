@@ -20,7 +20,7 @@ import {
   setGroupMembersSchema,
   type RbacFormState,
 } from '@/app/(protected)/admin/rbac/_schema/rbac-schema';
-import { buildSuccess, buildValidationError, mapErrorToFormState } from './action-utils';
+import { buildSuccess, buildValidationError, mapErrorToFormState } from '@/utils/action-utils';
 
 export async function addGroup(formData: FormData): Promise<RbacFormState> {
   await requireActionPermission(PERMISSIONS.RBAC_CREATE);

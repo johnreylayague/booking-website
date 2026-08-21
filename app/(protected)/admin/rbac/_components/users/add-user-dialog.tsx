@@ -1,4 +1,4 @@
-'use client';
+﻿'use client';
 
 import { useState, useTransition } from 'react';
 import { useForm, Controller, type Resolver } from 'react-hook-form';
@@ -22,7 +22,7 @@ import {
   type AdminCreateUserData,
   type RbacFormState,
 } from '@/app/(protected)/admin/rbac/_schema/rbac-schema';
-import { createUserAsAdmin } from '@/actions/rbac/user-rbac-actions';
+import { createUserAsAdmin } from '@/actions/user-rbac-actions';
 import {
   CheckboxAssignmentList,
   type AssignmentItem,
@@ -95,17 +95,21 @@ export function AddUserDialog({ groupsLookup, rolesLookup }: AddUserDialogProps)
     });
   });
 
-  const groupItems: AssignmentItem[] = groupsLookup.map((g) => ({
+  const groupItems: AssignmentItem[] = groupsLookup.map((g) => {
+  return ({
     id: g.id,
     label: g.name,
     secondary: g.slug,
-  }));
+  });
+});
 
-  const roleItems: AssignmentItem[] = rolesLookup.map((r) => ({
+  const roleItems: AssignmentItem[] = rolesLookup.map((r) => {
+  return ({
     id: r.id,
     label: r.name,
     secondary: r.slug,
-  }));
+  });
+});
 
   return (
     <Dialog

@@ -162,7 +162,7 @@ File: app/(protected)/admin/rbac/_components/shared/rbac-tab-search.tsx
    Documented in docs/workflow/05-frontend-conventions.md:186-280.
 
 5. **Server-action + revalidatePath pattern**
-   actions/rbac/page-actions.ts:32-149 (add/update/delete + revalidatePath('/admin/pages')).
+   actions/page-actions.ts:32-149 (add/update/delete + revalidatePath('/admin/pages')).
    Template in docs/workflow/06-backend-conventions.md:13-174.
 
 6. **DTO + service split**
@@ -188,7 +188,7 @@ File: app/(protected)/admin/rbac/_components/shared/rbac-tab-search.tsx
 
 - **A. Did the user actually mean /admin/rbac?page=1 in the log?** If the loop is on RBAC (and "Pages" in the issue is a typo), static analysis finds no offending useEffect. Possible explanations I cannot verify without running the dev server:
   - Some external react-hook-form watchers (useWatch in permissions/permission-form-dialog.tsx:55-57) re-render with a new derivedKey on every render if the resolver redraws. The effect at :62-64 then re-runs setValue('key', derivedKey, {...}). Even with the same string, setValue returns quickly but does NOT retrigger the second-effect -- so this is probably not the loop, but I cannot prove it without an actual run.
-  - Hot-module reload of a server-action file might re-execute revalidatePath('/admin/pages') from actions/rbac/page-actions.ts:128,144 during dev while the user has it open. That is a server-action call, not a router push, and should not appear as GET /admin/pages?page=1 on the user's CURRENT page.
+  - Hot-module reload of a server-action file might re-execute revalidatePath('/admin/pages') from actions/page-actions.ts:128,144 during dev while the user has it open. That is a server-action call, not a router push, and should not appear as GET /admin/pages?page=1 on the user's CURRENT page.
   - The user might have edited one of the touched files in this worktree and HMR is rebuilding in a loop.
 - **B. Why would a Pages-search loop fire while the user is on /admin/rbac?** Two plausible reasons: (i) the user clicked the "Pages" sidebar link and the actual ongoing visit is /admin/pages?page=1 (description got transposed); (ii) the AdminSidebar Link href=/admin/pages triggers an RSC prefetch via mountLinkInstance -> observeVisibility -> IntersectionObserver.handleIntersect -> onLinkVisibilityChanged, and even though production-only, a dev server may still emit a single GET that I am misreading as "repeated". Cannot confirm without npm run dev + browser capture.
 - **C. The first useEffect in pages-search.tsx:21-23 deps include searchParams.** Same unstable-ref pattern; same hazard if anything in this file ever uses [searchValue] as the INPUT to that effect. Currently the effect only sets state, so it does not loop, but the bug-style dep list should be normalised regardless.

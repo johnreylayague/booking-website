@@ -26,7 +26,7 @@ import {
 import {
   addRole,
   updateRole,
-} from '@/actions/rbac/role-actions';
+} from '@/actions/role-actions';
 import { showSuccessToast, showErrorToast } from '@/lib/utils/toast-utils';
 import type { RoleListDTO } from '@/data/rbac';
 

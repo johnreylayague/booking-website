@@ -26,7 +26,7 @@ import {
 import {
   addGroup,
   updateGroup,
-} from '@/actions/rbac/group-actions';
+} from '@/actions/group-actions';
 import { showSuccessToast, showErrorToast } from '@/lib/utils/toast-utils';
 import type { GroupListDTO } from '@/data/rbac';
 
