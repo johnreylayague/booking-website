@@ -26,7 +26,7 @@ export function ImageGallery({ images, courtName }: ImageGalleryProps) {
           {images.map((image, index) => {
             return (
               <CarouselItem key={index}>
-                <div className="relative aspect-[4/3]">
+                <div className="relative aspect-4/3">
                   <Image
                     src={image}
                     alt={`${courtName} - Image ${index + 1}`}
