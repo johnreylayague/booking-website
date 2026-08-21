@@ -30,6 +30,15 @@
             "command": "powershell.exe -NoProfile -ExecutionPolicy Bypass -File .claude/hooks/stop-verify-prompt-report.ps1"
           }
         ]
+      },
+      {
+        "matcher": "",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "powershell.exe -NoProfile -ExecutionPolicy Bypass -File .claude/hooks/stop-auto-commit.ps1"
+          }
+        ]
       }
     ],
     "PreToolUse": [
