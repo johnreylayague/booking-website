@@ -4,7 +4,6 @@
 import { getAdminDashboardData } from '@/services/booking-service';
 import { DashboardDataDTO } from '@/data/booking';
 import { requireAuth } from '@/actions/auth-actions';
-import { ForbiddenError, UnauthorizedError } from '@/lib/errors';
 import { ActionResult } from '@/lib/utils/action-result';
 
 /** Discriminated union result — mirrors the server-action-client-flow.md pattern. */
@@ -30,12 +29,6 @@ export async function getAdminDashboardDataAction(): Promise<AdminDashboardFormS
     // UNEXPECTED branch
     return { type: ActionResult.UNEXPECTED, message: result.message };
   } catch (error) {
-    if (error instanceof UnauthorizedError) {
-      return { type: ActionResult.UNAUTHORIZED, message: 'Session expired. Please sign in again.' };
-    }
-    if (error instanceof ForbiddenError) {
-      return { type: ActionResult.FORBIDDEN, message: "You don't have access to this page." };
-    }
     console.error('Failed to fetch admin dashboard data:', error);
     return {
       type: ActionResult.UNEXPECTED,

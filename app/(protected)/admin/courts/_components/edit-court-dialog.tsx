@@ -28,7 +28,7 @@ import {
   courtFormSchema,
   type CourtFormData,
 } from '@/app/(protected)/admin/courts/_schema/court-schema';
-import type { CourtDTO } from '@/data/dto-types';
+import type { CourtDTO } from '@/data/court-dto';
 import type { VenueOption } from '@/data/venue-dto';
 import type { SportTypeOption } from '@/data/sport-type-dto';
 import { ImageUploadField } from './image-upload-field';

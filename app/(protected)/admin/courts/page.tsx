@@ -9,6 +9,7 @@ import { DataTablePagination } from '@/app/(protected)/admin/_components/paginat
 import { CourtsSearch } from './_components/courts-search';
 import { CourtsTable } from './_components/courts-table';
 import { getAdminCourtsPageData } from '@/services/admin-court-service';
+import { ActionResult } from '@/lib/utils/action-result';
 
 interface PageProps {
   searchParams: Promise<{
@@ -33,8 +34,11 @@ export default async function AdminCourtsPage({ searchParams }: PageProps) {
   );
   const search = params.search ?? '';
 
-  const { courts, total, totalPages, venues, sportTypes } =
-    await getAdminCourtsPageData({ page, pageSize, search });
+  const result = await getAdminCourtsPageData({ page, pageSize, search });
+  if (result.type === ActionResult.UNEXPECTED) {
+    throw new Error(result.message);
+  }
+  const { courts, total, totalPages, venues, sportTypes } = result.data;
 
   return (
     <div className="space-y-6">

@@ -1,7 +1,6 @@
 import 'server-only';
 import type { PageDTO } from '@/data/page';
 import type { PermissionOption } from '@/data/rbac';
-import { QueryError } from '@/lib/errors';
 import { getPagesForAdminPage } from '@/services/page-service';
 import { getPermissionsLookup } from '@/data/permissions-dto';
 import { ActionResult } from '@/lib/utils/action-result';
@@ -13,52 +12,64 @@ export interface AdminPageServiceData {
   permissionsLookup: PermissionOption[];
 }
 
+export type GetAdminPageServiceDataResult =
+  | { type: typeof ActionResult.SUCCESS; data: AdminPageServiceData; message: string }
+  | { type: typeof ActionResult.UNEXPECTED; message: string };
+
 export async function getAdminPageServiceData(params: {
   page: number;
   pageSize: number;
   search?: string;
-}): Promise<AdminPageServiceData> {
-  let permissionsLookup: PermissionOption[];
+}): Promise<GetAdminPageServiceDataResult> {
+  try {
+    const pagesResult = await getPagesForAdminPage(params);
+    const permissionsLookup = await getPermissionsLookup();
 
-  // getPagesForAdminPage has internal withErrorHandling — call directly.
-  // getPermissionsLookup has none — wrap it.
-  const pagesResult = await getPagesForAdminPage(params);
-
-  if ('type' in pagesResult && pagesResult.type !== ActionResult.SUCCESS) {
     // Permission denied at the inner layer — parent layout already gated, so
     // returning an empty page set is the safe degradation.
-    console.error('getAdminPageServiceData: permission denied:', pagesResult.message);
-    return {
-      pages: [],
-      total: 0,
-      totalPages: 0,
-      permissionsLookup: [],
-    };
-  }
+    if ('type' in pagesResult && pagesResult.type !== ActionResult.SUCCESS) {
+      console.error('getAdminPageServiceData: permission denied:', pagesResult.message);
+      return {
+        type: ActionResult.SUCCESS,
+        data: {
+          pages: [],
+          total: 0,
+          totalPages: 0,
+          permissionsLookup,
+        },
+        message: 'Pages unavailable.',
+      };
+    }
 
-  try {
-    permissionsLookup = await getPermissionsLookup();
+    if ('type' in pagesResult) {
+      // `RequirePermissionResult.SUCCESS` — shouldn't reach here because the
+      // parent layout gates `/admin/pages`; degrade to empty page set.
+      return {
+        type: ActionResult.SUCCESS,
+        data: {
+          pages: [],
+          total: 0,
+          totalPages: 0,
+          permissionsLookup,
+        },
+        message: 'Pages unavailable.',
+      };
+    }
+
+    return {
+      type: ActionResult.SUCCESS,
+      data: {
+        pages: pagesResult.items,
+        total: pagesResult.total,
+        totalPages: pagesResult.totalPages,
+        permissionsLookup,
+      },
+      message: 'Pages loaded.',
+    };
   } catch (error) {
-    throw new QueryError(
-      `getAdminPageServiceData failed: ${error instanceof Error ? error.message : String(error)}`
-    );
-  }
-
-  if ('type' in pagesResult) {
-    // `RequirePermissionResult.SUCCESS` — shouldn't reach here because the
-    // parent layout gates `/admin/pages`; degrade to empty page set.
     return {
-      pages: [],
-      total: 0,
-      totalPages: 0,
-      permissionsLookup,
+      type: ActionResult.UNEXPECTED,
+      message: `getAdminPageServiceData failed: ${error instanceof Error ? error.message : String(error)}`,
     };
   }
-
-  return {
-    pages: pagesResult.items,
-    total: pagesResult.total,
-    totalPages: pagesResult.totalPages,
-    permissionsLookup,
-  };
 }

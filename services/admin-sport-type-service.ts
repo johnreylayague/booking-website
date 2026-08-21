@@ -1,8 +1,7 @@
 import 'server-only';
-import type { PaginatedResult } from '@/data/dto-types';
 import type { SportType } from '@/data/sport-type-dto';
-import { QueryError } from '@/lib/errors';
 import { getSportTypesPaginated } from '@/data/sport-type-dto';
+import { ActionResult } from '@/lib/utils/action-result';
 
 export interface AdminSportTypePageData {
   sportTypes: SportType[];
@@ -10,24 +9,30 @@ export interface AdminSportTypePageData {
   totalPages: number;
 }
 
+export type GetAdminSportTypePageDataResult =
+  | { type: typeof ActionResult.SUCCESS; data: AdminSportTypePageData; message: string }
+  | { type: typeof ActionResult.UNEXPECTED; message: string };
+
 export async function getAdminSportTypePageData(params: {
   page: number;
   pageSize: number;
   search?: string;
-}): Promise<AdminSportTypePageData> {
-  let result: PaginatedResult<SportType>;
-
+}): Promise<GetAdminSportTypePageDataResult> {
   try {
-    result = await getSportTypesPaginated(params);
+    const result = await getSportTypesPaginated(params);
+    return {
+      type: ActionResult.SUCCESS,
+      data: {
+        sportTypes: result.items,
+        total: result.total,
+        totalPages: result.totalPages,
+      },
+      message: 'Sport types loaded.',
+    };
   } catch (error) {
-    throw new QueryError(
-      `getAdminSportTypePageData failed: ${error instanceof Error ? error.message : String(error)}`
-    );
+    return {
+      type: ActionResult.UNEXPECTED,
+      message: `getAdminSportTypePageData failed: ${error instanceof Error ? error.message : String(error)}`,
+    };
   }
-
-  return {
-    sportTypes: result.items,
-    total: result.total,
-    totalPages: result.totalPages,
-  };
 }

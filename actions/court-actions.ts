@@ -12,7 +12,6 @@ import {
   type CourtDeleteState,
 } from '@/app/(protected)/admin/courts/_schema/court-schema';
 import { requireAuth } from '@/actions/auth-actions';
-import { UnauthorizedError, ForbiddenError } from '@/lib/errors';
 import { ActionResult } from '@/lib/utils/action-result';
 import { saveFile, validateImage, deleteFile } from '@/services/upload';
 import { ROUTES } from '@/constants/routes-paths';
@@ -193,18 +192,6 @@ export async function addCourt(formData: FormData): Promise<CourtFormState> {
       court: { uuid: court.uuid, name: court.name },
     };
   } catch (error) {
-    if (error instanceof UnauthorizedError) {
-      return {
-        type: ActionResult.UNAUTHORIZED,
-        message: 'Please log in to continue',
-      };
-    }
-    if (error instanceof ForbiddenError) {
-      return {
-        type: ActionResult.FORBIDDEN,
-        message: error.message,
-      };
-    }
     console.error('addCourt failed:', error);
     return {
       type: ActionResult.UNEXPECTED,
@@ -361,18 +348,6 @@ export async function updateCourt(
       court: { uuid: court.uuid, name: court.name },
     };
   } catch (error) {
-    if (error instanceof UnauthorizedError) {
-      return {
-        type: ActionResult.UNAUTHORIZED,
-        message: 'Please log in to continue',
-      };
-    }
-    if (error instanceof ForbiddenError) {
-      return {
-        type: ActionResult.FORBIDDEN,
-        message: error.message,
-      };
-    }
     console.error('updateCourt failed:', error);
     return {
       type: ActionResult.UNEXPECTED,
@@ -404,18 +379,6 @@ export async function deleteCourt(
 
     return { type: ActionResult.SUCCESS, uuid: courtUuid };
   } catch (error) {
-    if (error instanceof UnauthorizedError) {
-      return {
-        type: ActionResult.UNAUTHORIZED,
-        message: 'Please log in to continue',
-      };
-    }
-    if (error instanceof ForbiddenError) {
-      return {
-        type: ActionResult.FORBIDDEN,
-        message: error.message,
-      };
-    }
     console.error('deleteCourt failed:', error);
     return {
       type: ActionResult.UNEXPECTED,

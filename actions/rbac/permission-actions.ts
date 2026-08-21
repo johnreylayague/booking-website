@@ -8,7 +8,7 @@ import { PERMISSIONS } from '@/constants/permissions';
 import {
   assertNotSystemPermission,
   isSystemPermissionKey,
-  RbacPolicyError,
+  policyError,
 } from '@/services/rbac-policy';
 import { permissionFormSchema, type RbacFormState } from '@/app/(protected)/admin/rbac/_schema/rbac-schema';
 import { buildSuccess, buildValidationError, mapErrorToFormState } from './action-utils';
@@ -90,7 +90,7 @@ export async function updatePermission(
         select: { key: true },
       });
       if (!existing) {
-        throw new RbacPolicyError('Permission not found.', 'RBAC_NOT_FOUND');
+        throw policyError('Permission not found.', 'RBAC_NOT_FOUND');
       }
       assertNotSystemPermission(existing.key);
       assertNotSystemPermission(data.key);
@@ -125,7 +125,7 @@ export async function deletePermission(permissionId: number): Promise<RbacFormSt
         select: { id: true, key: true },
       });
       if (!existing) {
-        throw new RbacPolicyError('Permission not found.', 'RBAC_NOT_FOUND');
+        throw policyError('Permission not found.', 'RBAC_NOT_FOUND');
       }
       assertNotSystemPermission(existing.key);
 
@@ -133,7 +133,7 @@ export async function deletePermission(permissionId: number): Promise<RbacFormSt
         where: { permissionId },
       });
       if (referencedBy > 0) {
-        throw new RbacPolicyError(
+        throw policyError(
           `Cannot delete: this permission is currently assigned to ${referencedBy} role${referencedBy === 1 ? '' : 's'}.`,
           'RBAC_PERMISSION_IN_USE'
         );
@@ -146,7 +146,7 @@ export async function deletePermission(permissionId: number): Promise<RbacFormSt
         where: { requiredPermissionId: existing.id },
       });
       if (referencedByPages > 0) {
-        throw new RbacPolicyError(
+        throw policyError(
           `Cannot delete: this permission is required by ${referencedByPages} page${referencedByPages === 1 ? '' : 's'}. Update the page${referencedByPages === 1 ? '' : 's'} first.`,
           'RBAC_PERMISSION_IN_USE_BY_PAGES'
         );

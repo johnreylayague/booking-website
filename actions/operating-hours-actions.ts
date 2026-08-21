@@ -9,7 +9,6 @@ import {
 } from '@/app/(protected)/admin/operating-hours/_schema/operating-hours-schema';
 import { requireAuth } from '@/actions/auth-actions';
 import { ActionResult } from '@/lib/utils/action-result';
-import { UnauthorizedError, ForbiddenError } from '@/lib/errors';
 import { ROUTES } from '@/constants/routes-paths';
 
 export async function updateOperatingHours(
@@ -74,12 +73,6 @@ export async function updateOperatingHours(
       }),
     ]);
   } catch (error) {
-    if (error instanceof UnauthorizedError) {
-      return { type: ActionResult.UNAUTHORIZED, message: 'Please log in to continue' };
-    }
-    if (error instanceof ForbiddenError) {
-      return { type: ActionResult.FORBIDDEN, message: error.message };
-    }
     console.error('updateOperatingHours failed:', error);
     return { type: ActionResult.UNEXPECTED, message: 'An error occurred. Please try again.' };
   }

@@ -10,7 +10,7 @@ import {
   assertNotSystemGroup,
   hasAtLeastOneRbacManager,
   isSystemGroupSlug,
-  RbacPolicyError,
+  policyError,
 } from '@/services/rbac-policy';
 import { ROUTES } from '@/constants/routes-paths';
 import {
@@ -82,7 +82,7 @@ export async function updateGroup(
         select: { slug: true },
       });
       if (!existing) {
-        throw new RbacPolicyError('Group not found.', 'RBAC_NOT_FOUND');
+        throw policyError('Group not found.', 'RBAC_NOT_FOUND');
       }
 
       await tx.group.update({
@@ -114,13 +114,13 @@ export async function deleteGroup(groupId: number): Promise<RbacFormState> {
         select: { slug: true },
       });
       if (!existing) {
-        throw new RbacPolicyError('Group not found.', 'RBAC_NOT_FOUND');
+        throw policyError('Group not found.', 'RBAC_NOT_FOUND');
       }
       assertNotSystemGroup(existing.slug);
 
       const userGroupCount = await tx.userGroup.count({ where: { groupId } });
       if (userGroupCount > 0) {
-        throw new RbacPolicyError(
+        throw policyError(
           `Cannot delete: this group has ${userGroupCount} member${userGroupCount === 1 ? '' : 's'}.`,
           'RBAC_GROUP_IN_USE'
         );
@@ -128,7 +128,7 @@ export async function deleteGroup(groupId: number): Promise<RbacFormState> {
 
       const stillManaged = await hasAtLeastOneRbacManager(tx);
       if (!stillManaged) {
-        throw new RbacPolicyError(
+        throw policyError(
           'Cannot delete: no other group grants admin+rbac management. Create another manager group first.',
           'RBAC_LAST_MANAGER'
         );
@@ -168,7 +168,7 @@ export async function setGroupRoles(
         select: { slug: true },
       });
       if (!group) {
-        throw new RbacPolicyError('Group not found.', 'RBAC_NOT_FOUND');
+        throw policyError('Group not found.', 'RBAC_NOT_FOUND');
       }
 
       if (roleIds.length) {
@@ -177,7 +177,7 @@ export async function setGroupRoles(
           select: { id: true },
         });
         if (found.length !== roleIds.length) {
-          throw new RbacPolicyError(
+          throw policyError(
             'One or more roles were not found.',
             'RBAC_INVALID_ID'
           );
@@ -195,7 +195,7 @@ export async function setGroupRoles(
       if (isSystemGroupSlug(group.slug)) {
         const stillManaged = await hasAtLeastOneRbacManager(tx);
         if (!stillManaged) {
-          throw new RbacPolicyError(
+          throw policyError(
             'Cannot save: this system group must keep roles that grant admin+rbac management to at least one administrator.',
             'RBAC_LAST_MANAGER'
           );
@@ -239,7 +239,7 @@ export async function setGroupMembers(
         select: { id: true, slug: true },
       });
       if (!group) {
-        throw new RbacPolicyError('Group not found.', 'RBAC_NOT_FOUND');
+        throw policyError('Group not found.', 'RBAC_NOT_FOUND');
       }
 
       if (userIds.length) {
@@ -248,7 +248,7 @@ export async function setGroupMembers(
           select: { id: true },
         });
         if (found.length !== userIds.length) {
-          throw new RbacPolicyError(
+          throw policyError(
             'One or more users were not found.',
             'RBAC_INVALID_ID'
           );
@@ -295,7 +295,7 @@ export async function setGroupMembers(
 
       const stillManaged = await hasAtLeastOneRbacManager(tx);
       if (!stillManaged) {
-        throw new RbacPolicyError(
+        throw policyError(
           'Cannot save: no administrator with RBAC management would remain.',
           'RBAC_LAST_MANAGER'
         );

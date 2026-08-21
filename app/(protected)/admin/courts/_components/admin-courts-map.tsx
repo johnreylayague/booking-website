@@ -3,7 +3,7 @@
 import { useSearchParams } from 'next/navigation';
 import { useMemo } from 'react';
 import { MapPinIcon } from 'lucide-react';
-import type { CourtDTO } from '@/data/dto-types';
+import type { CourtDTO } from '@/data/court-dto';
 
 interface VenueForMap {
   uuid: string;

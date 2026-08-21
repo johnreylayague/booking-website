@@ -1,31 +1,38 @@
 import 'server-only';
 import { prisma } from '@/lib/prisma';
-import { QueryError } from '@/lib/errors';
 import { ensureOperatingHoursInvariant } from '@/data/operating-hours-invariant';
 import { getOperatingHoursGroupedByCourt } from '@/data/availability-dto';
 import type { OperatingHoursByCourtDTO } from '@/data/availability-dto';
+import { ActionResult } from '@/lib/utils/action-result';
 
 export interface AdminOperatingHoursPageData {
   grouped: OperatingHoursByCourtDTO[];
   filtered: OperatingHoursByCourtDTO[];
 }
 
-export async function getAdminOperatingHoursPageData(search: string): Promise<AdminOperatingHoursPageData> {
-  // Ensure invariant rows exist before querying
-  await ensureOperatingHoursInvariant(prisma);
+export type GetAdminOperatingHoursPageDataResult =
+  | { type: typeof ActionResult.SUCCESS; data: AdminOperatingHoursPageData; message: string }
+  | { type: typeof ActionResult.UNEXPECTED; message: string };
 
-  let grouped: OperatingHoursByCourtDTO[];
+export async function getAdminOperatingHoursPageData(
+  search: string
+): Promise<GetAdminOperatingHoursPageDataResult> {
   try {
-    grouped = await getOperatingHoursGroupedByCourt();
+    // Ensure invariant rows exist before querying
+    await ensureOperatingHoursInvariant(prisma);
+    const grouped = await getOperatingHoursGroupedByCourt();
+    const filtered = search
+      ? grouped.filter((c) => c.courtName.toLowerCase().includes(search))
+      : grouped;
+    return {
+      type: ActionResult.SUCCESS,
+      data: { grouped, filtered },
+      message: 'Operating hours loaded.',
+    };
   } catch (error) {
-    throw new QueryError(
-      `getAdminOperatingHoursPageData failed: ${error instanceof Error ? error.message : String(error)}`
-    );
+    return {
+      type: ActionResult.UNEXPECTED,
+      message: `getAdminOperatingHoursPageData failed: ${error instanceof Error ? error.message : String(error)}`,
+    };
   }
-
-  const filtered = search
-    ? grouped.filter((c) => c.courtName.toLowerCase().includes(search))
-    : grouped;
-
-  return { grouped, filtered };
 }

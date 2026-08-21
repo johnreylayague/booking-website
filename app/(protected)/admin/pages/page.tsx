@@ -32,8 +32,11 @@ export default async function AdminPagesPage({ searchParams }: PageProps) {
   );
   const search = params.search ?? '';
 
-  const { pages, total, totalPages, permissionsLookup } =
-    await getAdminPageServiceData({ page, pageSize, search });
+  const result = await getAdminPageServiceData({ page, pageSize, search });
+  if (result.type === ActionResult.UNEXPECTED) {
+    throw new Error(result.message);
+  }
+  const { pages, total, totalPages, permissionsLookup } = result.data;
   const capabilitiesResult = await getPageRbacCapabilities(user.id);
   const capabilities: PageRbacCapabilities =
     'type' in capabilitiesResult && capabilitiesResult.type !== ActionResult.SUCCESS

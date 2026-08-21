@@ -3,7 +3,8 @@
 import { useRef, useState } from 'react';
 import { useForm, FormProvider } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
-import type { CourtDTO, TimeSlot } from '@/data/dto-types';
+import type { CourtDTO } from '@/data/court-dto';
+import type { TimeSlot } from '@/services/booking-service';
 
 interface CourtWithDbId extends CourtDTO {
   courtDbId: number;

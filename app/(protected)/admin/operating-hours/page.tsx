@@ -1,6 +1,7 @@
 import { OperatingHoursSearch } from './_components/operating-hours-search';
 import { OperatingHoursGrid } from './_components/operating-hours-grid';
 import { getAdminOperatingHoursPageData } from '@/services/admin-operating-hours-service';
+import { ActionResult } from '@/lib/utils/action-result';
 
 interface PageProps {
   searchParams: Promise<{ search?: string }>;
@@ -15,7 +16,11 @@ export default async function AdminOperatingHoursPage({
   const params = await searchParams;
   const search = (params.search ?? '').trim().toLowerCase();
 
-  const { grouped, filtered } = await getAdminOperatingHoursPageData(search);
+  const result = await getAdminOperatingHoursPageData(search);
+  if (result.type === ActionResult.UNEXPECTED) {
+    throw new Error(result.message);
+  }
+  const { grouped, filtered } = result.data;
 
   return (
     <div className="space-y-6">

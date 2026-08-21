@@ -5,6 +5,20 @@ import { getYmdPht, formatTimeOfDay } from '@/lib/utils/date-pht';
 import { TZDate } from '@date-fns/tz';
 import { TIME_ZONE } from '@/constants/timezone';
 
+/**
+ * Result of `data/review-dto.ts:getReviewsDTO` — one review per
+ * `prisma.review.findMany` row, mapped to the DTO shape consumers expect.
+ */
+export interface ReviewDTO {
+  id: string;
+  courtId: string;
+  userId: string;
+  userName: string;
+  rating: number;
+  comment: string | null;
+  createdAt: string;
+}
+
 export async function getReviewsDTO(courtDbId: number) {
   const reviews = await prisma.review.findMany({
     where: { courtId: courtDbId },
@@ -21,6 +35,16 @@ export async function getReviewsDTO(courtDbId: number) {
     comment: r.comment,
     createdAt: r.createdAt.toISOString(),
   }));
+}
+
+/**
+ * Input shape for `data/review-dto.ts:createReviewRecord`.
+ */
+export interface CreateReviewRecordInput {
+  courtId: number;
+  userId: string;
+  rating: number;
+  comment: string;
 }
 
 export async function createReviewRecord(data: {

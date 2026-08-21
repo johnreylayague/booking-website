@@ -9,6 +9,15 @@ import {
 } from '@/data/rbac-policy-dto';
 
 /**
+ * Build a plain Error with an attached `.code` so callers can branch on the
+ * failure reason without needing a custom error class. Replaces the old
+ * `RbacPolicyError` class — same `.message` + `.code` shape, no inheritance.
+ */
+export function policyError(message: string, code: string): Error {
+  return Object.assign(new Error(message), { code });
+}
+
+/**
  * RBAC policy — single source of truth for safety rules governing
  * role, permission, group, and user-assignment mutations.
  *
@@ -22,9 +31,6 @@ import {
  * assert/check functions BEFORE writing, inside the same Prisma transaction
  * to avoid TOCTOU races.
  */
-
-export { RbacPolicyError } from '@/lib/errors';
-import { RbacPolicyError } from '@/lib/errors';
 
 // ─────────────────────────────────────────────────────────────────────────────
 // Reserved identifiers — system records that cannot be deleted or (in many
@@ -65,7 +71,7 @@ export function isSystemPermissionKey(key: string): boolean {
  */
 export function assertNotSystemRole(slug: string): void {
   if (isSystemRoleSlug(slug)) {
-    throw new RbacPolicyError(
+    throw policyError(
       `Cannot modify reserved system role "${slug}".`,
       'RBAC_SYSTEM_ROLE'
     );
@@ -74,7 +80,7 @@ export function assertNotSystemRole(slug: string): void {
 
 export function assertNotSystemGroup(slug: string): void {
   if (isSystemGroupSlug(slug)) {
-    throw new RbacPolicyError(
+    throw policyError(
       `Cannot modify reserved system group "${slug}".`,
       'RBAC_SYSTEM_GROUP'
     );
@@ -83,7 +89,7 @@ export function assertNotSystemGroup(slug: string): void {
 
 export function assertNotSystemPermission(key: string): void {
   if (isSystemPermissionKey(key)) {
-    throw new RbacPolicyError(
+    throw policyError(
       `Cannot modify reserved system permission "${key}".`,
       'RBAC_SYSTEM_PERMISSION'
     );
@@ -205,7 +211,7 @@ export async function assertCurrentUserRetainsManagement(
 
   const projected = await computeEffectiveAccess(tx, targetUserId, options);
   if (!(projected.hasAdminAccess && projected.hasRbacManagement)) {
-    throw new RbacPolicyError(
+    throw policyError(
       'This change would remove your own admin and RBAC management access. Ask another administrator to make this change.',
       'RBAC_SELF_LOCKOUT'
     );

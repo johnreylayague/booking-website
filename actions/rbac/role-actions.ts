@@ -9,7 +9,7 @@ import {
   assertNotSystemRole,
   hasAtLeastOneRbacManager,
   isSystemRoleSlug,
-  RbacPolicyError,
+  policyError,
 } from '@/services/rbac-policy';
 import {
   roleFormSchema,
@@ -80,7 +80,7 @@ export async function updateRole(
         select: { slug: true },
       });
       if (!existing) {
-        throw new RbacPolicyError('Role not found.', 'RBAC_NOT_FOUND');
+        throw policyError('Role not found.', 'RBAC_NOT_FOUND');
       }
       // Slug is immutable; we never accept it on edit.
       // Name/description edits are allowed even on system roles.
@@ -113,7 +113,7 @@ export async function deleteRole(roleId: number): Promise<RbacFormState> {
         select: { slug: true },
       });
       if (!existing) {
-        throw new RbacPolicyError('Role not found.', 'RBAC_NOT_FOUND');
+        throw policyError('Role not found.', 'RBAC_NOT_FOUND');
       }
       assertNotSystemRole(existing.slug);
 
@@ -126,7 +126,7 @@ export async function deleteRole(roleId: number): Promise<RbacFormState> {
         const parts: string[] = [];
         if (userRoleCount > 0) parts.push(`${userRoleCount} user${userRoleCount === 1 ? '' : 's'}`);
         if (groupRoleCount > 0) parts.push(`${groupRoleCount} group${groupRoleCount === 1 ? '' : 's'}`);
-        throw new RbacPolicyError(
+        throw policyError(
           `Cannot delete: this role is currently assigned to ${parts.join(' and ')}.`,
           'RBAC_ROLE_IN_USE'
         );
@@ -136,7 +136,7 @@ export async function deleteRole(roleId: number): Promise<RbacFormState> {
       // (Computed by checking whether ANY user gets admin+rbac from this role.)
       const stillManaged = await hasAtLeastOneRbacManager(tx);
       if (!stillManaged) {
-        throw new RbacPolicyError(
+        throw policyError(
           'Cannot delete: no other role grants admin+rbac management. Create another manager first.',
           'RBAC_LAST_MANAGER'
         );
@@ -176,7 +176,7 @@ export async function setRolePermissions(
         select: { slug: true },
       });
       if (!role) {
-        throw new RbacPolicyError('Role not found.', 'RBAC_NOT_FOUND');
+        throw policyError('Role not found.', 'RBAC_NOT_FOUND');
       }
 
       // Verify every submitted permission exists.
@@ -186,7 +186,7 @@ export async function setRolePermissions(
           select: { id: true },
         });
         if (found.length !== permissionIds.length) {
-          throw new RbacPolicyError(
+          throw policyError(
             'One or more permissions were not found.',
             'RBAC_INVALID_ID'
           );
@@ -206,7 +206,7 @@ export async function setRolePermissions(
       if (isSystemRoleSlug(role.slug)) {
         const stillManaged = await hasAtLeastOneRbacManager(tx);
         if (!stillManaged) {
-          throw new RbacPolicyError(
+          throw policyError(
             'Cannot save: this system role must keep enough permissions for at least one administrator to manage the system.',
             'RBAC_LAST_MANAGER'
           );

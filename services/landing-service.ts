@@ -1,6 +1,6 @@
 import 'server-only';
 import type { ComponentType } from 'react';
-import type { CourtDTO } from '@/data/dto-types';
+import type { CourtDTO } from '@/data/court-dto';
 import { getLandingStatsDTO, getLandingCourtsDTO } from '@/data/landing-dto';
 import { LANDING_STAT_ITEMS } from '@/constants/landing-stats';
 import { getStatIcon } from '@/constants/stat-icons';

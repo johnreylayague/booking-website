@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import Image from "next/image";
-import type { CourtDTO, SportType } from "@/data/dto-types";
+import type { CourtDTO, SportType } from "@/data/court-dto";
 import { Badge } from "@/components/ui/badge";
 import { formatPeso } from "@/lib/utils/date-format";
 import { MapPinIcon, StarIcon } from "lucide-react";

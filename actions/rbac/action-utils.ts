@@ -6,7 +6,6 @@
 import 'server-only';
 import { revalidatePath } from 'next/cache';
 import type { RbacFormState } from '@/app/(protected)/admin/rbac/_schema/rbac-schema';
-import { RbacPolicyError } from '@/services/rbac-policy';
 import { ROUTES } from '@/constants/routes-paths';
 
 /**
@@ -21,13 +20,6 @@ export function mapErrorToFormState(
   err: unknown,
   fallbackMessage = 'An error occurred. Please try again.'
 ): RbacFormState {
-  if (err instanceof RbacPolicyError) {
-    return {
-      success: false,
-      errors: { form: [err.message] },
-    };
-  }
-
   if (err && typeof err === 'object' && 'code' in err) {
     const code = (err as { code?: unknown }).code;
     if (code === 'P2002') {
@@ -48,6 +40,15 @@ export function mapErrorToFormState(
         errors: { form: ['Cannot complete: this record is referenced by other records.'] },
       };
     }
+  }
+
+  // Surface the message from any Error (replaces the old RbacPolicyError branch —
+  // policy errors are plain Errors now, with the code attached as a property).
+  if (err instanceof Error) {
+    return {
+      success: false,
+      errors: { form: [err.message] },
+    };
   }
 
   console.error('RBAC action failed:', err);

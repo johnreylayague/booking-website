@@ -17,7 +17,6 @@ import {
   TableRow,
 } from '@/components/ui/table';
 import { getAdminDashboardData } from '@/services/booking-service';
-import { ForbiddenPageError, SessionExpiredError } from '@/lib/errors';
 import { ActionResult } from '@/lib/utils/action-result';
 import { StatCard } from './_components/stat-card';
 import { getStatusBadgeVariant } from './_lib/status-badge';
@@ -27,15 +26,16 @@ export default async function AdminDashboardPage() {
 
   // Discriminated union narrowing — mirrors layered-architecture.md pattern.
   if (result.type === ActionResult.UNAUTHORIZED) {
-    // Throw typed error so error.tsx can branch on error.name and render
-    // "Session expired" with a "Sign in again" link (no retry — would fail the
-    // same way).
-    throw new SessionExpiredError(result.message);
+    // Throw plain Error with name set so error.tsx can branch on error.name
+    // and render "Session expired" with a "Sign in again" link (no retry —
+    // would fail the same way).
+    throw Object.assign(new Error(result.message), { name: 'SessionExpiredError' });
   }
   if (result.type === ActionResult.FORBIDDEN) {
-    // Throw typed error so error.tsx can branch on error.name and render
-    // "Access denied" with a "Go home" link (no retry — permission won't change).
-    throw new ForbiddenPageError(result.message);
+    // Throw plain Error with name set so error.tsx can branch on error.name
+    // and render "Access denied" with a "Go home" link (no retry — permission
+    // won't change).
+    throw Object.assign(new Error(result.message), { name: 'ForbiddenPageError' });
   }
   if (result.type === ActionResult.UNEXPECTED) {
     // Throw with result.message so error.tsx logs the real reason to the
@@ -44,8 +44,8 @@ export default async function AdminDashboardPage() {
   }
 
   // ─── Simulate errors — uncomment to test error boundary UI ───
-  // throw new SessionExpiredError('Session expired. Please sign in again.');
-  // throw new ForbiddenPageError("You don't have access to this page.");
+  // throw Object.assign(new Error('Session expired.'), { name: 'SessionExpiredError' });
+  // throw Object.assign(new Error("You don't have access."), { name: 'ForbiddenPageError' });
   // throw new Error('An unexpected error occurred. Please try again.');
   // NOTE: test will fail while any of the above are uncommented.
   // ─────────────────────────────────────────────────────────────

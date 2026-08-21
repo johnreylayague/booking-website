@@ -9,6 +9,7 @@ import { SportTypesPaginationClient } from './_components/sport-types-pagination
 import { SportTypesSearch } from './_components/sport-types-search';
 import { SportTypesTable } from './_components/sport-types-table';
 import { getAdminSportTypePageData } from '@/services/admin-sport-type-service';
+import { ActionResult } from '@/lib/utils/action-result';
 
 interface PageProps {
   searchParams: Promise<{
@@ -33,8 +34,11 @@ export default async function AdminSportTypesPage({ searchParams }: PageProps) {
   );
   const search = params.search ?? '';
 
-  const { sportTypes, total, totalPages } =
-    await getAdminSportTypePageData({ page, pageSize, search });
+  const result = await getAdminSportTypePageData({ page, pageSize, search });
+  if (result.type === ActionResult.UNEXPECTED) {
+    throw new Error(result.message);
+  }
+  const { sportTypes, total, totalPages } = result.data;
 
   return (
     <div className="space-y-6">

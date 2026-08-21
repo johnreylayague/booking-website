@@ -1,9 +1,14 @@
 import { getCustomerProfileData } from '@/services/customer-profile-service';
 import { ProfileForm } from './_components/profile-form';
 import { ProfileStatus } from '@/prisma/generated/prisma/enums';
+import { ActionResult } from '@/lib/utils/action-result';
 
 export default async function ProfilePage() {
-  const { profile } = await getCustomerProfileData();
+  const result = await getCustomerProfileData();
+  if (result.type === ActionResult.UNEXPECTED) {
+    throw new Error(result.message);
+  }
+  const { profile } = result.data;
   const isActive = profile?.profileStatus === ProfileStatus.ACTIVE;
 
   return (

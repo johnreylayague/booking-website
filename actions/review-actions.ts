@@ -1,7 +1,6 @@
 'use server';
 
 import { createReviewForUser } from '@/services/review-service';
-import { UnauthorizedError, ForbiddenError } from '@/lib/errors';
 import { revalidatePath } from 'next/cache';
 import { z } from 'zod';
 import {
@@ -53,18 +52,6 @@ export async function submitReview(data: {
       reviewId: result.reviewId,
     };
   } catch (error) {
-    if (error instanceof UnauthorizedError) {
-      return {
-        type: ActionResult.UNAUTHORIZED,
-        message: 'Please log in to continue',
-      };
-    }
-    if (error instanceof ForbiddenError) {
-      return {
-        type: ActionResult.FORBIDDEN,
-        message: 'You do not have permission to perform this action.',
-      };
-    }
     console.error('submitReview failed:', error);
     return {
       type: ActionResult.UNEXPECTED,

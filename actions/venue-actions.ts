@@ -3,7 +3,6 @@
 import { prisma } from '@/lib/prisma';
 import { revalidatePath } from 'next/cache';
 import { z } from 'zod';
-import { UnauthorizedError, ForbiddenError } from '@/lib/errors';
 import { ActionResult } from '@/lib/utils/action-result';
 import {
   venueInputSchema,
@@ -110,18 +109,6 @@ export async function addVenue(
       venue: { uuid: venue.uuid, name: venue.name },
     };
   } catch (error) {
-    if (error instanceof UnauthorizedError) {
-      return {
-        type: ActionResult.UNAUTHORIZED,
-        message: 'Please log in to continue',
-      };
-    }
-    if (error instanceof ForbiddenError) {
-      return {
-        type: ActionResult.FORBIDDEN,
-        message: error.message,
-      };
-    }
     console.error('addVenue failed:', error);
     return {
       type: ActionResult.UNEXPECTED,
@@ -169,18 +156,6 @@ export async function updateVenue(
       venue: { uuid: venue.uuid, name: venue.name },
     };
   } catch (error) {
-    if (error instanceof UnauthorizedError) {
-      return {
-        type: ActionResult.UNAUTHORIZED,
-        message: 'Please log in to continue',
-      };
-    }
-    if (error instanceof ForbiddenError) {
-      return {
-        type: ActionResult.FORBIDDEN,
-        message: error.message,
-      };
-    }
     console.error('updateVenue failed:', error);
     return {
       type: ActionResult.UNEXPECTED,
@@ -217,18 +192,6 @@ export async function deleteVenue(
 
     return { type: ActionResult.SUCCESS, uuid: venueUuid };
   } catch (error) {
-    if (error instanceof UnauthorizedError) {
-      return {
-        type: ActionResult.UNAUTHORIZED,
-        message: 'Please log in to continue',
-      };
-    }
-    if (error instanceof ForbiddenError) {
-      return {
-        type: ActionResult.FORBIDDEN,
-        message: error.message,
-      };
-    }
     console.error('deleteVenue failed:', error);
     return {
       type: ActionResult.UNEXPECTED,

@@ -1,7 +1,7 @@
 import 'server-only';
 import { prisma } from '@/lib/prisma';
 import { cache } from 'react';
-import type { PaginatedResult, PaginationParams } from '@/data/dto-types';
+import type { PaginatedResult, PaginationParams } from './pagination';
 import type {
   GroupDetailDTO,
   GroupListDTO,

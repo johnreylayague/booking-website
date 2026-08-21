@@ -8,7 +8,6 @@ import {
   requirePermission,
   type RequirePermissionResult,
 } from '@/services/permission-service';
-import { withErrorHandling } from '@/lib/utils/db-error';
 import {
   findActivePageByPath,
   findAllActivePages,
@@ -22,7 +21,7 @@ import type {
   PageRbacCapabilities,
 } from '@/data/page';
 import { PERMISSIONS } from '@/constants/permissions';
-import type { PaginatedResult } from '@/data/dto-types';
+import type { PaginatedResult } from '@/data/pagination';
 import { ActionResult } from '@/lib/utils/action-result';
 import type {
   SuccessResult,
@@ -188,20 +187,18 @@ export async function getPagesForAdminPage(params: {
   pageSize: number;
   search?: string;
 }): Promise<PaginatedResult<PageDTO> | RequirePermissionResult> {
-  return withErrorHandling(async () => {
-    const result = await requirePermission(PERMISSIONS.PAGES_ALL);
-    if (result.type !== ActionResult.SUCCESS) {
-      return result;
-    }
-    const { items, total } = await findPagesPaginated(params);
-    return {
-      items,
-      total,
-      page: params.page,
-      pageSize: params.pageSize,
-      totalPages: Math.max(1, Math.ceil(total / params.pageSize)),
-    };
-  }, 'getPagesForAdminPage');
+  const result = await requirePermission(PERMISSIONS.PAGES_ALL);
+  if (result.type !== ActionResult.SUCCESS) {
+    return result;
+  }
+  const { items, total } = await findPagesPaginated(params);
+  return {
+    items,
+    total,
+    page: params.page,
+    pageSize: params.pageSize,
+    totalPages: Math.max(1, Math.ceil(total / params.pageSize)),
+  };
 }
 
 /**

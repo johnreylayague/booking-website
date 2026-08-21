@@ -7,7 +7,7 @@ import {
   TableRow,
 } from '@/components/ui/table';
 import { CourtActionsCell } from './court-actions-cell';
-import type { CourtDTO } from '@/data/dto-types';
+import type { CourtDTO } from '@/data/court-dto';
 import type { VenueOption } from '@/data/venue-dto';
 import type { SportTypeOption } from '@/data/sport-type-dto';
 

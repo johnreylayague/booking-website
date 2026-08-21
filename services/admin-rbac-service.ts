@@ -2,7 +2,6 @@ import 'server-only';
 import { PERMISSIONS } from '@/constants/permissions';
 import { can } from '@/services/permission-service';
 import { requireActionPermission } from '@/actions/auth-actions';
-import { QueryError } from '@/lib/errors';
 import {
   getPermissions,
   getRoles,
@@ -19,13 +18,16 @@ import type {
   GroupOption,
   UserLookupDTO,
 } from '@/data/rbac';
-import type { PaginatedResult } from '@/data/dto-types';
+import type { PaginatedResult } from '@/data/pagination';
 import type {
   PermissionDTO,
   RoleListDTO,
   GroupListDTO,
   UserAssignmentsDTO,
 } from '@/data/rbac';
+import {
+  ActionResult,
+} from '@/lib/utils/action-result';
 
 type RbacTab = 'roles' | 'permissions' | 'groups' | 'users';
 
@@ -58,12 +60,16 @@ export interface AdminRbacPageData extends RbacLookups {
   tabData: RbacTabData;
 }
 
+export type GetAdminRbacPageDataResult =
+  | { type: typeof ActionResult.SUCCESS; data: AdminRbacPageData; message: string }
+  | { type: typeof ActionResult.UNEXPECTED; message: string };
+
 export async function getAdminRbacPageData(params: {
   tab: RbacTab;
   page: number;
   pageSize: number;
   search: string;
-}): Promise<AdminRbacPageData> {
+}): Promise<GetAdminRbacPageDataResult> {
   const { tab, page, pageSize, search } = params;
 
   // Auth + capabilities
@@ -75,28 +81,17 @@ export async function getAdminRbacPageData(params: {
   ]);
   const capabilities = { canCreate, canUpdate, canDelete };
 
-  // Always-fetch lookups
-  let permissionsLookup: PermissionOption[];
-  let rolesLookup: RoleOption[];
-  let groupsLookup: GroupOption[];
-  let usersLookup: UserLookupDTO[];
-
   try {
-    [permissionsLookup, rolesLookup, groupsLookup, usersLookup] = await Promise.all([
+    // Always-fetch lookups
+    const [permissionsLookup, rolesLookup, groupsLookup, usersLookup] = await Promise.all([
       getPermissionsLookup(),
       getRolesLookup(),
       getGroupsLookup(),
       getUsersLookup(),
     ]);
-  } catch (error) {
-    throw new QueryError(
-      `getAdminRbacPageData failed (lookups): ${error instanceof Error ? error.message : String(error)}`
-    );
-  }
 
-  // Per-tab fetch
-  const tabData: RbacTabData = {};
-  try {
+    // Per-tab fetch
+    const tabData: RbacTabData = {};
     if (tab === 'roles') {
       tabData.roles = await getRoles({ page, pageSize, search });
     } else if (tab === 'permissions') {
@@ -106,22 +101,27 @@ export async function getAdminRbacPageData(params: {
     } else if (tab === 'users') {
       tabData.users = await getUsersWithAssignments({ page, pageSize, search });
     }
-  } catch (error) {
-    throw new QueryError(
-      `getAdminRbacPageData failed (${tab} tab): ${error instanceof Error ? error.message : String(error)}`
-    );
-  }
 
-  return {
-    capabilities,
-    tab,
-    page,
-    pageSize,
-    search,
-    tabData,
-    permissionsLookup,
-    rolesLookup,
-    groupsLookup,
-    usersLookup,
-  };
+    return {
+      type: ActionResult.SUCCESS,
+      data: {
+        capabilities,
+        tab,
+        page,
+        pageSize,
+        search,
+        tabData,
+        permissionsLookup,
+        rolesLookup,
+        groupsLookup,
+        usersLookup,
+      },
+      message: 'RBAC data loaded.',
+    };
+  } catch (error) {
+    return {
+      type: ActionResult.UNEXPECTED,
+      message: `getAdminRbacPageData failed: ${error instanceof Error ? error.message : String(error)}`,
+    };
+  }
 }

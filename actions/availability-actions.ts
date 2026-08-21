@@ -9,7 +9,6 @@ import {
 } from '@/services/availability-service';
 import type { CourtDTO, BlockedSlotDTO } from '@/data/availability';
 import { requireAuth } from '@/actions/auth-actions';
-import { ForbiddenError, UnauthorizedError } from '@/lib/errors';
 import { ActionResult } from '@/lib/utils/action-result';
 
 /**
@@ -34,13 +33,6 @@ export async function getCourtsAction(): Promise<ActionResult<CourtDTO[]>> {
     }
     return { ok: true, data: courts };
   } catch (error) {
-    if (error instanceof ForbiddenError) {
-      console.error('[getCourtsAction] ForbiddenError:', error.message);
-      return {
-        ok: false,
-        error: 'You do not have permission to view courts.',
-      };
-    }
     console.error('[getCourtsAction] Unexpected error:', error);
     return { ok: false, error: 'Failed to load courts. Please try again.' };
   }
@@ -83,12 +75,6 @@ export async function toggleBlockedSlotAction(
     }
     return { type: ActionResult.SUCCESS };
   } catch (error) {
-    if (error instanceof UnauthorizedError) {
-      return { type: ActionResult.UNAUTHORIZED, message: 'Session expired. Please sign in again.' };
-    }
-    if (error instanceof ForbiddenError) {
-      return { type: ActionResult.FORBIDDEN, message: 'You do not have permission to manage availability.' };
-    }
     console.error('Failed to toggle blocked slot:', error);
     return { type: ActionResult.UNEXPECTED, message: 'An error occurred. Please try again.' };
   }

@@ -5,6 +5,7 @@ import { PermissionsTab } from './_components/permissions-tab';
 import { GroupsTab } from './_components/groups-tab';
 import { UsersTab } from './_components/users-tab';
 import { getAdminRbacPageData } from '@/services/admin-rbac-service';
+import { ActionResult } from '@/lib/utils/action-result';
 
 interface PageProps {
   searchParams: Promise<{
@@ -30,7 +31,10 @@ export default async function AdminRbacPage({ searchParams }: PageProps) {
   );
   const search = params.search ?? '';
 
-  const data = await getAdminRbacPageData({ tab, page, pageSize, search });
+  const result = await getAdminRbacPageData({ tab, page, pageSize, search });
+  if (result.type === ActionResult.UNEXPECTED) {
+    throw new Error(result.message);
+  }
 
   const {
     capabilities,
@@ -39,7 +43,7 @@ export default async function AdminRbacPage({ searchParams }: PageProps) {
     rolesLookup,
     groupsLookup,
     usersLookup,
-  } = data;
+  } = result.data;
 
   return (
     <div className="space-y-6">

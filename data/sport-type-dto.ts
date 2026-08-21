@@ -1,14 +1,27 @@
 import 'server-only';
 import { prisma } from '@/lib/prisma';
-import type { SportTypeDTO } from './dto-types';
+import type { PaginatedResult, PaginationParams } from './pagination';
 
 /**
  * SportType DTO — pure data access.
  *
- * Single function `getSportTypeDTO`. The `SportTypeDTO` interface lives in
- * `data/dto-types.ts` so components can import it without pulling in this
- * file's `server-only` / Prisma surface.
+ * The `SportTypeDTO` interface is declared locally above `getSportTypeDTO`,
+ * the function that primarily produces it. Components import it from this
+ * file's regular exports.
  */
+
+/**
+ * Result of `data/sport-type-dto.ts:getSportTypeDTO` — the sport-type shape
+ * used by admin management pages and the sport-type-detail consumer.
+ */
+export interface SportTypeDTO {
+  id: string;
+  uuid: string;
+  sportTypeDbId: number;
+  name: string;
+  description?: string;
+  courtCount: number;
+}
 
 export async function getSportTypeDTO(
   uuid: string
@@ -35,8 +48,6 @@ export async function getSportTypeDTO(
     courtCount: sportType._count.courts,
   };
 }
-
-import type { PaginatedResult, PaginationParams } from '@/data/dto-types';
 
 /**
  * Slim sport-type DTO for select / dropdown consumers. Just uuid + name.

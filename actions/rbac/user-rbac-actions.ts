@@ -7,7 +7,7 @@ import { PERMISSIONS } from '@/constants/permissions';
 import {
   assertCurrentUserRetainsManagement,
   hasAtLeastOneRbacManager,
-  RbacPolicyError,
+  policyError,
 } from '@/services/rbac-policy';
 import type { Prisma } from '@/prisma/generated/prisma/client';
 import {
@@ -32,7 +32,7 @@ async function verifyGroupIdsExist(
     select: { id: true },
   });
   if (found.length !== ids.length) {
-    throw new RbacPolicyError(
+    throw policyError(
       'One or more groups were not found.',
       'RBAC_INVALID_ID'
     );
@@ -49,7 +49,7 @@ async function verifyRoleIdsExist(
     select: { id: true },
   });
   if (found.length !== ids.length) {
-    throw new RbacPolicyError(
+    throw policyError(
       'One or more roles were not found.',
       'RBAC_INVALID_ID'
     );
@@ -81,7 +81,7 @@ export async function setUserGroups(
         select: { id: true },
       });
       if (!user) {
-        throw new RbacPolicyError('User not found.', 'RBAC_NOT_FOUND');
+        throw policyError('User not found.', 'RBAC_NOT_FOUND');
       }
 
       await verifyGroupIdsExist(tx, groupIds);
@@ -102,7 +102,7 @@ export async function setUserGroups(
       // Last-manager invariant: when demoting others, ensure ≥1 admin+rbac manager remains.
       const stillManaged = await hasAtLeastOneRbacManager(tx);
       if (!stillManaged) {
-        throw new RbacPolicyError(
+        throw policyError(
           'Cannot save: no administrator with RBAC management would remain.',
           'RBAC_LAST_MANAGER'
         );
@@ -140,7 +140,7 @@ export async function setUserRoles(
         select: { id: true },
       });
       if (!user) {
-        throw new RbacPolicyError('User not found.', 'RBAC_NOT_FOUND');
+        throw policyError('User not found.', 'RBAC_NOT_FOUND');
       }
 
       await verifyRoleIdsExist(tx, roleIds);
@@ -160,7 +160,7 @@ export async function setUserRoles(
 
       const stillManaged = await hasAtLeastOneRbacManager(tx);
       if (!stillManaged) {
-        throw new RbacPolicyError(
+        throw policyError(
           'Cannot save: no administrator with RBAC management would remain.',
           'RBAC_LAST_MANAGER'
         );

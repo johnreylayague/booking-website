@@ -9,6 +9,7 @@ import { VenuesPaginationClient } from './_components/venues-pagination-client';
 import { VenuesSearch } from './_components/venues-search';
 import { VenuesTable } from './_components/venues-table';
 import { getAdminVenuePageData } from '@/services/admin-venue-service';
+import { ActionResult } from '@/lib/utils/action-result';
 
 interface PageProps {
   searchParams: Promise<{
@@ -33,8 +34,11 @@ export default async function AdminVenuesPage({ searchParams }: PageProps) {
   );
   const search = params.search ?? '';
 
-  const { venues, total, totalPages } =
-    await getAdminVenuePageData({ page, pageSize, search });
+  const result = await getAdminVenuePageData({ page, pageSize, search });
+  if (result.type === ActionResult.UNEXPECTED) {
+    throw new Error(result.message);
+  }
+  const { venues, total, totalPages } = result.data;
 
   return (
     <div className="space-y-6">

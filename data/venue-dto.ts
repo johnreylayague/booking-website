@@ -1,15 +1,32 @@
 import 'server-only';
 import { prisma } from '@/lib/prisma';
-import type { VenueDTO } from './dto-types';
 import { parseJsonCoordinates } from './court-dto';
+import type { PaginatedResult, PaginationParams } from './pagination';
 
 /**
  * Venue DTO — pure data access.
  *
- * Single function `getVenueDTO`. The `VenueDTO` interface itself lives in
- * `data/dto-types.ts` (not here) so components can import it without
- * pulling in this file's `server-only` / Prisma surface.
+ * The `VenueDTO` interface is declared locally above `getVenueDTO`, the
+ * function that primarily produces it. Components import it from this
+ * file's regular exports.
  */
+
+/**
+ * Result of `data/venue-dto.ts:getVenueDTO` — the venue shape used by
+ * admin management pages and the venue-detail consumer.
+ */
+export interface VenueDTO {
+  id: string;
+  uuid: string;
+  venueDbId: number;
+  name: string;
+  address: string;
+  location: string;
+  coordinates?: { lat: number; lng: number };
+  createdAt: string;
+  updatedAt: string;
+  courtCount: number;
+}
 
 export async function getVenueDTO(uuid: string): Promise<VenueDTO | null> {
   const venue = await prisma.venue.findUnique({
@@ -34,8 +51,6 @@ export async function getVenueDTO(uuid: string): Promise<VenueDTO | null> {
     courtCount: venue._count.courts,
   };
 }
-
-import type { PaginatedResult, PaginationParams } from '@/data/dto-types';
 
 /**
  * Venue option DTO — slim shape used by select / dropdown consumers

@@ -3,7 +3,6 @@
 import { prisma } from '@/lib/prisma';
 import { revalidatePath } from 'next/cache';
 import { z } from 'zod';
-import { UnauthorizedError, ForbiddenError } from '@/lib/errors';
 import { ActionResult } from '@/lib/utils/action-result';
 import {
   sportTypeInputSchema,
@@ -49,18 +48,6 @@ export async function addSportType(
       sportType: { uuid: sportType.uuid, name: sportType.name },
     };
   } catch (error) {
-    if (error instanceof UnauthorizedError) {
-      return {
-        type: ActionResult.UNAUTHORIZED,
-        message: 'Please log in to continue',
-      };
-    }
-    if (error instanceof ForbiddenError) {
-      return {
-        type: ActionResult.FORBIDDEN,
-        message: error.message,
-      };
-    }
     // P2002 = unique constraint violation on name
     if (
       typeof error === 'object' &&
@@ -113,18 +100,6 @@ export async function updateSportType(
       sportType: { uuid: sportType.uuid, name: sportType.name },
     };
   } catch (error) {
-    if (error instanceof UnauthorizedError) {
-      return {
-        type: ActionResult.UNAUTHORIZED,
-        message: 'Please log in to continue',
-      };
-    }
-    if (error instanceof ForbiddenError) {
-      return {
-        type: ActionResult.FORBIDDEN,
-        message: error.message,
-      };
-    }
     // P2002 = unique constraint violation on name
     if (
       typeof error === 'object' &&
@@ -174,18 +149,6 @@ export async function deleteSportType(
 
     return { type: ActionResult.SUCCESS, uuid: sportTypeUuid };
   } catch (error) {
-    if (error instanceof UnauthorizedError) {
-      return {
-        type: ActionResult.UNAUTHORIZED,
-        message: 'Please log in to continue',
-      };
-    }
-    if (error instanceof ForbiddenError) {
-      return {
-        type: ActionResult.FORBIDDEN,
-        message: error.message,
-      };
-    }
     console.error('deleteSportType failed:', error);
     return {
       type: ActionResult.UNEXPECTED,

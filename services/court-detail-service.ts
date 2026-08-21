@@ -1,5 +1,6 @@
 import 'server-only';
-import type { CourtDTO, ReviewDTO } from '@/data/dto-types';
+import type { CourtDTO } from '@/data/court-dto';
+import type { ReviewDTO } from '@/data/review-dto';
 import { getCourtById } from '@/data/court-dto';
 import { getSessionUserDTO } from '@/data/auth';
 import { getReviewsDTO, findUserPastBookingsForCourt } from '@/data/review-dto';

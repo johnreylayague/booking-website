@@ -1,18 +1,57 @@
 import 'server-only';
 import { prisma } from '@/lib/prisma';
-import type { CourtDTO } from './dto-types';
-import { formatTimeOfDay } from '@/lib/utils/date-pht';
+import type { PaginatedResult, PaginationParams } from './pagination';
 
 /**
  * Court DTO — pure data access.
  *
- * Single function `getCourtDTO`. The `CourtDTO` interface itself lives in
- * `data/dto-types.ts` (not here) so the booking-panel components can
- * import it without pulling in this file's `server-only` / Prisma surface.
+ * The `CourtDTO` and `SportType` interfaces are declared locally above
+ * `getCourtDTO`, the function that primarily produces them. Booking-panel
+ * and admin-court components import the types from this file's regular
+ * exports.
  *
  * No session check, no permission check. Auth lives in
  * `lib/services/page-service.ts` (`requirePageAccess`).
  */
+
+/**
+ * Sport-type discriminator used by `CourtDTO['sport']` and by the public
+ * court card's `Record<SportType, string>` label map.
+ */
+export type SportType = 'tennis' | 'basketball' | 'badminton' | 'pickleball';
+
+/**
+ * Result of `data/court-dto.ts:getCourtDTO` — the full court shape the
+ * booking panel and public court page render.
+ */
+export interface CourtDTO {
+  id: string;
+  uuid: string;
+  courtDbId: number;
+  name: string;
+  sport: SportType;
+  venue: string;
+  venueUuid: string;
+  venueDbId: number;
+  sportTypeDbId: number;
+  sportTypeUuid: string;
+  sportTypeName: string;
+  description: string;
+  images: string[];
+  pricePerHour: number;
+  amenities: string[];
+  rules: string[];
+  rating: number;
+  reviewCount: number;
+  location: string;
+  operatingHours: {
+    dayOfWeek: number;
+    openTime: string;
+    closeTime: string;
+    closed: boolean;
+  }[];
+  coordinates?: { lat: number; lng: number };
+}
 
 export async function getCourtDTO(uuid: string): Promise<CourtDTO | null> {
   const court = await prisma.court.findUnique({
@@ -113,8 +152,6 @@ export function parseJsonCoordinates(
   }
   return undefined;
 }
-import type { PaginatedResult, PaginationParams } from '@/data/dto-types';
-
 /**
  * Sport-type lookup by UUID. Used by court-actions to resolve form data.
  * Returns the raw Prisma row — callers should narrow before persisting.

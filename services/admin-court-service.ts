@@ -1,11 +1,12 @@
 import 'server-only';
-import type { CourtDTO, PaginatedResult, PaginationParams } from '@/data/dto-types';
+import type { CourtDTO } from '@/data/court-dto';
+import type { PaginationParams } from '@/data/pagination';
 import type { VenueOption } from '@/data/venue-dto';
 import type { SportTypeOption } from '@/data/sport-type-dto';
-import { QueryError } from '@/lib/errors';
 import { getCourts } from '@/data/court-dto';
 import { getVenues } from '@/data/venue-dto';
 import { getSportTypes } from '@/data/sport-type-dto';
+import { ActionResult } from '@/lib/utils/action-result';
 
 export interface AdminCourtsPageData {
   courts: CourtDTO[];
@@ -15,28 +16,34 @@ export interface AdminCourtsPageData {
   sportTypes: SportTypeOption[];
 }
 
-export async function getAdminCourtsPageData(params: PaginationParams): Promise<AdminCourtsPageData> {
-  let courtsResult: PaginatedResult<CourtDTO>;
-  let venues: VenueOption[];
-  let sportTypes: SportTypeOption[];
+export type GetAdminCourtsPageDataResult =
+  | { type: typeof ActionResult.SUCCESS; data: AdminCourtsPageData; message: string }
+  | { type: typeof ActionResult.UNEXPECTED; message: string };
 
+export async function getAdminCourtsPageData(
+  params: PaginationParams
+): Promise<GetAdminCourtsPageDataResult> {
   try {
-    [courtsResult, venues, sportTypes] = await Promise.all([
+    const [courtsResult, venues, sportTypes] = await Promise.all([
       getCourts(params),
       getVenues(),
       getSportTypes(),
     ]);
+    return {
+      type: ActionResult.SUCCESS,
+      data: {
+        courts: courtsResult.items,
+        total: courtsResult.total,
+        totalPages: courtsResult.totalPages,
+        venues,
+        sportTypes,
+      },
+      message: 'Courts loaded.',
+    };
   } catch (error) {
-    throw new QueryError(
-      `getAdminCourtsPageData failed: ${error instanceof Error ? error.message : String(error)}`
-    );
+    return {
+      type: ActionResult.UNEXPECTED,
+      message: `getAdminCourtsPageData failed: ${error instanceof Error ? error.message : String(error)}`,
+    };
   }
-
-  return {
-    courts: courtsResult.items,
-    total: courtsResult.total,
-    totalPages: courtsResult.totalPages,
-    venues,
-    sportTypes,
-  };
 }

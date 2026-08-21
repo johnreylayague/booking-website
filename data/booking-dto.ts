@@ -3,17 +3,13 @@ import { prisma } from '@/lib/prisma';
 import { BookingStatus, PaymentMethod } from '@/prisma/generated/prisma/enums';
 import type { Prisma } from '@/prisma/generated/prisma/client';
 import { Prisma as PrismaClient } from '@/prisma/generated/prisma/client';
+import { Decimal } from '@prisma/client/runtime/client';
 import { formatDate, formatTime } from './dto-helpers';
 import { getNextReferenceNumber } from '@/data/reference-sequence-dto';
 import { getYmdPht } from '@/lib/utils/date-pht';
 import { format, addDays, parseISO } from 'date-fns';
 import { TZDate } from '@date-fns/tz';
 import { TIME_ZONE } from '@/constants/timezone';
-import type {
-  BookingConfirmationDTO,
-  BookingDTO,
-  BookingRevenueAggregate,
-} from './dto-types';
 import type {
   AdminBookingDTO,
   AdminBookingDetailDTO,
@@ -80,6 +76,20 @@ export async function findOverlappingBookings(params: {
 }
 
 // -- Public DTO-returning queries -----------------------------------------------
+
+/**
+ * Result of `data/booking-dto.ts:findBookingByRef` — the fields the
+ * customer confirmation page needs to render a single booking.
+ */
+export interface BookingConfirmationDTO {
+  referenceNumber: string;
+  courtName: string;
+  venue: string;
+  date: string;
+  startTime: string;
+  endTime: string;
+  total: number;
+}
 
 export async function findBookingByRef(
   ref: string
@@ -159,6 +169,15 @@ export async function countBookingsInRange(
   where: Prisma.BookingWhereInput
 ): Promise<number> {
   return prisma.booking.count({ where });
+}
+
+/**
+ * Result of `data/booking-dto.ts:aggregateRevenueInRange` — the only
+ * field requested is `_sum.total`. `total` is a Prisma `Decimal` (or
+ * `null` if no rows match the where clause).
+ */
+export interface BookingRevenueAggregate {
+  _sum: { total: Decimal | null };
 }
 
 export async function aggregateRevenueInRange(
@@ -245,6 +264,14 @@ export async function findBlockedSlotsForCourt(
 }
 
 // -- Mutation ----------------------------------------------------------------
+
+/**
+ * Result of `data/booking-dto.ts:createBookingRecord` — only the
+ * reference number is returned to the caller after a successful insert.
+ */
+export interface BookingDTO {
+  referenceNumber: string;
+}
 
 export async function createBookingRecord(data: {
   courtId: number;

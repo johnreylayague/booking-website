@@ -3,7 +3,6 @@ import 'server-only';
 import { getSessionUserDTO, type SessionUserDTO } from '@/data/auth';
 import { hasPermission } from '@/lib/utils/permissions';
 import { getUserPermissions } from '@/data/permissions-dto';
-import { UnauthorizedError, ForbiddenError } from '@/lib/errors';
 import { ActionResult } from '@/lib/utils/action-result';
 
 /**
