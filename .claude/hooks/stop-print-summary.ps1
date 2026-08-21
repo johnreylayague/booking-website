@@ -48,19 +48,17 @@ try {
 
 if ([string]::IsNullOrWhiteSpace($lastAssistantText)) { exit 0 }
 
-# 3. Build a short recap by splitting on sentence boundaries and showing
-#    the first + last sentences (or a single sentence / 200-char slice).
+# 3. Normalize whitespace, then show as much of the response as fits in one
+#    compact line (capped at MAX_CHARS so the banner stays readable). No
+#    cherry-picking of sentences — the recap mirrors the response top-to-bottom.
 $normalized = ($lastAssistantText -replace '\s+', ' ').Trim()
-$parts = @([regex]::Split($normalized, '(?<=[.!?])\s+') | Where-Object { $_ })
-
-if ($parts.Count -ge 2) {
-    $recap = "[Recap] $($parts[0].Trim()) ... $($parts[-1].Trim())"
-} elseif ($parts.Count -eq 1) {
-    $recap = "[Recap] $($parts[0].Trim())"
+$MAX_CHARS = 280
+if ($normalized.Length -gt $MAX_CHARS) {
+    $body = $normalized.Substring(0, $MAX_CHARS).TrimEnd() + '...'
 } else {
-    $cap = if ($normalized.Length -gt 200) { $normalized.Substring(0, 200) + '...' } else { $normalized }
-    $recap = "[Recap] $cap"
+    $body = $normalized
 }
+$recap = "==== SUMMARY ($($normalized.Length) chars) ====`n$body`n==== END ===="
 
 # 4. Emit the recap as a systemMessage.
 $payload = @{ systemMessage = $recap }
