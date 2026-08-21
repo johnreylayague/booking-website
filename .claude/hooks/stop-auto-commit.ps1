@@ -1,6 +1,6 @@
 # stop-auto-commit.ps1
 # Stop hook: when Claude stops, commit any pending changes (modified or
-# untracked) with a generic chore message.
+# untracked) with an AI-generated conventional-commit message.
 #
 # Design choice:
 #   * Detection is silent when there is nothing to commit (most turns).
@@ -11,6 +11,16 @@
 #   * We never push — commit only. Push remains a manual step.
 #   * This script never blocks. A failed git command prints to stderr and
 #     exits 0 so the session can stop cleanly even if git is wedged.
+#
+# AI message generation:
+#   * Invoke `claude -p --model haiku` with the staged diff (via a temp
+#     file referenced through @file syntax) and a system prompt that asks
+#     for Conventional Commits format.
+#   * Cap the diff at ~64KB to keep token usage bounded on noisy sessions.
+#   * Hard timeout: 45s. If `claude` is slow/fails, fall back to today's
+#     static message so no work is lost.
+#   * Validate the AI output: non-empty, < 200 chars, first line is a
+#     plausible subject. Anything else -> fall back.
 
 [CmdletBinding()]
 param()
@@ -35,11 +45,9 @@ $status = & git -C $gitRoot status --porcelain 2>&1
 if ($LASTEXITCODE -ne 0) { exit 0 }
 if ([string]::IsNullOrWhiteSpace($status)) { exit 0 }
 
-# 4. Stage and commit. We pass `-c core.autocrlf=false` per-command to
+# 4. Stage all changes. We pass `-c core.autocrlf=false` per-command to
 #    suppress the LF/CRLF warning that PowerShell 5.1 surfaces as a
-#    non-zero $LASTEXITCODE even on successful operations. Without this
-#    override, the warning gets wrapped as a NativeCommandError and the
-#    script would think the add/commit failed.
+#    non-zero $LASTEXITCODE even on successful operations.
 $LASTEXITCODE = 0
 & git -C $gitRoot -c core.autocrlf=false add -A 1>$null 2>&1
 if ($LASTEXITCODE -ne 0) {
@@ -47,7 +55,106 @@ if ($LASTEXITCODE -ne 0) {
     exit 0
 }
 
-$message = "chore: auto-commit pending changes`n`nCo-Authored-By: Claude <noreply@anthropic.com>"
+# 5. Collect a bounded diff for the AI prompt. The diff is large sessions
+#    can balloon; cap at ~64KB to keep the API call cheap and bounded.
+$stat = & git -C $gitRoot diff --cached --stat 2>&1
+if ($LASTEXITCODE -ne 0) { $stat = '' }
+
+$fullDiff = & git -C $gitRoot diff --cached 2>&1
+if ($LASTEXITCODE -ne 0) { $fullDiff = '' }
+
+$maxBytes = 64KB
+if ($fullDiff.Length -gt $maxBytes) {
+    $truncated = $true
+    $fullDiff = $fullDiff.Substring(0, $maxBytes) + "`n`n[diff truncated for length]"
+} else {
+    $truncated = $false
+}
+
+# 6. Write diff + stat to a temp file so the prompt can reference it via
+#    @file without hitting the Windows command-line length cap.
+$tmpDir = Join-Path $env:TEMP "claude-auto-commit"
+if (-not (Test-Path $tmpDir)) { New-Item -ItemType Directory -Path $tmpDir | Out-Null }
+$tmpDiff = Join-Path $tmpDir ("diff-" + [Guid]::NewGuid().ToString('N') + ".txt")
+
+$promptBody = "Files changed:`n$stat`n`nFull diff:`n$fullDiff"
+[System.IO.File]::WriteAllText($tmpDiff, $promptBody, [System.Text.Encoding]::UTF8)
+
+# 7. Ask `claude -p` (Haiku) for a Conventional Commits message.
+$systemPrompt = "You write git commit messages in Conventional Commits format. Output ONLY the commit message — no markdown fences, no preamble, no explanation. First line: <type>(<scope>): <subject>. Type is one of feat, fix, refactor, docs, style, test, chore, perf, build, ci. Subject is imperative mood, lowercase, no trailing period, max 72 chars. Optional body lines separated by blank lines."
+
+$promptText = "Generate a commit message for these staged changes: @$tmpDiff"
+
+$claudeArgs = @(
+    '-p'
+    '--model', 'haiku'
+    '--output-format', 'text'
+    '--system-prompt', $systemPrompt
+    $promptText
+) -join ' '
+
+$tmpOut = Join-Path $tmpDir ("out-" + [Guid]::NewGuid().ToString('N') + ".txt")
+$tmpErr = Join-Path $tmpDir ("err-" + [Guid]::NewGuid().ToString('N') + ".txt")
+
+$proc = $null
+try {
+    $proc = Start-Process -FilePath 'claude' `
+                          -ArgumentList $claudeArgs `
+                          -NoNewWindow `
+                          -RedirectStandardOutput $tmpOut `
+                          -RedirectStandardError $tmpErr `
+                          -PassThru
+} catch {
+    Remove-Item -Force -ErrorAction SilentlyContinue $tmpDiff, $tmpOut, $tmpErr
+    # Fall through to static message below.
+}
+
+$aiMessage = $null
+if ($null -ne $proc) {
+    $exited = $proc.WaitForExit(45000)  # 45s hard timeout
+    if (-not $exited) {
+        try { $proc.Kill() } catch {}
+        [Console]::Error.WriteLine("[auto-commit] claude timed out; using fallback message")
+    } else {
+        $rawOut = ''
+        if (Test-Path $tmpOut) {
+            $rawOut = (Get-Content -LiteralPath $tmpOut -Raw -ErrorAction SilentlyContinue)
+        }
+        $rawErr = ''
+        if (Test-Path $tmpErr) {
+            $rawErr = (Get-Content -LiteralPath $tmpErr -Raw -ErrorAction SilentlyContinue)
+        }
+
+        # Strip code fences and pick the first non-empty line as the subject.
+        $cleaned = ($rawOut -replace '```[a-z]*', '' -replace '```', '').Trim()
+        $subject = ($cleaned -split "`r?`n" | Where-Object { $_.Trim() -ne '' } | Select-Object -First 1).Trim()
+
+        if ($subject -and $subject.Length -le 200 -and $subject -notmatch '^(Here is|Sure|OK|Commit message:)') {
+            $body = ($cleaned -split "`r?`n", 2)[1]
+            if ($body) { $body = $body.TrimEnd() }
+            if ($body) {
+                $aiMessage = "$subject`n`n$body`n`nCo-Authored-By: Claude <noreply@anthropic.com>"
+            } else {
+                $aiMessage = "$subject`n`nCo-Authored-By: Claude <noreply@anthropic.com>"
+            }
+        } else {
+            if ($rawErr) {
+                [Console]::Error.WriteLine("[auto-commit] claude output rejected; using fallback")
+            }
+        }
+    }
+}
+
+Remove-Item -Force -ErrorAction SilentlyContinue $tmpDiff, $tmpOut, $tmpErr
+
+# 8. Choose the final commit message. Fallback is today's static text.
+if (-not $aiMessage) {
+    $message = "chore: auto-commit pending changes`n`nCo-Authored-By: Claude <noreply@anthropic.com>"
+} else {
+    $message = $aiMessage
+}
+
+# 9. Commit. Same autocrlf guard as `git add` above.
 $LASTEXITCODE = 0
 & git -C $gitRoot -c core.autocrlf=false commit -m $message 1>$null 2>&1
 if ($LASTEXITCODE -ne 0) {
