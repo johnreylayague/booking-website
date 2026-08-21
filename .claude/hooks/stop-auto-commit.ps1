@@ -136,6 +136,7 @@ if ($null -ne $proc) {
         $subject = ($cleaned -split "`r?`n" | Where-Object { $_.Trim() -ne '' } | Select-Object -First 1).Trim()
 
         if ($subject -and $subject.Length -le 200 -and $subject -notmatch '^(Here is|Sure|OK|Commit message:)') {
+            Add-Content "C:\Users\Johnrey\AppData\Local\Temp\ac-debug.log" "subject=[$subject]"
             $body = ($cleaned -split "`r?`n", 2)[1]
             if ($body) { $body = $body.TrimEnd() }
             if ($body) {
