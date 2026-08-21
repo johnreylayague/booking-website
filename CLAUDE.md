@@ -90,6 +90,11 @@ Follow `docs/notes/code-format.md` for all code changes. Use `add-code-format-ru
 | `docs/context/`           | Project-specific rules                                         |
 | `docs/fix/`               | Implementation errors and fixes (debug log)                    |
 
+### Key docs (entry points)
+
+- `docs/workflow/folder-structure.md` — annotated folder tree, `app/` route groups, per-role subtrees.
+- `docs/workflow/codebase-overview.md` — tech stack, layered architecture, domain modules, auth/RBAC, dev commands.
+
 <!-- Superpowers uninstalled — folders kept here for reference only, do not use:
 | `docs/superpowers/plans/` | Superpowers implementation plans                               |
 | `docs/superpowers/specs/` | Superpowers design specifications                              |
