@@ -25,9 +25,7 @@ export interface CourtDetailPageData {
  * Returns a narrow union so the page can unwrap inline with type guards.
  */
 export type GetCourtDetailPageResult =
-  | SuccessResult<CourtDetailPageData>
-  | NotFoundResult
-  | UnexpectedResult;
+  SuccessResult<CourtDetailPageData> | NotFoundResult | UnexpectedResult;
 
 export async function getCourtDetailPageData(
   uuid: string
