@@ -15,7 +15,6 @@ import type { PaginatedResult, PaginationParams } from './pagination';
  * used by admin management pages and the sport-type-detail consumer.
  */
 export interface SportTypeDTO {
-  id: string;
   uuid: string;
   sportTypeId: number;
   name: string;
@@ -40,7 +39,6 @@ export async function getSportTypeDTO(
   if (!sportType) return null;
 
   return {
-    id: sportType.uuid,
     uuid: sportType.uuid,
     sportTypeId: sportType.id,
     name: sportType.name,
@@ -77,7 +75,6 @@ export async function getSportTypes(): Promise<SportTypeOption[]> {
  * `courtCount` is denormalized via `_count`.
  */
 export interface SportType {
-  id: string;
   uuid: string;
   name: string;
   description?: string;
@@ -117,7 +114,6 @@ export async function getSportTypesPaginated(
   ]);
 
   const items: SportType[] = sportTypes.map((sportType) => ({
-    id: sportType.uuid,
     uuid: sportType.uuid,
     name: sportType.name,
     description: sportType.description ?? undefined,

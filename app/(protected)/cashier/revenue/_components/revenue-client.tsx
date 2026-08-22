@@ -25,7 +25,10 @@ import { BookingStatus } from '@/prisma/generated/prisma/enums';
 import type { CashierBookingRowDTO } from '@/data/booking';
 import type { CashierFilterFacets } from '@/data/booking-dto';
 import { BookingsPaginationClient } from '../../bookings/_components/bookings-pagination-client';
-import { FilterStrip, type ActiveFilters } from '../../bookings/_components/filter-strip';
+import {
+  FilterStrip,
+  type ActiveFilters,
+} from '../../bookings/_components/filter-strip';
 import { PaymentStatusCell } from '../../bookings/_components/payment-status-cell';
 import { ReportsDateRange } from '../../dashboard/_components/reports-date-range';
 import { formatPeso } from '@/utils/date-format';
@@ -65,7 +68,11 @@ function StatusBadge({ status }: { status: BookingStatus }) {
 // Same channel-badge vocabulary as BookingsTabsClient (cashier/bookings/
 // _components/bookings-tabs-client.tsx:61-75) — the two pages render
 // channel the same way, so the cashiers' eyes don't have to relearn.
-function ChannelBadge({ channel }: { channel: CashierBookingRowDTO['channel'] }) {
+function ChannelBadge({
+  channel,
+}: {
+  channel: CashierBookingRowDTO['channel'];
+}) {
   const isOnline = channel === 'online';
   return (
     <Badge
@@ -311,7 +318,7 @@ export function RevenueClient({
                 </TableCell>
               </TableRow>
             ) : (
-              rows.map((b) => <RevenueRow key={b.id} b={b} />)
+              rows.map((b) => <RevenueRow key={b.uuid} b={b} />)
             )}
           </TableBody>
           <TableFooter>

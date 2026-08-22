@@ -25,7 +25,6 @@ export type SportType = 'tennis' | 'basketball' | 'badminton' | 'pickleball';
  * booking panel and public court page render.
  */
 export interface CourtDTO {
-  id: string;
   uuid: string;
   courtId: number;
   name: string;
@@ -70,7 +69,6 @@ export async function getCourtDTO(uuid: string): Promise<CourtDTO | null> {
   if (!court) return null;
 
   return {
-    id: court.uuid,
     uuid: court.uuid,
     courtId: court.id,
     name: court.name,
@@ -209,7 +207,6 @@ export async function getCourts(
   ]);
 
   const items: CourtDTO[] = courts.map((court) => ({
-    id: court.uuid,
     uuid: court.uuid,
     courtId: court.id,
     name: court.name,
@@ -273,7 +270,6 @@ export async function getCourtById(uuid: string): Promise<CourtDTO | null> {
   if (!court) return null;
 
   return {
-    id: court.uuid,
     uuid: court.uuid,
     courtId: court.id,
     name: court.name,

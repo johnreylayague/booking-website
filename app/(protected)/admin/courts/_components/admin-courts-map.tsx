@@ -56,7 +56,7 @@ export function AdminCourtsMap({ courts, venues }: AdminCourtsMapProps) {
   }, [courts, venueByUuid]);
 
   const selected = selectedId
-    ? displayable.find((m) => m.court.id === selectedId) ?? null
+    ? (displayable.find((m) => m.court.uuid === selectedId) ?? null)
     : null;
 
   const iframeTarget = selected ?? displayable[0] ?? null;
@@ -77,7 +77,7 @@ export function AdminCourtsMap({ courts, venues }: AdminCourtsMapProps) {
       {iframeSrc ? (
         <iframe
           data-testid="admin-courts-map-iframe"
-          data-court-id={iframeTarget?.court.id}
+          data-court-id={iframeTarget?.court.uuid}
           src={iframeSrc}
           className="absolute inset-0 h-full w-full"
           style={{ border: 0 }}
@@ -102,15 +102,15 @@ export function AdminCourtsMap({ courts, venues }: AdminCourtsMapProps) {
       >
         {displayable.map(({ court, lat, lng }) => {
           const params = new URLSearchParams(searchParams.toString());
-          params.set('selected', court.id);
+          params.set('selected', court.uuid);
           return (
             <a
-              key={court.id}
+              key={court.uuid}
               href={`/admin/courts?${params.toString()}`}
               data-testid="admin-courts-marker"
-              data-court-id={court.id}
+              data-court-id={court.uuid}
               aria-label={`Marker for ${court.name}`}
-              aria-current={selectedId === court.id ? 'true' : undefined}
+              aria-current={selectedId === court.uuid ? 'true' : undefined}
               className="pointer-events-auto inline-flex items-center gap-2 rounded-full border bg-background px-3 py-1 text-xs font-medium shadow transition hover:bg-accent"
             >
               <MapPinIcon className="size-3 text-primary" />
@@ -127,7 +127,7 @@ export function AdminCourtsMap({ courts, venues }: AdminCourtsMapProps) {
       {selected && (
         <div
           data-testid="admin-courts-info-window"
-          data-court-id={selected.court.id}
+          data-court-id={selected.court.uuid}
           className="absolute bottom-3 left-3 z-10 w-[min(360px,calc(100%-1.5rem))] rounded-md border bg-background p-4 shadow-lg"
         >
           <a
@@ -161,7 +161,7 @@ export function AdminCourtsMap({ courts, venues }: AdminCourtsMapProps) {
             {selected.lat.toFixed(4)}, {selected.lng.toFixed(4)}
           </p>
           <a
-            href={`/admin/courts?edit=${selected.court.id}`}
+            href={`/admin/courts?edit=${selected.court.uuid}`}
             data-testid="admin-courts-marker-edit"
             className="mt-3 inline-flex h-7 items-center justify-center gap-1 rounded-[min(var(--radius-md),12px)] bg-primary px-2.5 text-[0.8rem] font-medium text-primary-foreground transition-all hover:bg-primary/80"
           >

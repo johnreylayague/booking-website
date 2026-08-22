@@ -59,7 +59,6 @@ export async function getLandingCourtsDTO(params: {
   ]);
 
   const items: CourtDTO[] = courts.map((court) => ({
-    id: court.uuid,
     uuid: court.uuid,
     courtId: court.id,
     name: court.name,

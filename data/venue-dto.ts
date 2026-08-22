@@ -16,7 +16,6 @@ import type { PaginatedResult, PaginationParams } from './pagination';
  * admin management pages and the venue-detail consumer.
  */
 export interface VenueDTO {
-  id: string;
   uuid: string;
   venueId: number;
   name: string;
@@ -39,7 +38,6 @@ export async function getVenueDTO(uuid: string): Promise<VenueDTO | null> {
   if (!venue) return null;
 
   return {
-    id: venue.uuid,
     uuid: venue.uuid,
     venueId: venue.id,
     name: venue.name,
@@ -95,7 +93,6 @@ export async function getVenues(): Promise<VenueOption[]> {
  * timestamps and courtCount. Search matches name / address / location.
  */
 export interface Venue {
-  id: string;
   uuid: string;
   name: string;
   address: string;
@@ -140,7 +137,6 @@ export async function getVenuesPaginated(
   ]);
 
   const items: Venue[] = venues.map((venue) => ({
-    id: venue.uuid,
     uuid: venue.uuid,
     name: venue.name,
     address: venue.address,

@@ -27,7 +27,7 @@ export function CourtActionsCell({
 
   const handleDelete = () => {
     startTransition(async () => {
-      const result = await deleteCourt(court.id);
+      const result = await deleteCourt(court.uuid);
 
       if (result.type === ActionResult.SUCCESS) {
         showDeleteSuccess(court.name);

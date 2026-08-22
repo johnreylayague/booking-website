@@ -60,7 +60,11 @@ function StatusBadge({ status }: { status: BookingStatus }) {
 // Solid filled badge matching the PaymentStatusCell vocabulary — bright
 // fill, light text, semantic colors. Online → scoreboard-blue (digital
 // register). Walk-in → oxblood (bold, in-person, high-contrast).
-function ChannelBadge({ channel }: { channel: CashierBookingRowDTO['channel'] }) {
+function ChannelBadge({
+  channel,
+}: {
+  channel: CashierBookingRowDTO['channel'];
+}) {
   const isOnline = channel === 'online';
   return (
     <Badge
@@ -203,10 +207,7 @@ export function BookingsTabsClient({
 
       {/* Row 1: tab switcher (left) + refresh (right). */}
       <div className="flex items-center justify-between gap-4">
-        <Tabs
-          value={activeTab}
-          onValueChange={(v) => switchTab(v as Tab)}
-        >
+        <Tabs value={activeTab} onValueChange={(v) => switchTab(v as Tab)}>
           <TabsList>
             {(Object.keys(TAB_LABELS) as Tab[]).map((tab) => {
               return (
@@ -282,7 +283,7 @@ export function BookingsTabsClient({
                 </TableCell>
               </TableRow>
             ) : (
-              rows.map((b) => <BookingRow key={b.id} b={b} />)
+              rows.map((b) => <BookingRow key={b.uuid} b={b} />)
             )}
           </TableBody>
         </Table>

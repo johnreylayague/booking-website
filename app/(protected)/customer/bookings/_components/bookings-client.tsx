@@ -43,7 +43,7 @@ export function BookingsClient({ allBookings }: BookingsClientProps) {
         const canReview = pastEndTime(booking);
         return (
           <BookingCard
-            key={booking.id}
+            key={booking.uuid}
             booking={booking}
             canReview={canReview}
             onReviewClick={handleReviewClick}

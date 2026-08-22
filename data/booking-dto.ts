@@ -119,7 +119,7 @@ export async function findRecentBookings(
     include: { court: { select: { name: true } } },
   });
   return rows.map((b) => ({
-    id: b.id,
+    uuid: b.id,
     referenceNumber: b.referenceNumber,
     courtName: b.court.name,
     date: formatDate(b.date),
@@ -146,7 +146,7 @@ export async function findAdminBookings(params: {
     },
   });
   return rows.map((b) => ({
-    id: b.id,
+    uuid: b.id,
     referenceNumber: b.referenceNumber,
     userName: b.profile?.fullName ?? 'Unknown',
     userPhone: b.profile?.phoneNumber ?? null,
@@ -361,7 +361,7 @@ export async function createBooking(
  * any mapping.
  */
 export interface CustomerBookingDTO {
-  id: string;
+  uuid: string;
   referenceNumber: string;
   courtId: number; // used for review eligibility
   courtUuid: string; // used for href link to /courts/[uuid]
@@ -401,7 +401,7 @@ export async function findCustomerBookings(
     },
   });
   const bookings = rows.map((b) => ({
-    id: b.id,
+    uuid: b.id,
     referenceNumber: b.referenceNumber,
     courtId: b.court.id,
     courtUuid: b.court.uuid,
@@ -455,7 +455,7 @@ export async function findCustomerNextBooking(
   });
   if (!row) return null;
   return {
-    id: row.id,
+    uuid: row.id,
     referenceNumber: row.referenceNumber,
     courtId: row.court.id,
     courtUuid: row.court.uuid,
@@ -595,7 +595,7 @@ export async function findCustomerBookingByRef(
   });
   if (!row || row.profile?.userId !== userId) return null;
   return {
-    id: row.id,
+    uuid: row.id,
     referenceNumber: row.referenceNumber,
     courtId: row.court.id,
     courtUuid: row.court.uuid,
@@ -694,7 +694,7 @@ function toCashierRowDTO(b: {
       ? 'online'
       : 'walkin';
   return {
-    id: b.id,
+    uuid: b.id,
     referenceNumber: b.referenceNumber,
     date: dateYmd,
     startTime: startHHmm,

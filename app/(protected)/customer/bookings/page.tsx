@@ -49,7 +49,7 @@ export default async function BookingsPage() {
           ) : (
             <div className="space-y-4">
               {upcoming.map((booking) => {
-                return <BookingCard key={booking.id} booking={booking} />;
+                return <BookingCard key={booking.uuid} booking={booking} />;
               })}
             </div>
           )}
@@ -81,7 +81,7 @@ export default async function BookingsPage() {
           ) : (
             <div className="space-y-4">
               {cancelled.map((booking) => {
-                return <BookingCard key={booking.id} booking={booking} />;
+                return <BookingCard key={booking.uuid} booking={booking} />;
               })}
             </div>
           )}

@@ -29,13 +29,17 @@ export default async function AdminDashboardPage() {
     // Throw plain Error with name set so error.tsx can branch on error.name
     // and render "Session expired" with a "Sign in again" link (no retry —
     // would fail the same way).
-    throw Object.assign(new Error(result.message), { name: 'SessionExpiredError' });
+    throw Object.assign(new Error(result.message), {
+      name: 'SessionExpiredError',
+    });
   }
   if (result.type === ActionResult.FORBIDDEN) {
     // Throw plain Error with name set so error.tsx can branch on error.name
     // and render "Access denied" with a "Go home" link (no retry — permission
     // won't change).
-    throw Object.assign(new Error(result.message), { name: 'ForbiddenPageError' });
+    throw Object.assign(new Error(result.message), {
+      name: 'ForbiddenPageError',
+    });
   }
   if (result.type === ActionResult.UNEXPECTED) {
     // Throw with result.message so error.tsx logs the real reason to the
@@ -106,7 +110,7 @@ export default async function AdminDashboardPage() {
             <TableBody>
               {data.recentBookings.map((booking) => {
                 return (
-                  <TableRow key={booking.id}>
+                  <TableRow key={booking.uuid}>
                     <TableCell className="font-medium">
                       {booking.referenceNumber}
                     </TableCell>

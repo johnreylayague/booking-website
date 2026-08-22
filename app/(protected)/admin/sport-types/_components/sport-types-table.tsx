@@ -1,10 +1,6 @@
 ﻿'use client';
 
-import {
-  TableBody,
-  TableCell,
-  TableRow,
-} from '@/components/ui/table';
+import { TableBody, TableCell, TableRow } from '@/components/ui/table';
 import { SportTypeActionsCell } from './sport-type-actions-cell';
 import type { SportType } from '@/data/sport-type-dto';
 
@@ -26,17 +22,17 @@ export function SportTypesTable({ sportTypes, search }: SportTypesTableProps) {
         </TableRow>
       ) : (
         sportTypes.map((sportType) => {
-  return (
-          <TableRow key={sportType.id}>
-            <TableCell className="font-medium">{sportType.name}</TableCell>
-            <TableCell>{sportType.description ?? '—'}</TableCell>
-            <TableCell>{sportType.courtCount}</TableCell>
-            <TableCell className="text-right">
-              <SportTypeActionsCell sportType={sportType} />
-            </TableCell>
-          </TableRow>
-        );
-})
+          return (
+            <TableRow key={sportType.uuid}>
+              <TableCell className="font-medium">{sportType.name}</TableCell>
+              <TableCell>{sportType.description ?? '—'}</TableCell>
+              <TableCell>{sportType.courtCount}</TableCell>
+              <TableCell className="text-right">
+                <SportTypeActionsCell sportType={sportType} />
+              </TableCell>
+            </TableRow>
+          );
+        })
       )}
     </TableBody>
   );

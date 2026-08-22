@@ -10,7 +10,7 @@ import { TIME_ZONE } from '@/constants/timezone';
  * `prisma.review.findMany` row, mapped to the DTO shape consumers expect.
  */
 export interface ReviewDTO {
-  id: string;
+  uuid: string;
   userId: string;
   userName: string;
   rating: number;
@@ -26,7 +26,7 @@ export async function getReviewsDTO(courtId: number) {
   });
 
   return reviews.map((r) => ({
-    id: r.uuid,
+    uuid: r.uuid,
     userId: r.userId,
     userName: r.user.name,
     rating: Number(r.rating),

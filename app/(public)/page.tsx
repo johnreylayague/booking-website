@@ -50,7 +50,7 @@ export default async function HomePage() {
           {courts.map((court, index) => {
             return (
               <div
-                key={court.id}
+                key={court.uuid}
                 style={{
                   animationDelay: `${index * 0.1}s`,
                 }}

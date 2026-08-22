@@ -5,7 +5,7 @@ export type BookingStatusDTO =
   'upcoming' | 'pending' | 'completed' | 'cancelled' | 'refunded';
 
 export interface AdminBookingDTO {
-  id: string;
+  uuid: string;
   referenceNumber: string;
   courtName: string;
   date: string; // yyyy-MM-dd
@@ -16,7 +16,7 @@ export interface AdminBookingDTO {
 }
 
 export interface AdminBookingDetailDTO {
-  id: string;
+  uuid: string;
   referenceNumber: string;
   userName: string;
   userPhone: string | null;
@@ -117,7 +117,7 @@ export interface NextBookingData {
 }
 
 export interface CashierBookingRowDTO {
-  id: string;
+  uuid: string;
   referenceNumber: string;
   date: string; // yyyy-MM-dd (venue TZ)
   startTime: string; // HH:mm
