@@ -32,6 +32,7 @@ if (-not $staged -or $staged.Count -eq 0) { exit 0 }
 # --- 7. Capture diff metadata used to derive the message ------------------
 $shortStat = (& git -C $repoRoot diff --cached --shortstat 2>$null) -join ''
 $numStat   = (& git -C $repoRoot diff --cached --numstat 2>$null) | Where-Object { $_ -and $_.Trim().Length -gt 0 }
+$diff      = (& git -C $repoRoot diff --cached 2>$null) -join "`n"
 $stagedPaths = @($staged | ForEach-Object { ($_ -replace '/', [System.IO.Path]::DirectorySeparatorChar) })
 
 # --- 8. Classify files into conventional-commit categories (purely from path)
@@ -102,26 +103,125 @@ function Get-Verb([string]$Type) {
     }
 }
 
-# --- 11. Compose the head (subject) line ----------------------------------
-$type  = Infer-CommitType $stagedPaths
-$scope = Infer-Scope      $stagedPaths
-$verb  = Get-Verb $type
+# --- 10a. Extract symbols added/removed from the diff ---------------------
+# Returns three collections: $addedSymbols, $removedSymbols, $addedImports.
+# Each goes through a guard list of common noise words.
+function Get-DiffSymbols([string]$DiffContent) {
+    $skip = @('if','for','while','switch','catch','return','async','await','throw',
+              'function','class','def','func','true','false','null','undefined',
+              'const','let','var','new','typeof','instanceof','void','this','self',
+              'export','default','import','from','static','public','private','protected')
+    $added = New-Object System.Collections.Generic.List[string]
+    $removed = New-Object System.Collections.Generic.List[string]
+    $imports = New-Object System.Collections.Generic.List[string]
+    $lines = if ($DiffContent) { $DiffContent -split "`n" } else { @() }
+    foreach ($line in $lines) {
+        if ($line.Length -lt 1) { continue }
+        $sign = $line[0]
+        if ($sign -ne '+' -and $sign -ne '-') { continue }
+        if ($line.Length -ge 3 -and $line.Substring(0,3) -eq '+++') { continue }
+        if ($line.Length -ge 3 -and $line.Substring(0,3) -eq '---') { continue }
+        $content = $line.Substring(1).TrimStart()
+        if (-not $content) { continue }
+        if ($content.Length -gt 240) { continue }
 
-$n = $stagedPaths.Count
-$subject = if     ($n -eq 1) { "$verb $($stagedPaths[0])" }
-          elseif ($n -le 3) { "$verb $($stagedPaths -join ', ')" }
-          else              { "$verb $n files" }
+        # Imports — capture the imported module path or symbol
+        if ($content -match '^import\s+.*\sfrom\s+[`''""]([^`''"".]+)[`''""]' -or
+            $content -match '^from\s+\S+\s+import\s+([A-Za-z_][A-Za-z0-9_]*)' -or
+            $content -match '^use\s+([A-Za-z_][A-Za-z0-9_:]*)\b' -or
+            $content -match '^require\([`''""]([^`''""]+)[`''""]\)' -or
+            $content -match '^\#\s*include\s+[<"]([^>"]+)[>"]') {
+            $imports.Add($Matches[1]) | Out-Null
+            continue
+        }
+
+        $sym = $null
+        if     ($content -match '^(?:export\s+)?(?:default\s+)?(?:async\s+)?function\s+([A-Za-z_][A-Za-z0-9_]*)')              { $sym = $Matches[1] }
+        elseif ($content -match '^(?:export\s+)?(?:const|let|var)\s+([A-Za-z_][A-Za-z0-9_]*)\s*[=:]')                       { $sym = $Matches[1] }
+        elseif ($content -match '^(?:export\s+)?(?:abstract\s+)?class\s+([A-Z][A-Za-z0-9_]*)')                               { $sym = $Matches[1] }
+        elseif ($content -match '^(?:export\s+)?(?:interface|type)\s+([A-Z][A-Za-z0-9_]*)')                                 { $sym = $Matches[1] }
+        elseif ($content -match '^def\s+([a-z_][a-z0-9_]*)')                                                                 { $sym = $Matches[1] }
+        elseif ($content -match '^pub\s+fn\s+([a-z_][a-z0-9_]*)')                                                            { $sym = $Matches[1] }
+        elseif ($content -match '^pub\s+struct\s+([A-Z][A-Za-z0-9_]*)')                                                       { $sym = $Matches[1] }
+        elseif ($content -match '^func\s+([A-Za-z_][A-Za-z0-9_]*)')                                                          { $sym = $Matches[1] }
+        elseif ($content -match '^(?:public\s+|private\s+|protected\s+)?(?:static\s+)?(?:async\s+)?function\s+([A-Za-z_][A-Za-z0-9_]*)') { $sym = $Matches[1] }
+        elseif ($content -match '^impl\s+(?:<[^>]*>\s+)?([A-Z][A-Za-z0-9_]*)')                                                { $sym = $Matches[1] }
+        elseif ($content -match '^(?:public\s+|private\s+|internal\s+|protected\s+)(?:static\s+)?(?:async\s+)?(?:function\s+)?([A-Za-z_][A-Za-z0-9_]*)') { $sym = $Matches[1] }
+
+        if ($sym -and $sym -notin $skip -and $sym.Length -gt 1) {
+            if     ($sign -eq '+') { $added.Add($sym)   | Out-Null }
+            elseif ($sign -eq '-') { $removed.Add($sym) | Out-Null }
+        }
+    }
+    return @{
+        Added   = @($added   | Select-Object -Unique)
+        Removed = @($removed | Select-Object -Unique)
+        Imports = @($imports | Select-Object -Unique)
+    }
+}
+
+# --- 11. Compose the head (subject) line ----------------------------------
+$type   = Infer-CommitType $stagedPaths
+$scope  = Infer-Scope      $stagedPaths
+$verb   = Get-Verb $type
+$symMap = Get-DiffSymbols $diff
+$addedSyms   = $symMap.Added
+$removedSyms = $symMap.Removed
+
+# Prefer symbols over file names — they say *what* changed, not just *where*.
+$basenames = $stagedPaths | ForEach-Object {
+    $base = Split-Path $_ -Leaf
+    if ($base -match '\.([^.]+)$') { $Matches[1] } else { '' }
+}
+$mainBasename = if ($stagedPaths.Count -eq 1) {
+    $bn = Split-Path $stagedPaths[0] -Leaf
+    ($bn -replace '\.[^.]+$', '')
+} else { '' }
+
+$subject = if ($addedSyms.Count -gt 0 -and $addedSyms.Count -le 4) {
+    "$verb $($addedSyms -join ', ')"
+} elseif ($addedSyms.Count -gt 4) {
+    "$verb $($addedSyms | Select-Object -First 5 -join ', ') +$($addedSyms.Count - 5) more"
+} elseif ($removedSyms.Count -gt 0 -and $removedSyms.Count -le 4) {
+    "$verb $($removedSyms -join ', ')"
+} elseif ($stagedPaths.Count -eq 1) {
+    "$verb $mainBasename"
+} elseif ($stagedPaths.Count -le 3) {
+    $shortNames = $stagedPaths | ForEach-Object { Split-Path $_ -Leaf | ForEach-Object { $_ -replace '\.[^.]+$', '' } }
+    "$verb $($shortNames -join ', ')"
+} else {
+    "$verb $n files"
+}
 
 $scopeText = if ($scope) { "($scope)" } else { '' }
 $head = "$type$scopeText`: $subject"
 
-# --- 12. Compose the body (file list + per-file deltas + summary) ---------
+# --- 12. Compose the body (symbol list, file list, per-file deltas) -------
 $bodyLines = New-Object System.Collections.Generic.List[string]
 $bodyLines.Add('')
+
+if ($addedSyms.Count -gt 0 -or $removedSyms.Count -gt 0 -or $symMap.Imports.Count -gt 0) {
+    if ($addedSyms.Count -gt 0) {
+        $bodyLines.Add('Added:')
+        foreach ($s in $addedSyms) { $bodyLines.Add("- $s") }
+        $bodyLines.Add('')
+    }
+    if ($removedSyms.Count -gt 0) {
+        $bodyLines.Add('Removed:')
+        foreach ($s in $removedSyms) { $bodyLines.Add("- $s") }
+        $bodyLines.Add('')
+    }
+    if ($symMap.Imports.Count -gt 0) {
+        $bodyLines.Add('Imports:')
+        foreach ($i in $symMap.Imports) { $bodyLines.Add("- $i") }
+        $bodyLines.Add('')
+    }
+}
+
 $bodyLines.Add('Files:')
 foreach ($f in $stagedPaths) { $bodyLines.Add("- $f") }
 
-if ($numStat -and $n -gt 1) {
+if ($numStat -and $stagedPaths.Count -gt 1) {
     $bodyLines.Add('')
     $bodyLines.Add('Per-file:')
     foreach ($row in $numStat) {
