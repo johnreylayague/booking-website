@@ -181,7 +181,8 @@ $mainBasename = if ($stagedPaths.Count -eq 1) {
 $subject = if ($addedSyms.Count -gt 0 -and $addedSyms.Count -le 4) {
     "$verb $($addedSyms -join ', ')"
 } elseif ($addedSyms.Count -gt 4) {
-    "$verb $($addedSyms | Select-Object -First 5 -join ', ') +$($addedSyms.Count - 5) more"
+    $firstFive = @($addedSyms | Select-Object -First 5)
+    "$verb $($firstFive -join ', ') +$($addedSyms.Count - 5) more"
 } elseif ($removedSyms.Count -gt 0 -and $removedSyms.Count -le 4) {
     "$verb $($removedSyms -join ', ')"
 } elseif ($stagedPaths.Count -eq 1) {
