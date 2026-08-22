@@ -135,7 +135,7 @@ $diffSample
 "@
 
     # Non-interactive Claude CLI (single-turn, plain text)
-    $output = claude -p $prompt --system-prompt 'You write terse conventional commit messages. Output ONLY the message.' --max-turns 1 2>$null
+    $output = claude -p $prompt --system-prompt 'You write terse conventional commit messages. Output ONLY the message.' 2>$null
 
     # DEBUG: capture prompt, exit, and output
     $debugLog = Join-Path $repoRoot '.claude/hooks/.debug-claude-call.log'
