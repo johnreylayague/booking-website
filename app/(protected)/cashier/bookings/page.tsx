@@ -1,9 +1,9 @@
 import { redirect } from 'next/navigation';
 import {
-  getCashierFilterFacetsAction,
-  getOutOfRangeUpcomingCountAction,
-} from '@/actions/cashier-booking-actions';
-import { isISODate } from '@/data/cashier-filters';
+  getCashierFilterFacets,
+  getOutOfRangeUpcomingCount,
+} from '@/services/booking-service';
+import { validateCashierIsoDate as isISODate } from '@/services/cashier-filter-service';
 import { BookingsTabsClient } from './_components/bookings-tabs-client';
 import type { CashierFilterFacets } from '@/data/booking-dto';
 import { defaultUpcomingTo, todayInVenueTz } from './_lib/date-range';
@@ -95,30 +95,46 @@ export default async function CashierBookingsPage({ searchParams }: PageProps) {
 
   // Filter facets (count badges) — scope them to the active tab's date range so
   // badge counts stay meaningful after a cashier widens the upcoming window.
-  const filterFacets: CashierFilterFacets =
+  const facetsResult =
     tab === 'upcoming'
-      ? await getCashierFilterFacetsAction({
+      ? await getCashierFilterFacets({
           date: range.dateFrom,
           dateFrom: range.dateFrom,
           dateTo: range.dateTo,
           status: 'upcoming',
         })
-      : await getCashierFilterFacetsAction({
+      : await getCashierFilterFacets({
           date: today,
           status: 'all',
         });
+  const filterFacets: CashierFilterFacets =
+    facetsResult.type === 'success'
+      ? facetsResult.data
+      : {
+          channel: { online: 0, walkin: 0 },
+          status: {
+            CONFIRMED: 0,
+            CANCELLED: 0,
+            COMPLETED: 0,
+            REFUNDED: 0,
+            CHECKED_IN: 0,
+            NO_SHOW: 0,
+          },
+          courts: [],
+        };
 
   // Out-of-range count — only meaningful for the Upcoming tab. Drives the
   // "N bookings just outside this range" banner so a cashier who just
   // created or received one doesn't think the system is hiding it.
-  const outOfRangeCount =
-    tab === 'upcoming'
-      ? await getOutOfRangeUpcomingCountAction({
-          today,
-          dateFrom: range.dateFrom,
-          dateTo: range.dateTo,
-        })
-      : 0;
+  let outOfRangeCount = 0;
+  if (tab === 'upcoming') {
+    const res = await getOutOfRangeUpcomingCount({
+      today,
+      dateFrom: range.dateFrom,
+      dateTo: range.dateTo,
+    });
+    outOfRangeCount = res.type === 'success' ? res.data : 0;
+  }
 
   return (
     <BookingsTabsClient

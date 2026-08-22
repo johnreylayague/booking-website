@@ -1,5 +1,5 @@
-import { getCashierBookingsAction } from '@/actions/cashier-booking-actions';
 import { sweepExpiredBookingsToNoShow } from '@/services/cashier-sweep-service';
+import { getCashierBookingsPage } from '@/services/booking-service';
 import { BookingStatus } from '@/prisma/generated/prisma/enums';
 import type { Tab, ChannelFilter } from './query-parsers';
 import { todayInVenueTz } from './date-range';
@@ -32,7 +32,7 @@ export async function fetchTabRows(
         }
       : { date: todayInVenueTz(), status: 'all' };
 
-  const { items } = await getCashierBookingsAction({
+  const result = await getCashierBookingsPage({
     ...args,
     channel: facets.channel,
     statuses: facets.statuses,
@@ -40,5 +40,8 @@ export async function fetchTabRows(
     page: 1,
     pageSize: 200,
   });
-  return items;
+  if (result.type !== 'success') {
+    return [];
+  }
+  return result.data.items;
 }

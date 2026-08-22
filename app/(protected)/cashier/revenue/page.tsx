@@ -1,13 +1,14 @@
 import { redirect } from 'next/navigation';
 import {
-  getRevenueBookingsAction,
-  getRevenueFilterFacetsAction,
-  getRevenueTotalsAction,
-} from '@/actions/revenue-actions';
+  getRevenueBookings,
+  getRevenueFilterFacets,
+  getRevenueTotals,
+} from '@/services/cashier-revenue-service';
 import { RevenueClient } from './_components/revenue-client';
-import { isISODate } from '@/data/cashier-filters';
-import { parseCashierFilterParams } from '@/data/revenue-params';
-import type { CashierFilterFacets } from '@/data/booking-dto';
+import {
+  validateCashierIsoDate as isISODate,
+  parseCashierFilterParamsFromRecord as parseCashierFilterParams,
+} from '@/services/cashier-filter-service';
 import { defaultFrom, defaultTo } from './_lib/date-range';
 
 const DEFAULT_PAGE_SIZE = 10;
@@ -61,13 +62,19 @@ export default async function CashierRevenuePage({ searchParams }: PageProps) {
   };
   const [{ items, total, totalPages }, filterFacets, rangeTotals] =
     await Promise.all([
-      getRevenueBookingsAction({
+      getRevenueBookings({
         ...filterArgs,
         page,
         pageSize,
       }),
-      getRevenueFilterFacetsAction({ from, to }),
-      getRevenueTotalsAction(filterArgs),
+      getRevenueFilterFacets(from, to),
+      getRevenueTotals({
+        from,
+        to,
+        channel: filterArgs.channel,
+        statuses: filterArgs.statuses,
+        courtIds: filterArgs.courtIds,
+      }),
     ]);
 
   const safePage = Math.min(page, totalPages);
@@ -82,7 +89,7 @@ export default async function CashierRevenuePage({ searchParams }: PageProps) {
       total={total}
       totalPages={totalPages}
       activeFilters={{ channel, statuses, courtIds }}
-      facets={filterFacets as CashierFilterFacets}
+      facets={filterFacets}
       rangeTotals={rangeTotals}
     />
   );

@@ -1,15 +1,16 @@
 import type { NextRequest } from 'next/server';
 import { requirePageAccess } from '@/services/page-service';
+import { getRevenueTotals } from '@/services/cashier-revenue-service';
+import { findAllBookingsForExport } from '@/actions/revenue-actions';
 import {
-  findAllBookingsForExport,
-  getRevenueTotalsAction,
-} from '@/actions/revenue-actions';
-import { parseCashierFilterParams } from '@/data/revenue-params';
+  validateCashierIsoDate as isISODate,
+  parseCashierFilterParamsFromRecord,
+} from '@/services/cashier-filter-service';
 import {
   buildRevenueWorkbook,
   revenueExportFilename,
 } from '@/data/revenue-export';
-import { isISODate } from '@/data/cashier-filters';
+import { defaultFrom, defaultTo } from '../_lib/date-range';
 
 // GET /cashier/revenue/export?from=YYYY-MM-DD&to=YYYY-MM-DD[&channel=...&status=...&court=...]
 //
@@ -22,23 +23,6 @@ import { isISODate } from '@/data/cashier-filters';
 // runForce: `nodejs` — ExcelJS needs Node APIs (Buffer, fs) for
 // `xlsx.writeBuffer`; default edge runtime would error out.
 export const runtime = 'nodejs';
-
-function defaultFrom(): string {
-  const d = new Date();
-  d.setMonth(d.getMonth() - 1);
-  const y = d.getFullYear();
-  const m = String(d.getMonth() + 1).padStart(2, '0');
-  const day = String(d.getDate()).padStart(2, '0');
-  return `${y}-${m}-${day}`;
-}
-
-function defaultTo(): string {
-  const d = new Date();
-  const y = d.getFullYear();
-  const m = String(d.getMonth() + 1).padStart(2, '0');
-  const day = String(d.getDate()).padStart(2, '0');
-  return `${y}-${m}-${day}`;
-}
 
 export async function GET(req: NextRequest) {
   // Auth gate — same shape as the protected layout uses. The route is
@@ -60,7 +44,7 @@ export async function GET(req: NextRequest) {
     return new Response('Invalid date range', { status: 400 });
   }
 
-  const { channel, statuses, courtIds } = parseCashierFilterParams({
+  const { channel, statuses, courtIds } = parseCashierFilterParamsFromRecord({
     channel: sp.get('channel') ?? undefined,
     status: sp.get('status') ?? undefined,
     court: sp.get('court') ?? undefined,
@@ -78,7 +62,13 @@ export async function GET(req: NextRequest) {
   };
   const [rows, totals] = await Promise.all([
     findAllBookingsForExport(exportArgs),
-    getRevenueTotalsAction(exportArgs),
+    getRevenueTotals({
+      from,
+      to,
+      channel: exportArgs.channel,
+      statuses: exportArgs.statuses,
+      courtIds: exportArgs.courtIds,
+    }),
   ]);
 
   const wb = buildRevenueWorkbook(rows, totals, {
