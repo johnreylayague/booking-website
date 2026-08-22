@@ -33,8 +33,9 @@ if (-not [string]::IsNullOrWhiteSpace($rawInput)) {
                     $script:lastText = $text
                 }
             }
-            # Skip recap when last turn had no tools AND its text was short
-            if (-not $hadTools -and ($null -ne $lastText) -and $lastText.Length -lt 200) {
+            # Skip recap unless last turn actually used tools.
+            # Pure-text responses never trigger, so chat loops don't loop.
+            if (-not $hadTools) {
                 $shouldSummarize = $false
             }
         }
