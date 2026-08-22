@@ -1,3 +1,0 @@
-test-auto-commit-msg
-
-Marker file to verify the Stop hook now uses AI-generated commit messages.

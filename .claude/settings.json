@@ -29,7 +29,7 @@
             "type": "command",
             "command": "powershell.exe -NoProfile -ExecutionPolicy Bypass -File .claude/hooks/stop-auto-commit.ps1",
             "timeout": 120,
-            "statusMessage": "Auto-committing changes..."
+            "statusMessage": "Auto-committing pending changes..."
           }
         ]
       }
