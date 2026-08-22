@@ -4,3 +4,9 @@ OUTPUT_LEN=-1
 OUTPUT_RAW:
 
 ---
+=== 2026-08-23T04:21:17.1903053+08:00 ===
+EXIT=1
+OUTPUT_LEN=28
+OUTPUT_RAW:
+Error: Reached max turns (1)
+---
