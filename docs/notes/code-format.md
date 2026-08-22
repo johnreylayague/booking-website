@@ -2,8 +2,8 @@
 
 ## 1. JSX Array Callbacks
 
-* Always use `{}` block body with explicit `return`.
-* Never use implicit returns in `.map()`, `.filter()`, `.flatMap()` when returning JSX.
+- Always use `{}` block body with explicit `return`.
+- Never use implicit returns in `.map()`, `.filter()`, `.flatMap()` when returning JSX.
 
 **Goal:** Consistency and easier future edits.
 
@@ -21,9 +21,9 @@ route/
 
 Rules:
 
-* JSX → `_components/`
-* Non-JSX logic → `_lib/`
-* Never mix responsibilities.
+- JSX → `_components/`
+- Non-JSX logic → `_lib/`
+- Never mix responsibilities.
 
 ---
 
@@ -37,9 +37,9 @@ export default async function Page() {}
 
 Do not put:
 
-* Components
-* Helper functions
-* Utility logic
+- Components
+- Helper functions
+- Utility logic
 
 Extract them:
 
@@ -58,7 +58,7 @@ Always import types at the top.
 Avoid:
 
 ```ts
-import('module').Type
+import('module').Type;
 ```
 
 Prefer:
@@ -139,11 +139,11 @@ data/dto-helpers.ts
 
 Examples:
 
-* Date formatting
-* Time formatting
-* Parsers
-* Permission matching
-* Shared mappers
+- Date formatting
+- Time formatting
+- Parsers
+- Permission matching
+- Shared mappers
 
 DTO files import helpers; helpers do not import DTO files.
 
@@ -160,13 +160,13 @@ Every DTO function must:
 Avoid:
 
 ```ts
-return prisma.booking.findMany()
+return prisma.booking.findMany();
 ```
 
 Avoid:
 
 ```ts
-rows.map(mapBooking)
+rows.map(mapBooking);
 ```
 
 Prefer:
@@ -202,16 +202,16 @@ if (state.signedIn)
 
 Also:
 
-* `redirect()` only belongs in:
+- `redirect()` only belongs in:
 
-  * Pages
-  * Layouts
+  - Pages
+  - Layouts
 
 Never inside:
 
-* services
-* data
-* actions
+- services
+- data
+- actions
 
 ---
 
@@ -222,7 +222,7 @@ Never chain async calls with property access.
 Avoid:
 
 ```ts
-(await headers()).get('path')
+(await headers()).get('path');
 ```
 
 Prefer:
@@ -376,20 +376,29 @@ const onSubmit = handleSubmit(async (data) => {
   });
 });
 
-return <Button disabled={isPending}>{isPending ? 'Logging in...' : 'Login'}</Button>;
+return (
+  <Button disabled={isPending}>{isPending ? 'Logging in...' : 'Login'}</Button>
+);
 ```
 
 ### ✅ Do — destructure `isSubmitting` from RHF
 
 ```tsx
-const { handleSubmit, formState: { isSubmitting } } = useForm<LoginFormData>({ /* ... */ });
+const {
+  handleSubmit,
+  formState: { isSubmitting },
+} = useForm<LoginFormData>({/* ... */});
 
 const onSubmit = handleSubmit(async (data) => {
   const result = await login(data);
   /* ... */
 });
 
-return <Button disabled={isSubmitting}>{isSubmitting ? 'Logging in...' : 'Login'}</Button>;
+return (
+  <Button disabled={isSubmitting}>
+    {isSubmitting ? 'Logging in...' : 'Login'}
+  </Button>
+);
 ```
 
 ### Why
@@ -415,24 +424,69 @@ The project follows these principles:
 
 1. **Keep files single-purpose**
 
-   * Pages describe routes.
-   * Components render UI.
-   * Lib contains logic.
-   * Data contains queries.
+   - Pages describe routes.
+   - Components render UI.
+   - Lib contains logic.
+   - Data contains queries.
 
 2. **Make code obvious**
 
-   * Explicit returns.
-   * Explicit types.
-   * Explicit variables.
-   * Explicit mappings.
+   - Explicit returns.
+   - Explicit types.
+   - Explicit variables.
+   - Explicit mappings.
 
 3. **Avoid hidden behavior**
 
-   * No magic Prisma → DTO conversions.
-   * No inline async chains.
-   * No hidden helpers.
+   - No magic Prisma → DTO conversions.
+   - No inline async chains.
+   - No hidden helpers.
 
 4. **Prefer clarity over fewer lines**
 
-   * More lines are acceptable if they make intent obvious.
+   - More lines are acceptable if they make intent obvious.
+
+---
+
+## 15. DTO Return Types — Prefer Named Interfaces Over `Awaited<ReturnType<typeof fn>>`
+
+### Rule
+
+When a service exposes a DTO-shaped payload (data returned to a page, passed between layers, or surfaced in a result type), **import a named interface from `data/dto-types.ts`** and use it directly. Do not infer the shape by chaining `Awaited<ReturnType<typeof someDtoFn>>` — that couples the consumer's type to the data function's return and hides the shape behind a derived alias.
+
+### ❌ Don't — derive the DTO shape from the data function's inferred return
+
+```ts
+// services/customer-profile-service.ts
+import { getProfile } from '@/data/profile';
+
+export interface CustomerProfileData {
+  profile: Awaited<ReturnType<typeof getProfile>>; // ← shape hidden behind derivation
+}
+```
+
+### ✅ Do — import a named interface from `data/dto-types.ts`
+
+```ts
+// services/customer-profile-service.ts
+import type { ProfileDTO } from '@/data/dto-types';
+
+export interface CustomerProfileData {
+  profile: ProfileDTO | null;
+}
+```
+
+### Why
+
+- **Visible shape** — `ProfileDTO` reads at the call site; no need to chase `getProfile` to learn the field set.
+- **Decoupled from inference** — renaming a Prisma field in `getProfile` doesn't silently change the service's exported interface; the DTO file owns the contract.
+- **Honest nullability** — `Awaited<ReturnType<typeof getProfile>>` collapses `null` into the inferred union only if the data function explicitly typed it that way; a named DTO states the nullability once, in one place.
+- **Mirrors `code-format.md` §6 and §8** — DTO interfaces belong in `data/dto-types.ts`; DTO functions carry explicit return types. This rule closes the loop on the consumer side.
+
+### Applies to
+
+All `*.ts` files in `services/` that wrap a data-layer DTO.
+
+### Reference
+
+First applied at `services/customer-profile-service.ts:7` (`Awaited<ReturnType<typeof getProfile>>`). Mirrors the "DTO interfaces belong in `data/dto-types.ts`" rule in §6 and the "explicit return types" rule in §8.
