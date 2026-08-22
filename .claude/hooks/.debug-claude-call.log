@@ -10,3 +10,27 @@ OUTPUT_LEN=28
 OUTPUT_RAW:
 Error: Reached max turns (1)
 ---
+=== 2026-08-23T04:22:32.7071780+08:00 ===
+EXIT=1
+OUTPUT_LEN=28
+OUTPUT_RAW:
+Error: Reached max turns (1)
+---
+=== 2026-08-23T04:22:33.3662184+08:00 ===
+EXIT=0
+OUTPUT_LEN=59
+OUTPUT_RAW:
+fix(cli): quote $prompt to prevent PowerShell arg splitting
+---
+=== 2026-08-23T04:22:33.8378249+08:00 ===
+EXIT=0
+OUTPUT_LEN=59
+OUTPUT_RAW:
+fix(cli): quote $prompt to prevent PowerShell arg splitting
+---
+=== 2026-08-23T04:22:34.3003394+08:00 ===
+EXIT=0
+OUTPUT_LEN=59
+OUTPUT_RAW:
+fix(cli): quote $prompt to prevent PowerShell arg splitting
+---
