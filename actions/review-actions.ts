@@ -45,7 +45,7 @@ export async function submitReview(data: {
         message: 'An error occurred. Please try again.',
       };
     }
-    revalidatePath(`/courts/${parsed.data.courtId}`);
+    revalidatePath('/courts', 'page');
     revalidatePath(ROUTES.CUSTOMER_BOOKINGS);
     return {
       type: ActionResult.SUCCESS,

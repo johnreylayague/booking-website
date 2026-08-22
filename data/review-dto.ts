@@ -11,7 +11,6 @@ import { TIME_ZONE } from '@/constants/timezone';
  */
 export interface ReviewDTO {
   id: string;
-  courtUuid: string;
   userId: string;
   userName: string;
   rating: number;
@@ -28,7 +27,6 @@ export async function getReviewsDTO(courtId: number) {
 
   return reviews.map((r) => ({
     id: r.uuid,
-    courtUuid: r.courtId.toString(),
     userId: r.userId,
     userName: r.user.name,
     rating: Number(r.rating),
