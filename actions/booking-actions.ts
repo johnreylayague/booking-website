@@ -23,14 +23,14 @@ import { ActionResult } from '@/utils/action-result';
 import { requireAuth } from '@/actions/auth-actions';
 
 export async function getAvailableSlots(
-  courtDbId: number,
+  courtId: number,
   dateStr: string
 ): Promise<TimeSlot[]> {
-  return getAvailableSlotsForDate(courtDbId, dateStr);
+  return getAvailableSlotsForDate(courtId, dateStr);
 }
 
 export async function bookCourt(data: {
-  courtDbId: number;
+  courtId: number;
   date: string;
   startTime: string;
   endTime: string;
@@ -62,7 +62,7 @@ export async function bookCourt(data: {
 
   const result = await createBookingForUser({
     permissionKey: PERMISSIONS.BOOKINGS_CREATE,
-    courtDbId: parsed.data.courtDbId,
+    courtId: parsed.data.courtId,
     date: parsed.data.date,
     startTime: parsed.data.startTime,
     endTime: parsed.data.endTime,
@@ -95,9 +95,9 @@ export async function bookCourt(data: {
  * ownership and the cancel rule (CONFIRMED + future startTime) — any failure
  * is surfaced via the `FORBIDDEN` branch with a human-readable message.
  */
-export async function cancelBooking(
-  data: { referenceNumber: string }
-): Promise<CancelBookingFormState> {
+export async function cancelBooking(data: {
+  referenceNumber: string;
+}): Promise<CancelBookingFormState> {
   const user = await requireAuth();
 
   const parsed = cancelBookingInputSchema.safeParse(data);

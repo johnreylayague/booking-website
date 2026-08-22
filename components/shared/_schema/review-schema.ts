@@ -2,9 +2,15 @@ import { z } from 'zod';
 import { ActionResult } from '@/utils/action-result';
 
 export const reviewFormSchema = z.object({
-  courtDbId: z.number({ message: 'Invalid court' }),
-  rating: z.number().int().max(5, { message: 'Rating must be between 1 and 5' }),
-  comment: z.string().max(1000, { message: 'Comment must be 1000 characters or less' }).optional(),
+  courtId: z.number({ message: 'Invalid court' }),
+  rating: z
+    .number()
+    .int()
+    .max(5, { message: 'Rating must be between 1 and 5' }),
+  comment: z
+    .string()
+    .max(1000, { message: 'Comment must be 1000 characters or less' })
+    .optional(),
 });
 
 export type ReviewFormData = z.infer<typeof reviewFormSchema>;
@@ -14,9 +20,16 @@ export type ReviewFieldErrorEntries = [keyof ReviewFormData, string[]][];
 
 /** Schema for validating submitReview action input. */
 export const reviewCreateSchema = z.object({
-  courtDbId: z.number({ message: 'Invalid court' }),
-  rating: z.number().int().min(1).max(5, { message: 'Rating must be between 1 and 5' }),
-  comment: z.string().max(1000, { message: 'Comment must be 1000 characters or less' }).optional(),
+  courtId: z.number({ message: 'Invalid court' }),
+  rating: z
+    .number()
+    .int()
+    .min(1)
+    .max(5, { message: 'Rating must be between 1 and 5' }),
+  comment: z
+    .string()
+    .max(1000, { message: 'Comment must be 1000 characters or less' })
+    .optional(),
 });
 
 export type ReviewCreateData = z.infer<typeof reviewCreateSchema>;

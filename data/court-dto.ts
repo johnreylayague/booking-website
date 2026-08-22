@@ -27,13 +27,13 @@ export type SportType = 'tennis' | 'basketball' | 'badminton' | 'pickleball';
 export interface CourtDTO {
   id: string;
   uuid: string;
-  courtDbId: number;
+  courtId: number;
   name: string;
   sport: SportType;
   venue: string;
   venueUuid: string;
-  venueDbId: number;
-  sportTypeDbId: number;
+  venueId: number;
+  sportTypeId: number;
   sportTypeUuid: string;
   sportTypeName: string;
   description: string;
@@ -60,7 +60,9 @@ export async function getCourtDTO(uuid: string): Promise<CourtDTO | null> {
       venue: true,
       sportType: true,
       operatingHours: {
-        include: { slots: { select: { hour: true }, orderBy: { hour: 'asc' } } },
+        include: {
+          slots: { select: { hour: true }, orderBy: { hour: 'asc' } },
+        },
       },
     },
   });
@@ -70,13 +72,13 @@ export async function getCourtDTO(uuid: string): Promise<CourtDTO | null> {
   return {
     id: court.uuid,
     uuid: court.uuid,
-    courtDbId: court.id,
+    courtId: court.id,
     name: court.name,
     sport: court.sportType.name as CourtDTO['sport'],
     venue: court.venue.name,
     venueUuid: court.venue.uuid,
-    venueDbId: court.venue.id,
-    sportTypeDbId: court.sportType.id,
+    venueId: court.venue.id,
+    sportTypeId: court.sportType.id,
     sportTypeUuid: court.sportType.uuid,
     sportTypeName: court.sportType.name,
     description: court.description ?? '',
@@ -194,7 +196,9 @@ export async function getCourts(
         venue: true,
         sportType: true,
         operatingHours: {
-          include: { slots: { select: { hour: true }, orderBy: { hour: 'asc' } } },
+          include: {
+            slots: { select: { hour: true }, orderBy: { hour: 'asc' } },
+          },
         },
       },
       orderBy: { createdAt: 'desc' },
@@ -207,15 +211,15 @@ export async function getCourts(
   const items: CourtDTO[] = courts.map((court) => ({
     id: court.uuid,
     uuid: court.uuid,
-    courtDbId: court.id,
+    courtId: court.id,
     name: court.name,
     sport: court.sportType.name.toLowerCase() as CourtDTO['sport'],
-    sportTypeDbId: court.sportTypeId,
+    sportTypeId: court.sportTypeId,
     sportTypeUuid: court.sportType.uuid,
     sportTypeName: court.sportType.name,
     venue: court.venue.name,
     venueUuid: court.venue.uuid,
-    venueDbId: court.venueId,
+    venueId: court.venueId,
     description: court.description || '',
     images: parseJsonStringArray(court.images),
     pricePerHour: Number(court.pricePerHour),
@@ -252,16 +256,16 @@ export async function getCourts(
  * Court lookup by UUID with full nested venue/sportType/operatingHours
  * data. Returns null when the court doesn't exist.
  */
-export async function getCourtById(
-  uuid: string
-): Promise<CourtDTO | null> {
+export async function getCourtById(uuid: string): Promise<CourtDTO | null> {
   const court = await prisma.court.findUnique({
     where: { uuid },
     include: {
       venue: true,
       sportType: true,
       operatingHours: {
-        include: { slots: { select: { hour: true }, orderBy: { hour: 'asc' } } },
+        include: {
+          slots: { select: { hour: true }, orderBy: { hour: 'asc' } },
+        },
       },
     },
   });
@@ -271,15 +275,15 @@ export async function getCourtById(
   return {
     id: court.uuid,
     uuid: court.uuid,
-    courtDbId: court.id,
+    courtId: court.id,
     name: court.name,
     sport: court.sportType.name.toLowerCase() as CourtDTO['sport'],
-    sportTypeDbId: court.sportTypeId,
+    sportTypeId: court.sportTypeId,
     sportTypeUuid: court.sportType.uuid,
     sportTypeName: court.sportType.name,
     venue: court.venue.name,
     venueUuid: court.venue.uuid,
-    venueDbId: court.venueId,
+    venueId: court.venueId,
     description: court.description || '',
     images: Array.isArray(court.images)
       ? court.images
@@ -313,7 +317,10 @@ export async function getCourtById(
       };
     }),
     coordinates: court.coordinates
-      ? (JSON.parse(court.coordinates as string) as { lat: number; lng: number })
+      ? (JSON.parse(court.coordinates as string) as {
+          lat: number;
+          lng: number;
+        })
       : undefined,
   };
 }

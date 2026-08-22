@@ -2,10 +2,12 @@ import 'server-only';
 
 import { Prisma } from '@/prisma/generated/prisma/client';
 import { prisma } from '@/lib/prisma';
-import { requirePermission, type RequirePermissionResult } from '@/services/permission-service';
+import {
+  requirePermission,
+  type RequirePermissionResult,
+} from '@/services/permission-service';
 import { PERMISSIONS } from '@/constants/permissions';
 import { ActionResult } from '@/utils/action-result';
-
 
 /**
  * Review service — auth + orchestration layer.
@@ -14,7 +16,7 @@ import { ActionResult } from '@/utils/action-result';
  * This service adds `requirePermission` and orchestrates the transaction.
  */
 export async function createReviewForUser(data: {
-  courtDbId: number;
+  courtId: number;
   rating: number;
   comment?: string;
 }): Promise<{ reviewId: string } | RequirePermissionResult> {
@@ -28,7 +30,7 @@ export async function createReviewForUser(data: {
     // Create the review
     const review = await tx.review.create({
       data: {
-        courtId: data.courtDbId,
+        courtId: data.courtId,
         userId: user.id,
         rating: data.rating,
         comment: data.comment ?? '',
@@ -37,13 +39,13 @@ export async function createReviewForUser(data: {
 
     // Recompute court aggregate
     const agg = await tx.review.aggregate({
-      where: { courtId: data.courtDbId },
+      where: { courtId: data.courtId },
       _avg: { rating: true },
       _count: { rating: true },
     });
 
     await tx.court.update({
-      where: { id: data.courtDbId },
+      where: { id: data.courtId },
       data: {
         rating: agg._avg.rating ?? 0,
         reviewCount: agg._count.rating,

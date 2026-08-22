@@ -11,10 +11,8 @@ import type {
   UnexpectedResult,
 } from '@/utils/action-result';
 
-type CourtWithDbId = CourtDTO & { courtDbId: number };
-
 export interface CourtDetailPageData {
-  court: CourtWithDbId;
+  court: CourtDTO;
   isEligible: boolean;
   reviews: ReviewDTO[];
 }
@@ -44,13 +42,13 @@ export async function getCourtDetailPageData(
     let isEligible = false;
     if (user) {
       const pastBookings = await findUserPastBookingsForCourt(
-        court.courtDbId,
+        court.courtId,
         user.id
       );
       isEligible = pastBookings.length > 0;
     }
 
-    const rawReviews = await getReviewsDTO(court.courtDbId);
+    const rawReviews = await getReviewsDTO(court.courtId);
     const reviews = rawReviews.map((r) => ({ ...r, comment: r.comment ?? '' }));
 
     return {

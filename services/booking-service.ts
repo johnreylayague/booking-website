@@ -83,7 +83,11 @@ export async function getBookingForView(
 ): Promise<GetBookingForViewResult> {
   const perm = await requirePermission(PERMISSIONS.BOOKINGS_VIEW);
   if (perm.type === ActionResult.UNAUTHORIZED) {
-    return { type: ActionResult.UNAUTHORIZED, data: null, message: perm.message };
+    return {
+      type: ActionResult.UNAUTHORIZED,
+      data: null,
+      message: perm.message,
+    };
   }
   if (perm.type === ActionResult.FORBIDDEN) {
     return { type: ActionResult.FORBIDDEN, data: null, message: perm.message };
@@ -113,8 +117,6 @@ export async function getBookingForView(
     };
   }
 }
-
-
 
 /** Result union for the admin dashboard — composed from per-branch types. */
 export type GetAdminDashboardResult =
@@ -211,7 +213,11 @@ export async function getAdminBookingsPage(params: {
 }): Promise<GetAdminBookingsPageResult> {
   const perm = await requirePermission(AUTH_PERMISSIONS.ADMIN_ACCESS);
   if (perm.type === ActionResult.UNAUTHORIZED) {
-    return { type: ActionResult.UNAUTHORIZED, data: null, message: perm.message };
+    return {
+      type: ActionResult.UNAUTHORIZED,
+      data: null,
+      message: perm.message,
+    };
   }
   if (perm.type === ActionResult.FORBIDDEN) {
     return { type: ActionResult.FORBIDDEN, data: null, message: perm.message };
@@ -270,20 +276,20 @@ export interface TimeSlot {
 
 /** List available booking slots for a court on a date. Public. */
 export async function getAvailableSlotsForDate(
-  courtDbId: number,
+  courtId: number,
   dateStr: string
 ): Promise<TimeSlot[]> {
   const date = new Date(`${dateStr}T00:00:00.000Z`);
   const dayOfWeek = getDayOfWeekPht(date);
 
-  const operatingHours = await findOperatingHoursForDay(courtDbId, dayOfWeek);
+  const operatingHours = await findOperatingHoursForDay(courtId, dayOfWeek);
   if (!operatingHours || operatingHours.closed) {
     return [];
   }
 
   const [bookings, blockedSlots] = await Promise.all([
-    findConfirmedBookingsForCourtDate(courtDbId, date),
-    findBlockedSlotsForCourt(courtDbId),
+    findConfirmedBookingsForCourtDate(courtId, date),
+    findBlockedSlotsForCourt(courtId),
   ]);
 
   const dateOnly = date.toISOString().split('T')[0];
@@ -321,15 +327,15 @@ export async function getAvailableSlotsForDate(
 // Cashier read use-case
 // ─────────────────────────────────────────────────────────────────────────────
 
-
 /**
  * Translate the UI status filter (which can be the derived 'upcoming'
  * or any BookingStatus) into the `statuses` array the DTO expects,
  * plus an optional `startAt > now` filter for the 'upcoming' case.
  */
-function translateCashierStatusFilter(
-  status: CashierRowStatus | 'all'
-): { statuses: BookingStatus[]; startAtFilter: Date | null } {
+function translateCashierStatusFilter(status: CashierRowStatus | 'all'): {
+  statuses: BookingStatus[];
+  startAtFilter: Date | null;
+} {
   if (status === 'all') {
     return { statuses: [], startAtFilter: null };
   }
@@ -374,7 +380,11 @@ export async function getCashierBookingsPage(params: {
 }): Promise<GetCashierBookingsPageResult> {
   const perm = await requirePermission(PERMISSIONS.BOOKINGS_VIEW);
   if (perm.type === ActionResult.UNAUTHORIZED) {
-    return { type: ActionResult.UNAUTHORIZED, data: null, message: perm.message };
+    return {
+      type: ActionResult.UNAUTHORIZED,
+      data: null,
+      message: perm.message,
+    };
   }
   if (perm.type === ActionResult.FORBIDDEN) {
     return { type: ActionResult.FORBIDDEN, data: null, message: perm.message };
@@ -416,10 +426,7 @@ export async function getCashierBookingsPage(params: {
         data: {
           items: paged,
           total: filtered.length,
-          totalPages: Math.max(
-            1,
-            Math.ceil(filtered.length / params.pageSize)
-          ),
+          totalPages: Math.max(1, Math.ceil(filtered.length / params.pageSize)),
         },
         message: 'Cashier bookings loaded.',
       };
@@ -478,7 +485,11 @@ export async function getCashierFilterFacets(params: {
 }): Promise<GetCashierFilterFacetsResult> {
   const perm = await requirePermission(PERMISSIONS.BOOKINGS_VIEW);
   if (perm.type === ActionResult.UNAUTHORIZED) {
-    return { type: ActionResult.UNAUTHORIZED, data: null, message: perm.message };
+    return {
+      type: ActionResult.UNAUTHORIZED,
+      data: null,
+      message: perm.message,
+    };
   }
   if (perm.type === ActionResult.FORBIDDEN) {
     return { type: ActionResult.FORBIDDEN, data: null, message: perm.message };
@@ -534,7 +545,11 @@ export async function getOutOfRangeUpcomingCount(params: {
 }): Promise<GetOutOfRangeUpcomingCountResult> {
   const perm = await requirePermission(PERMISSIONS.BOOKINGS_VIEW);
   if (perm.type === ActionResult.UNAUTHORIZED) {
-    return { type: ActionResult.UNAUTHORIZED, data: null, message: perm.message };
+    return {
+      type: ActionResult.UNAUTHORIZED,
+      data: null,
+      message: perm.message,
+    };
   }
   if (perm.type === ActionResult.FORBIDDEN) {
     return { type: ActionResult.FORBIDDEN, data: null, message: perm.message };
@@ -573,7 +588,7 @@ export type CreateBookingResult =
 /** Customer creates a booking. Auth is handled inline — no @/services/ imports. */
 export async function createBookingForUser(data: {
   permissionKey: string;
-  courtDbId: number;
+  courtId: number;
   date: string;
   startTime: string;
   endTime: string;
@@ -612,7 +627,7 @@ export async function createBookingForUser(data: {
     const date = parseISO(`${data.date}T00:00:00.000Z`);
 
     const overlapping = await findOverlappingBookings({
-      courtDbId: data.courtDbId,
+      courtId: data.courtId,
       date,
       startTime: newStart,
       endTime: newEnd,
@@ -637,7 +652,7 @@ export async function createBookingForUser(data: {
     const booking = await createBooking({
       profileId,
       idempotencyKey: data.idempotencyKey,
-      courtId: data.courtDbId,
+      courtId: data.courtId,
       date,
       startTime: newStart,
       endTime: newEnd,
@@ -689,7 +704,11 @@ export async function cancelBookingForUser(input: {
 }): Promise<CancelBookingResult> {
   const perm = await requirePermission(PERMISSIONS.BOOKINGS_UPDATE);
   if (perm.type === ActionResult.UNAUTHORIZED) {
-    return { type: ActionResult.UNAUTHORIZED, data: null, message: perm.message };
+    return {
+      type: ActionResult.UNAUTHORIZED,
+      data: null,
+      message: perm.message,
+    };
   }
   if (perm.type === ActionResult.FORBIDDEN) {
     return { type: ActionResult.FORBIDDEN, data: null, message: perm.message };
@@ -768,7 +787,11 @@ export async function checkInBooking(input: {
 }): Promise<CheckInBookingResult> {
   const perm = await requirePermission(PERMISSIONS.BOOKINGS_UPDATE);
   if (perm.type === ActionResult.UNAUTHORIZED) {
-    return { type: ActionResult.UNAUTHORIZED, data: null, message: perm.message };
+    return {
+      type: ActionResult.UNAUTHORIZED,
+      data: null,
+      message: perm.message,
+    };
   }
   if (perm.type === ActionResult.FORBIDDEN) {
     return { type: ActionResult.FORBIDDEN, data: null, message: perm.message };
@@ -849,7 +872,11 @@ export async function markNoShow(input: {
 }): Promise<MarkNoShowResult> {
   const perm = await requirePermission(PERMISSIONS.BOOKINGS_UPDATE);
   if (perm.type === ActionResult.UNAUTHORIZED) {
-    return { type: ActionResult.UNAUTHORIZED, data: null, message: perm.message };
+    return {
+      type: ActionResult.UNAUTHORIZED,
+      data: null,
+      message: perm.message,
+    };
   }
   if (perm.type === ActionResult.FORBIDDEN) {
     return { type: ActionResult.FORBIDDEN, data: null, message: perm.message };

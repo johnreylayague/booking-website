@@ -57,18 +57,18 @@ export async function findProfileIdByUserId(userId: string): Promise<number> {
  * (UTC midnight + PHT hour), matching the convention used everywhere else.
  */
 export async function findOverlappingBookings(params: {
-  courtDbId: number;
+  courtId: number;
   date: Date;
   startTime: Date;
   endTime: Date;
 }): Promise<{ startTime: Date; endTime: Date }[]> {
   const rows = await prisma.booking.findMany({
     where: {
-      courtId: params.courtDbId,
+      courtId: params.courtId,
       date: params.date,
       status: { in: ['CONFIRMED', 'CHECKED_IN', 'COMPLETED'] },
       startTime: { lt: params.endTime },
-      endTime:   { gt: params.startTime },
+      endTime: { gt: params.startTime },
     },
     select: { startTime: true, endTime: true },
   });
@@ -363,8 +363,8 @@ export async function createBooking(
 export interface CustomerBookingDTO {
   id: string;
   referenceNumber: string;
-  courtDbId: number; // internal court ID (int) — used for review eligibility
-  courtUuid: string; // UUID string — used for href link to /courts/[uuid]
+  courtId: number; // used for review eligibility
+  courtUuid: string; // used for href link to /courts/[uuid]
   courtName: string;
   venue: string;
   date: string;
@@ -403,7 +403,7 @@ export async function findCustomerBookings(
   const bookings = rows.map((b) => ({
     id: b.id,
     referenceNumber: b.referenceNumber,
-    courtDbId: b.court.id,
+    courtId: b.court.id,
     courtUuid: b.court.uuid,
     courtName: b.court.name,
     venue: b.court.location,
@@ -457,7 +457,7 @@ export async function findCustomerNextBooking(
   return {
     id: row.id,
     referenceNumber: row.referenceNumber,
-    courtDbId: row.court.id,
+    courtId: row.court.id,
     courtUuid: row.court.uuid,
     courtName: row.court.name,
     venue: row.court.location,
@@ -499,12 +499,12 @@ export async function findCustomerPendingReviewCourts(
       court: { select: { id: true, name: true } },
     },
   });
-  const seen = new Map<number, { courtDbId: number; courtName: string }>();
+  const seen = new Map<number, { courtId: number; courtName: string }>();
   for (const b of rows) {
     const endAt = new Date(b.date + 'T' + b.endTime);
     if (Number.isNaN(endAt.getTime()) || endAt >= now) continue;
     if (!seen.has(b.court.id)) {
-      seen.set(b.court.id, { courtDbId: b.court.id, courtName: b.court.name });
+      seen.set(b.court.id, { courtId: b.court.id, courtName: b.court.name });
     }
   }
   return Array.from(seen.values());
@@ -597,7 +597,7 @@ export async function findCustomerBookingByRef(
   return {
     id: row.id,
     referenceNumber: row.referenceNumber,
-    courtDbId: row.court.id,
+    courtId: row.court.id,
     courtUuid: row.court.uuid,
     courtName: row.court.name,
     venue: row.court.location,

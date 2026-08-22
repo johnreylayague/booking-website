@@ -6,11 +6,11 @@ import { ReviewBanner } from './review-banner';
 import { ReviewDialog } from '@/components/shared/review-dialog';
 
 interface ReviewSectionProps {
-  courtDbId: number;
+  courtId: number;
   courtName: string;
 }
 
-export function ReviewSection({ courtDbId, courtName }: ReviewSectionProps) {
+export function ReviewSection({ courtId, courtName }: ReviewSectionProps) {
   const [open, setOpen] = useState(true);
   const router = useRouter();
 
@@ -29,13 +29,17 @@ export function ReviewSection({ courtDbId, courtName }: ReviewSectionProps) {
         <ReviewDialog
           open={open}
           onOpenChange={setOpen}
-          courtDbId={courtDbId}
+          courtId={courtId}
           courtName={courtName}
           onSubmitted={handleSubmitted}
           onDismiss={handleDismiss}
         />
       ) : (
-        <ReviewBanner courtName={courtName} open={open} onOpenChange={setOpen} />
+        <ReviewBanner
+          courtName={courtName}
+          open={open}
+          onOpenChange={setOpen}
+        />
       )}
     </>
   );

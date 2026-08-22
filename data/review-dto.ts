@@ -11,7 +11,7 @@ import { TIME_ZONE } from '@/constants/timezone';
  */
 export interface ReviewDTO {
   id: string;
-  courtId: string;
+  courtUuid: string;
   userId: string;
   userName: string;
   rating: number;
@@ -19,16 +19,16 @@ export interface ReviewDTO {
   createdAt: string;
 }
 
-export async function getReviewsDTO(courtDbId: number) {
+export async function getReviewsDTO(courtId: number) {
   const reviews = await prisma.review.findMany({
-    where: { courtId: courtDbId },
+    where: { courtId },
     include: { user: true },
     orderBy: { createdAt: 'desc' },
   });
 
   return reviews.map((r) => ({
     id: r.uuid,
-    courtId: r.courtId.toString(),
+    courtUuid: r.courtId.toString(),
     userId: r.userId,
     userName: r.user.name,
     rating: Number(r.rating),
@@ -65,14 +65,14 @@ export async function createReviewRecord(data: {
 }
 
 export async function findUserPastBookingsForCourt(
-  courtDbId: number,
+  courtId: number,
   userId: string
 ): Promise<{ id: string; date: string; endTime: string }[]> {
   const now = new TZDate(new Date(), TIME_ZONE);
 
   const rows = await prisma.booking.findMany({
     where: {
-      courtId: courtDbId,
+      courtId,
       profile: { userId },
       status: BookingStatus.COMPLETED,
       AND: [{ date: { lt: now } }],

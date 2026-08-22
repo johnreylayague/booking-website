@@ -10,10 +10,14 @@ import { BookingStatus } from '@/prisma/generated/prisma/enums';
 interface BookingCardProps {
   booking: CustomerBookingDTO;
   canReview?: boolean;
-  onReviewClick?: (courtDbId: number, courtName: string) => void;
+  onReviewClick?: (courtId: number, courtName: string) => void;
 }
 
-export function BookingCard({ booking, canReview, onReviewClick }: BookingCardProps) {
+export function BookingCard({
+  booking,
+  canReview,
+  onReviewClick,
+}: BookingCardProps) {
   return (
     <div className="rounded-lg border bg-card p-4">
       <div className="flex items-start justify-between">
@@ -65,7 +69,9 @@ export function BookingCard({ booking, canReview, onReviewClick }: BookingCardPr
             <Button
               variant="outline"
               size="sm"
-              onClick={() => onReviewClick?.(booking.courtDbId, booking.courtName)}
+              onClick={() =>
+                onReviewClick?.(booking.courtId, booking.courtName)
+              }
             >
               Leave review
             </Button>

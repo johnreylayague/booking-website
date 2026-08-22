@@ -17,10 +17,13 @@ function pastEndTime(b: CustomerBookingDTO): boolean {
 export function BookingsClient({ allBookings }: BookingsClientProps) {
   const router = useRouter();
   const [dialogOpen, setDialogOpen] = useState(false);
-  const [courtContext, setCourtContext] = useState<{ courtDbId: number; courtName: string } | null>(null);
+  const [courtContext, setCourtContext] = useState<{
+    courtId: number;
+    courtName: string;
+  } | null>(null);
 
-  function handleReviewClick(courtDbId: number, courtName: string) {
-    setCourtContext({ courtDbId, courtName });
+  function handleReviewClick(courtId: number, courtName: string) {
+    setCourtContext({ courtId, courtName });
     setDialogOpen(true);
   }
 
@@ -30,7 +33,9 @@ export function BookingsClient({ allBookings }: BookingsClientProps) {
     router.refresh();
   }
 
-  const past = allBookings.filter((b) => b.status.toString().toUpperCase() === 'COMPLETED');
+  const past = allBookings.filter(
+    (b) => b.status.toString().toUpperCase() === 'COMPLETED'
+  );
 
   return (
     <>
@@ -49,7 +54,7 @@ export function BookingsClient({ allBookings }: BookingsClientProps) {
         <ReviewDialog
           open={dialogOpen}
           onOpenChange={setDialogOpen}
-          courtDbId={courtContext.courtDbId}
+          courtId={courtContext.courtId}
           courtName={courtContext.courtName}
           onSubmitted={handleSubmitted}
         />

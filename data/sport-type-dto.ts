@@ -17,7 +17,7 @@ import type { PaginatedResult, PaginationParams } from './pagination';
 export interface SportTypeDTO {
   id: string;
   uuid: string;
-  sportTypeDbId: number;
+  sportTypeId: number;
   name: string;
   description?: string;
   courtCount: number;
@@ -42,7 +42,7 @@ export async function getSportTypeDTO(
   return {
     id: sportType.uuid,
     uuid: sportType.uuid,
-    sportTypeDbId: sportType.id,
+    sportTypeId: sportType.id,
     name: sportType.name,
     description: sportType.description ?? undefined,
     courtCount: sportType._count.courts,

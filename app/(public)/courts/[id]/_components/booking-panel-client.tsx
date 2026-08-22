@@ -6,8 +6,8 @@ import { zodResolver } from '@hookform/resolvers/zod';
 import type { CourtDTO } from '@/data/court-dto';
 import type { TimeSlot } from '@/services/booking-service';
 
-interface CourtWithDbId extends CourtDTO {
-  courtDbId: number;
+interface CourtWithId extends CourtDTO {
+  courtId: number;
 }
 import { getAvailableSlots, bookCourt } from '@/actions/booking-actions';
 import {
@@ -42,7 +42,7 @@ import { CheckoutFormContent } from './booking-checkout-form';
 import { BookingConfirmation } from './booking-confirmation';
 import { getEndTime } from '@/utils/time-utils';
 
-export function BookingPanelClient({ court }: { court: CourtWithDbId }) {
+export function BookingPanelClient({ court }: { court: CourtWithId }) {
   const [modalOpen, setModalOpen] = useState(false);
   const [step, setStep] = useState<'checkout' | 'confirmation'>('checkout');
   const [referenceNumber, setReferenceNumber] = useState<string | null>(null);
@@ -102,7 +102,7 @@ export function BookingPanelClient({ court }: { court: CourtWithDbId }) {
     setSelectedSlots([]);
     if (date) {
       const dateStr = getYmdPht(date);
-      const generatedSlots = await getAvailableSlots(court.courtDbId, dateStr);
+      const generatedSlots = await getAvailableSlots(court.courtId, dateStr);
       setSlots(generatedSlots);
     } else {
       setSlots([]);
@@ -176,7 +176,7 @@ export function BookingPanelClient({ court }: { court: CourtWithDbId }) {
     }
     try {
       const result = await bookCourt({
-        courtDbId: court.courtDbId,
+        courtId: court.courtId,
         date: format(data.date!, 'yyyy-MM-dd'),
         startTime: selectedStartTime,
         endTime: selectedEndTime,

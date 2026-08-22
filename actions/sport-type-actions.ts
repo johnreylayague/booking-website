@@ -13,7 +13,7 @@ import {
 import { requireAuth } from '@/actions/auth-actions';
 import { ROUTES } from '@/constants/routes-paths';
 
-async function getSportTypeDbId(uuid: string): Promise<number> {
+async function getSportTypeId(uuid: string): Promise<number> {
   const sportType = await prisma.sportType.findUnique({ where: { uuid } });
   if (!sportType) throw new Error('Sport type not found');
   return sportType.id;
@@ -128,16 +128,20 @@ export async function deleteSportType(
 
   try {
     // Pre-check: refuse if any court references this sport type
-    const sportTypeDbId = await getSportTypeDbId(sportTypeUuid);
+    const sportTypeId = await getSportTypeId(sportTypeUuid);
     const courtExists = await prisma.court.findFirst({
-      where: { sportTypeId: sportTypeDbId },
+      where: { sportTypeId: sportTypeId },
     });
 
     if (courtExists) {
       return {
         type: ActionResult.VALIDATION,
         message: 'Cannot delete sport type with existing courts',
-        errors: { form: ['This sport type is assigned to one or more courts and cannot be deleted.'] },
+        errors: {
+          form: [
+            'This sport type is assigned to one or more courts and cannot be deleted.',
+          ],
+        },
       };
     }
 

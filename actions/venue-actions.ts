@@ -13,7 +13,7 @@ import {
 import { requireAuth } from '@/actions/auth-actions';
 import { ROUTES } from '@/constants/routes-paths';
 
-async function getVenueDbId(uuid: string): Promise<number> {
+async function getVenueId(uuid: string): Promise<number> {
   const venue = await prisma.venue.findUnique({ where: { uuid } });
   if (!venue) throw new Error('Venue not found');
   return venue.id;
@@ -28,8 +28,9 @@ async function getVenueDbId(uuid: string): Promise<number> {
  *   - `'invalid_format'` when parsed value is wrong shape, non-numeric, or out of range.
  */
 function parseVenueCoordinates(
-  raw: string | undefined,
-): { lat: number; lng: number } | undefined | 'invalid_json' | 'invalid_format' {
+  raw: string | undefined
+):
+  { lat: number; lng: number } | undefined | 'invalid_json' | 'invalid_format' {
   if (!raw) return undefined;
   let parsed: unknown;
   try {
@@ -56,7 +57,7 @@ function parseVenueCoordinates(
 }
 
 function coordinatesValidationError(
-  result: ReturnType<typeof parseVenueCoordinates>,
+  result: ReturnType<typeof parseVenueCoordinates>
 ) {
   if (result === 'invalid_json') {
     return {
@@ -72,9 +73,7 @@ function coordinatesValidationError(
   };
 }
 
-export async function addVenue(
-  data: VenueInput
-): Promise<VenueFormState> {
+export async function addVenue(data: VenueInput): Promise<VenueFormState> {
   await requireAuth();
 
   const parsed = venueInputSchema.safeParse(data);
@@ -171,16 +170,18 @@ export async function deleteVenue(
 
   try {
     // Pre-check: refuse if any bookings exist on courts under this venue
-    const venueDbId = await getVenueDbId(venueUuid);
+    const venueId = await getVenueId(venueUuid);
     const bookingExists = await prisma.booking.findFirst({
-      where: { court: { venueId: venueDbId } },
+      where: { court: { venueId: venueId } },
     });
 
     if (bookingExists) {
       return {
         type: ActionResult.VALIDATION,
         message: 'Cannot delete venue with existing bookings',
-        errors: { form: ['This venue has active bookings and cannot be deleted.'] },
+        errors: {
+          form: ['This venue has active bookings and cannot be deleted.'],
+        },
       };
     }
 

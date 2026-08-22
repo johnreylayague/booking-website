@@ -14,13 +14,13 @@ import { Textarea } from '@/components/ui/textarea';
 import { Label } from '@/components/ui/label';
 
 interface ReviewFormProps {
-  courtDbId: number;
+  courtId: number;
   courtName: string;
   onSubmitted: () => void;
 }
 
 export function ReviewForm({
-  courtDbId,
+  courtId,
   courtName,
   onSubmitted,
 }: ReviewFormProps) {
@@ -38,7 +38,7 @@ export function ReviewForm({
   } = useForm({
     resolver: zodResolver(reviewFormSchema),
     defaultValues: {
-      courtDbId,
+      courtId,
       rating: 0,
       comment: '',
     },
@@ -63,7 +63,7 @@ export function ReviewForm({
   }
 
   async function onSubmit(data: {
-    courtDbId: number;
+    courtId: number;
     rating: number;
     comment?: string;
   }) {
@@ -76,7 +76,7 @@ export function ReviewForm({
     }
 
     const result = await submitReview({
-      courtDbId: data.courtDbId,
+      courtId: data.courtId,
       rating: data.rating,
       comment: data.comment,
     });
@@ -105,7 +105,7 @@ export function ReviewForm({
 
   return (
     <form onSubmit={handleSubmit(onSubmit)} className="space-y-4">
-      <input type="hidden" {...register('courtDbId')} />
+      <input type="hidden" {...register('courtId')} />
 
       <div>
         <Label>Rating</Label>

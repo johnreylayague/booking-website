@@ -1,7 +1,8 @@
 import { BookingStatus, PaymentMethod } from '@/prisma/generated/prisma/enums';
 import type { CustomerBookingDTO } from '@/data/booking-dto';
 
-export type BookingStatusDTO = 'upcoming' | 'pending' | 'completed' | 'cancelled' | 'refunded';
+export type BookingStatusDTO =
+  'upcoming' | 'pending' | 'completed' | 'cancelled' | 'refunded';
 
 export interface AdminBookingDTO {
   id: string;
@@ -96,7 +97,7 @@ export type CashierChannel = 'online' | 'walkin';
  * `data/booking-dto.ts:findCustomerPendingReviewCourts`.
  */
 export interface PendingReviewCourtDTO {
-  courtDbId: number;
+  courtId: number;
   courtName: string;
 }
 
@@ -118,10 +119,10 @@ export interface NextBookingData {
 export interface CashierBookingRowDTO {
   id: string;
   referenceNumber: string;
-  date: string;            // yyyy-MM-dd (venue TZ)
-  startTime: string;       // HH:mm
-  endTime: string;         // HH:mm
-  duration: number;        // hours
+  date: string; // yyyy-MM-dd (venue TZ)
+  startTime: string; // HH:mm
+  endTime: string; // HH:mm
+  duration: number; // hours
   customerName: string;
   customerPhone: string | null;
   customerEmail: string | null;
@@ -135,7 +136,7 @@ export interface CashierBookingRowDTO {
   rowStatus: CashierRowStatus;
   /** Channel the booking came through — same definition as the Channel filter. */
   channel: CashierChannel;
-  checkedInAt: string | null;  // ISO UTC; null if not checked in
-  startAt: string;             // ISO UTC — date+T+startTime in venue TZ
-  endAt: string;               // ISO UTC — date+T+endTime in venue TZ
+  checkedInAt: string | null; // ISO UTC; null if not checked in
+  startAt: string; // ISO UTC — date+T+startTime in venue TZ
+  endAt: string; // ISO UTC — date+T+endTime in venue TZ
 }

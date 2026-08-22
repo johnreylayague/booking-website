@@ -12,7 +12,7 @@ import { ReviewForm } from '@/components/shared/review-form';
 interface ReviewDialogProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
-  courtDbId: number;
+  courtId: number;
   courtName: string;
   onSubmitted?: () => void;
   onDismiss?: () => void;
@@ -21,7 +21,7 @@ interface ReviewDialogProps {
 export function ReviewDialog({
   open,
   onOpenChange,
-  courtDbId,
+  courtId,
   courtName,
   onSubmitted,
   onDismiss,
@@ -33,7 +33,7 @@ export function ReviewDialog({
           <DialogTitle>Write a review for {courtName}</DialogTitle>
         </DialogHeader>
         <ReviewForm
-          courtDbId={courtDbId}
+          courtId={courtId}
           courtName={courtName}
           onSubmitted={onSubmitted ?? (() => onOpenChange(false))}
         />

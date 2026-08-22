@@ -9,11 +9,14 @@ export const bookingFormSchema = z.object({
       available: z.boolean(),
     })
     .optional(),
-  paymentMethod: z.enum({
-    GCASH: 'GCASH',
-    MAYA: 'MAYA',
-    CARD: 'CARD',
-  }, { message: 'Please select a payment method' }),
+  paymentMethod: z.enum(
+    {
+      GCASH: 'GCASH',
+      MAYA: 'MAYA',
+      CARD: 'CARD',
+    },
+    { message: 'Please select a payment method' }
+  ),
 });
 
 export type BookingFormData = z.infer<typeof bookingFormSchema>;
@@ -23,12 +26,18 @@ export type BookingFieldErrorEntries = [keyof BookingFormData, string[]][];
 
 /** Schema for validating bookCourt action input. */
 export const bookCourtSchema = z.object({
-  courtDbId: z.number({ message: 'Invalid court' }),
-  date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, { message: 'Invalid date format' }),
-  startTime: z.string().regex(/^\d{2}:\d{2}$/, { message: 'Invalid start time' }),
+  courtId: z.number({ message: 'Invalid court' }),
+  date: z
+    .string()
+    .regex(/^\d{4}-\d{2}-\d{2}$/, { message: 'Invalid date format' }),
+  startTime: z
+    .string()
+    .regex(/^\d{2}:\d{2}$/, { message: 'Invalid start time' }),
   endTime: z.string().regex(/^\d{2}:\d{2}$/, { message: 'Invalid end time' }),
   subtotal: z.number().positive({ message: 'Invalid subtotal' }),
-  convenienceFee: z.number().nonnegative({ message: 'Invalid convenience fee' }),
+  convenienceFee: z
+    .number()
+    .nonnegative({ message: 'Invalid convenience fee' }),
   total: z.number().positive({ message: 'Invalid total' }),
   paymentMethod: z.enum({
     GCASH: 'GCASH',

@@ -73,25 +73,25 @@ export async function addCourt(formData: FormData): Promise<CourtFormState> {
   const data = parsed.data;
 
   try {
-    const sportTypeDbRecord = await getSportTypeByUuid(data.sportTypeUuid);
-    if (!sportTypeDbRecord) {
+    const sportTypeRecord = await getSportTypeByUuid(data.sportTypeUuid);
+    if (!sportTypeRecord) {
       return {
         type: ActionResult.VALIDATION,
         message: 'Sport type not found',
         errors: { sportTypeUuid: ['Sport type not found'] },
       };
     }
-    const sportTypeId = sportTypeDbRecord.id;
+    const sportTypeId = sportTypeRecord.id;
 
-    const venueDbRecord = await getVenueByUuid(data.venueUuid);
-    if (!venueDbRecord) {
+    const venueRecord = await getVenueByUuid(data.venueUuid);
+    if (!venueRecord) {
       return {
         type: ActionResult.VALIDATION,
         message: 'Venue not found',
         errors: { venueUuid: ['Venue not found'] },
       };
     }
-    const venueId = venueDbRecord.id;
+    const venueId = venueRecord.id;
 
     const pricePerHour = parseFloat(data.pricePerHour);
 
@@ -178,7 +178,8 @@ export async function addCourt(formData: FormData): Promise<CourtFormState> {
     if (court.operatingHours.length !== 7) {
       return {
         type: ActionResult.UNEXPECTED,
-        message: 'Court created with unexpected operating hours. Please contact support.',
+        message:
+          'Court created with unexpected operating hours. Please contact support.',
       };
     }
 
@@ -234,25 +235,25 @@ export async function updateCourt(
   const data = parsed.data;
 
   try {
-    const sportTypeDbRecord = await getSportTypeByUuid(data.sportTypeUuid);
-    if (!sportTypeDbRecord) {
+    const sportTypeRecord = await getSportTypeByUuid(data.sportTypeUuid);
+    if (!sportTypeRecord) {
       return {
         type: ActionResult.VALIDATION,
         message: 'Sport type not found',
         errors: { sportTypeUuid: ['Sport type not found'] },
       };
     }
-    const sportTypeId = sportTypeDbRecord.id;
+    const sportTypeId = sportTypeRecord.id;
 
-    const venueDbRecord = await getVenueByUuid(data.venueUuid);
-    if (!venueDbRecord) {
+    const venueRecord = await getVenueByUuid(data.venueUuid);
+    if (!venueRecord) {
       return {
         type: ActionResult.VALIDATION,
         message: 'Venue not found',
         errors: { venueUuid: ['Venue not found'] },
       };
     }
-    const venueId = venueDbRecord.id;
+    const venueId = venueRecord.id;
 
     const pricePerHour = parseFloat(data.pricePerHour);
 

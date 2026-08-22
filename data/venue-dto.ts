@@ -18,7 +18,7 @@ import type { PaginatedResult, PaginationParams } from './pagination';
 export interface VenueDTO {
   id: string;
   uuid: string;
-  venueDbId: number;
+  venueId: number;
   name: string;
   address: string;
   location: string;
@@ -41,7 +41,7 @@ export async function getVenueDTO(uuid: string): Promise<VenueDTO | null> {
   return {
     id: venue.uuid,
     uuid: venue.uuid,
-    venueDbId: venue.id,
+    venueId: venue.id,
     name: venue.name,
     address: venue.address,
     location: venue.location,
@@ -81,10 +81,12 @@ export async function getVenues(): Promise<VenueOption[]> {
     name,
     address,
     location,
-    coordinates: (coordinates == null ? undefined : coordinates) as {
-      lat: number;
-      lng: number;
-    } | undefined,
+    coordinates: (coordinates == null ? undefined : coordinates) as
+      | {
+          lat: number;
+          lng: number;
+        }
+      | undefined,
   }));
 }
 
@@ -143,10 +145,12 @@ export async function getVenuesPaginated(
     name: venue.name,
     address: venue.address,
     location: venue.location,
-    coordinates: (venue.coordinates == null ? undefined : venue.coordinates) as {
-      lat: number;
-      lng: number;
-    } | undefined,
+    coordinates: (venue.coordinates == null ? undefined : venue.coordinates) as
+      | {
+          lat: number;
+          lng: number;
+        }
+      | undefined,
     createdAt: venue.createdAt,
     updatedAt: venue.updatedAt,
     courtCount: venue._count.courts,

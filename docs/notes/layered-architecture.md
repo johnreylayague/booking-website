@@ -30,7 +30,7 @@ export function computePendingCount(courts: Court[]) {
 
 ### ✅ Do — inline filtering/arithmetic in service
 
-```ts
+````ts
 export async function getCustomerDashboardData(): Promise<GetCustomerDashboardResult> {
   try {
     const userResult = await getSessionUserDTO(); // ← from data/
@@ -87,7 +87,7 @@ try {
 } catch {
   // ...
 }
-```
+````
 
 ### ✅ Do — one try/catch wrapping the whole flow
 
@@ -98,14 +98,15 @@ try {
   // ...
   return {
     type: ActionResult.SUCCESS,
-    data: { /* ... */ },
+    data: {/* ... */},
     message: 'Loaded.',
   };
 } catch (error) {
   return {
     type: ActionResult.UNEXPECTED,
     data: null,
-    message: error instanceof Error ? error.message : 'An unexpected error occurred.',
+    message:
+      error instanceof Error ? error.message : 'An unexpected error occurred.',
   };
 }
 ```
@@ -114,7 +115,7 @@ try {
 
 ```ts
 // ❌ force a nullable return into a non-null shape
-const court = (await getCourtById(uuid)) as CourtWithDbId;
+const court = (await getCourtById(uuid)) as CourtDTO;
 
 // ❌ double-cast null to satisfy `data: T`
 return {
@@ -138,7 +139,8 @@ if (!court) {
 }
 // court is now non-null — use directly
 ```
-```
+
+````
 
 ---
 
@@ -173,14 +175,13 @@ export type GetCourtDetailPageResult =
   | SuccessResult<CourtDetailPageData>
   | NotFoundResult
   | UnexpectedResult;
-```
+````
 
 Example — `customer-booking-service.ts` (auth-gated, can never return `UNAUTHORIZED`):
 
 ```ts
 export type GetCustomerBookingsPageResult =
-  | SuccessResult<CustomerBookingsPageData>
-  | UnexpectedResult;
+  SuccessResult<CustomerBookingsPageData> | UnexpectedResult;
 ```
 
 Rule of thumb: if `data` would be meaningless, choose a `data: null` variant instead of fabricating one with `as`.
@@ -212,13 +213,8 @@ if (result.type === ActionResult.UNEXPECTED) {
   throw new Error(result.message);
 }
 
-const {
-  nextBooking,
-  pendingReviewCount,
-  firstCourt,
-  firstName,
-  userFullName,
-} = result.data;
+const { nextBooking, pendingReviewCount, firstCourt, firstName, userFullName } =
+  result.data;
 ```
 
 Two-branch union (`SuccessResult<T> | UnexpectedResult`):

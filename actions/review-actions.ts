@@ -11,7 +11,7 @@ import { ActionResult } from '@/utils/action-result';
 import { ROUTES } from '@/constants/routes-paths';
 
 export async function submitReview(data: {
-  courtDbId: number;
+  courtId: number;
   rating: number;
   comment?: string;
 }): Promise<ReviewFormState> {
@@ -45,7 +45,7 @@ export async function submitReview(data: {
         message: 'An error occurred. Please try again.',
       };
     }
-    revalidatePath(`/courts/${parsed.data.courtDbId}`);
+    revalidatePath(`/courts/${parsed.data.courtId}`);
     revalidatePath(ROUTES.CUSTOMER_BOOKINGS);
     return {
       type: ActionResult.SUCCESS,

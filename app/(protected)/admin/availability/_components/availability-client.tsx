@@ -13,12 +13,7 @@ import {
   SelectValue,
 } from '@/components/ui/select';
 import { Badge } from '@/components/ui/badge';
-import {
-  Card,
-  CardContent,
-  CardHeader,
-  CardTitle,
-} from '@/components/ui/card';
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Field, FieldError, FieldLabel } from '@/components/ui/field';
 import { cn } from '@/lib/utils';
 import { showErrorToast } from '@/utils/toast-utils';
@@ -31,9 +26,23 @@ import {
 import type { CourtDTO, BlockedSlotDTO } from '@/data/availability';
 
 const TIME_SLOTS = [
-  '06:00', '07:00', '08:00', '09:00', '10:00', '11:00',
-  '12:00', '13:00', '14:00', '15:00', '16:00', '17:00',
-  '18:00', '19:00', '20:00', '21:00', '22:00',
+  '06:00',
+  '07:00',
+  '08:00',
+  '09:00',
+  '10:00',
+  '11:00',
+  '12:00',
+  '13:00',
+  '14:00',
+  '15:00',
+  '16:00',
+  '17:00',
+  '18:00',
+  '19:00',
+  '20:00',
+  '21:00',
+  '22:00',
 ];
 
 export function AvailabilityClient() {
@@ -72,9 +81,9 @@ export function AvailabilityClient() {
 
     setIsLoadingSlots(true);
     const dateStr = format(selectedDate, 'yyyy-MM-dd');
-    const courtDbId = parseInt(selectedCourtId, 10);
+    const courtId = parseInt(selectedCourtId, 10);
 
-    getBlockedSlotsAction(courtDbId, dateStr)
+    getBlockedSlotsAction(courtId, dateStr)
       .then((slots: BlockedSlotDTO[]) => {
         const slotKeys = slots.map((s) => `${s.date}-${s.time}`);
         setBlockedSlots(slotKeys);
@@ -103,14 +112,16 @@ export function AvailabilityClient() {
     }
   };
 
-  const hasUnsavedChanges = JSON.stringify(pendingBlockedSlots.sort()) !== JSON.stringify(blockedSlots.sort());
+  const hasUnsavedChanges =
+    JSON.stringify(pendingBlockedSlots.sort()) !==
+    JSON.stringify(blockedSlots.sort());
 
   const handleSaveChanges = () => {
     if (!selectedCourtId || !selectedDate) return;
 
     setIsSaving(true);
     const dateStr = format(selectedDate, 'yyyy-MM-dd');
-    const courtDbId = parseInt(selectedCourtId, 10);
+    const courtId = parseInt(selectedCourtId, 10);
 
     const addedSlots = pendingBlockedSlots.filter(
       (s) => !blockedSlots.includes(s)
@@ -131,8 +142,16 @@ export function AvailabilityClient() {
     startTransition(async () => {
       // Deletes first
       for (const { time } of deletes) {
-        const result = await toggleBlockedSlotAction(courtDbId, dateStr, time, false);
-        if (result.type === ActionResult.FORBIDDEN || result.type === ActionResult.UNAUTHORIZED) {
+        const result = await toggleBlockedSlotAction(
+          courtId,
+          dateStr,
+          time,
+          false
+        );
+        if (
+          result.type === ActionResult.FORBIDDEN ||
+          result.type === ActionResult.UNAUTHORIZED
+        ) {
           showErrorToast(result.message);
           setIsSaving(false);
           return;
@@ -146,8 +165,16 @@ export function AvailabilityClient() {
 
       // Then creates
       for (const { time } of creates) {
-        const result = await toggleBlockedSlotAction(courtDbId, dateStr, time, true);
-        if (result.type === ActionResult.FORBIDDEN || result.type === ActionResult.UNAUTHORIZED) {
+        const result = await toggleBlockedSlotAction(
+          courtId,
+          dateStr,
+          time,
+          true
+        );
+        if (
+          result.type === ActionResult.FORBIDDEN ||
+          result.type === ActionResult.UNAUTHORIZED
+        ) {
           showErrorToast(result.message);
           setIsSaving(false);
           return;
@@ -160,7 +187,7 @@ export function AvailabilityClient() {
       }
 
       // Refresh data on success
-      const updated = await getBlockedSlotsAction(courtDbId, dateStr);
+      const updated = await getBlockedSlotsAction(courtId, dateStr);
       const slotKeys = updated.map((s) => `${s.date}-${s.time}`);
       setBlockedSlots(slotKeys);
       setPendingBlockedSlots(slotKeys);
@@ -202,12 +229,12 @@ export function AvailabilityClient() {
               </SelectTrigger>
               <SelectContent>
                 {courts.map((court) => {
-  return (
-                  <SelectItem key={court.id} value={court.id.toString()}>
-                    {court.name}
-                  </SelectItem>
-                );
-})}
+                  return (
+                    <SelectItem key={court.id} value={court.id.toString()}>
+                      {court.name}
+                    </SelectItem>
+                  );
+                })}
               </SelectContent>
             </Select>
             {courtsError && <FieldError errors={[{ message: courtsError }]} />}

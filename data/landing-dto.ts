@@ -12,12 +12,14 @@ export interface LandingStatsDTO {
 }
 
 export async function getLandingStatsDTO(): Promise<LandingStatsDTO> {
-  const [courtCount, venueCount, sportTypeCount, avgRating] = await Promise.all([
-    prisma.court.count(),
-    prisma.venue.count(),
-    prisma.sportType.count(),
-    prisma.court.aggregate({ _avg: { rating: true } }),
-  ]);
+  const [courtCount, venueCount, sportTypeCount, avgRating] = await Promise.all(
+    [
+      prisma.court.count(),
+      prisma.venue.count(),
+      prisma.sportType.count(),
+      prisma.court.aggregate({ _avg: { rating: true } }),
+    ]
+  );
 
   return {
     courtCount,
@@ -44,7 +46,9 @@ export async function getLandingCourtsDTO(params: {
         venue: true,
         sportType: true,
         operatingHours: {
-          include: { slots: { select: { hour: true }, orderBy: { hour: 'asc' } } },
+          include: {
+            slots: { select: { hour: true }, orderBy: { hour: 'asc' } },
+          },
         },
       },
       orderBy: { createdAt: 'desc' },
@@ -57,15 +61,15 @@ export async function getLandingCourtsDTO(params: {
   const items: CourtDTO[] = courts.map((court) => ({
     id: court.uuid,
     uuid: court.uuid,
-    courtDbId: court.id,
+    courtId: court.id,
     name: court.name,
     sport: court.sportType.name.toLowerCase() as CourtDTO['sport'],
-    sportTypeDbId: court.sportTypeId,
+    sportTypeId: court.sportTypeId,
     sportTypeUuid: court.sportType.uuid,
     sportTypeName: court.sportType.name,
     venue: court.venue.name,
     venueUuid: court.venue.uuid,
-    venueDbId: court.venueId,
+    venueId: court.venueId,
     description: court.description || '',
     images: parseJsonStringArray(court.images),
     pricePerHour: Number(court.pricePerHour),
