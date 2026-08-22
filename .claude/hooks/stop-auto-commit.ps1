@@ -119,22 +119,25 @@ function Get-HeuristicCommitMessage {
         return 'chore: auto-commit pending changes'
     }
 
-    # Bucket files by inferred conventional-commit type
-    $groups = [ordered]@{
-        feat     = New-Object System.Collections.Generic.List[string]
-        fix      = New-Object System.Collections.Generic.List[string]
-        docs     = New-Object System.Collections.Generic.List[string]
-        refactor = New-Object System.Collections.Generic.List[string]
-        test     = New-Object System.Collections.Generic.List[string]
-        chore    = New-Object System.Collections.Generic.List[string]
+    # Bucket files by inferred conventional-commit type. Plain hashtable + arrays
+    # (List[string> interacts weirdly with PowerShell indexing/joining in some
+    # contexts, so we use plain string arrays.)
+    $groups = @{
+        feat     = @()
+        fix      = @()
+        docs     = @()
+        refactor = @()
+        test     = @()
+        chore    = @()
     }
 
-    foreach ($line in ($NameStatus -split '\r?\n')) {
+    foreach ($line in ($NameStatus -split "`r?`n")) {
         if ([string]::IsNullOrWhiteSpace($line)) { continue }
         $parts = $line -split "`t", 2
         if ($parts.Count -lt 2) { continue }
         $statusChar = $parts[0].Trim()
         $path       = $parts[1].Trim()
+        if ([string]::IsNullOrEmpty($path)) { continue }
         $pathLower  = $path.ToLower()
 
         $bucket = 'chore'
@@ -145,13 +148,10 @@ function Get-HeuristicCommitMessage {
         } elseif ($pathLower -match '\.(ts|tsx|js|jsx|mjs|cjs|py|go|rs|java|rb|php)$') {
             if ($statusChar -eq 'A') { $bucket = 'feat' }
             elseif ($statusChar -match '^[MD]') { $bucket = 'refactor' }
-            else { $bucket = 'chore' }
-        } elseif ($statusChar -match '^[AMD]') {
-            $bucket = 'chore'
         }
 
-        if (-not $groups[$bucket].Contains($path)) {
-            $groups[$bucket].Add($path)
+        if (-not ($groups[$bucket] -contains $path)) {
+            $groups[$bucket] += $path
         }
     }
 
@@ -163,34 +163,48 @@ function Get-HeuristicCommitMessage {
     }
     if (-not $primary) { return 'chore: auto-commit pending changes' }
 
-    # Derive scope from top-level directory of the primary bucket (when uniform)
     $primaryFiles = $groups[$primary]
-    $topDirs = $primaryFiles | ForEach-Object {
-        ($_ -split '[\\/]')[0]
-    } | Sort-Object -Unique
+    $count        = $primaryFiles.Count
+
+    # Derive scope from top-level directory of the primary bucket (when uniform)
+    $topDirs = @()
+    foreach ($p in $primaryFiles) {
+        $first = ($p -split '[\\/]')[0]
+        if (-not ($topDirs -contains $first)) { $topDirs += $first }
+    }
 
     $scope = $null
     if ($topDirs.Count -eq 1 -and $topDirs[0] -ne '' -and $topDirs[0] -notmatch '\.') {
         $scope = $topDirs[0]
-    } elseif ($primaryFiles.Count -eq 1) {
-        $leaf = ($primaryFiles[0] -split '[\\/]')[-1]
-        $base = [System.IO.Path]::GetFileNameWithoutExtension($leaf)
+    } elseif ($count -eq 1) {
+        $leafParts = $primaryFiles[0] -split '[\\/]'
+        $leaf      = $leafParts[$leafParts.Length - 1]
+        $base      = [System.IO.Path]::GetFileNameWithoutExtension($leaf)
         if ($base -and $base.Length -le 24) { $scope = $base }
+    }
+    # Sanitize scope (no parens, slashes, dots; conventional scopes are simple nouns)
+    if ($scope) { $scope = ($scope -replace '[^A-Za-z0-9\-_]', '') }
+    if ($scope -and $scope.Length -gt 24) { $scope = $scope.Substring(0, 24) }
+
+    # Pick one representative path for single-file subjects (only the filename, not full path)
+    $repName = $null
+    if ($count -eq 1) {
+        $leafParts = $primaryFiles[0] -split '[\\/]'
+        $repName   = $leafParts[$leafParts.Length - 1]
     }
 
     # Build subject: summarize the primary bucket in a few words
-    $count = $primaryFiles.Count
-    $subject = switch ($primary) {
-        'feat'     { if ($count -eq 1) { "add $($primaryFiles[0])" } else { "add $count files" } }
-        'fix'      { if ($count -eq 1) { "fix issue in $($primaryFiles[0])" } else { "fix $count files" } }
-        'refactor' { if ($count -eq 1) { "refactor $($primaryFiles[0])" } else { "refactor $count files" } }
-        'docs'     { if ($count -eq 1) { "update docs ($($primaryFiles[0]))" } else { "update $count docs" } }
-        'test'     { if ($count -eq 1) { "add test for $($primaryFiles[0])" } else { "update $count tests" } }
-        default    { if ($count -eq 1) { "update $($primaryFiles[0])" } else { "update $count files" } }
+    switch ($primary) {
+        'feat'     { $subject = if ($count -eq 1) { "add $repName" } else { "add $count files" } }
+        'fix'      { $subject = if ($count -eq 1) { "fix issue in $repName" } else { "fix $count files" } }
+        'refactor' { $subject = if ($count -eq 1) { "refactor $repName" } else { "refactor $count files" } }
+        'docs'     { $subject = if ($count -eq 1) { "update docs ($repName)" } else { "update $count docs" } }
+        'test'     { $subject = if ($count -eq 1) { "add test for $repName" } else { "update $count tests" } }
+        default    { $subject = if ($count -eq 1) { "update $repName" } else { "update $count files" } }
     }
     if ($subject.Length -gt 72) { $subject = $subject.Substring(0, 72).TrimEnd() }
 
-    $header = if ($scope) { "${primary}(${scope}): ${subject}" } else { "${primary}: ${subject}" }
+    if ($scope) { $header = "${primary}(${scope}): ${subject}" } else { $header = "${primary}: ${subject}" }
 
     # Optional body listing other buckets if there are several groups
     $body = ''
