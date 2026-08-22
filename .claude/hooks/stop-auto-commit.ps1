@@ -26,14 +26,6 @@ $nameStatus = git diff --staged --name-status 2>$null
 $diffStat   = git diff --staged --stat         2>$null
 $diffBody   = git diff --staged                 2>$null
 
-# DEBUG: show name-status raw bytes
-Write-Host "DEBUG name-status raw bytes:"
-$bytes = [System.Text.Encoding]::UTF8.GetBytes($nameStatus)
-for ($i = 0; $i -lt [Math]::Min($bytes.Length, 200); $i++) {
-    Write-Host ("  [{0:D3}] 0x{0:X2} '{1}'" -f $i, $([char]$bytes[$i]))
-}
-Write-Host "DEBUG end bytes"
-
 function Clean-MmxText {
     param([string]$Text)
     if ([string]::IsNullOrWhiteSpace($Text)) { return $null }
@@ -148,6 +140,8 @@ function Get-HeuristicCommitMessage {
         if ([string]::IsNullOrEmpty($path)) { continue }
         $pathLower  = $path.ToLower()
 
+        Write-Host "DEBUG line: statusChar=[$statusChar] path=[$path]"
+
         $bucket = 'chore'
         if ($pathLower -match '(^|/)docs?(/|$)' -or $pathLower -match '\.md$') {
             $bucket = 'docs'
@@ -158,6 +152,7 @@ function Get-HeuristicCommitMessage {
             elseif ($statusChar -match '^[MD]') { $bucket = 'refactor' }
         }
 
+        Write-Host "DEBUG   bucket=[$bucket]"
         if (-not ($groups[$bucket] -contains $path)) {
             $groups[$bucket] += $path
         }
