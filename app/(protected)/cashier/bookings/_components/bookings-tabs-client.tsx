@@ -196,6 +196,8 @@ export function BookingsTabsClient({
     });
   }
 
+  const handleTabChange = (v: string) => switchTab(v as Tab);
+
   return (
     <div className="space-y-6">
       <div>
@@ -207,7 +209,7 @@ export function BookingsTabsClient({
 
       {/* Row 1: tab switcher (left) + refresh (right). */}
       <div className="flex items-center justify-between gap-4">
-        <Tabs value={activeTab} onValueChange={(v) => switchTab(v as Tab)}>
+        <Tabs value={activeTab} onValueChange={handleTabChange}>
           <TabsList>
             {(Object.keys(TAB_LABELS) as Tab[]).map((tab) => {
               return (
@@ -283,7 +285,9 @@ export function BookingsTabsClient({
                 </TableCell>
               </TableRow>
             ) : (
-              rows.map((b) => <BookingRow key={b.uuid} b={b} />)
+              rows.map((b) => {
+                return <BookingRow key={b.uuid} b={b} />;
+              })
             )}
           </TableBody>
         </Table>

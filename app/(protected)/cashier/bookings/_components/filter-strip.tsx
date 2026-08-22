@@ -91,9 +91,7 @@ function FilterPill({
       type="button"
       onClick={onClick}
       aria-pressed={active}
-      aria-label={
-        count !== undefined ? `${label} ${countBadge(count)}` : label
-      }
+      aria-label={count !== undefined ? `${label} ${countBadge(count)}` : label}
       className={[
         'inline-flex h-8 items-center gap-1.5 rounded-none border px-3 text-[13px] transition-colors',
         'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background',
@@ -211,6 +209,12 @@ export function FilterStrip({ active, facets }: FilterStripProps) {
     active.statuses.length > 0 ||
     active.courtIds.length > 0;
 
+  const handleToggleOnline = () => toggleChannel('online');
+  const handleToggleWalkin = () => toggleChannel('walkin');
+  const handleToggleStatus = (value: BookingStatus) => () =>
+    toggleStatus(value);
+  const handleToggleCourt = (courtId: number) => () => toggleCourt(courtId);
+
   return (
     <div className="space-y-3">
       <LaneLights active={active} />
@@ -228,13 +232,13 @@ export function FilterStrip({ active, facets }: FilterStripProps) {
             label="Online"
             count={facets.channel.online}
             active={active.channel === 'online'}
-            onClick={() => toggleChannel('online')}
+            onClick={handleToggleOnline}
           />
           <FilterPill
             label="Walk-in"
             count={facets.channel.walkin}
             active={active.channel === 'walkin'}
-            onClick={() => toggleChannel('walkin')}
+            onClick={handleToggleWalkin}
           />
         </FilterGroup>
 
@@ -255,7 +259,7 @@ export function FilterStrip({ active, facets }: FilterStripProps) {
                 label={opt.label}
                 count={facets.status[opt.value]}
                 active={active.statuses.includes(opt.value)}
-                onClick={() => toggleStatus(opt.value)}
+                onClick={handleToggleStatus(opt.value)}
               />
             );
           })}
@@ -281,7 +285,7 @@ export function FilterStrip({ active, facets }: FilterStripProps) {
                   label={c.courtName}
                   count={c.count}
                   active={active.courtIds.includes(c.courtId)}
-                  onClick={() => toggleCourt(c.courtId)}
+                  onClick={handleToggleCourt(c.courtId)}
                 />
               );
             })
@@ -327,9 +331,7 @@ function FilterGroup({
 }) {
   return (
     <div className="flex flex-col gap-1.5">
-      <span
-        className="font-syne text-[10px] font-semibold uppercase tracking-[0.18em] text-muted-foreground"
-      >
+      <span className="font-syne text-[10px] font-semibold uppercase tracking-[0.18em] text-muted-foreground">
         {label}
       </span>
       <div className="flex flex-wrap gap-1.5">{children}</div>

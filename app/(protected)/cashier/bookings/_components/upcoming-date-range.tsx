@@ -92,20 +92,20 @@ export function UpcomingDateRange({ from, to }: { from: string; to: string }) {
                 Jump to
               </span>
               {PRESETS.map((p) => {
-  return (
-                <Button
-                  key={p.label}
-                  variant="ghost"
-                  size="sm"
-                  className="justify-start font-normal"
-                  onClick={() =>
-                    applyRange({ from: today, to: addDays(today, p.days) })
-                  }
-                >
-                  {p.label}
-                </Button>
-              );
-})}
+                const handleClick = () =>
+                  applyRange({ from: today, to: addDays(today, p.days) });
+                return (
+                  <Button
+                    key={p.label}
+                    variant="ghost"
+                    size="sm"
+                    className="justify-start font-normal"
+                    onClick={handleClick}
+                  >
+                    {p.label}
+                  </Button>
+                );
+              })}
               <Button
                 variant="ghost"
                 size="sm"
