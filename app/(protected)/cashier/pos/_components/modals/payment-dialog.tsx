@@ -4,7 +4,12 @@ import { useState } from 'react';
 import { useForm, Controller } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { Loader2 } from 'lucide-react';
-import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
+import {
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+} from '@/components/ui/dialog';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Field, FieldLabel, FieldError } from '@/components/ui/field';
@@ -12,7 +17,7 @@ import { showErrorToast } from '@/utils/toast-utils';
 import {
   paymentFormSchema,
   type PaymentFormData,
-} from '@/app/(protected)/cashier/pos/_schema/cashier-booking-schema';
+} from '@/lib/schemas/cashier-booking-schema';
 
 type PaymentMethod = 'CASH' | 'GCASH' | 'MAYA';
 
@@ -20,7 +25,14 @@ interface PaymentDialogProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   total: number;
-  booking?: { courtName: string; date: string; startTime: string; endTime: string; duration: number; ratePerHour: number } | null;
+  booking?: {
+    courtName: string;
+    date: string;
+    startTime: string;
+    endTime: string;
+    duration: number;
+    ratePerHour: number;
+  } | null;
   onSubmit: (payment: PaymentFormData) => void;
   isPending?: boolean;
 }
@@ -58,8 +70,7 @@ export function PaymentDialog({
   const cashTenderedNum = Number(cashTendered) || 0;
   const change = cashTenderedNum - total;
 
-  const insufficientCash =
-    selectedMethod === 'CASH' && cashTenderedNum < total;
+  const insufficientCash = selectedMethod === 'CASH' && cashTenderedNum < total;
   const submitDisabled = !isValid || insufficientCash;
 
   const onFormSubmit = handleSubmit((data: PaymentFormData) => {
@@ -126,20 +137,20 @@ export function PaymentDialog({
           {/* Payment Method Buttons */}
           <div className="flex gap-2">
             {methods.map((method) => {
-  return (
-              <Button
-                key={method}
-                type="button"
-                variant={selectedMethod === method ? 'default' : 'outline'}
-                aria-pressed={selectedMethod === method}
-                onClick={() => handleMethodChange(method)}
-                data-testid={`cashier-payment-method-${method}`}
-                className="flex-1"
-              >
-                {method}
-              </Button>
-            );
-})}
+              return (
+                <Button
+                  key={method}
+                  type="button"
+                  variant={selectedMethod === method ? 'default' : 'outline'}
+                  aria-pressed={selectedMethod === method}
+                  onClick={() => handleMethodChange(method)}
+                  data-testid={`cashier-payment-method-${method}`}
+                  className="flex-1"
+                >
+                  {method}
+                </Button>
+              );
+            })}
           </div>
 
           {/* CASH: Cash Tendered + Change Display */}
@@ -149,8 +160,13 @@ export function PaymentDialog({
                 name="cashTendered"
                 control={control}
                 render={({ field, fieldState }) => (
-                  <Field orientation="vertical" data-invalid={fieldState.invalid}>
-                    <FieldLabel htmlFor={field.name}>Cash Tendered (&#8369;)</FieldLabel>
+                  <Field
+                    orientation="vertical"
+                    data-invalid={fieldState.invalid}
+                  >
+                    <FieldLabel htmlFor={field.name}>
+                      Cash Tendered (&#8369;)
+                    </FieldLabel>
                     <Input
                       {...field}
                       id={field.name}
@@ -164,14 +180,18 @@ export function PaymentDialog({
                       <FieldError errors={[fieldState.error]} />
                     )}
                     {errors.cashTendered && !fieldState.invalid && (
-                      <FieldError errors={[{ message: errors.cashTendered.message }]} />
+                      <FieldError
+                        errors={[{ message: errors.cashTendered.message }]}
+                      />
                     )}
                   </Field>
                 )}
               />
 
               <div className="flex items-center justify-between rounded-lg bg-muted/50 px-3 py-2">
-                <span className="text-sm text-muted-foreground">Change (&#8369;)</span>
+                <span className="text-sm text-muted-foreground">
+                  Change (&#8369;)
+                </span>
                 <span
                   className="text-lg font-semibold"
                   data-testid="cashier-cash-change-display"
@@ -210,7 +230,9 @@ export function PaymentDialog({
                     <FieldError errors={[fieldState.error]} />
                   )}
                   {errors.paymentReference && !fieldState.invalid && (
-                    <FieldError errors={[{ message: errors.paymentReference.message }]} />
+                    <FieldError
+                      errors={[{ message: errors.paymentReference.message }]}
+                    />
                   )}
                 </Field>
               )}
@@ -218,11 +240,7 @@ export function PaymentDialog({
           )}
 
           <div className="flex justify-end gap-2 pt-2">
-            <Button
-              type="button"
-              variant="outline"
-              onClick={handleCancel}
-            >
+            <Button type="button" variant="outline" onClick={handleCancel}>
               Cancel
             </Button>
             <Button type="submit" disabled={submitDisabled || isPending}>

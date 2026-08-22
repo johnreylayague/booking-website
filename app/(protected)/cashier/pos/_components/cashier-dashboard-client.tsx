@@ -10,9 +10,12 @@ import { WalkInDialog } from './modals/walk-in-dialog';
 import { PaymentDialog } from './modals/payment-dialog';
 import { createCashierBooking } from '@/actions/cashier-booking-actions';
 import { showSuccessToast, showErrorToast } from '@/utils/toast-utils';
-import { getHourPhtFromTime, getCurrentPhtHour } from '@/utils/operating-hours-pht';
+import {
+  getHourPhtFromTime,
+  getCurrentPhtHour,
+} from '@/utils/operating-hours-pht';
 import { ActionResult } from '@/utils/action-result';
-import type { PaymentFormData } from '@/app/(protected)/cashier/pos/_schema/cashier-booking-schema';
+import type { PaymentFormData } from '@/lib/schemas/cashier-booking-schema';
 import type { CashierTodaySnapshot } from '@/data/cashier-booking-dto';
 import { pad2 } from '@/utils/number-format';
 
@@ -24,11 +27,21 @@ type Props = {
 type Customer =
   | {
       kind: 'user';
-      data: { id: number; uuid: string; fullName: string; phoneNumber: string | null };
+      data: {
+        id: number;
+        uuid: string;
+        fullName: string;
+        phoneNumber: string | null;
+      };
     }
   | {
       kind: 'walkIn';
-      data: { id: number; uuid: string; fullName: string; phoneNumber: string | null };
+      data: {
+        id: number;
+        uuid: string;
+        fullName: string;
+        phoneNumber: string | null;
+      };
     };
 
 export function CashierDashboardClient({ snapshot }: Props) {
@@ -245,8 +258,8 @@ export function CashierDashboardClient({ snapshot }: Props) {
               data-testid="cashier-all-closed-banner"
               className="rounded-md border border-dashed border-border bg-muted/30 px-4 py-3 text-sm text-muted-foreground"
             >
-              All courts are currently outside operating hours. New bookings will
-              be rejected until the venue opens.
+              All courts are currently outside operating hours. New bookings
+              will be rejected until the venue opens.
             </div>
           )}
           <CourtGrid

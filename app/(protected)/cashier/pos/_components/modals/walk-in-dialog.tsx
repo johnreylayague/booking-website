@@ -4,7 +4,12 @@ import { useTransition } from 'react';
 import { useForm, Controller } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { Loader2 } from 'lucide-react';
-import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
+import {
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+} from '@/components/ui/dialog';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Field, FieldLabel, FieldError } from '@/components/ui/field';
@@ -13,13 +18,18 @@ import { ActionResult } from '@/utils/action-result';
 import {
   createWalkInProfileSchema,
   type CreateWalkInProfileInput,
-} from '@/app/(protected)/cashier/pos/_schema/cashier-booking-schema';
+} from '@/lib/schemas/cashier-booking-schema';
 import { createWalkInProfile } from '@/actions/cashier-booking-actions';
 
 interface WalkInDialogProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
-  onCreated: (customer: { id: number; uuid: string; fullName: string; phoneNumber: string | null }) => void;
+  onCreated: (customer: {
+    id: number;
+    uuid: string;
+    fullName: string;
+    phoneNumber: string | null;
+  }) => void;
   onCancel?: () => void;
 }
 
@@ -56,7 +66,10 @@ export function WalkInDialog({
           Object.entries(result.errors).forEach(([field, msgs]) => {
             if (Array.isArray(msgs)) {
               msgs.forEach((m) =>
-                setError(field as keyof CreateWalkInProfileInput, { message: m, type: 'server' })
+                setError(field as keyof CreateWalkInProfileInput, {
+                  message: m,
+                  type: 'server',
+                })
               );
             }
           });
@@ -119,7 +132,9 @@ export function WalkInDialog({
             control={control}
             render={({ field, fieldState }) => (
               <Field orientation="vertical" data-invalid={fieldState.invalid}>
-                <FieldLabel htmlFor={field.name}>Phone Number (optional)</FieldLabel>
+                <FieldLabel htmlFor={field.name}>
+                  Phone Number (optional)
+                </FieldLabel>
                 <Input
                   {...field}
                   id={field.name}
@@ -131,7 +146,9 @@ export function WalkInDialog({
                   <FieldError errors={[fieldState.error]} />
                 )}
                 {errors.phoneNumber && !fieldState.invalid && (
-                  <FieldError errors={[{ message: errors.phoneNumber.message }]} />
+                  <FieldError
+                    errors={[{ message: errors.phoneNumber.message }]}
+                  />
                 )}
               </Field>
             )}
