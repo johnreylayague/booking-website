@@ -48,17 +48,9 @@ try {
 
 if ([string]::IsNullOrWhiteSpace($lastAssistantText)) { exit 0 }
 
-# 3. Normalize whitespace, then show as much of the response as fits in one
-#    compact line (capped at MAX_CHARS so the banner stays readable). No
-#    cherry-picking of sentences — the recap mirrors the response top-to-bottom.
-$normalized = ($lastAssistantText -replace '\s+', ' ').Trim()
-$MAX_CHARS = 280
-if ($normalized.Length -gt $MAX_CHARS) {
-    $body = $normalized.Substring(0, $MAX_CHARS).TrimEnd() + '...'
-} else {
-    $body = $normalized
-}
-$recap = "==== SUMMARY ($($normalized.Length) chars) ====`n$body`n==== END ===="
+# 3. Normalize whitespace into single spaces and emit the recap as-is.
+#    No cap, no banner — the recap mirrors the last assistant response top-to-bottom.
+$recap = ($lastAssistantText -replace '\s+', ' ').Trim()
 
 # 4. Emit the recap as a systemMessage.
 $payload = @{ systemMessage = $recap }
