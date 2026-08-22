@@ -51,7 +51,7 @@ function Clean-MmxText {
 }
 
 function Get-MmxCommitMessage {
-    param([string]$NameStatus, [string]$DiffStat, [string]$DiffBody)
+    param($NameStatus, [string]$DiffStat, [string]$DiffBody)
 
     # Truncate diff so the prompt stays small
     $diffSample = ($DiffBody -split '\r?\n' | Select-Object -First 120) -join "`n"
@@ -113,7 +113,7 @@ $diffSample
 }
 
 function Get-HeuristicCommitMessage {
-    param([string]$NameStatus)
+    param($NameStatus)
 
     if ([string]::IsNullOrWhiteSpace($NameStatus)) {
         return 'chore: auto-commit pending changes'
@@ -140,8 +140,6 @@ function Get-HeuristicCommitMessage {
         if ([string]::IsNullOrEmpty($path)) { continue }
         $pathLower  = $path.ToLower()
 
-        Write-Host "DEBUG line: statusChar=[$statusChar] path=[$path]"
-
         $bucket = 'chore'
         if ($pathLower -match '(^|/)docs?(/|$)' -or $pathLower -match '\.md$') {
             $bucket = 'docs'
@@ -152,7 +150,6 @@ function Get-HeuristicCommitMessage {
             elseif ($statusChar -match '^[MD]') { $bucket = 'refactor' }
         }
 
-        Write-Host "DEBUG   bucket=[$bucket]"
         if (-not ($groups[$bucket] -contains $path)) {
             $groups[$bucket] += $path
         }
