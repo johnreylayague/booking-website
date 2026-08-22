@@ -222,19 +222,22 @@ export function CashierDashboardClient({ snapshot }: Props) {
           setCustomer(null);
           setPayment(null);
           router.refresh();
-        } else if (
+        }
+        if (
           result.type === ActionResult.VALIDATION ||
           result.type === ActionResult.UNEXPECTED
         ) {
           showErrorToast(result.message);
-        } else if (result.type === ActionResult.CONFLICT) {
+        }
+        if (result.type === ActionResult.CONFLICT) {
           showErrorToast(result.message);
           const conflicting = new Set(
             (result.conflictingHours ?? []).map((h) => Number(h.split(':')[0]))
           );
           setSelectedHours((prev) => prev.filter((h) => !conflicting.has(h)));
           router.refresh();
-        } else if (result.type === ActionResult.OUT_OF_HOURS) {
+        }
+        if (result.type === ActionResult.OUT_OF_HOURS) {
           showErrorToast(result.message);
           setSelectedHours([]);
           router.refresh();

@@ -15,27 +15,12 @@ import {
 import { Separator } from '@/components/ui/separator';
 import { cn } from '@/lib/utils';
 
-/** yyyy-MM-dd → local Date (avoids the UTC shift of `new Date('2026-08-14')`). */
-function parseISODate(value: string): Date {
-  const [y, m, d] = value.split('-').map(Number);
-  return new Date(y, m - 1, d);
-}
-
-function toISODate(date: Date): string {
-  return format(date, 'yyyy-MM-dd');
-}
-
-function startOfToday(): Date {
-  const d = new Date();
-  d.setHours(0, 0, 0, 0);
-  return d;
-}
-
-function daysAgo(days: number): Date {
-  const d = startOfToday();
-  d.setDate(d.getDate() - days);
-  return d;
-}
+import {
+  parseISODate,
+  toISODate,
+  startOfToday,
+  daysAgo,
+} from '../_lib/reports-range-helpers';
 
 const PRESETS = [
   {

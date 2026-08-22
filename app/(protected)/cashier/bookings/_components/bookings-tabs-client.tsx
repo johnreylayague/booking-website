@@ -23,7 +23,7 @@ import {
 import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { BookingStatus } from '@/prisma/generated/prisma/enums';
 import type { CashierBookingRowDTO } from '@/types/booking';
-import type { CashierFilterFacets } from '@/data/booking-dto';
+import type { CashierFilterFacets } from '@/data/dto-types';
 import { CheckInButton } from './check-in-button';
 import { NoShowButton } from './no-show-button';
 import { TimeLeftCell } from './time-left-cell';
@@ -39,6 +39,8 @@ const TAB_LABELS: Record<Tab, string> = {
   upcoming: 'Upcoming',
   today: "Today's",
 };
+
+const TAB_KEYS: Tab[] = Object.keys(TAB_LABELS) as Tab[];
 
 function StatusBadge({ status }: { status: BookingStatus }) {
   switch (status) {
@@ -211,7 +213,7 @@ export function BookingsTabsClient({
       <div className="flex items-center justify-between gap-4">
         <Tabs value={activeTab} onValueChange={handleTabChange}>
           <TabsList>
-            {(Object.keys(TAB_LABELS) as Tab[]).map((tab) => {
+            {TAB_KEYS.map((tab) => {
               return (
                 <TabsTrigger key={tab} value={tab}>
                   {TAB_LABELS[tab]}

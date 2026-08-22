@@ -58,7 +58,8 @@ export function WalkInDialog({
       if (result.type === ActionResult.SUCCESS) {
         reset();
         onCreated(result.profile);
-      } else if (result.type === ActionResult.VALIDATION) {
+      }
+      if (result.type === ActionResult.VALIDATION) {
         Object.entries(result.errors).forEach(([field, msgs]) => {
           if (Array.isArray(msgs)) {
             msgs.forEach((m) =>
@@ -69,11 +70,17 @@ export function WalkInDialog({
             );
           }
         });
-      } else {
+      }
+      if (
+        result.type !== ActionResult.SUCCESS &&
+        result.type !== ActionResult.VALIDATION
+      ) {
         showErrorToast(result.message);
       }
-    } catch (e) {
-      showErrorToast('An error occurred. Please try again.');
+    } catch (error) {
+      showErrorToast(
+        (error as Error)?.message ?? 'An error occurred. Please try again.'
+      );
     }
   });
 

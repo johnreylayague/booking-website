@@ -35,11 +35,11 @@ import {
   findProfileIdByUserId,
   findOverlappingBookings,
   createBooking,
-  type CashierFilterFacets,
   type CreateBookingInput,
 } from '@/data/booking-dto';
 import type { BookingConfirmationDTO, BookingDTO } from '@/data/booking-dto';
 import type { CustomerBookingDTO } from '@/data/booking-dto';
+import type { CashierFilterFacets } from '@/data/dto-types';
 import { getNextReferenceNumber } from '@/data/reference-sequence-dto';
 import { requirePermission } from '@/services/permission-service';
 import { getSessionUserDTO } from '@/data/auth';

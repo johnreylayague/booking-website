@@ -3,6 +3,7 @@ import { getReportOverview } from '@/services/report-service';
 import { ActionResult } from '@/utils/action-result';
 import { defaultFrom, defaultTo } from './_lib/date-range';
 import { ReportsContent } from './_components/reports-content';
+import { ReportsError } from './_components/reports-error';
 
 interface PageProps {
   searchParams: Promise<{ from?: string; to?: string }>;
@@ -20,19 +21,11 @@ export default async function CashierReportsPage({ searchParams }: PageProps) {
   const result = await getReportOverview(from, to);
 
   if ('type' in result) {
-    // RequirePermissionResult — unauthorized or forbidden
     const message =
-      'type' in result && result.type === ActionResult.FORBIDDEN
+      result.type === ActionResult.FORBIDDEN
         ? 'You do not have permission to view reports.'
         : 'Reports could not be loaded.';
-    return (
-      <div className="mx-auto flex max-w-6xl flex-col items-center gap-2 rounded-lg border border-dashed p-12 text-center">
-        <p className="text-sm font-medium">{message}</p>
-        <p className="text-sm text-muted-foreground">
-          Refresh the page, or pick a different date range.
-        </p>
-      </div>
-    );
+    return <ReportsError message={message} />;
   }
 
   return (

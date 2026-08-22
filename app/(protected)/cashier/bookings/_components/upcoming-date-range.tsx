@@ -7,6 +7,7 @@ import { CalendarIcon } from 'lucide-react';
 import { type DateRange } from 'react-day-picker';
 
 import { Button } from '@/components/ui/button';
+import { parseISODate } from '../_lib/upcoming-range-helpers';
 import { Calendar } from '@/components/ui/calendar';
 import { Field, FieldLabel } from '@/components/ui/field';
 import {
@@ -24,12 +25,6 @@ const PRESETS: { label: string; days: number }[] = [
   { label: 'Next 30 days', days: 30 },
   { label: 'Next 90 days', days: 90 },
 ];
-
-function parseISODate(value: string): Date {
-  // yyyy-MM-dd → local Date (avoids the UTC shift of `new Date('2026-08-14')`).
-  const [y, m, d] = value.split('-').map(Number);
-  return new Date(y, m - 1, d);
-}
 
 export function UpcomingDateRange({ from, to }: { from: string; to: string }) {
   const router = useRouter();

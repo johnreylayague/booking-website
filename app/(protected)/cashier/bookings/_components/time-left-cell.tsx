@@ -2,13 +2,7 @@
 
 import { useEffect, useState } from 'react';
 import { BookingStatus } from '@/prisma/generated/prisma/enums';
-
-// Only CHECKED_IN rows are "actively consuming time". CONFIRMED rows have
-// not yet arrived (countdown is meaningless), and any past-endAt row will
-// get auto-swept to NO_SHOW on the next server render anyway.
-function isActivePlayStatus(status: BookingStatus): boolean {
-  return status === BookingStatus.CHECKED_IN;
-}
+import { isActivePlayStatus } from '../_lib/filter-helpers';
 
 export function TimeLeftCell({
   startAt,

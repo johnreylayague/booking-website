@@ -1,6 +1,6 @@
 'use client';
 
-import { useTransition } from 'react';
+import { useState, useTransition } from 'react';
 import { LogInIcon } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import {
@@ -23,10 +23,9 @@ export function CheckInButton({
 }) {
   const [pending, startTransition] = useTransition();
 
-  // Captured at render time to determine if button should be disabled
-  const now = Date.now();
-  const beforeStart = now < new Date(startAt).getTime();
-  const afterEnd = now >= new Date(endAt).getTime();
+  const [mountedAt] = useState(() => Date.now());
+  const beforeStart = mountedAt < new Date(startAt).getTime();
+  const afterEnd = mountedAt >= new Date(endAt).getTime();
   const disabled = beforeStart || afterEnd || pending;
 
   const reason = beforeStart
@@ -40,15 +39,14 @@ export function CheckInButton({
       const result = await checkInBookingAction({
         referenceNumber,
       });
-      switch (result.type) {
-        case ActionResult.SUCCESS:
-          showSuccessToast(`Checked in ${referenceNumber}`);
-          break;
-        case ActionResult.FORBIDDEN:
-        case ActionResult.UNAUTHORIZED:
-        case ActionResult.UNEXPECTED:
-          showFormError(result.message);
-          break;
+      if (result.type === ActionResult.SUCCESS) {
+        showSuccessToast(`Checked in ${referenceNumber}`);
+      } else if (
+        result.type === ActionResult.FORBIDDEN ||
+        result.type === ActionResult.UNAUTHORIZED ||
+        result.type === ActionResult.UNEXPECTED
+      ) {
+        showFormError(result.message);
       }
     });
   }

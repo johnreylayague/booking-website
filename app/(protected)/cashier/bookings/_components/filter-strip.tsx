@@ -11,7 +11,8 @@ import {
   TooltipTrigger,
 } from '@/components/ui/tooltip';
 import { CheckIcon, XIcon } from 'lucide-react';
-import type { CashierFilterFacets } from '@/data/booking-dto';
+import type { CashierFilterFacets } from '@/data/dto-types';
+import { countBadge } from '../_lib/filter-helpers';
 
 export type ChannelFilter = 'online' | 'walkin';
 
@@ -65,11 +66,6 @@ function LaneLights({ active }: { active: ActiveFilters }) {
       })}
     </div>
   );
-}
-
-function countBadge(count: number): string {
-  if (count >= 100) return '99+';
-  return String(count);
 }
 
 function FilterPill({

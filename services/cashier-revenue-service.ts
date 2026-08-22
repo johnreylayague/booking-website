@@ -5,11 +5,10 @@ import {
   findCashierBookingsForDate,
   countCashierBookingsForDate,
   countCashierFilterFacets,
-  type CashierFilterFacets,
 } from '@/data/booking-dto';
 import { buildRevenueWhere } from '@/data/revenue-where';
 import type { BookingStatus } from '@/prisma/generated/prisma/enums';
-import type { RevenueTotals } from '@/actions/revenue-actions';
+import type { CashierFilterFacets, RevenueTotals } from '@/data/dto-types';
 
 export interface RevenueBookingsArgs {
   from: string;

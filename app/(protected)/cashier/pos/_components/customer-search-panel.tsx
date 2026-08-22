@@ -29,7 +29,7 @@ export function CustomerSearchPanel({ onSelect, onAddWalkIn }: Props) {
 
   useEffect(() => {
     if (!debouncedQuery.trim()) {
-      setIsLoading(false);
+      setResults([]);
       return;
     }
     setIsLoading(true);

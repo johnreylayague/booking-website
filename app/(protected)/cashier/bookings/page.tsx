@@ -5,7 +5,7 @@ import {
 } from '@/services/booking-service';
 import { validateCashierIsoDate as isISODate } from '@/services/cashier-filter-service';
 import { BookingsTabsClient } from './_components/bookings-tabs-client';
-import type { CashierFilterFacets } from '@/data/booking-dto';
+import type { CashierFilterFacets } from '@/data/dto-types';
 import { defaultUpcomingTo, todayInVenueTz } from './_lib/date-range';
 import {
   type Tab,
@@ -65,10 +65,10 @@ export default async function CashierBookingsPage({ searchParams }: PageProps) {
   // what is meant to be a single-day view.
   const today = todayInVenueTz();
   const upcomingFrom = isISODate(params.from ?? '')
-    ? (params.from as string)
+    ? (params.from ?? '')
     : today;
   const upcomingTo = isISODate(params.to ?? '')
-    ? (params.to as string)
+    ? (params.to ?? '')
     : defaultUpcomingTo();
 
   // from > to is invalid (would silently return zero rows). Same
