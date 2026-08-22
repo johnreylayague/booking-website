@@ -165,6 +165,7 @@ function Get-HeuristicCommitMessage {
 
     $primaryFiles = $groups[$primary]
     $count        = $primaryFiles.Count
+    Write-Host "DEBUG: primary=$primary count=$count type=$($primaryFiles.GetType().FullName) [0]=[$($primaryFiles[0])]"
 
     # Derive scope from top-level directory of the primary bucket (when uniform)
     $topDirs = @()
