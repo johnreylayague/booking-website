@@ -135,11 +135,12 @@ $diffSample
 "@
 
     # Non-interactive Claude CLI (single-turn, plain text)
-    $claudeOut = claude -p $prompt --system-prompt 'You write terse conventional commit messages. Output ONLY the message.' 2>$null
+    $claudeOut = claude -p $prompt --system-prompt 'You write terse conventional commit messages. Output ONLY the message.' 2>$(Join-Path $repoRoot '.claude/hooks/.dbg.err.log')
+    $claudeErr = Get-Content (Join-Path $repoRoot '.claude/hooks/.dbg.err.log') -Raw -ErrorAction SilentlyContinue
 
     # DEBUG
     $dbg = Join-Path $repoRoot '.claude/hooks/.dbg.log'
-    Add-Content -Path $dbg -Value "$(Get-Date -Format o) EXIT=$LASTEXITCODE OUT_LEN=$(if ($null -ne $claudeOut) { $claudeOut.Length } else { -1 }) OUT=[$claudeOut]" -ErrorAction SilentlyContinue
+    Add-Content -Path $dbg -Value "$(Get-Date -Format o) EXIT=$LASTEXITCODE OUT_LEN=$(if ($null -ne $claudeOut) { $claudeOut.Length } else { -1 }) OUT=[$claudeOut] ERR=[$claudeErr]" -ErrorAction SilentlyContinue
 
     if ($LASTEXITCODE -ne 0 -or [string]::IsNullOrWhiteSpace($claudeOut)) { return $null }
 
