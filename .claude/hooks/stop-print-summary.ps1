@@ -1,8 +1,47 @@
 # .claude/hooks/stop-print-summary.ps1
 #
-# Stop hook: inject a prompt into Claude's context asking it to write a
-# short session summary on the next user turn. Mirrors stop-auto-commit's
-# pattern — no external API, no fallback, no config to maintain.
+# Stop hook: inject a session-summary prompt into Claude's context — but only
+# when the last assistant turn did real work (had tool calls or a substantive
+# text response). Short conversational exchanges skip the recap, so the hook
+# doesn't fire noise on every Stop.
+
+$rawInput = [Console]::In.ReadToEnd()
+$shouldSummarize = $true  # default in case we can't read the transcript
+
+if (-not [string]::IsNullOrWhiteSpace($rawInput)) {
+    try {
+        $hookInput = $rawInput | ConvertFrom-Json -ErrorAction Stop
+        $transcriptPath = $hookInput.transcript_path
+        if ($transcriptPath -and (Test-Path -LiteralPath $transcriptPath)) {
+            $lastText = $null
+            $hadTools = $false
+            Get-Content -LiteralPath $transcriptPath -ErrorAction Stop | ForEach-Object {
+                $line = $_.Trim()
+                if ([string]::IsNullOrEmpty($line)) { return }
+                $entry = $null
+                try { $entry = $line | ConvertFrom-Json -ErrorAction Stop } catch { return }
+                if ($entry.type -ne 'assistant') { return }
+                if (-not $entry.message -or -not $entry.message.content) { return }
+
+                $content = $entry.message.content
+                if ($content | Where-Object { $_.type -eq 'tool_use' }) {
+                    $script:hadTools = $true
+                }
+                $text = ($content | Where-Object { $_.type -eq 'text' -and $_.text } |
+                    ForEach-Object { $_.text }) -join "`n"
+                if (-not [string]::IsNullOrWhiteSpace($text)) {
+                    $script:lastText = $text
+                }
+            }
+            # Skip recap when last turn had no tools AND its text was short
+            if (-not $hadTools -and ($null -ne $lastText) -and $lastText.Length -lt 200) {
+                $shouldSummarize = $false
+            }
+        }
+    } catch { }
+}
+
+if (-not $shouldSummarize) { exit 0 }
 
 $prompt = @"
 Quick session summary. Write 3-6 short bullets covering:
