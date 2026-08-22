@@ -78,35 +78,36 @@ export function CustomerSearchPanel({ onSelect, onAddWalkIn }: Props) {
         {!isLoading && query.trim() && results.length > 0 && (
           <ul className="divide-y divide-border">
             {results.map((customer) => {
-  return (
-              <li key={customer.uuid}>
-                <button
-                  type="button"
-                  role="option"
-                  aria-selected="false"
-                  onClick={() => handleSelect(customer)}
-                  className="w-full cursor-pointer px-4 py-3 text-left transition-colors hover:bg-accent focus-visible:bg-accent focus-visible:outline-none"
-                >
-                  <div className="flex flex-col gap-0.5">
-                    <div className="flex items-center gap-1.5">
-                      <span className="font-medium">{customer.fullName}</span>
-                      {customer.groupSlug === 'walkins' && (
-                        <span
-                          data-testid="cashier-customer-walkin-badge"
-                          className="inline-flex rounded-full bg-muted px-1.5 py-0.5 text-[10px] font-medium uppercase tracking-wider text-muted-foreground"
-                        >
-                          Walk-in
-                        </span>
-                      )}
+              const handleClick = () => handleSelect(customer);
+              return (
+                <li key={customer.uuid}>
+                  <button
+                    type="button"
+                    role="option"
+                    aria-selected="false"
+                    onClick={handleClick}
+                    className="w-full cursor-pointer px-4 py-3 text-left transition-colors hover:bg-accent focus-visible:bg-accent focus-visible:outline-none"
+                  >
+                    <div className="flex flex-col gap-0.5">
+                      <div className="flex items-center gap-1.5">
+                        <span className="font-medium">{customer.fullName}</span>
+                        {customer.groupSlug === 'walkins' && (
+                          <span
+                            data-testid="cashier-customer-walkin-badge"
+                            className="inline-flex rounded-full bg-muted px-1.5 py-0.5 text-[10px] font-medium uppercase tracking-wider text-muted-foreground"
+                          >
+                            Walk-in
+                          </span>
+                        )}
+                      </div>
+                      <span className="text-xs text-muted-foreground">
+                        {customer.phoneNumber ?? customer.email}
+                      </span>
                     </div>
-                    <span className="text-xs text-muted-foreground">
-                      {customer.phoneNumber ?? customer.email}
-                    </span>
-                  </div>
-                </button>
-              </li>
-            );
-})}
+                  </button>
+                </li>
+              );
+            })}
           </ul>
         )}
       </div>

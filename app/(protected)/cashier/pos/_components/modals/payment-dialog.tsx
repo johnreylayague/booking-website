@@ -137,13 +137,14 @@ export function PaymentDialog({
           {/* Payment Method Buttons */}
           <div className="flex gap-2">
             {methods.map((method) => {
+              const handleMethodClick = () => handleMethodChange(method);
               return (
                 <Button
                   key={method}
                   type="button"
                   variant={selectedMethod === method ? 'default' : 'outline'}
                   aria-pressed={selectedMethod === method}
-                  onClick={() => handleMethodChange(method)}
+                  onClick={handleMethodClick}
                   data-testid={`cashier-payment-method-${method}`}
                   className="flex-1"
                 >

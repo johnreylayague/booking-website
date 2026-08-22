@@ -1,7 +1,12 @@
 'use client';
 
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
-import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip';
+import {
+  Tooltip,
+  TooltipContent,
+  TooltipProvider,
+  TooltipTrigger,
+} from '@/components/ui/tooltip';
 import { CheckIcon } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { pad2 } from '@/utils/number-format';
@@ -17,7 +22,11 @@ type Props = {
   onChange: (hours: number[]) => void;
 };
 
-function toggleHour(hour: number, current: number[], blockedHours: Set<number>): number[] {
+function toggleHour(
+  hour: number,
+  current: number[],
+  blockedHours: Set<number>
+): number[] {
   // Deselect
   if (current.includes(hour)) {
     return current.filter((h) => h !== hour).sort((a, b) => a - b);
@@ -47,7 +56,6 @@ function toggleHour(hour: number, current: number[], blockedHours: Set<number>):
   // Non-adjacent → replace
   return [hour];
 }
-
 
 function SlotButton({
   hour,
@@ -90,14 +98,11 @@ function SlotButton({
         isPast &&
           !isBooked &&
           !isBlocked &&
-          'cursor-not-allowed border-border/50 bg-muted/30 text-muted-foreground/70',
+          'cursor-not-allowed border-border/50 bg-muted/30 text-muted-foreground/70'
       )}
     >
       {isSelected && (
-        <CheckIcon
-          aria-hidden
-          className="absolute right-1 top-1 size-3.5"
-        />
+        <CheckIcon aria-hidden className="absolute right-1 top-1 size-3.5" />
       )}
       <span className="tabular-nums">{pad2(hour)}:00</span>
     </button>
@@ -147,6 +152,7 @@ export function TimeSlotPicker({
     const isBooked = bookedHours.has(hour);
     const isBlocked = blockedHours.has(hour);
     const isPast = (pastHours ?? new Set()).has(hour);
+    const handleSlotClick = () => handleClick(hour);
     slots.push(
       <SlotButton
         key={hour}
@@ -156,14 +162,18 @@ export function TimeSlotPicker({
         isBlocked={isBlocked}
         isPast={isPast}
         testId={`cashier-hour-slot-${courtUuid}-${hour}`}
-        onClick={() => handleClick(hour)}
-      />,
+        onClick={handleSlotClick}
+      />
     );
   }
 
   const totalSlots = slots.length;
-  const bookedCount = [...bookedHours].filter((h) => availableHours.includes(h)).length;
-  const blockedCount = [...blockedHours].filter((h) => availableHours.includes(h)).length;
+  const bookedCount = [...bookedHours].filter((h) =>
+    availableHours.includes(h)
+  ).length;
+  const blockedCount = [...blockedHours].filter((h) =>
+    availableHours.includes(h)
+  ).length;
   const availableCount = totalSlots - bookedCount - blockedCount;
 
   const firstHour = availableHours[0] ?? 0;
@@ -174,9 +184,15 @@ export function TimeSlotPicker({
       <Card>
         <CardHeader className="flex flex-row items-center justify-between gap-3 space-y-0 pb-3">
           <div>
-            <CardTitle className="text-base" data-testid="cashier-picker-card-title">{courtName}</CardTitle>
+            <CardTitle
+              className="text-base"
+              data-testid="cashier-picker-card-title"
+            >
+              {courtName}
+            </CardTitle>
             <p className="mt-1 text-xs text-muted-foreground">
-              Open today {pad2(firstHour)}:00 – {pad2(lastHour + 1)}:00 · click consecutive hours to build a booking range.
+              Open today {pad2(firstHour)}:00 – {pad2(lastHour + 1)}:00 · click
+              consecutive hours to build a booking range.
             </p>
           </div>
           <div className="flex items-center gap-1.5 text-xs">
