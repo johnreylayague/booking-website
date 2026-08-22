@@ -41,6 +41,15 @@
             "command": "powershell.exe -NoProfile -ExecutionPolicy Bypass -File .claude/hooks/pre-tool-block-destructive.ps1"
           }
         ]
+      },
+      {
+        "matcher": "Write|Edit|MultiEdit|Bash|PowerShell|Git",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "powershell.exe -NoProfile -ExecutionPolicy Bypass -File .claude/hooks/pre-tool-scope-guard.ps1"
+          }
+        ]
       }
     ],
     "PostToolUse": [
@@ -83,3 +92,4 @@
     "superpowers@claude-plugins-official": true
   }
 }
+
