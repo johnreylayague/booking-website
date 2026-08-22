@@ -136,17 +136,17 @@ function Get-DiffSymbols([string]$DiffContent) {
         }
 
         $sym = $null
-        if     ($content -match '^(?:export\s+)?(?:default\s+)?(?:async\s+)?function\s+([A-Za-z_][A-Za-z0-9_]*)')              { $sym = $Matches[1] }
-        elseif ($content -match '^(?:export\s+)?(?:const|let|var)\s+([A-Za-z_][A-Za-z0-9_]*)\s*[=:]')                       { $sym = $Matches[1] }
-        elseif ($content -match '^(?:export\s+)?(?:abstract\s+)?class\s+([A-Z][A-Za-z0-9_]*)')                               { $sym = $Matches[1] }
-        elseif ($content -match '^(?:export\s+)?(?:interface|type)\s+([A-Z][A-Za-z0-9_]*)')                                 { $sym = $Matches[1] }
-        elseif ($content -match '^def\s+([a-z_][a-z0-9_]*)')                                                                 { $sym = $Matches[1] }
-        elseif ($content -match '^pub\s+fn\s+([a-z_][a-z0-9_]*)')                                                            { $sym = $Matches[1] }
-        elseif ($content -match '^pub\s+struct\s+([A-Z][A-Za-z0-9_]*)')                                                       { $sym = $Matches[1] }
-        elseif ($content -match '^func\s+([A-Za-z_][A-Za-z0-9_]*)')                                                          { $sym = $Matches[1] }
-        elseif ($content -match '^(?:public\s+|private\s+|protected\s+)?(?:static\s+)?(?:async\s+)?function\s+([A-Za-z_][A-Za-z0-9_]*)') { $sym = $Matches[1] }
-        elseif ($content -match '^impl\s+(?:<[^>]*>\s+)?([A-Z][A-Za-z0-9_]*)')                                                { $sym = $Matches[1] }
-        elseif ($content -match '^(?:public\s+|private\s+|internal\s+|protected\s+)(?:static\s+)?(?:async\s+)?(?:function\s+)?([A-Za-z_][A-Za-z0-9_]*)') { $sym = $Matches[1] }
+        if     ($content -match '^(?:export\s+)?(?:default\s+)?(?:async\s+)?function\s+([A-Za-z_][A-Za-z0-9_-]*)')              { $sym = $Matches[1] }
+        elseif ($content -match '^(?:export\s+)?(?:const|let|var)\s+([A-Za-z_][A-Za-z0-9_-]*)\s*[=:]')                       { $sym = $Matches[1] }
+        elseif ($content -match '^(?:export\s+)?(?:abstract\s+)?class\s+([A-Z][A-Za-z0-9_-]*)')                               { $sym = $Matches[1] }
+        elseif ($content -match '^(?:export\s+)?(?:interface|type)\s+([A-Z][A-Za-z0-9_-]*)')                                 { $sym = $Matches[1] }
+        elseif ($content -match '^def\s+([a-z_][a-z0-9_-]*)')                                                                 { $sym = $Matches[1] }
+        elseif ($content -match '^pub\s+fn\s+([a-z_][a-z0-9_-]*)')                                                            { $sym = $Matches[1] }
+        elseif ($content -match '^pub\s+struct\s+([A-Z][A-Za-z0-9_-]*)')                                                       { $sym = $Matches[1] }
+        elseif ($content -match '^func\s+([A-Za-z_][A-Za-z0-9_-]*)')                                                          { $sym = $Matches[1] }
+        elseif ($content -match '^(?:public\s+|private\s+|protected\s+)?(?:static\s+)?(?:async\s+)?function\s+([A-Za-z_][A-Za-z0-9_-]*)') { $sym = $Matches[1] }
+        elseif ($content -match '^impl\s+(?:<[^>]*>\s+)?([A-Z][A-Za-z0-9_-]*)')                                                { $sym = $Matches[1] }
+        elseif ($content -match '^(?:public\s+|private\s+|internal\s+|protected\s+)(?:static\s+)?(?:async\s+)?(?:function\s+)?([A-Za-z_][A-Za-z0-9_-]*)') { $sym = $Matches[1] }
 
         if ($sym -and $sym -notin $skip -and $sym.Length -gt 1) {
             if     ($sign -eq '+') { $added.Add($sym)   | Out-Null }
