@@ -77,17 +77,6 @@
           }
         ]
       }
-    ],
-    "SessionStart": [
-      {
-        "matcher": "",
-        "hooks": [
-          {
-            "type": "command",
-            "command": "powershell.exe -NoProfile -ExecutionPolicy Bypass -File .claude/hooks/session-start-minimal-responses.ps1"
-          }
-        ]
-      }
     ]
   },
   "enabledPlugins": {
