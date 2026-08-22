@@ -1,6 +1,5 @@
 'use client';
 
-import { useTransition } from 'react';
 import { useForm, Controller } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { Loader2 } from 'lucide-react';
@@ -44,7 +43,7 @@ export function WalkInDialog({
     control,
     reset,
     setError,
-    formState: { errors },
+    formState: { errors, isSubmitting },
   } = useForm<CreateWalkInProfileInput>({
     resolver: zodResolver(createWalkInProfileSchema),
     defaultValues: {
@@ -53,33 +52,29 @@ export function WalkInDialog({
     },
   });
 
-  const [isPending, startTransition] = useTransition();
-
   const onSubmit = handleSubmit(async (data: CreateWalkInProfileInput) => {
-    startTransition(async () => {
-      try {
-        const result = await createWalkInProfile(data);
-        if (result.type === ActionResult.SUCCESS) {
-          reset();
-          onCreated(result.profile);
-        } else if (result.type === ActionResult.VALIDATION) {
-          Object.entries(result.errors).forEach(([field, msgs]) => {
-            if (Array.isArray(msgs)) {
-              msgs.forEach((m) =>
-                setError(field as keyof CreateWalkInProfileInput, {
-                  message: m,
-                  type: 'server',
-                })
-              );
-            }
-          });
-        } else {
-          showErrorToast(result.message);
-        }
-      } catch (e) {
-        showErrorToast('An error occurred. Please try again.');
+    try {
+      const result = await createWalkInProfile(data);
+      if (result.type === ActionResult.SUCCESS) {
+        reset();
+        onCreated(result.profile);
+      } else if (result.type === ActionResult.VALIDATION) {
+        Object.entries(result.errors).forEach(([field, msgs]) => {
+          if (Array.isArray(msgs)) {
+            msgs.forEach((m) =>
+              setError(field as keyof CreateWalkInProfileInput, {
+                message: m,
+                type: 'server',
+              })
+            );
+          }
+        });
+      } else {
+        showErrorToast(result.message);
       }
-    });
+    } catch (e) {
+      showErrorToast('An error occurred. Please try again.');
+    }
   });
 
   const handleOpenChange = (o: boolean) => {
@@ -159,12 +154,12 @@ export function WalkInDialog({
               type="button"
               variant="outline"
               onClick={handleCancel}
-              disabled={isPending}
+              disabled={isSubmitting}
             >
               Cancel
             </Button>
-            <Button type="submit" disabled={isPending}>
-              {isPending ? (
+            <Button type="submit" disabled={isSubmitting}>
+              {isSubmitting ? (
                 <>
                   <Loader2 className="mr-2 size-4 animate-spin" />
                   Creating...
