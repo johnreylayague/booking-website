@@ -131,7 +131,7 @@ function Get-HeuristicCommitMessage {
         chore    = @()
     }
 
-    foreach ($line in ($NameStatus -split "`r?`n")) {
+    foreach ($line in $NameStatus) {
         if ([string]::IsNullOrWhiteSpace($line)) { continue }
         $parts = $line -split "`t", 2
         if ($parts.Count -lt 2) { continue }
@@ -139,8 +139,6 @@ function Get-HeuristicCommitMessage {
         $path       = $parts[1].Trim()
         if ([string]::IsNullOrEmpty($path)) { continue }
         $pathLower  = $path.ToLower()
-
-        Write-Host "DEBUG line: statusChar=[$statusChar] path=[$path]"
 
         $bucket = 'chore'
         if ($pathLower -match '(^|/)docs?(/|$)' -or $pathLower -match '\.md$') {
@@ -152,7 +150,6 @@ function Get-HeuristicCommitMessage {
             elseif ($statusChar -match '^[MD]') { $bucket = 'refactor' }
         }
 
-        Write-Host "DEBUG   bucket=[$bucket]"
         if (-not ($groups[$bucket] -contains $path)) {
             $groups[$bucket] += $path
         }
@@ -168,7 +165,6 @@ function Get-HeuristicCommitMessage {
 
     $primaryFiles = $groups[$primary]
     $count        = $primaryFiles.Count
-    Write-Host "DEBUG: primary=$primary count=$count type=$($primaryFiles.GetType().FullName) [0]=[$($primaryFiles[0])]"
 
     # Derive scope from top-level directory of the primary bucket (when uniform)
     $topDirs = @()
