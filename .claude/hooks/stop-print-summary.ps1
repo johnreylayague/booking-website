@@ -1,58 +1,24 @@
-# stop-print-summary.ps1
-# Stop hook: always print a brief recap of the last assistant message as a
-# systemMessage so the user sees a summary after every response.
+# .claude/hooks/stop-print-summary.ps1
 #
-# Input  (stdin JSON) : { "transcript_path": "...", ... }
-# Output (stdout JSON): { "systemMessage": "[Recap] ..." }
-# Exits 0 silently if the transcript is missing or has no assistant text.
+# Stop hook: inject a prompt into Claude's context asking it to write a
+# short session summary on the next user turn. Mirrors stop-auto-commit's
+# pattern — no external API, no fallback, no config to maintain.
 
-[CmdletBinding()]
-param()
+$prompt = @"
+Quick session summary. Write 3-6 short bullets covering:
+- What was created, changed, or removed this session
+- Key decisions made (tooling, approach, scope)
+- Anything still pending or worth following up
 
-# 1. Read the Stop hook payload from stdin.
-$rawInput = [Console]::In.ReadToEnd()
-if ([string]::IsNullOrWhiteSpace($rawInput)) { exit 0 }
+Keep it brief and grounded in what actually happened in this conversation. Don't speculate or reference prior sessions. Output just the bullets, no preamble or headings.
+"@
 
-try {
-    $hookInput = $rawInput | ConvertFrom-Json -ErrorAction Stop
-} catch {
-    exit 0
-}
-
-$transcriptPath = $hookInput.transcript_path
-if (-not $transcriptPath -or -not (Test-Path -LiteralPath $transcriptPath)) {
-    exit 0
-}
-
-# 2. Walk the JSONL transcript and capture the last assistant text block.
-$lastAssistantText = $null
-try {
-    Get-Content -LiteralPath $transcriptPath -ErrorAction Stop | ForEach-Object {
-        $line = $_.Trim()
-        if ([string]::IsNullOrEmpty($line)) { return }
-        $entry = $null
-        try { $entry = $line | ConvertFrom-Json -ErrorAction Stop } catch { return }
-        if ($entry.type -ne 'assistant') { return }
-        if (-not $entry.message -or -not $entry.message.content) { return }
-
-        $text = ($entry.message.content |
-            Where-Object { $_.type -eq 'text' -and $_.text } |
-            ForEach-Object { $_.text }) -join "`n"
-        if (-not [string]::IsNullOrWhiteSpace($text)) {
-            $script:lastAssistantText = $text
-        }
+$response = @{
+    continue           = $true
+    hookSpecificOutput = @{
+        hookEventName     = 'Stop'
+        additionalContext = $prompt
     }
-} catch {
-    exit 0
 }
-
-if ([string]::IsNullOrWhiteSpace($lastAssistantText)) { exit 0 }
-
-# 3. Normalize whitespace into single spaces and emit the recap as-is.
-#    No cap, no banner — the recap mirrors the last assistant response top-to-bottom.
-$recap = ($lastAssistantText -replace '\s+', ' ').Trim()
-
-# 4. Emit the recap as a systemMessage.
-$payload = @{ systemMessage = $recap }
-[Console]::Out.WriteLine(($payload | ConvertTo-Json -Compress))
+[Console]::Out.WriteLine(($response | ConvertTo-Json -Depth 5 -Compress))
 exit 0
