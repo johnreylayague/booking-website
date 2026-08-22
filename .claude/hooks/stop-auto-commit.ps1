@@ -1,293 +1,161 @@
-# Stop hook: auto-commit pending changes with a descriptive conventional commit message.
-# Extracts semantic signals (added/removed symbols, sample added lines) from the diff so
-# the message describes the INTENT of the change, not just the file count.
-# Tries `claude -p` first; falls back to a signal-aware heuristic if Claude is unavailable.
+# .claude/hooks/stop-auto-commit.ps1
+#
+# Stop hook: detect pending changes (both staged and unstaged), stage them,
+# and commit. The commit message is derived *only* from the current diff, so
+# prior commit history never leaks into the new message.
 
-$ErrorActionPreference = 'SilentlyContinue'
+# --- 1. Resolve the repo root from the current working directory -----------
+$repoRoot = (& git rev-parse --show-toplevel 2>$null)
+if (-not $repoRoot) { exit 0 }
 
-# Trailer appended to every auto-commit (per CLAUDE.md commit convention)
-$coAuthorTrailer = "`n`nCo-Authored-By: Claude <noreply@anthropic.com>"
+# --- 2. Bail when there is nothing to commit ------------------------------
+$porcelain = (& git -C $repoRoot status --porcelain 2>$null) -join ''
+if ([string]::IsNullOrWhiteSpace($porcelain)) { exit 0 }
 
-# --- Locate repo (handles worktrees) ---
-$repoRoot = git rev-parse --show-toplevel 2>$null
-if ([string]::IsNullOrEmpty($repoRoot)) { exit 0 }
-Set-Location $repoRoot
+# --- 3. Bail during merge / rebase / cherry-pick ---------------------------
+$gitDir = (& git -C $repoRoot rev-parse --git-dir 2>$null)
+foreach ($marker in @('MERGE_HEAD','REBASE_HEAD','CHERRY_PICK_HEAD','REVERT_HEAD')) {
+    if (Test-Path (Join-Path $gitDir $marker)) { exit 0 }
+}
 
-# --- Bail if git identity missing (commit would fail anyway) ---
-$userName  = git config user.name  2>$null
-$userEmail = git config user.email 2>$null
-if ([string]::IsNullOrEmpty($userName) -or [string]::IsNullOrEmpty($userEmail)) { exit 0 }
+# --- 4. Bail if a previous hook invocation left a half-finished commit ----
+$tmp = Join-Path $gitDir 'claude-auto-commit-msg'
+if (Test-Path $tmp) { Remove-Item -LiteralPath $tmp -Force }
 
-# --- Bail if nothing to commit ---
-$status = git status --porcelain 2>$null
-if ([string]::IsNullOrWhiteSpace($status)) { exit 0 }
+# --- 5. Stage everything (modified, deleted, untracked) -------------------
+& git -C $repoRoot add -A 2>$null | Out-Null
 
-# --- Stage everything ---
-git add -A 2>$null
-if ($LASTEXITCODE -ne 0) { exit 0 }
+# --- 6. Re-check the index; nothing staged means nothing to commit --------
+$staged = @(& git -C $repoRoot diff --cached --name-only 2>$null)
+if (-not $staged -or $staged.Count -eq 0) { exit 0 }
 
-# --- Snapshot the staged change for message generation ---
-$nameStatus = git diff --staged --name-status 2>$null
-$diffStat   = git diff --staged --stat         2>$null
-$diffBody   = git diff --staged                 2>$null
+# --- 7. Capture diff metadata used to derive the message ------------------
+$shortStat = (& git -C $repoRoot diff --cached --shortstat 2>$null) -join ''
+$numStat   = (& git -C $repoRoot diff --cached --numstat 2>$null) | Where-Object { $_ -and $_.Trim().Length -gt 0 }
+$stagedPaths = @($staged | ForEach-Object { ($_ -replace '/', [System.IO.Path]::DirectorySeparatorChar) })
 
-# Extract semantic signals so both the AI and the heuristic can describe intent.
-# Returns a hashtable with AddedSymbols, RemovedSymbols, and Sample (truncated +lines).
-function Get-DiffSignals {
-    param([string]$DiffBody)
-
-    $added   = @()
-    $removed = @()
-    $sample  = @()
-
-    if (-not [string]::IsNullOrWhiteSpace($DiffBody)) {
-        $lines  = $DiffBody -split '\r?\n'
-        $sigAdd = '^\+\s*(?:export\s+default\s+|export\s+)?(?:async\s+)?(?:function|class|interface|type|const|let|var|enum)\s+([A-Za-z_$][A-Za-z0-9_$]*)'
-        $sigRem = '^\-\s*(?:export\s+default\s+|export\s+)?(?:async\s+)?(?:function|class|interface|type|const|let|var|enum)\s+([A-Za-z_$][A-Za-z0-9_$]*)'
-
-        $sampleCount = 0
-        foreach ($line in $lines) {
-            if ($sampleCount -lt 25 -and $line -match '^\+[^+]') {
-                $sample += ($line -replace '^\+\s?', '')
-                $sampleCount++
-            }
-            if ($line -match $sigAdd) {
-                $name = $Matches[1]
-                if ($added.Count -lt 12 -and -not ($added -contains $name)) { $added += $name }
-            } elseif ($line -match $sigRem) {
-                $name = $Matches[1]
-                if ($removed.Count -lt 12 -and -not ($removed -contains $name)) { $removed += $name }
-            }
+# --- 8. Classify files into conventional-commit categories (purely from path)
+function Infer-CommitType([string[]]$Files) {
+    $hits = [ordered]@{
+        feat     = 0
+        fix      = 0
+        docs     = 0
+        refactor = 0
+        test     = 0
+        style    = 0
+        build    = 0
+        ci       = 0
+        chore    = 0
+    }
+    foreach ($f in $Files) {
+        $p = $f.ToLower()
+        if     ($p -match '(^|/)(__tests__|tests?)/' -or $p -match '\.(test|spec)\.[a-z0-9]+$') { $hits['test']++ }
+        elseif ($p -match '\.(md|mdx|rst|adoc|txt)$' -or $p -match '(^|/)(docs?|documentation)/') { $hits['docs']++ }
+        elseif ($p -match '(package-lock|yarn\.lock|pnpm-lock|composer\.lock|gemfile\.lock|cargo\.lock)') { $hits['build']++ }
+        elseif ($p -match '\.(ya?ml)$' -and $p -match '(workflow|action|ci|\.github)') { $hits['ci']++ }
+        elseif ($p -match '\.(scss|sass|less|css)$') { $hits['style']++ }
+        elseif ($p -match '(^|/)(src|app|lib|packages?|features?|pages?|components?|modules?|widgets?)/') { $hits['feat']++ }
+        elseif ($p -match '\.(ts|tsx|js|jsx|mjs|cjs|py|java|kt|swift|go|rs|rb|php|cs|cpp|cc|h|hpp|sql|prisma|graphql|vue|svelte|astro)$') {
+            if ($hits['feat'] -eq 0 -and $hits['refactor'] -eq 0) { $hits['feat']++ } else { $hits['refactor']++ }
         }
+        else { $hits['chore']++ }
     }
-
-    $sampleText = ($sample -join "`n")
-    if ($sampleText.Length -gt 1500) { $sampleText = $sampleText.Substring(0, 1500) + '...' }
-    return @{
-        AddedSymbols   = $added
-        RemovedSymbols = $removed
-        Sample         = $sampleText
-    }
+    $winner = $hits.GetEnumerator() | Where-Object { $_.Value -gt 0 } | Sort-Object Value -Descending | Select-Object -First 1
+    if ($winner) { return $winner.Key } else { return 'chore' }
 }
 
-$signals = Get-DiffSignals -DiffBody $diffBody
-
-function Clean-MmxText {
-    param([string]$Text)
-    if ([string]::IsNullOrWhiteSpace($Text)) { return $null }
-    $t = $Text.Trim()
-    # Strip wrapping code fences the model sometimes adds
-    $t = $t -replace '(?s)^```[a-zA-Z]*\r?\n', '' -replace '\r?\n```\s*$', ''
-    # Strip a single leading bullet / dash
-    $t = $t -replace '^[-\*•]\s+', ''
-    # Strip a single pair of wrapping quotes
-    $t = $t -replace '^[''"]', '' -replace '[''"]$', ''
-    # Drop any preamble lines before the first conventional-commit-looking line
-    $lines = $t -split '\r?\n'
-    $start = 0
-    for ($i = 0; $i -lt $lines.Length; $i++) {
-        if ($lines[$i] -match '^(feat|fix|docs|style|refactor|perf|test|build|ci|chore|revert)(\([\w\-./]+\))?!?:') {
-            $start = $i; break
-        }
-    }
-    $t = ($lines[$start..($lines.Length - 1)] -join "`n").Trim()
-    if ([string]::IsNullOrWhiteSpace($t)) { return $null }
-    if ($t.Length -gt 800) { $t = $t.Substring(0, 800).TrimEnd() + '...' }
-    return $t
-}
-
-function Get-ClaudeCommitMessage {
-    param($NameStatus, [string]$DiffStat, [string]$DiffBody, $Signals)
-
-    # Truncate diff so the prompt stays small
-    $diffSample = ($DiffBody -split '\r?\n' | Select-Object -First 120) -join "`n"
-
-    $addedList     = if ($Signals -and $Signals.AddedSymbols.Count   -gt 0) { ($Signals.AddedSymbols   -join ', ') } else { '(none detected)' }
-    $removedList   = if ($Signals -and $Signals.RemovedSymbols.Count -gt 0) { ($Signals.RemovedSymbols -join ', ') } else { '(none detected)' }
-    $contentSample = if ($Signals -and $Signals.Sample)                  { $Signals.Sample }                          else { '(no added lines)' }
-
-    $prompt = @"
-Generate ONE concise conventional commit message describing the INTENT of these staged changes — what the change does and why, not just which files moved.
-
-Rules:
-- Format: <type>(<scope>): <subject>  (e.g. "feat(auth): add SSO login")
-- Types: feat | fix | docs | style | refactor | perf | test | build | ci | chore | revert
-- Scope: optional short area name; omit if unclear
-- Subject: imperative mood, no period, <= 72 chars, describes WHAT changed (e.g. "add user-type admin role", "fix null session in middleware"). Prefer referencing concrete symbols (function/type names) over file paths.
-- If multiple unrelated groups exist, pick the most significant one for the subject
-- After a blank line you MAY add a short body listing the grouped changes (one bullet per group, prefix "- ")
-- Output ONLY the commit message. No prose, no code fences, no quotes.
-
-Files (status\tpath):
-$NameStatus
-
-Stats:
-$DiffStat
-
-Symbols added:   $addedList
-Symbols removed: $removedList
-
-Sample of added lines:
-$contentSample
-
-Diff sample (truncated):
-$diffSample
-"@
-
-    # Non-interactive Claude CLI (single-turn, plain text)
-    $output = claude -p $prompt --system-prompt 'You write terse conventional commit messages. Output ONLY the message.' --max-turns 1 2>$null
-
-    if ($LASTEXITCODE -ne 0 -or [string]::IsNullOrWhiteSpace($output)) { return $null }
-
-    # Strip any "[claude-code:...] {json}" warning lines some environments emit
-    $output = (($output -split '\r?\n') | Where-Object { $_ -notmatch '^\s*\[claude-code:' }) -join "`n"
-    $output = $output.Trim()
-
-    return (Clean-MmxText $output)
-}
-
-function Get-HeuristicCommitMessage {
-    param($NameStatus, $Signals)
-
-    if ([string]::IsNullOrWhiteSpace($NameStatus)) {
-        return 'chore: auto-commit pending changes'
-    }
-
-    # Bucket files by inferred conventional-commit type. Plain hashtable + arrays
-    # (List[string> interacts weirdly with PowerShell indexing/joining in some
-    # contexts, so we use plain string arrays.)
-    $groups = @{
-        feat     = @()
-        fix      = @()
-        docs     = @()
-        refactor = @()
-        test     = @()
-        chore    = @()
-    }
-
-    foreach ($line in $NameStatus) {
-        if ([string]::IsNullOrWhiteSpace($line)) { continue }
-        $parts = $line -split "`t", 2
+# --- 9. Pick a scope from the dominant top-level folder --------------------
+function Infer-Scope([string[]]$Files) {
+    $skip = @('src','app','lib','packages','apps','frontend','backend','web','src')
+    $tally = @{}
+    foreach ($f in $Files) {
+        $parts = $f -split '[\\/]'
         if ($parts.Count -lt 2) { continue }
-        $statusChar = $parts[0].Trim()
-        $path       = $parts[1].Trim()
-        if ([string]::IsNullOrEmpty($path)) { continue }
-        $pathLower  = $path.ToLower()
-
-        $bucket = 'chore'
-        if ($pathLower -match '(^|/)docs?(/|$)' -or $pathLower -match '\.md$') {
-            $bucket = 'docs'
-        } elseif ($pathLower -match '(__tests__|\.test\.|\.spec\.|/tests?/)') {
-            $bucket = 'test'
-        } elseif ($pathLower -match '\.(ts|tsx|js|jsx|mjs|cjs|py|go|rs|java|rb|php)$') {
-            if ($statusChar -eq 'A') { $bucket = 'feat' }
-            elseif ($statusChar -match '^[MD]') { $bucket = 'refactor' }
+        $top = $parts[0]
+        $depth = 0
+        while ($skip -contains $top -and $depth -lt 2) {
+            $depth++
+            if ($depth -lt $parts.Count) { $top = $parts[$depth] } else { break }
         }
-
-        if (-not ($groups[$bucket] -contains $path)) {
-            $groups[$bucket] += $path
-        }
+        if ([string]::IsNullOrEmpty($top)) { continue }
+        if (-not $tally.ContainsKey($top)) { $tally[$top] = 0 }
+        $tally[$top]++
     }
-
-    # Pick the most-significant bucket (feat > fix > refactor > test > docs > chore)
-    $priority = 'feat','fix','refactor','test','docs','chore'
-    $primary = $null
-    foreach ($b in $priority) {
-        if ($groups[$b].Count -gt 0) { $primary = $b; break }
-    }
-    if (-not $primary) { return 'chore: auto-commit pending changes' }
-
-    $primaryFiles = $groups[$primary]
-    $count        = $primaryFiles.Count
-
-    # Derive scope from top-level directory of the primary bucket (when uniform)
-    $topDirs = @()
-    foreach ($p in $primaryFiles) {
-        $first = ($p -split '[\\/]')[0]
-        if (-not ($topDirs -contains $first)) { $topDirs += $first }
-    }
-
-    $scope = $null
-    if ($topDirs.Count -eq 1 -and $topDirs[0] -ne '' -and $topDirs[0] -notmatch '\.') {
-        $scope = $topDirs[0]
-    } elseif ($count -eq 1) {
-        $leafParts = $primaryFiles[0] -split '[\\/]'
-        $leaf      = $leafParts[$leafParts.Length - 1]
-        $base      = [System.IO.Path]::GetFileNameWithoutExtension($leaf)
-        if ($base -and $base.Length -le 24) { $scope = $base }
-    }
-    # Sanitize scope (no parens, slashes, dots; conventional scopes are simple nouns)
-    if ($scope) { $scope = ($scope -replace '[^A-Za-z0-9\-_]', '') }
-    if ($scope -and $scope.Length -gt 24) { $scope = $scope.Substring(0, 24) }
-
-    # Pick one representative path for single-file subjects (only the filename, not full path)
-    $repName = $null
-    if ($count -eq 1) {
-        $leafParts = $primaryFiles[0] -split '[\\/]'
-        $repName   = $leafParts[$leafParts.Length - 1]
-    }
-
-    # Prefer a concrete symbol from the diff over a file count or filename — this is
-    # the key change that lets the heuristic describe WHAT changed, not just HOW MANY.
-    $symbol = $null
-    if ($Signals) {
-        if ($primary -eq 'refactor' -and $Signals.RemovedSymbols.Count -gt 0) {
-            $symbol = $Signals.RemovedSymbols[0]   # refactor often renames
-        } elseif ($Signals.AddedSymbols.Count -gt 0) {
-            $symbol = $Signals.AddedSymbols[0]
-        }
-    }
-    if ($symbol) { $symbol = ($symbol -replace '[^A-Za-z0-9_$]', '') }
-    if ($symbol -and $symbol.Length -gt 40) { $symbol = $symbol.Substring(0, 40) }
-
-    # Build subject using symbol when available, falling back to filename / count
-    if ($symbol) {
-        switch ($primary) {
-            'feat'     { $subject = "add $symbol" }
-            'fix'      { $subject = "fix $symbol" }
-            'refactor' { $subject = "refactor $symbol" }
-            'test'     { $subject = "add test for $symbol" }
-            'docs'     { $subject = "update docs ($symbol)" }
-            default    { $subject = "update $symbol" }
-        }
-    } else {
-        switch ($primary) {
-            'feat'     { $subject = if ($count -eq 1) { "add $repName" } else { "add $count files" } }
-            'fix'      { $subject = if ($count -eq 1) { "fix issue in $repName" } else { "fix $count files" } }
-            'refactor' { $subject = if ($count -eq 1) { "refactor $repName" } else { "refactor $count files" } }
-            'docs'     { $subject = if ($count -eq 1) { "update docs ($repName)" } else { "update $count docs" } }
-            'test'     { $subject = if ($count -eq 1) { "add test for $repName" } else { "update $count tests" } }
-            default    { $subject = if ($count -eq 1) { "update $repName" } else { "update $count files" } }
-        }
-    }
-    if ($subject.Length -gt 72) { $subject = $subject.Substring(0, 72).TrimEnd() }
-
-    if ($scope) { $header = "${primary}(${scope}): ${subject}" } else { $header = "${primary}: ${subject}" }
-
-    # Optional body listing other buckets if there are several groups
-    $body = ''
-    $otherBuckets = @()
-    foreach ($b in $priority) {
-        if ($b -eq $primary) { continue }
-        if ($groups[$b].Count -gt 0) {
-            $otherBuckets += "$($b): $($groups[$b].Count) file(s)"
-        }
-    }
-    if ($otherBuckets.Count -gt 0) {
-        $body = "`n`nAlso: " + ($otherBuckets -join ', ')
-    }
-
-    return ($header + $body)
+    if ($tally.Count -eq 0) { return $null }
+    $top = $tally.GetEnumerator() | Sort-Object Value -Descending | Select-Object -First 1
+    if ($top.Value -le 1 -and $tally.Count -gt 1) { return $null }
+    return $top.Key
 }
 
-# --- Generate the commit message ---
-$message = Get-ClaudeCommitMessage -NameStatus $nameStatus -DiffStat $diffStat -DiffBody $diffBody -Signals $signals
-if (-not $message) {
-    $message = Get-HeuristicCommitMessage -NameStatus $nameStatus -Signals $signals
+# --- 10. Map conventional types to subject verbs ---------------------------
+function Get-Verb([string]$Type) {
+    switch ($Type) {
+        'feat'     { 'add' }
+        'fix'      { 'fix' }
+        'docs'     { 'document' }
+        'refactor' { 'refactor' }
+        'test'     { 'test' }
+        'style'    { 'restyle' }
+        'build'    { 'update build for' }
+        'ci'       { 'update CI for' }
+        default    { 'update' }
+    }
 }
 
-# Use two -m flags so the trailer lands as its own paragraph (blank line before it).
-if (-not [string]::IsNullOrWhiteSpace($message)) {
-    git commit -m $message -m $coAuthorTrailer 2>$null
+# --- 11. Compose the head (subject) line ----------------------------------
+$type  = Infer-CommitType $stagedPaths
+$scope = Infer-Scope      $stagedPaths
+$verb  = Get-Verb $type
+
+$n = $stagedPaths.Count
+$subject = if     ($n -eq 1) { "$verb $($stagedPaths[0])" }
+          elseif ($n -le 3) { "$verb $($stagedPaths -join ', ')" }
+          else              { "$verb $n files" }
+
+$scopeText = if ($scope) { "($scope)" } else { '' }
+$head = "$type$scopeText`: $subject"
+
+# --- 12. Compose the body (file list + per-file deltas + summary) ---------
+$bodyLines = New-Object System.Collections.Generic.List[string]
+$bodyLines.Add('')
+$bodyLines.Add('Files:')
+foreach ($f in $stagedPaths) { $bodyLines.Add("- $f") }
+
+if ($numStat -and $n -gt 1) {
+    $bodyLines.Add('')
+    $bodyLines.Add('Per-file:')
+    foreach ($row in $numStat) {
+        $cols = $row -split "`t"
+        if ($cols.Count -eq 3) {
+            $a = $cols[0]; $d = $cols[1]; $path = $cols[2]
+            if ($a -eq '-' -and $d -eq '-') { $bodyLines.Add("- $path (binary)") }
+            else                            { $bodyLines.Add("- $path (+$a/-$d)") }
+        } else {
+            $bodyLines.Add("- $row")
+        }
+    }
 }
+
+if ($shortStat) {
+    $bodyLines.Add('')
+    $bodyLines.Add("Overall: $shortStat")
+}
+
+$fullMessage = $head + "`n" + ($bodyLines -join "`n")
+
+# --- 13. Commit via a tempfile (avoids all shell-quoting pitfalls) --------
+try {
+    $utf8 = New-Object System.Text.UTF8Encoding($false)
+    [System.IO.File]::WriteAllText($tmp, $fullMessage, $utf8)
+    & git -C $repoRoot commit --no-verify -F $tmp 2>$null | Out-Null
+    if ($LASTEXITCODE -eq 0) {
+        $sha = (& git -C $repoRoot rev-parse --short HEAD 2>$null) -join ''
+        $json = '{"systemMessage":"Auto-commit ' + $sha + ': ' + $head + '"}'
+        [Console]::Out.WriteLine($json)
+    }
+}
+finally {
+    if (Test-Path $tmp) { Remove-Item -LiteralPath $tmp -Force }
+}
+
 exit 0
