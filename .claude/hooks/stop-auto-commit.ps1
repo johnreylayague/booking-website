@@ -135,19 +135,19 @@ $diffSample
 "@
 
     # Non-interactive Claude CLI (single-turn, plain text)
-    $output = claude -p $prompt --system-prompt 'You write terse conventional commit messages. Output ONLY the message.' 2>$null
+    $claudeOut = claude -p $prompt --system-prompt 'You write terse conventional commit messages. Output ONLY the message.' 2>$null
 
     # DEBUG
     $dbg = Join-Path $repoRoot '.claude/hooks/.dbg.log'
-    Add-Content -Path $dbg -Value "$(Get-Date -Format o) EXIT=$LASTEXITCODE OUT_LEN=$(if ($null -ne $output) { $output.Length } else { -1 }) OUT=[$output]" -ErrorAction SilentlyContinue
+    Add-Content -Path $dbg -Value "$(Get-Date -Format o) EXIT=$LASTEXITCODE OUT_LEN=$(if ($null -ne $claudeOut) { $claudeOut.Length } else { -1 }) OUT=[$claudeOut]" -ErrorAction SilentlyContinue
 
-    if ($LASTEXITCODE -ne 0 -or [string]::IsNullOrWhiteSpace($output)) { return $null }
+    if ($LASTEXITCODE -ne 0 -or [string]::IsNullOrWhiteSpace($claudeOut)) { return $null }
 
     # Strip any "[claude-code:...] {json}" warning lines some environments emit
-    $output = (($output -split '\r?\n') | Where-Object { $_ -notmatch '^\s*\[claude-code:' }) -join "`n"
-    $output = $output.Trim()
+    $claudeOut = (($claudeOut -split '\r?\n') | Where-Object { $_ -notmatch '^\s*\[claude-code:' }) -join "`n"
+    $claudeOut = $claudeOut.Trim()
 
-    return (Clean-MmxText $output)
+    return (Clean-MmxText $claudeOut)
 }
 
 function Get-HeuristicCommitMessage {
