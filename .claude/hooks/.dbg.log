@@ -1,1 +1,3 @@
 2026-08-23T04:29:34.2767515+08:00 EXIT=1 OUT_LEN=-1 OUT=[] ERR=[]
+2026-08-23T04:30:08.7117802+08:00 EXIT=0 OUT_LEN=-1 OUT=[] ERR=[]
+2026-08-23T04:30:09.4002488+08:00 EXIT=0 OUT_LEN=64 OUT=[chore(hooks): capture stderr to debug claude -p hook exit code 1] ERR=[]
