@@ -1,7 +1,7 @@
 import 'server-only';
 import { prisma } from '@/lib/prisma';
 import { cache } from 'react';
-import type { PaginatedResult, PaginationParams } from './pagination';
+import type { PaginatedResult, PaginationParams } from '@/types/pagination';
 import type {
   GroupDetailDTO,
   GroupListDTO,
@@ -13,7 +13,7 @@ import type {
   RoleOption,
   UserAssignmentsDTO,
   UserLookupDTO,
-} from '@/types';
+} from '@/types/rbac';
 
 /**
  * Get all permissions for a user (cached per request).

@@ -7,7 +7,11 @@
   TableRow,
 } from '@/components/ui/table';
 import { Badge } from '@/components/ui/badge';
-import type { PermissionOption, RbacCapabilities, RoleListDTO } from '@/types';
+import type {
+  PermissionOption,
+  RbacCapabilities,
+  RoleListDTO,
+} from '@/types/rbac';
 import { RoleFormDialog } from './roles/role-form-dialog';
 import { RoleActionsCell } from './roles/role-actions-cell';
 import { RbacTabSearch } from './shared/rbac-tab-search';

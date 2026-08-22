@@ -26,7 +26,7 @@ import {
   TooltipContent,
   TooltipTrigger,
 } from '@/components/ui/tooltip';
-import type { AdminBookingDetailDTO } from '@/types';
+import type { AdminBookingDetailDTO } from '@/types/booking';
 import { getStatusBadgeVariant } from '../_lib/status-badge';
 
 function BookingDetailsDialog({ booking }: { booking: AdminBookingDetailDTO }) {

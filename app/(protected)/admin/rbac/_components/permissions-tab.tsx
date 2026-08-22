@@ -6,7 +6,7 @@
   TableHeader,
   TableRow,
 } from '@/components/ui/table';
-import type { PermissionDTO, RbacCapabilities } from '@/types';
+import type { PermissionDTO, RbacCapabilities } from '@/types/rbac';
 import { PermissionFormDialog } from './permissions/permission-form-dialog';
 import { PermissionsActionsCell } from './permissions/permissions-actions-cell';
 import { RbacTabSearch } from './shared/rbac-tab-search';

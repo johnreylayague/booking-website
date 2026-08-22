@@ -27,7 +27,7 @@ import {
   CheckboxAssignmentList,
   type AssignmentItem,
 } from '../shared/checkbox-assignment-list';
-import type { GroupOption, RoleOption } from '@/types';
+import type { GroupOption, RoleOption } from '@/types/rbac';
 
 interface AddUserDialogProps {
   groupsLookup: GroupOption[];

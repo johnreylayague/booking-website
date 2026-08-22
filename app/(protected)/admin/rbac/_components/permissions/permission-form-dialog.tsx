@@ -22,7 +22,7 @@ import {
 } from '@/app/(protected)/admin/rbac/_schema/rbac-schema';
 import { addPermission, updatePermission } from '@/actions/permission-actions';
 import { showSuccessToast, showErrorToast } from '@/utils/toast-utils';
-import type { PermissionDTO } from '@/types';
+import type { PermissionDTO } from '@/types/rbac';
 
 interface PermissionFormDialogProps {
   mode: 'add' | 'edit';

@@ -2,7 +2,7 @@
 
 import { UsersIcon } from 'lucide-react';
 import { setGroupMembers } from '@/actions/group-actions';
-import type { GroupListDTO, UserLookupDTO } from '@/types';
+import type { GroupListDTO, UserLookupDTO } from '@/types/rbac';
 import type { AssignmentItem } from '../shared/checkbox-assignment-list';
 import { AssignmentDialog } from '../shared/assignment-dialog';
 

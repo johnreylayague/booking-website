@@ -7,8 +7,8 @@
   TableRow,
 } from '@/components/ui/table';
 import { Badge } from '@/components/ui/badge';
-import type { PageDTO, PageRbacCapabilities } from '@/types';
-import type { PermissionOption } from '@/types';
+import type { PageDTO, PageRbacCapabilities } from '@/types/page';
+import type { PermissionOption } from '@/types/rbac';
 import { getPageIcon } from '@/utils/page-icons';
 import { PageFormDialog } from './page-form-dialog';
 import { PageActionsCell } from './page-actions-cell';

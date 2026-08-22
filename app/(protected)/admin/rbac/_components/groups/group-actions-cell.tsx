@@ -8,7 +8,7 @@ import type {
   RbacCapabilities,
   RoleOption,
   UserLookupDTO,
-} from '@/types';
+} from '@/types/rbac';
 import { ConfirmDeleteDialog } from '../shared/confirm-delete-dialog';
 import { GroupFormDialog } from './group-form-dialog';
 import { GroupRolesDialog } from './group-roles-dialog';

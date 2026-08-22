@@ -3,7 +3,7 @@
 import { KeyRoundIcon } from 'lucide-react';
 
 import { setRolePermissions } from '@/actions/role-actions';
-import type { PermissionOption, RoleListDTO } from '@/types';
+import type { PermissionOption, RoleListDTO } from '@/types/rbac';
 import type { AssignmentItem } from '../shared/checkbox-assignment-list';
 import { AssignmentDialog } from '../shared/assignment-dialog';
 

@@ -1,6 +1,6 @@
 import 'server-only';
 import { prisma } from '@/lib/prisma';
-import type { PaginatedResult, PaginationParams } from './pagination';
+import type { PaginatedResult, PaginationParams } from '@/types/pagination';
 
 /**
  * Court DTO — pure data access.

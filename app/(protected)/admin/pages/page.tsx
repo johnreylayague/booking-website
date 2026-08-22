@@ -3,7 +3,7 @@ import { getPageRbacCapabilities } from '@/services/page-service';
 import { PagesTab } from './_components/pages-tab';
 import { getAdminPageServiceData } from '@/services/admin-page-service';
 import { ActionResult } from '@/utils/action-result';
-import type { PageRbacCapabilities } from '@/types';
+import type { PageRbacCapabilities } from '@/types/page';
 
 interface PageProps {
   searchParams: Promise<{

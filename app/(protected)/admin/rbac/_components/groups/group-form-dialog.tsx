@@ -25,7 +25,7 @@ import {
 } from '@/app/(protected)/admin/rbac/_schema/rbac-schema';
 import { addGroup, updateGroup } from '@/actions/group-actions';
 import { showSuccessToast, showErrorToast } from '@/utils/toast-utils';
-import type { GroupListDTO } from '@/types';
+import type { GroupListDTO } from '@/types/rbac';
 
 interface GroupFormDialogProps {
   mode: 'add' | 'edit';

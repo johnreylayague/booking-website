@@ -19,7 +19,7 @@ import {
   getOutOfRangeUpcomingCount,
 } from '@/services/booking-service';
 import { ActionResult } from '@/utils/action-result';
-import type { CashierBookingRowDTO, CashierRowStatus } from '@/types';
+import type { CashierBookingRowDTO, CashierRowStatus } from '@/types/booking';
 import {
   createCashierBookingInputSchema,
   searchCustomerInputSchema,

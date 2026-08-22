@@ -3,7 +3,11 @@
 import { useEffect, useState } from 'react';
 import { deleteRole } from '@/actions/role-actions';
 import { fetchRoleDetailAction } from '@/actions/rbac-read';
-import type { PermissionOption, RbacCapabilities, RoleListDTO } from '@/types';
+import type {
+  PermissionOption,
+  RbacCapabilities,
+  RoleListDTO,
+} from '@/types/rbac';
 import { ConfirmDeleteDialog } from '../shared/confirm-delete-dialog';
 import { RoleFormDialog } from './role-form-dialog';
 import { RolePermissionsDialog } from './role-permissions-dialog';

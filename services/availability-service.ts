@@ -13,7 +13,7 @@ import {
   findAllCourts,
   findBlockedSlotsForCourtOnDate,
 } from '@/data/availability-dto';
-import type { CourtDTO, BlockedSlotDTO } from '@/types';
+import type { CourtDTO, BlockedSlotDTO } from '@/types/availability';
 
 /**
  * Availability service — auth layer.

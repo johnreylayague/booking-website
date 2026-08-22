@@ -2,7 +2,7 @@
 'use server';
 
 import { getAdminBookingsPage } from '@/services/booking-service';
-import type { AdminBookingDetailDTO } from '@/types';
+import type { AdminBookingDetailDTO } from '@/types/booking';
 import { requireAuth } from '@/actions/auth-actions';
 import { ActionResult } from '@/utils/action-result';
 

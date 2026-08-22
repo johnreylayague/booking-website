@@ -17,14 +17,14 @@ import type {
   RoleOption,
   GroupOption,
   UserLookupDTO,
-} from '@/types';
-import type { PaginatedResult } from '@/types';
+} from '@/types/rbac';
+import type { PaginatedResult } from '@/types/pagination';
 import type {
   PermissionDTO,
   RoleListDTO,
   GroupListDTO,
   UserAssignmentsDTO,
-} from '@/types';
+} from '@/types/rbac';
 import { ActionResult } from '@/utils/action-result';
 
 type RbacTab = 'roles' | 'permissions' | 'groups' | 'users';

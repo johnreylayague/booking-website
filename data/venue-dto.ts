@@ -1,7 +1,7 @@
 import 'server-only';
 import { prisma } from '@/lib/prisma';
 import { parseJsonCoordinates } from './court-dto';
-import type { PaginatedResult, PaginationParams } from './pagination';
+import type { PaginatedResult, PaginationParams } from '@/types/pagination';
 
 /**
  * Venue DTO — pure data access.

@@ -2,7 +2,7 @@
 'use server';
 
 import { getAdminDashboardData } from '@/services/booking-service';
-import { DashboardDataDTO } from '@/types';
+import { DashboardDataDTO } from '@/types/booking';
 import { requireAuth } from '@/actions/auth-actions';
 import { ActionResult } from '@/utils/action-result';
 

@@ -12,7 +12,7 @@ import {
   countCashierFilterFacets,
   findCashierBookingsForDate,
 } from '@/data/booking-dto';
-import type { CashierBookingRowDTO } from '@/types';
+import type { CashierBookingRowDTO } from '@/types/booking';
 import type { CashierFilterFacets } from '@/data/booking-dto';
 import { buildRevenueWhere } from '@/data/revenue-where';
 

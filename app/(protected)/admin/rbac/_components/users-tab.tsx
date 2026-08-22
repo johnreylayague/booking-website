@@ -12,7 +12,7 @@ import type {
   RbacCapabilities,
   RoleOption,
   UserAssignmentsDTO,
-} from '@/types';
+} from '@/types/rbac';
 import { UserAccessDialog } from './users/user-access-dialog';
 import { AddUserDialog } from './users/add-user-dialog';
 import { RbacTabSearch } from './shared/rbac-tab-search';

@@ -2,7 +2,7 @@
 
 import { ShieldIcon } from 'lucide-react';
 import { setGroupRoles } from '@/actions/group-actions';
-import type { GroupListDTO, RoleOption } from '@/types';
+import type { GroupListDTO, RoleOption } from '@/types/rbac';
 import type { AssignmentItem } from '../shared/checkbox-assignment-list';
 import { AssignmentDialog } from '../shared/assignment-dialog';
 

@@ -7,7 +7,7 @@ import {
   findExpiredConfirmedBookingsByUserId,
   markBookingsNoShowByIds,
 } from '@/data/booking-dto';
-import type { NextBookingData } from '@/types';
+import type { NextBookingData } from '@/types/booking';
 import { ActionResult } from '@/utils/action-result';
 import type {
   SuccessResult,

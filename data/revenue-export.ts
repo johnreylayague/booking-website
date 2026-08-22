@@ -1,6 +1,6 @@
 import 'server-only';
 import ExcelJS from 'exceljs';
-import type { CashierBookingRowDTO } from '@/types';
+import type { CashierBookingRowDTO } from '@/types/booking';
 import type {
   BookingStatus,
   PaymentMethod,

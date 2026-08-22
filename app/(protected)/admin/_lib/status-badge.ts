@@ -1,4 +1,4 @@
-import type { BookingStatusDTO } from '@/types';
+import type { BookingStatusDTO } from '@/types/booking';
 
 export function getStatusBadgeVariant(status: BookingStatusDTO) {
   switch (status) {

@@ -1,7 +1,7 @@
 import 'server-only';
 import { prisma } from '@/lib/prisma';
 import type { CourtDTO } from './court-dto';
-import type { PaginatedResult } from './pagination';
+import type { PaginatedResult } from '@/types/pagination';
 import { parseJsonStringArray, parseJsonCoordinates } from './court-dto';
 
 export interface LandingStatsDTO {

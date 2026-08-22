@@ -1,7 +1,7 @@
 import 'server-only';
 import { cache } from 'react';
 import { prisma } from '@/lib/prisma';
-import type { PageDTO, PageNavDTO, PageRouteTypeDTO } from '@/types';
+import type { PageDTO, PageNavDTO, PageRouteTypeDTO } from '@/types/page';
 
 /**
  * Page DTO — pure data access.

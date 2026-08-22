@@ -12,7 +12,7 @@ import type {
   RbacCapabilities,
   RoleOption,
   UserLookupDTO,
-} from '@/types';
+} from '@/types/rbac';
 import { GroupFormDialog } from './groups/group-form-dialog';
 import { GroupActionsCell } from './groups/group-actions-cell';
 import { RbacTabSearch } from './shared/rbac-tab-search';

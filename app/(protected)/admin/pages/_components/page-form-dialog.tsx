@@ -37,8 +37,8 @@ import {
 import { addPage, updatePage } from '@/actions/page-actions';
 import { showSuccessToast, showErrorToast } from '@/utils/toast-utils';
 import { PAGE_ICONS, getPageIcon } from '@/utils/page-icons';
-import type { PageDTO } from '@/types';
-import type { PermissionOption } from '@/types';
+import type { PageDTO } from '@/types/page';
+import type { PermissionOption } from '@/types/rbac';
 
 interface PageFormDialogProps {
   mode: 'add' | 'edit';

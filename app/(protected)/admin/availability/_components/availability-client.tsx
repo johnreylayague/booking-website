@@ -23,7 +23,7 @@ import {
   getBlockedSlotsAction,
   toggleBlockedSlotAction,
 } from '@/actions/availability-actions';
-import type { CourtDTO, BlockedSlotDTO } from '@/types';
+import type { CourtDTO, BlockedSlotDTO } from '@/types/availability';
 
 const TIME_SLOTS = [
   '06:00',
