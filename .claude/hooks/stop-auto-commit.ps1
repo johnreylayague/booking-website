@@ -140,6 +140,8 @@ function Get-HeuristicCommitMessage {
         if ([string]::IsNullOrEmpty($path)) { continue }
         $pathLower  = $path.ToLower()
 
+        Write-Host "DEBUG line: statusChar=[$statusChar] path=[$path]"
+
         $bucket = 'chore'
         if ($pathLower -match '(^|/)docs?(/|$)' -or $pathLower -match '\.md$') {
             $bucket = 'docs'
@@ -150,6 +152,7 @@ function Get-HeuristicCommitMessage {
             elseif ($statusChar -match '^[MD]') { $bucket = 'refactor' }
         }
 
+        Write-Host "DEBUG   bucket=[$bucket]"
         if (-not ($groups[$bucket] -contains $path)) {
             $groups[$bucket] += $path
         }
