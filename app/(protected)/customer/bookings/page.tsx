@@ -1,10 +1,5 @@
-import { redirect } from 'next/navigation';
-import {
-  getCustomerBookingsPageData,
-  type CustomerBookingsPageData,
-} from '@/services/customer-booking-service';
+import { getCustomerBookingsPageData } from '@/services/customer-booking-service';
 import { ActionResult } from '@/utils/action-result';
-import { FORBIDDEN_PATH } from '@/constants/routes';
 import { BookingCard } from './_components/booking-card';
 import { BookingsClient } from './_components/bookings-client';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
@@ -15,10 +10,6 @@ export default async function BookingsPage() {
 
   if (result.type === ActionResult.UNEXPECTED) {
     throw new Error(result.message);
-  }
-
-  if (result.type !== ActionResult.SUCCESS) {
-    throw new Error('Unexpected error');
   }
 
   const { upcoming, past, cancelled } = result.data;

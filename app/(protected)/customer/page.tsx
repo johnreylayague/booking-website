@@ -1,11 +1,9 @@
 import Link from 'next/link';
-import { redirect } from 'next/navigation';
 import { SearchIcon, UserIcon } from 'lucide-react';
 
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { getCustomerDashboardData } from '@/services/customer-dashboard-service';
-import { FORBIDDEN_PATH } from '@/constants/routes';
 import { NextBookingCard } from './_components/next-booking-card';
 import { PendingReviewsCard } from './_components/pending-reviews-card';
 import { ActionResult } from '@/utils/action-result';
@@ -19,10 +17,6 @@ export default async function CustomerDashboardPage() {
 
   if (result.type === ActionResult.UNEXPECTED) {
     throw new Error(result.message);
-  }
-
-  if (result.type !== ActionResult.SUCCESS) {
-    throw new Error('Unexpected error');
   }
 
   const {

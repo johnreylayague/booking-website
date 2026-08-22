@@ -4,8 +4,6 @@ import { getSessionUserDTO } from '@/data/auth';
 import {
   findCustomerNextBooking,
   findCustomerPendingReviewCourts,
-  findExpiredConfirmedBookingsByUserId,
-  markBookingsNoShowByIds,
 } from '@/data/booking-dto';
 import type { NextBookingData } from '@/types/booking';
 import { ActionResult } from '@/utils/action-result';
@@ -36,15 +34,6 @@ export async function getCustomerDashboardData(): Promise<GetCustomerDashboardRe
       };
     }
 
-    // Auto-flip: clear any past-dated CONFIRMED bookings so the next
-    // booking card never shows an expired booking.
-    const expired = await findExpiredConfirmedBookingsByUserId(userResult.id);
-
-    // THIS IS NOT DONE YET CALL OUT YET
-    // if (expired.length > 0) {
-    //   await markBookingsNoShowByIds(expired.map((b) => b.id));
-    // }
-
     const [nextBooking, pendingReviewCourts] = await Promise.all([
       findCustomerNextBooking(userResult.id),
       findCustomerPendingReviewCourts(userResult.id, new Date()),
@@ -53,8 +42,8 @@ export async function getCustomerDashboardData(): Promise<GetCustomerDashboardRe
     const pendingReviewCount = pendingReviewCourts.length;
     const firstCourt = pendingReviewCourts[0] ?? null;
 
-    const firstName = userResult?.name?.split(' ')[0] ?? 'there';
-    const userFullName = userResult?.name ?? null;
+    const firstName = userResult.name.split(' ')[0] ?? 'there';
+    const userFullName = userResult.name;
 
     return {
       type: ActionResult.SUCCESS,

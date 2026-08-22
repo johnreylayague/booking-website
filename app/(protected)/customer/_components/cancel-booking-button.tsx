@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useTransition } from 'react';
+import { useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
@@ -8,7 +8,7 @@ import { cancelBooking } from '@/actions/booking-actions';
 import {
   cancelBookingFormSchema,
   type CancelBookingFormData,
-} from '@/app/(protected)/customer/_schema/cancel-booking-schema';
+} from '@/lib/schemas/cancel-booking-schema';
 import { showErrorToast, showSuccessToast } from '@/utils/toast-utils';
 import { Button } from '@/components/ui/button';
 import {
@@ -24,6 +24,7 @@ import {
 } from '@/components/ui/alert-dialog';
 import { FORBIDDEN_PATH } from '@/constants/routes';
 import { Loader2 } from 'lucide-react';
+import { ActionResult } from '@/utils/action-result';
 
 interface CancelBookingButtonProps {
   referenceNumber: string;
@@ -41,73 +42,95 @@ export function CancelBookingButton({
   courtName,
   disabled,
 }: CancelBookingButtonProps) {
+  // ── React Hooks ───────────────────────────────────────────────────────────
   const router = useRouter();
+
+  // ── Local state ──────────────────────────────────────────────────────────
   const [open, setOpen] = useState(false);
-  const [isPending, startTransition] = useTransition();
 
   // RHF form — single hidden field driven by the prop. The resolver exists
   // for parity with the contract (other cancel-like forms use it) and would
   // catch a future client-side refactor that exposes user-typed input.
-  const { handleSubmit, setError, reset } = useForm<CancelBookingFormData>({
+  const {
+    handleSubmit,
+    setError,
+    reset,
+    formState: { isSubmitting },
+  } = useForm<CancelBookingFormData>({
     resolver: zodResolver(cancelBookingFormSchema),
     defaultValues: { referenceNumber },
   });
 
+  // ── Handlers ─────────────────────────────────────────────────────────────
   const onConfirm = handleSubmit(async () => {
     try {
-      startTransition(async () => {
-        const result = await cancelBooking({ referenceNumber });
+      const result = await cancelBooking({ referenceNumber });
 
-        if (result.type === 'success') {
-          showSuccessToast('Booking cancelled');
-          setOpen(false);
-          reset({ referenceNumber });
-          return;
-        }
+      if (result.type === ActionResult.SUCCESS) {
+        showSuccessToast('Booking cancelled');
+        setOpen(false);
+        reset({ referenceNumber });
+        return;
+      }
 
-        if (result.type === 'validation') {
-          Object.entries(result.errors).forEach(([field, messages]) => {
-            if (field === 'referenceNumber' && Array.isArray(messages)) {
-              messages.forEach((message) => {
-                setError('referenceNumber', {
-                  message,
-                  type: 'server',
-                });
+      if (result.type === ActionResult.VALIDATION) {
+        Object.entries(result.errors).forEach(([field, messages]) => {
+          if (field === 'referenceNumber' && Array.isArray(messages)) {
+            messages.forEach((message) => {
+              setError('referenceNumber', {
+                message,
+                type: 'server',
               });
-            } else if (Array.isArray(messages)) {
-              showErrorToast(messages.join(' '));
-            }
-          });
-          return;
-        }
+            });
+          } else if (Array.isArray(messages)) {
+            showErrorToast(messages.join(' '));
+          }
+        });
+        return;
+      }
 
-        if (result.type === 'unauthorized') {
-          showErrorToast(result.message);
-          return;
-        }
+      if (result.type === ActionResult.UNAUTHORIZED) {
+        showErrorToast(result.message);
+        return;
+      }
 
-        if (result.type === 'forbidden') {
-          showErrorToast(result.message);
-          router.push(FORBIDDEN_PATH);
-          return;
-        }
+      if (result.type === ActionResult.FORBIDDEN) {
+        showErrorToast(result.message);
+        router.push(FORBIDDEN_PATH);
+        return;
+      }
 
-        if (result.type === 'unexpected') {
-          showErrorToast(result.message);
-          return;
-        }
-      });
+      if (result.type === ActionResult.UNEXPECTED) {
+        showErrorToast(result.message);
+        return;
+      }
     } catch (error) {
       // Last-resort — cancelBooking catches auth/permission errors server-side.
       showErrorToast(
-        error instanceof Error ? error.message : 'Action failed. Please try again.'
+        error instanceof Error
+          ? error.message
+          : 'Action failed. Please try again.'
       );
     }
   });
 
+  const handleActionClick = (e: React.MouseEvent) => {
+    e.preventDefault();
+    onConfirm();
+  };
+
   return (
     <AlertDialog open={open} onOpenChange={setOpen}>
-      <AlertDialogTrigger render={<Button variant="outline" size="sm" type="button" disabled={disabled} />} >
+      <AlertDialogTrigger
+        render={
+          <Button
+            variant="outline"
+            size="sm"
+            type="button"
+            disabled={disabled}
+          />
+        }
+      >
         Cancel
       </AlertDialogTrigger>
       <AlertDialogContent>
@@ -119,15 +142,14 @@ export function CancelBookingButton({
           </AlertDialogDescription>
         </AlertDialogHeader>
         <AlertDialogFooter>
-          <AlertDialogCancel disabled={isPending}>Keep booking</AlertDialogCancel>
+          <AlertDialogCancel disabled={isSubmitting}>
+            Keep booking
+          </AlertDialogCancel>
           <AlertDialogAction
-            disabled={isPending}
-            onClick={(e) => {
-              e.preventDefault();
-              onConfirm();
-            }}
+            disabled={isSubmitting}
+            onClick={handleActionClick}
           >
-            {isPending ? (
+            {isSubmitting ? (
               <>
                 <Loader2 className="mr-2 size-4 animate-spin" />
                 Cancelling...

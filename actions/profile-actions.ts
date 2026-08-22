@@ -1,15 +1,17 @@
 'use server';
 
-import { prisma } from '@/lib/prisma';
-import { profileFormSchema, type ProfileFormState } from '@/app/(protected)/customer/profile/_schema/profile-schema';
+import {
+  profileFormSchema,
+  type ProfileFormState,
+} from '@/lib/schemas/profile-schema';
 import { getProfile, createProfile, updateProfile } from '@/data/profile';
 import { revalidatePath } from 'next/cache';
 import { z } from 'zod';
 import { ProfileStatus } from '@/prisma/generated/prisma/enums';
 import { requireAuth } from '@/actions/auth-actions';
+import { ActionResult } from '@/utils/action-result';
 
 export async function saveProfile(
-  _prevState: ProfileFormState,
   formData: FormData
 ): Promise<ProfileFormState> {
   const user = await requireAuth();
@@ -23,7 +25,11 @@ export async function saveProfile(
   const result = profileFormSchema.safeParse(rawData);
 
   if (!result.success) {
-    return { errors: z.flattenError(result.error).fieldErrors };
+    return {
+      type: ActionResult.VALIDATION,
+      message: 'Please fix the highlighted fields',
+      errors: z.flattenError(result.error).fieldErrors,
+    };
   }
 
   const data = result.data;
@@ -43,9 +49,17 @@ export async function saveProfile(
     }
 
     revalidatePath('/profile');
-    return { message: 'Profile updated successfully', success: true };
+    return {
+      type: ActionResult.SUCCESS,
+      data: null,
+      message: 'Profile updated successfully',
+    };
   } catch (error) {
     console.error('Profile operation failed:', error);
-    return { errors: { form: ['An error occurred. Please try again.'] } };
+    return {
+      type: ActionResult.UNEXPECTED,
+      data: null,
+      message: 'An unexpected error occurred. Please try again.',
+    };
   }
 }

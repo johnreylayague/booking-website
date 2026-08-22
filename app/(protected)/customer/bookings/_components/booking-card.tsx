@@ -18,6 +18,10 @@ export function BookingCard({
   canReview,
   onReviewClick,
 }: BookingCardProps) {
+  const handleLeaveReviewClick = () => {
+    onReviewClick?.(booking.courtId, booking.courtName);
+  };
+
   return (
     <div className="rounded-lg border bg-card p-4">
       <div className="flex items-start justify-between">
@@ -69,9 +73,7 @@ export function BookingCard({
             <Button
               variant="outline"
               size="sm"
-              onClick={() =>
-                onReviewClick?.(booking.courtId, booking.courtName)
-              }
+              onClick={handleLeaveReviewClick}
             >
               Leave review
             </Button>

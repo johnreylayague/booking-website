@@ -40,6 +40,10 @@ export function PendingReviewsCard({
     }
   };
 
+  const handleOpenChange = () => {
+    setOpen(true);
+  };
+
   return (
     <Card>
       <CardHeader className="flex flex-row items-center justify-between pb-2">
@@ -63,7 +67,7 @@ export function PendingReviewsCard({
           <Button
             variant="default"
             size="sm"
-            onClick={() => setOpen(true)}
+            onClick={handleOpenChange}
             className="w-full"
           >
             <StarIcon className="size-4 mr-2" />

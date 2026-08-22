@@ -3,9 +3,7 @@ import { ActionResult } from '@/utils/action-result';
 
 // # 1. RHF input schema (zodResolver on client)
 export const cancelBookingFormSchema = z.object({
-  referenceNumber: z
-    .string()
-    .min(1, 'Booking reference is required'),
+  referenceNumber: z.string().min(1, 'Booking reference is required'),
 });
 export type CancelBookingFormData = z.infer<typeof cancelBookingFormSchema>;
 
@@ -20,7 +18,7 @@ export type CancelBookingErrors = {
   [K in keyof CancelBookingInput]?: string[];
 };
 
-// # 4. Discriminated union result type — every branch has a 'type' + payload
+// # 4. Discriminated union result type — composed from shared per-branch types
 export type CancelBookingFormState =
   | { type: typeof ActionResult.SUCCESS; data: { referenceNumber: string } }
   | {

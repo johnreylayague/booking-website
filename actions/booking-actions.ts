@@ -18,7 +18,7 @@ import {
 import {
   cancelBookingInputSchema,
   CancelBookingFormState,
-} from '@/app/(protected)/customer/_schema/cancel-booking-schema';
+} from '@/lib/schemas/cancel-booking-schema';
 import { ActionResult } from '@/utils/action-result';
 import { requireAuth } from '@/actions/auth-actions';
 

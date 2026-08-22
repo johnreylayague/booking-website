@@ -1,7 +1,7 @@
 import 'server-only';
 import { ActionResult } from '@/utils/action-result';
 import type { SuccessResult, UnexpectedResult } from '@/utils/action-result';
-import { requireAuth } from '@/actions/auth-actions';
+import { getSessionUserDTO } from '@/data/auth';
 import {
   findCustomerBookings,
   findExpiredConfirmedBookingsByUserId,
@@ -12,12 +12,18 @@ import {
 export type CustomerBookingsPageData = CustomerBookingsByGroupDTO;
 
 export type GetCustomerBookingsPageResult =
-  | SuccessResult<CustomerBookingsPageData>
-  | UnexpectedResult;
+  SuccessResult<CustomerBookingsPageData> | UnexpectedResult;
 
 export async function getCustomerBookingsPageData(): Promise<GetCustomerBookingsPageResult> {
   try {
-    const user = await requireAuth();
+    const user = await getSessionUserDTO();
+    if (!user) {
+      return {
+        type: ActionResult.UNEXPECTED,
+        data: null,
+        message: 'You must be signed in to view your bookings.',
+      };
+    }
 
     const expired = await findExpiredConfirmedBookingsByUserId(user.id);
     if (expired.length > 0) {
@@ -35,7 +41,10 @@ export async function getCustomerBookingsPageData(): Promise<GetCustomerBookings
     return {
       type: ActionResult.UNEXPECTED,
       data: null,
-      message: error instanceof Error ? error.message : 'An unexpected error occurred.',
+      message:
+        error instanceof Error
+          ? error.message
+          : 'An unexpected error occurred.',
     };
   }
 }
