@@ -1,6 +1,5 @@
 import { redirect } from 'next/navigation';
 import {
-  getCashierBookingsAction,
   getCashierFilterFacetsAction,
   getOutOfRangeUpcomingCountAction,
 } from '@/actions/cashier-booking-actions';
