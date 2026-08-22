@@ -34,3 +34,9 @@ OUTPUT_LEN=59
 OUTPUT_RAW:
 fix(cli): quote $prompt to prevent PowerShell arg splitting
 ---
+=== 2026-08-23T04:23:59.4292423+08:00 ===
+EXIT=1
+OUTPUT_LEN=28
+OUTPUT_RAW:
+Error: Reached max turns (1)
+---

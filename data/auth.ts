@@ -4,8 +4,8 @@ import { headers } from 'next/headers';
 import { auth } from '@/lib/auth';
 import { prisma } from '@/lib/prisma';
 import { ProfileStatus } from '@/prisma/generated/prisma/enums';
-
-export type { SessionUserDTO } from '@/types/auth';
+import type { SessionUserDTO } from '@/types/auth';
+export type { SessionUserDTO };
 
 /**
  * Cached session lookup — avoids repeated getSession calls within a request.
