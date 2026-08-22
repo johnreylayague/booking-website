@@ -38,9 +38,18 @@ function daysAgo(days: number): Date {
 }
 
 const PRESETS = [
-  { label: 'Last 7 days', range: () => ({ from: daysAgo(7), to: startOfToday() }) },
-  { label: 'Last 30 days', range: () => ({ from: daysAgo(30), to: startOfToday() }) },
-  { label: 'Last 90 days', range: () => ({ from: daysAgo(90), to: startOfToday() }) },
+  {
+    label: 'Last 7 days',
+    range: () => ({ from: daysAgo(7), to: startOfToday() }),
+  },
+  {
+    label: 'Last 30 days',
+    range: () => ({ from: daysAgo(30), to: startOfToday() }),
+  },
+  {
+    label: 'Last 90 days',
+    range: () => ({ from: daysAgo(90), to: startOfToday() }),
+  },
   {
     label: 'This month',
     range: () => {
@@ -96,15 +105,14 @@ export function ReportsDateRange({ from, to }: { from: string; to: string }) {
     return toISODate(r.from) === from && toISODate(r.to) === to;
   })?.label;
 
+  const handleOpenChange = (next: boolean) => {
+    setOpen(next);
+    if (next) setDraft(selected);
+  };
+
   return (
     <div className="flex flex-wrap items-center gap-3 rounded-lg border bg-card p-3">
-      <Popover
-        open={open}
-        onOpenChange={(next) => {
-          setOpen(next);
-          if (next) setDraft(selected);
-        }}
-      >
+      <Popover open={open} onOpenChange={handleOpenChange}>
         <PopoverTrigger
           className={cn(
             buttonVariants({ variant: 'outline' }),
@@ -132,21 +140,22 @@ export function ReportsDateRange({ from, to }: { from: string; to: string }) {
               Jump to
             </p>
             {PRESETS.map((p) => {
-  return (
-              <Button
-                key={p.label}
-                variant="ghost"
-                size="sm"
-                className={cn(
-                  'justify-start font-normal',
-                  activePreset === p.label && 'bg-accent font-medium'
-                )}
-                onClick={() => applyRange(p.range())}
-              >
-                {p.label}
-              </Button>
-            );
-})}
+              const handleClick = () => applyRange(p.range());
+              return (
+                <Button
+                  key={p.label}
+                  variant="ghost"
+                  size="sm"
+                  className={cn(
+                    'justify-start font-normal',
+                    activePreset === p.label && 'bg-accent font-medium'
+                  )}
+                  onClick={handleClick}
+                >
+                  {p.label}
+                </Button>
+              );
+            })}
           </div>
 
           <div className="p-2">

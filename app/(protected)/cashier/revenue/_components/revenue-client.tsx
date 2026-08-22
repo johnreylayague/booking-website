@@ -318,7 +318,9 @@ export function RevenueClient({
                 </TableCell>
               </TableRow>
             ) : (
-              rows.map((b) => <RevenueRow key={b.uuid} b={b} />)
+              rows.map((b) => {
+                return <RevenueRow key={b.uuid} b={b} />;
+              })
             )}
           </TableBody>
           <TableFooter>
