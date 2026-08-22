@@ -1,7 +1,12 @@
-# Stop hook: auto-commit pending changes with an AI-generated (or heuristic) message.
-# Tries `mmx text chat` first; falls back to file-path-based grouping if mmx is unavailable.
+# Stop hook: auto-commit pending changes with a descriptive conventional commit message.
+# Extracts semantic signals (added/removed symbols, sample added lines) from the diff so
+# the message describes the INTENT of the change, not just the file count.
+# Tries `mmx text chat` first; falls back to a signal-aware heuristic if mmx is unavailable.
 
 $ErrorActionPreference = 'SilentlyContinue'
+
+# Trailer appended to every auto-commit (per CLAUDE.md commit convention)
+$coAuthorTrailer = "`n`nCo-Authored-By: Claude <noreply@anthropic.com>"
 
 # --- Locate repo (handles worktrees) ---
 $repoRoot = git rev-parse --show-toplevel 2>$null
@@ -25,6 +30,47 @@ if ($LASTEXITCODE -ne 0) { exit 0 }
 $nameStatus = git diff --staged --name-status 2>$null
 $diffStat   = git diff --staged --stat         2>$null
 $diffBody   = git diff --staged                 2>$null
+
+# Extract semantic signals so both the AI and the heuristic can describe intent.
+# Returns a hashtable with AddedSymbols, RemovedSymbols, and Sample (truncated +lines).
+function Get-DiffSignals {
+    param([string]$DiffBody)
+
+    $added   = @()
+    $removed = @()
+    $sample  = @()
+
+    if (-not [string]::IsNullOrWhiteSpace($DiffBody)) {
+        $lines  = $DiffBody -split '\r?\n'
+        $sigAdd = '^\+\s*(?:export\s+default\s+|export\s+)?(?:async\s+)?(?:function|class|interface|type|const|let|var|enum)\s+([A-Za-z_$][A-Za-z0-9_$]*)'
+        $sigRem = '^\-\s*(?:export\s+default\s+|export\s+)?(?:async\s+)?(?:function|class|interface|type|const|let|var|enum)\s+([A-Za-z_$][A-Za-z0-9_$]*)'
+
+        $sampleCount = 0
+        foreach ($line in $lines) {
+            if ($sampleCount -lt 25 -and $line -match '^\+[^+]') {
+                $sample += ($line -replace '^\+\s?', '')
+                $sampleCount++
+            }
+            if ($line -match $sigAdd) {
+                $name = $Matches[1]
+                if ($added.Count -lt 12 -and -not ($added -contains $name)) { $added += $name }
+            } elseif ($line -match $sigRem) {
+                $name = $Matches[1]
+                if ($removed.Count -lt 12 -and -not ($removed -contains $name)) { $removed += $name }
+            }
+        }
+    }
+
+    $sampleText = ($sample -join "`n")
+    if ($sampleText.Length -gt 1500) { $sampleText = $sampleText.Substring(0, 1500) + '...' }
+    return @{
+        AddedSymbols   = $added
+        RemovedSymbols = $removed
+        Sample         = $sampleText
+    }
+}
+
+$signals = Get-DiffSignals -DiffBody $diffBody
 
 function Clean-MmxText {
     param([string]$Text)
