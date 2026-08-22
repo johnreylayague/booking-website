@@ -1,7 +1,7 @@
 # Stop hook: auto-commit pending changes with a descriptive conventional commit message.
 # Extracts semantic signals (added/removed symbols, sample added lines) from the diff so
 # the message describes the INTENT of the change, not just the file count.
-# Tries `mmx text chat` first; falls back to a signal-aware heuristic if mmx is unavailable.
+# Tries `claude -p` first; falls back to a signal-aware heuristic if Claude is unavailable.
 
 $ErrorActionPreference = 'SilentlyContinue'
 
@@ -96,7 +96,7 @@ function Clean-MmxText {
     return $t
 }
 
-function Get-MmxCommitMessage {
+function Get-ClaudeCommitMessage {
     param($NameStatus, [string]$DiffStat, [string]$DiffBody, $Signals)
 
     # Truncate diff so the prompt stays small
@@ -134,38 +134,16 @@ Diff sample (truncated):
 $diffSample
 "@
 
-    # Non-interactive mmx invocation (per .claude/skills/mmx/SKILL.md)
-    $json = mmx text chat `
-        --message $prompt `
-        --system  'You write terse conventional commit messages. Output ONLY the message.' `
-        --quiet --output json --max-tokens 300 2>$null
+    # Non-interactive Claude CLI (single-turn, plain text)
+    $output = claude -p $prompt --system-prompt 'You write terse conventional commit messages. Output ONLY the message.' --max-turns 1 2>$null
 
-    if ($LASTEXITCODE -ne 0 -or [string]::IsNullOrWhiteSpace($json)) { return $null }
+    if ($LASTEXITCODE -ne 0 -or [string]::IsNullOrWhiteSpace($output)) { return $null }
 
-    try {
-        $obj = ConvertFrom-Json $json -ErrorAction SilentlyContinue
-    } catch { return $null }
+    # Strip any "[claude-code:...] {json}" warning lines some environments emit
+    $output = (($output -split '\r?\n') | Where-Object { $_ -notmatch '^\s*\[claude-code:' }) -join "`n"
+    $output = $output.Trim()
 
-    # Try the common response shapes
-    $candidates = @()
-    if ($obj.PSObject.Properties['content'] -and $obj.content) {
-        $candidates += $obj.content | ForEach-Object { $_.text }
-    }
-    if ($obj.PSObject.Properties['text'])   { $candidates += @($obj.text) }
-    if ($obj.PSObject.Properties['message'] -and $obj.message) {
-        $candidates += @($obj.message.content)
-        $candidates += @($obj.message.text)
-    }
-    if ($obj.PSObject.Properties['choices'] -and $obj.choices) {
-        $candidates += @($obj.choices[0].message.content)
-        $candidates += @($obj.choices[0].text)
-    }
-
-    foreach ($c in $candidates) {
-        $clean = Clean-MmxText ([string]$c)
-        if ($clean) { return $clean }
-    }
-    return $null
+    return (Clean-MmxText $output)
 }
 
 function Get-HeuristicCommitMessage {
@@ -303,7 +281,7 @@ function Get-HeuristicCommitMessage {
 }
 
 # --- Generate the commit message ---
-$message = Get-MmxCommitMessage -NameStatus $nameStatus -DiffStat $diffStat -DiffBody $diffBody -Signals $signals
+$message = Get-ClaudeCommitMessage -NameStatus $nameStatus -DiffStat $diffStat -DiffBody $diffBody -Signals $signals
 if (-not $message) {
     $message = Get-HeuristicCommitMessage -NameStatus $nameStatus -Signals $signals
 }
