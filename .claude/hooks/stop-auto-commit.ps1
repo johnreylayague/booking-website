@@ -97,19 +97,23 @@ function Clean-MmxText {
 }
 
 function Get-MmxCommitMessage {
-    param($NameStatus, [string]$DiffStat, [string]$DiffBody)
+    param($NameStatus, [string]$DiffStat, [string]$DiffBody, $Signals)
 
     # Truncate diff so the prompt stays small
     $diffSample = ($DiffBody -split '\r?\n' | Select-Object -First 120) -join "`n"
 
+    $addedList     = if ($Signals -and $Signals.AddedSymbols.Count   -gt 0) { ($Signals.AddedSymbols   -join ', ') } else { '(none detected)' }
+    $removedList   = if ($Signals -and $Signals.RemovedSymbols.Count -gt 0) { ($Signals.RemovedSymbols -join ', ') } else { '(none detected)' }
+    $contentSample = if ($Signals -and $Signals.Sample)                  { $Signals.Sample }                          else { '(no added lines)' }
+
     $prompt = @"
-Generate ONE concise conventional commit message for these staged changes.
+Generate ONE concise conventional commit message describing the INTENT of these staged changes — what the change does and why, not just which files moved.
 
 Rules:
 - Format: <type>(<scope>): <subject>  (e.g. "feat(auth): add SSO login")
 - Types: feat | fix | docs | style | refactor | perf | test | build | ci | chore | revert
 - Scope: optional short area name; omit if unclear
-- Subject: imperative mood, no period, <= 72 chars
+- Subject: imperative mood, no period, <= 72 chars, describes WHAT changed (e.g. "add user-type admin role", "fix null session in middleware"). Prefer referencing concrete symbols (function/type names) over file paths.
 - If multiple unrelated groups exist, pick the most significant one for the subject
 - After a blank line you MAY add a short body listing the grouped changes (one bullet per group, prefix "- ")
 - Output ONLY the commit message. No prose, no code fences, no quotes.
@@ -119,6 +123,12 @@ $NameStatus
 
 Stats:
 $DiffStat
+
+Symbols added:   $addedList
+Symbols removed: $removedList
+
+Sample of added lines:
+$contentSample
 
 Diff sample (truncated):
 $diffSample
@@ -159,7 +169,7 @@ $diffSample
 }
 
 function Get-HeuristicCommitMessage {
-    param($NameStatus)
+    param($NameStatus, $Signals)
 
     if ([string]::IsNullOrWhiteSpace($NameStatus)) {
         return 'chore: auto-commit pending changes'
@@ -239,14 +249,38 @@ function Get-HeuristicCommitMessage {
         $repName   = $leafParts[$leafParts.Length - 1]
     }
 
-    # Build subject: summarize the primary bucket in a few words
-    switch ($primary) {
-        'feat'     { $subject = if ($count -eq 1) { "add $repName" } else { "add $count files" } }
-        'fix'      { $subject = if ($count -eq 1) { "fix issue in $repName" } else { "fix $count files" } }
-        'refactor' { $subject = if ($count -eq 1) { "refactor $repName" } else { "refactor $count files" } }
-        'docs'     { $subject = if ($count -eq 1) { "update docs ($repName)" } else { "update $count docs" } }
-        'test'     { $subject = if ($count -eq 1) { "add test for $repName" } else { "update $count tests" } }
-        default    { $subject = if ($count -eq 1) { "update $repName" } else { "update $count files" } }
+    # Prefer a concrete symbol from the diff over a file count or filename — this is
+    # the key change that lets the heuristic describe WHAT changed, not just HOW MANY.
+    $symbol = $null
+    if ($Signals) {
+        if ($primary -eq 'refactor' -and $Signals.RemovedSymbols.Count -gt 0) {
+            $symbol = $Signals.RemovedSymbols[0]   # refactor often renames
+        } elseif ($Signals.AddedSymbols.Count -gt 0) {
+            $symbol = $Signals.AddedSymbols[0]
+        }
+    }
+    if ($symbol) { $symbol = ($symbol -replace '[^A-Za-z0-9_$]', '') }
+    if ($symbol -and $symbol.Length -gt 40) { $symbol = $symbol.Substring(0, 40) }
+
+    # Build subject using symbol when available, falling back to filename / count
+    if ($symbol) {
+        switch ($primary) {
+            'feat'     { $subject = "add $symbol" }
+            'fix'      { $subject = "fix $symbol" }
+            'refactor' { $subject = "refactor $symbol" }
+            'test'     { $subject = "add test for $symbol" }
+            'docs'     { $subject = "update docs ($symbol)" }
+            default    { $subject = "update $symbol" }
+        }
+    } else {
+        switch ($primary) {
+            'feat'     { $subject = if ($count -eq 1) { "add $repName" } else { "add $count files" } }
+            'fix'      { $subject = if ($count -eq 1) { "fix issue in $repName" } else { "fix $count files" } }
+            'refactor' { $subject = if ($count -eq 1) { "refactor $repName" } else { "refactor $count files" } }
+            'docs'     { $subject = if ($count -eq 1) { "update docs ($repName)" } else { "update $count docs" } }
+            'test'     { $subject = if ($count -eq 1) { "add test for $repName" } else { "update $count tests" } }
+            default    { $subject = if ($count -eq 1) { "update $repName" } else { "update $count files" } }
+        }
     }
     if ($subject.Length -gt 72) { $subject = $subject.Substring(0, 72).TrimEnd() }
 
@@ -269,10 +303,13 @@ function Get-HeuristicCommitMessage {
 }
 
 # --- Generate the commit message ---
-$message = Get-MmxCommitMessage -NameStatus $nameStatus -DiffStat $diffStat -DiffBody $diffBody
+$message = Get-MmxCommitMessage -NameStatus $nameStatus -DiffStat $diffStat -DiffBody $diffBody -Signals $signals
 if (-not $message) {
-    $message = Get-HeuristicCommitMessage -NameStatus $nameStatus
+    $message = Get-HeuristicCommitMessage -NameStatus $nameStatus -Signals $signals
 }
 
-git commit -m $message 2>$null
+# Use two -m flags so the trailer lands as its own paragraph (blank line before it).
+if (-not [string]::IsNullOrWhiteSpace($message)) {
+    git commit -m $message -m $coAuthorTrailer 2>$null
+}
 exit 0
