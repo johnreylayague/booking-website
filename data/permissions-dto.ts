@@ -13,7 +13,7 @@ import type {
   RoleOption,
   UserAssignmentsDTO,
   UserLookupDTO,
-} from '@/data/rbac';
+} from '@/types';
 
 /**
  * Get all permissions for a user (cached per request).

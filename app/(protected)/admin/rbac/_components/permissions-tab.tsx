@@ -6,7 +6,7 @@
   TableHeader,
   TableRow,
 } from '@/components/ui/table';
-import type { PermissionDTO, RbacCapabilities } from '@/data/rbac';
+import type { PermissionDTO, RbacCapabilities } from '@/types';
 import { PermissionFormDialog } from './permissions/permission-form-dialog';
 import { PermissionsActionsCell } from './permissions/permissions-actions-cell';
 import { RbacTabSearch } from './shared/rbac-tab-search';
@@ -37,14 +37,18 @@ export function PermissionsTab({
         <div>
           <h2 className="text-lg font-semibold">Permissions</h2>
           <p className="text-sm text-muted-foreground">
-            Permissions are referenced as <code className="font-mono">resource.action</code> and
-            can be assigned to roles. Reserved keys cannot be edited.
+            Permissions are referenced as{' '}
+            <code className="font-mono">resource.action</code> and can be
+            assigned to roles. Reserved keys cannot be edited.
           </p>
         </div>
         {capabilities.canCreate && <PermissionFormDialog mode="add" />}
       </div>
 
-      <RbacTabSearch placeholder="Search permissions…" ariaLabel="Search permissions" />
+      <RbacTabSearch
+        placeholder="Search permissions…"
+        ariaLabel="Search permissions"
+      />
 
       <div className="rounded-md border">
         <Table>
@@ -61,23 +65,28 @@ export function PermissionsTab({
             {permissions.length === 0 ? (
               <TableRow>
                 <TableCell colSpan={5} className="h-24 text-center">
-                  {search ? `No permissions match "${search}"` : 'No permissions yet.'}
+                  {search
+                    ? `No permissions match "${search}"`
+                    : 'No permissions yet.'}
                 </TableCell>
               </TableRow>
             ) : (
               permissions.map((p) => {
-  return (
-                <TableRow key={p.id}>
-                  <TableCell className="font-medium">{p.resource}</TableCell>
-                  <TableCell>{p.action}</TableCell>
-                  <TableCell className="font-mono text-xs">{p.key}</TableCell>
-                  <TableCell className="text-right">{p.roleCount}</TableCell>
-                  <TableCell className="text-right">
-                    <PermissionsActionsCell permission={p} capabilities={capabilities} />
-                  </TableCell>
-                </TableRow>
-              );
-})
+                return (
+                  <TableRow key={p.id}>
+                    <TableCell className="font-medium">{p.resource}</TableCell>
+                    <TableCell>{p.action}</TableCell>
+                    <TableCell className="font-mono text-xs">{p.key}</TableCell>
+                    <TableCell className="text-right">{p.roleCount}</TableCell>
+                    <TableCell className="text-right">
+                      <PermissionsActionsCell
+                        permission={p}
+                        capabilities={capabilities}
+                      />
+                    </TableCell>
+                  </TableRow>
+                );
+              })
             )}
           </TableBody>
         </Table>

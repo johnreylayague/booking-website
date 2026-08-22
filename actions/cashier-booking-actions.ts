@@ -19,10 +19,7 @@ import {
   getOutOfRangeUpcomingCount,
 } from '@/services/booking-service';
 import { ActionResult } from '@/utils/action-result';
-import type {
-  CashierBookingRowDTO,
-  CashierRowStatus,
-} from '@/data/booking';
+import type { CashierBookingRowDTO, CashierRowStatus } from '@/types';
 import {
   createCashierBookingInputSchema,
   searchCustomerInputSchema,
@@ -40,9 +37,7 @@ import {
 import { getYmdPht } from '@/utils/date-pht';
 import { getAvailableHoursForPhtDay } from '@/data/availability-dto';
 
-export async function searchCustomersForCashier(
-  input: unknown
-): Promise<{
+export async function searchCustomersForCashier(input: unknown): Promise<{
   items: {
     id: number;
     uuid: string;
@@ -153,7 +148,10 @@ export async function createWalkInProfile(
     });
     if (!walkinsGroup) {
       console.error('createWalkInProfile failed: walkins group not seeded');
-      return { type: ActionResult.UNEXPECTED, message: 'Walk-in group is not configured.' };
+      return {
+        type: ActionResult.UNEXPECTED,
+        message: 'Walk-in group is not configured.',
+      };
     }
 
     const created = await prisma.profile.create({
@@ -167,7 +165,10 @@ export async function createWalkInProfile(
     return { type: ActionResult.SUCCESS, profile: created };
   } catch (error) {
     console.error('createWalkInProfile failed:', error);
-    return { type: ActionResult.UNEXPECTED, message: 'An error occurred. Please try again.' };
+    return {
+      type: ActionResult.UNEXPECTED,
+      message: 'An error occurred. Please try again.',
+    };
   }
 }
 
@@ -189,7 +190,8 @@ export async function createCashierBooking(
     if (parsed.data.date !== todayStr) {
       return {
         type: ActionResult.VALIDATION,
-        message: "This booking is for a past or future date. Please select today's hours.",
+        message:
+          "This booking is for a past or future date. Please select today's hours.",
         errors: { date: ['Date must be today'] },
       };
     }
@@ -221,7 +223,9 @@ export async function createCashierBooking(
       const endH = getHourPhtFromTime(et);
       const isOhMissing = !oh;
       const isOhClosed = oh?.closed ?? false;
-      const isOutsideRange = oh ? !isWithinOperatingHours(oh, startH, endH) : false;
+      const isOutsideRange = oh
+        ? !isWithinOperatingHours(oh, startH, endH)
+        : false;
       if (isOhMissing || isOhClosed || isOutsideRange) {
         return { kind: 'OUT_OF_HOURS' as const, isOhMissing, isOhClosed, oh };
       }
@@ -242,7 +246,7 @@ export async function createCashierBooking(
       if (rawDiff === 0) {
         return { kind: 'INVALID_DURATION' as const };
       }
-      const derivedDuration = ((endH - startH) + 24) % 24;
+      const derivedDuration = (endH - startH + 24) % 24;
 
       // Re-validate availability. Prisma 7.8 with @db.Date requires a full
       // ISO-8601 DateTime — build one at UTC midnight of the literal day so
@@ -284,11 +288,12 @@ export async function createCashierBooking(
       const referenceNumber = `BK-${year}-${String(seq.lastSeq).padStart(6, '0')}`;
 
       const subtotal = Number(court.pricePerHour) * derivedDuration;
-      const convenienceFee = 0;     // cashier flow: no online convenience fee
+      const convenienceFee = 0; // cashier flow: no online convenience fee
       const total = subtotal + convenienceFee;
 
       const cashChange =
-        parsed.data.paymentMethod === 'CASH' && parsed.data.cashTendered !== undefined
+        parsed.data.paymentMethod === 'CASH' &&
+        parsed.data.cashTendered !== undefined
           ? parsed.data.cashTendered - total
           : null;
 
@@ -325,7 +330,10 @@ export async function createCashierBooking(
     });
 
     if (result.kind === 'NOT_FOUND') {
-      return { type: ActionResult.UNEXPECTED, message: 'Court or customer not found.' };
+      return {
+        type: ActionResult.UNEXPECTED,
+        message: 'Court or customer not found.',
+      };
     }
     if (result.kind === 'CONFLICT') {
       return {
@@ -339,9 +347,7 @@ export async function createCashierBooking(
         type: ActionResult.VALIDATION,
         message: 'Cash tendered is less than the booking total.',
         errors: {
-          cashTendered: [
-            `Must be at least ₱${result.total.toFixed(2)}`,
-          ],
+          cashTendered: [`Must be at least ₱${result.total.toFixed(2)}`],
         },
       };
     }
@@ -369,7 +375,10 @@ export async function createCashierBooking(
     revalidatePath('/booking');
     const booking = result.kind === 'OK' ? result.booking : null;
     if (!booking) {
-      return { type: ActionResult.UNEXPECTED, message: 'Booking creation failed unexpectedly.' };
+      return {
+        type: ActionResult.UNEXPECTED,
+        message: 'Booking creation failed unexpectedly.',
+      };
     }
     return {
       type: ActionResult.SUCCESS,
@@ -398,7 +407,10 @@ export async function createCashierBooking(
       }
     }
     console.error('createCashierBooking failed:', error);
-    return { type: ActionResult.UNEXPECTED, message: 'An error occurred. Please try again.' };
+    return {
+      type: ActionResult.UNEXPECTED,
+      message: 'An error occurred. Please try again.',
+    };
   }
 }
 

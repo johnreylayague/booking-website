@@ -1,7 +1,10 @@
 import 'server-only';
 import ExcelJS from 'exceljs';
-import type { CashierBookingRowDTO } from '@/data/booking';
-import type { BookingStatus, PaymentMethod } from '@/prisma/generated/prisma/enums';
+import type { CashierBookingRowDTO } from '@/types';
+import type {
+  BookingStatus,
+  PaymentMethod,
+} from '@/prisma/generated/prisma/enums';
 import type { RevenueTotals } from '@/actions/revenue-actions';
 
 /**
@@ -29,7 +32,9 @@ export const REVENUE_EXPORT_HEADERS = [
 
 const PESO_DECIMAL_FORMAT = '#,##0.00';
 
-function channelLabel(c: CashierBookingRowDTO['channel']): 'Online' | 'Walk-in' {
+function channelLabel(
+  c: CashierBookingRowDTO['channel']
+): 'Online' | 'Walk-in' {
   return c === 'online' ? 'Online' : 'Walk-in';
 }
 

@@ -1,7 +1,7 @@
 // data/availability-dto.ts
 import 'server-only';
 import { prisma } from '@/lib/prisma';
-import type { CourtDTO, BlockedSlotDTO } from '@/data/availability';
+import type { CourtDTO, BlockedSlotDTO } from '@/types';
 
 /**
  * Availability DTO — pure data access.
@@ -118,7 +118,6 @@ export async function getAvailableHoursForPhtDay(
   };
 }
 
-
 export interface OperatingHoursDTO {
   uuid: string;
   courtId: number;
@@ -135,7 +134,9 @@ export interface OperatingHoursByCourtDTO {
   hours: OperatingHoursDTO[];
 }
 
-export async function getOperatingHoursGroupedByCourt(): Promise<OperatingHoursByCourtDTO[]> {
+export async function getOperatingHoursGroupedByCourt(): Promise<
+  OperatingHoursByCourtDTO[]
+> {
   const operatingHours = await prisma.operatingHours.findMany({
     include: {
       court: { select: { id: true, uuid: true, name: true } },

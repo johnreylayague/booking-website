@@ -23,12 +23,9 @@ import {
   type GroupEditData,
   type RbacFormState,
 } from '@/app/(protected)/admin/rbac/_schema/rbac-schema';
-import {
-  addGroup,
-  updateGroup,
-} from '@/actions/group-actions';
+import { addGroup, updateGroup } from '@/actions/group-actions';
 import { showSuccessToast, showErrorToast } from '@/utils/toast-utils';
-import type { GroupListDTO } from '@/data/rbac';
+import type { GroupListDTO } from '@/types';
 
 interface GroupFormDialogProps {
   mode: 'add' | 'edit';
@@ -145,7 +142,9 @@ export function GroupFormDialog({ mode, group }: GroupFormDialogProps) {
                     placeholder="custom-group"
                     aria-invalid={fieldState.invalid}
                   />
-                  {fieldState.invalid && <FieldError errors={[fieldState.error]} />}
+                  {fieldState.invalid && (
+                    <FieldError errors={[fieldState.error]} />
+                  )}
                 </Field>
               )}
             />
@@ -161,7 +160,9 @@ export function GroupFormDialog({ mode, group }: GroupFormDialogProps) {
                     placeholder="Custom Group"
                     aria-invalid={fieldState.invalid}
                   />
-                  {fieldState.invalid && <FieldError errors={[fieldState.error]} />}
+                  {fieldState.invalid && (
+                    <FieldError errors={[fieldState.error]} />
+                  )}
                 </Field>
               )}
             />
@@ -178,7 +179,9 @@ export function GroupFormDialog({ mode, group }: GroupFormDialogProps) {
                     placeholder="What is this group for?"
                     aria-invalid={fieldState.invalid}
                   />
-                  {fieldState.invalid && <FieldError errors={[fieldState.error]} />}
+                  {fieldState.invalid && (
+                    <FieldError errors={[fieldState.error]} />
+                  )}
                 </Field>
               )}
             />
@@ -219,7 +222,9 @@ export function GroupFormDialog({ mode, group }: GroupFormDialogProps) {
                     id={field.name}
                     aria-invalid={fieldState.invalid}
                   />
-                  {fieldState.invalid && <FieldError errors={[fieldState.error]} />}
+                  {fieldState.invalid && (
+                    <FieldError errors={[fieldState.error]} />
+                  )}
                 </Field>
               )}
             />
@@ -235,7 +240,9 @@ export function GroupFormDialog({ mode, group }: GroupFormDialogProps) {
                     id={field.name}
                     aria-invalid={fieldState.invalid}
                   />
-                  {fieldState.invalid && <FieldError errors={[fieldState.error]} />}
+                  {fieldState.invalid && (
+                    <FieldError errors={[fieldState.error]} />
+                  )}
                 </Field>
               )}
             />

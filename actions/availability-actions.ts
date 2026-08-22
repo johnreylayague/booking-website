@@ -7,7 +7,7 @@ import {
   createBlockedSlot,
   deleteBlockedSlot,
 } from '@/services/availability-service';
-import type { CourtDTO, BlockedSlotDTO } from '@/data/availability';
+import type { CourtDTO, BlockedSlotDTO } from '@/types';
 import { requireAuth } from '@/actions/auth-actions';
 import { ActionResult } from '@/utils/action-result';
 
@@ -16,8 +16,7 @@ import { ActionResult } from '@/utils/action-result';
  * "empty list" (real data shape) from "request failed" (silent failure).
  */
 export type ActionResult<T> =
-  | { ok: true; data: T }
-  | { ok: false; error: string };
+  { ok: true; data: T } | { ok: false; error: string };
 
 export async function getCourtsAction(): Promise<ActionResult<CourtDTO[]>> {
   await requireAuth();
@@ -26,7 +25,10 @@ export async function getCourtsAction(): Promise<ActionResult<CourtDTO[]>> {
     if ('type' in courts) {
       if (courts.type === ActionResult.SUCCESS) {
         // Parent layout already authenticated; SUCCESS branch shouldn't reach here.
-        return { ok: false, error: 'You do not have permission to view courts.' };
+        return {
+          ok: false,
+          error: 'You do not have permission to view courts.',
+        };
       }
       console.error('[getCourtsAction] Permission denied:', courts.message);
       return { ok: false, error: courts.message };
@@ -50,7 +52,10 @@ export async function getBlockedSlotsAction(
         // Parent layout already authenticated; SUCCESS branch shouldn't reach here.
         return [];
       }
-      console.error('[getBlockedSlotsAction] Permission denied:', result.message);
+      console.error(
+        '[getBlockedSlotsAction] Permission denied:',
+        result.message
+      );
       return [];
     }
     return result;
@@ -65,7 +70,12 @@ export async function toggleBlockedSlotAction(
   dateStr: string,
   timeStr: string,
   isBlocked: boolean
-): Promise<{ type: typeof ActionResult.SUCCESS } | { type: typeof ActionResult.FORBIDDEN; message: string } | { type: typeof ActionResult.UNAUTHORIZED; message: string } | { type: typeof ActionResult.UNEXPECTED; message: string }> {
+): Promise<
+  | { type: typeof ActionResult.SUCCESS }
+  | { type: typeof ActionResult.FORBIDDEN; message: string }
+  | { type: typeof ActionResult.UNAUTHORIZED; message: string }
+  | { type: typeof ActionResult.UNEXPECTED; message: string }
+> {
   try {
     await requireAuth();
     if (isBlocked) {
@@ -76,6 +86,9 @@ export async function toggleBlockedSlotAction(
     return { type: ActionResult.SUCCESS };
   } catch (error) {
     console.error('Failed to toggle blocked slot:', error);
-    return { type: ActionResult.UNEXPECTED, message: 'An error occurred. Please try again.' };
+    return {
+      type: ActionResult.UNEXPECTED,
+      message: 'An error occurred. Please try again.',
+    };
   }
 }

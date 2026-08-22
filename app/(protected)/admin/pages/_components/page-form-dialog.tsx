@@ -37,8 +37,8 @@ import {
 import { addPage, updatePage } from '@/actions/page-actions';
 import { showSuccessToast, showErrorToast } from '@/utils/toast-utils';
 import { PAGE_ICONS, getPageIcon } from '@/utils/page-icons';
-import type { PageDTO } from '@/data/page';
-import type { PermissionOption } from '@/data/rbac';
+import type { PageDTO } from '@/types';
+import type { PermissionOption } from '@/types';
 
 interface PageFormDialogProps {
   mode: 'add' | 'edit';
@@ -49,7 +49,11 @@ interface PageFormDialogProps {
   permissionsLookup: PermissionOption[];
 }
 
-export function PageFormDialog({ mode, page, permissionsLookup }: PageFormDialogProps) {
+export function PageFormDialog({
+  mode,
+  page,
+  permissionsLookup,
+}: PageFormDialogProps) {
   const [open, setOpen] = useState(false);
   const [isPending, startTransition] = useTransition();
   const isAdd = mode === 'add';
@@ -62,13 +66,13 @@ export function PageFormDialog({ mode, page, permissionsLookup }: PageFormDialog
   const permissionItems: AssignmentItem[] = useMemo(
     () =>
       permissionsLookup.map((p) => {
-  return ({
-        id: p.key,
-        label: `${p.resource}.${p.action}`,
-        secondary: p.key,
-        group: p.resource,
-      });
-}),
+        return {
+          id: p.key,
+          label: `${p.resource}.${p.action}`,
+          secondary: p.key,
+          group: p.resource,
+        };
+      }),
     [permissionsLookup]
   );
 
@@ -207,7 +211,9 @@ export function PageFormDialog({ mode, page, permissionsLookup }: PageFormDialog
                     placeholder="/admin/example or /api/users/*"
                     aria-invalid={fieldState.invalid}
                   />
-                  {fieldState.invalid && <FieldError errors={[fieldState.error]} />}
+                  {fieldState.invalid && (
+                    <FieldError errors={[fieldState.error]} />
+                  )}
                 </Field>
               )}
             />
@@ -224,7 +230,9 @@ export function PageFormDialog({ mode, page, permissionsLookup }: PageFormDialog
                     placeholder="Example"
                     aria-invalid={fieldState.invalid}
                   />
-                  {fieldState.invalid && <FieldError errors={[fieldState.error]} />}
+                  {fieldState.invalid && (
+                    <FieldError errors={[fieldState.error]} />
+                  )}
                 </Field>
               )}
             />
@@ -277,7 +285,9 @@ export function PageFormDialog({ mode, page, permissionsLookup }: PageFormDialog
                       })}
                     </SelectContent>
                   </Select>
-                  {fieldState.invalid && <FieldError errors={[fieldState.error]} />}
+                  {fieldState.invalid && (
+                    <FieldError errors={[fieldState.error]} />
+                  )}
                 </Field>
               )}
             />
@@ -296,7 +306,9 @@ export function PageFormDialog({ mode, page, permissionsLookup }: PageFormDialog
                     onChange={(e) => field.onChange(Number(e.target.value))}
                     aria-invalid={fieldState.invalid}
                   />
-                  {fieldState.invalid && <FieldError errors={[fieldState.error]} />}
+                  {fieldState.invalid && (
+                    <FieldError errors={[fieldState.error]} />
+                  )}
                 </Field>
               )}
             />
@@ -314,7 +326,9 @@ export function PageFormDialog({ mode, page, permissionsLookup }: PageFormDialog
                     placeholder="What is this page for?"
                     aria-invalid={fieldState.invalid}
                   />
-                  {fieldState.invalid && <FieldError errors={[fieldState.error]} />}
+                  {fieldState.invalid && (
+                    <FieldError errors={[fieldState.error]} />
+                  )}
                 </Field>
               )}
             />
@@ -324,7 +338,9 @@ export function PageFormDialog({ mode, page, permissionsLookup }: PageFormDialog
               control={addForm.control}
               render={({ field, fieldState }) => (
                 <Field orientation="vertical" data-invalid={fieldState.invalid}>
-                  <FieldLabel htmlFor={field.name}>Required permission</FieldLabel>
+                  <FieldLabel htmlFor={field.name}>
+                    Required permission
+                  </FieldLabel>
                   <CheckboxAssignmentList
                     items={permissionItems}
                     selectionMode="single"
@@ -333,7 +349,9 @@ export function PageFormDialog({ mode, page, permissionsLookup }: PageFormDialog
                     searchPlaceholder="Search permissions…"
                     description="Pick one permission, or leave empty for no gate."
                   />
-                  {fieldState.invalid && <FieldError errors={[fieldState.error]} />}
+                  {fieldState.invalid && (
+                    <FieldError errors={[fieldState.error]} />
+                  )}
                 </Field>
               )}
             />
@@ -353,7 +371,9 @@ export function PageFormDialog({ mode, page, permissionsLookup }: PageFormDialog
                       <SelectItem value="API">API</SelectItem>
                     </SelectContent>
                   </Select>
-                  {fieldState.invalid && <FieldError errors={[fieldState.error]} />}
+                  {fieldState.invalid && (
+                    <FieldError errors={[fieldState.error]} />
+                  )}
                 </Field>
               )}
             />
@@ -404,7 +424,9 @@ export function PageFormDialog({ mode, page, permissionsLookup }: PageFormDialog
                     id={field.name}
                     aria-invalid={fieldState.invalid}
                   />
-                  {fieldState.invalid && <FieldError errors={[fieldState.error]} />}
+                  {fieldState.invalid && (
+                    <FieldError errors={[fieldState.error]} />
+                  )}
                 </Field>
               )}
             />
@@ -456,7 +478,9 @@ export function PageFormDialog({ mode, page, permissionsLookup }: PageFormDialog
                       })}
                     </SelectContent>
                   </Select>
-                  {fieldState.invalid && <FieldError errors={[fieldState.error]} />}
+                  {fieldState.invalid && (
+                    <FieldError errors={[fieldState.error]} />
+                  )}
                 </Field>
               )}
             />
@@ -474,7 +498,9 @@ export function PageFormDialog({ mode, page, permissionsLookup }: PageFormDialog
                     onChange={(e) => field.onChange(Number(e.target.value))}
                     aria-invalid={fieldState.invalid}
                   />
-                  {fieldState.invalid && <FieldError errors={[fieldState.error]} />}
+                  {fieldState.invalid && (
+                    <FieldError errors={[fieldState.error]} />
+                  )}
                 </Field>
               )}
             />
@@ -491,7 +517,9 @@ export function PageFormDialog({ mode, page, permissionsLookup }: PageFormDialog
                     id={field.name}
                     aria-invalid={fieldState.invalid}
                   />
-                  {fieldState.invalid && <FieldError errors={[fieldState.error]} />}
+                  {fieldState.invalid && (
+                    <FieldError errors={[fieldState.error]} />
+                  )}
                 </Field>
               )}
             />
@@ -501,7 +529,9 @@ export function PageFormDialog({ mode, page, permissionsLookup }: PageFormDialog
               control={editForm.control}
               render={({ field, fieldState }) => (
                 <Field orientation="vertical" data-invalid={fieldState.invalid}>
-                  <FieldLabel htmlFor={field.name}>Required permission</FieldLabel>
+                  <FieldLabel htmlFor={field.name}>
+                    Required permission
+                  </FieldLabel>
                   <CheckboxAssignmentList
                     items={permissionItems}
                     selectionMode="single"
@@ -510,7 +540,9 @@ export function PageFormDialog({ mode, page, permissionsLookup }: PageFormDialog
                     searchPlaceholder="Search permissions…"
                     description="Pick one permission, or leave empty for no gate."
                   />
-                  {fieldState.invalid && <FieldError errors={[fieldState.error]} />}
+                  {fieldState.invalid && (
+                    <FieldError errors={[fieldState.error]} />
+                  )}
                 </Field>
               )}
             />
@@ -530,7 +562,9 @@ export function PageFormDialog({ mode, page, permissionsLookup }: PageFormDialog
                       <SelectItem value="API">API</SelectItem>
                     </SelectContent>
                   </Select>
-                  {fieldState.invalid && <FieldError errors={[fieldState.error]} />}
+                  {fieldState.invalid && (
+                    <FieldError errors={[fieldState.error]} />
+                  )}
                 </Field>
               )}
             />

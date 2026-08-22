@@ -2,7 +2,7 @@
 'use server';
 
 import { getAdminBookingsPage } from '@/services/booking-service';
-import type { AdminBookingDetailDTO } from '@/data/booking';
+import type { AdminBookingDetailDTO } from '@/types';
 import { requireAuth } from '@/actions/auth-actions';
 import { ActionResult } from '@/utils/action-result';
 
@@ -10,7 +10,11 @@ export async function getAdminBookingsAction(params: {
   page: number;
   pageSize: number;
   search?: string;
-}): Promise<{ items: AdminBookingDetailDTO[]; total: number; totalPages: number }> {
+}): Promise<{
+  items: AdminBookingDetailDTO[];
+  total: number;
+  totalPages: number;
+}> {
   await requireAuth();
   const result = await getAdminBookingsPage(params);
   if (result.type === ActionResult.SUCCESS) {

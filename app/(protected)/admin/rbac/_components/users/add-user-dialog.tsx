@@ -27,21 +27,26 @@ import {
   CheckboxAssignmentList,
   type AssignmentItem,
 } from '../shared/checkbox-assignment-list';
-import type { GroupOption, RoleOption } from '@/data/rbac';
+import type { GroupOption, RoleOption } from '@/types';
 
 interface AddUserDialogProps {
   groupsLookup: GroupOption[];
   rolesLookup: RoleOption[];
 }
 
-export function AddUserDialog({ groupsLookup, rolesLookup }: AddUserDialogProps) {
+export function AddUserDialog({
+  groupsLookup,
+  rolesLookup,
+}: AddUserDialogProps) {
   const [open, setOpen] = useState(false);
   const [isPending, startTransition] = useTransition();
   const [groupIds, setGroupIds] = useState<number[]>([]);
   const [roleIds, setRoleIds] = useState<number[]>([]);
 
   const form = useForm<AdminCreateUserData>({
-    resolver: zodResolver(adminCreateUserSchema) as Resolver<AdminCreateUserData>,
+    resolver: zodResolver(
+      adminCreateUserSchema
+    ) as Resolver<AdminCreateUserData>,
     defaultValues: {
       email: '',
       name: '',
@@ -96,20 +101,20 @@ export function AddUserDialog({ groupsLookup, rolesLookup }: AddUserDialogProps)
   });
 
   const groupItems: AssignmentItem[] = groupsLookup.map((g) => {
-  return ({
-    id: g.id,
-    label: g.name,
-    secondary: g.slug,
+    return {
+      id: g.id,
+      label: g.name,
+      secondary: g.slug,
+    };
   });
-});
 
   const roleItems: AssignmentItem[] = rolesLookup.map((r) => {
-  return ({
-    id: r.id,
-    label: r.name,
-    secondary: r.slug,
+    return {
+      id: r.id,
+      label: r.name,
+      secondary: r.slug,
+    };
   });
-});
 
   return (
     <Dialog
@@ -150,7 +155,9 @@ export function AddUserDialog({ groupsLookup, rolesLookup }: AddUserDialogProps)
                   placeholder="user@example.com"
                   aria-invalid={fieldState.invalid}
                 />
-                {fieldState.invalid && <FieldError errors={[fieldState.error]} />}
+                {fieldState.invalid && (
+                  <FieldError errors={[fieldState.error]} />
+                )}
               </Field>
             )}
           />
@@ -167,7 +174,9 @@ export function AddUserDialog({ groupsLookup, rolesLookup }: AddUserDialogProps)
                   placeholder="Full name"
                   aria-invalid={fieldState.invalid}
                 />
-                {fieldState.invalid && <FieldError errors={[fieldState.error]} />}
+                {fieldState.invalid && (
+                  <FieldError errors={[fieldState.error]} />
+                )}
               </Field>
             )}
           />
@@ -177,9 +186,7 @@ export function AddUserDialog({ groupsLookup, rolesLookup }: AddUserDialogProps)
             control={control}
             render={({ field, fieldState }) => (
               <Field orientation="vertical" data-invalid={fieldState.invalid}>
-                <FieldLabel htmlFor={field.name}>
-                  Initial password
-                </FieldLabel>
+                <FieldLabel htmlFor={field.name}>Initial password</FieldLabel>
                 <Input
                   {...field}
                   id={field.name}
@@ -187,7 +194,9 @@ export function AddUserDialog({ groupsLookup, rolesLookup }: AddUserDialogProps)
                   placeholder="At least 8 characters"
                   aria-invalid={fieldState.invalid}
                 />
-                {fieldState.invalid && <FieldError errors={[fieldState.error]} />}
+                {fieldState.invalid && (
+                  <FieldError errors={[fieldState.error]} />
+                )}
                 <p className="text-xs text-muted-foreground">
                   Share this out-of-band — no email is sent.
                 </p>
@@ -197,8 +206,12 @@ export function AddUserDialog({ groupsLookup, rolesLookup }: AddUserDialogProps)
 
           <Tabs defaultValue="groups">
             <TabsList>
-              <TabsTrigger value="groups">Groups ({groupIds.length})</TabsTrigger>
-              <TabsTrigger value="roles">Direct Roles ({roleIds.length})</TabsTrigger>
+              <TabsTrigger value="groups">
+                Groups ({groupIds.length})
+              </TabsTrigger>
+              <TabsTrigger value="roles">
+                Direct Roles ({roleIds.length})
+              </TabsTrigger>
             </TabsList>
             <TabsContent value="groups">
               <CheckboxAssignmentList

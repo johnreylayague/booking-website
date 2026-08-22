@@ -17,17 +17,15 @@ import type {
   RoleOption,
   GroupOption,
   UserLookupDTO,
-} from '@/data/rbac';
-import type { PaginatedResult } from '@/data/pagination';
+} from '@/types';
+import type { PaginatedResult } from '@/types';
 import type {
   PermissionDTO,
   RoleListDTO,
   GroupListDTO,
   UserAssignmentsDTO,
-} from '@/data/rbac';
-import {
-  ActionResult,
-} from '@/utils/action-result';
+} from '@/types';
+import { ActionResult } from '@/utils/action-result';
 
 type RbacTab = 'roles' | 'permissions' | 'groups' | 'users';
 
@@ -61,7 +59,11 @@ export interface AdminRbacPageData extends RbacLookups {
 }
 
 export type GetAdminRbacPageDataResult =
-  | { type: typeof ActionResult.SUCCESS; data: AdminRbacPageData; message: string }
+  | {
+      type: typeof ActionResult.SUCCESS;
+      data: AdminRbacPageData;
+      message: string;
+    }
   | { type: typeof ActionResult.UNEXPECTED; message: string };
 
 export async function getAdminRbacPageData(params: {
@@ -83,12 +85,13 @@ export async function getAdminRbacPageData(params: {
 
   try {
     // Always-fetch lookups
-    const [permissionsLookup, rolesLookup, groupsLookup, usersLookup] = await Promise.all([
-      getPermissionsLookup(),
-      getRolesLookup(),
-      getGroupsLookup(),
-      getUsersLookup(),
-    ]);
+    const [permissionsLookup, rolesLookup, groupsLookup, usersLookup] =
+      await Promise.all([
+        getPermissionsLookup(),
+        getRolesLookup(),
+        getGroupsLookup(),
+        getUsersLookup(),
+      ]);
 
     // Per-tab fetch
     const tabData: RbacTabData = {};

@@ -1,6 +1,6 @@
 import 'server-only';
 import type { CourtDTO } from '@/data/court-dto';
-import type { PaginationParams } from '@/data/pagination';
+import type { PaginationParams } from '@/types';
 import type { VenueOption } from '@/data/venue-dto';
 import type { SportTypeOption } from '@/data/sport-type-dto';
 import { getCourts } from '@/data/court-dto';
@@ -17,7 +17,11 @@ export interface AdminCourtsPageData {
 }
 
 export type GetAdminCourtsPageDataResult =
-  | { type: typeof ActionResult.SUCCESS; data: AdminCourtsPageData; message: string }
+  | {
+      type: typeof ActionResult.SUCCESS;
+      data: AdminCourtsPageData;
+      message: string;
+    }
   | { type: typeof ActionResult.UNEXPECTED; message: string };
 
 export async function getAdminCourtsPageData(

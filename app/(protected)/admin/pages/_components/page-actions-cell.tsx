@@ -3,8 +3,8 @@
 import { deletePage } from '@/actions/page-actions';
 import { ConfirmDeleteDialog } from '@/app/(protected)/admin/rbac/_components/shared/confirm-delete-dialog';
 import { PageFormDialog } from './page-form-dialog';
-import type { PageDTO, PageRbacCapabilities } from '@/data/page';
-import type { PermissionOption } from '@/data/rbac';
+import type { PageDTO, PageRbacCapabilities } from '@/types';
+import type { PermissionOption } from '@/types';
 
 interface PageActionsCellProps {
   page: PageDTO;

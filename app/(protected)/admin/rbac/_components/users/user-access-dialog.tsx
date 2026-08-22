@@ -15,7 +15,7 @@ import { Tabs, TabsList, TabsTrigger, TabsContent } from '@/components/ui/tabs';
 import { setUserGroups, setUserRoles } from '@/actions/user-rbac-actions';
 import { fetchUserDirectAccessAction } from '@/actions/rbac-read';
 import { showSuccessToast, showErrorToast } from '@/utils/toast-utils';
-import type { GroupOption, RoleOption, UserAssignmentsDTO } from '@/data/rbac';
+import type { GroupOption, RoleOption, UserAssignmentsDTO } from '@/types';
 import {
   CheckboxAssignmentList,
   type AssignmentItem,
@@ -62,20 +62,20 @@ export function UserAccessDialog({
   }, [open, user.id]);
 
   const groupItems: AssignmentItem[] = groupsLookup.map((g) => {
-  return ({
-    id: g.id,
-    label: g.name,
-    secondary: g.slug,
+    return {
+      id: g.id,
+      label: g.name,
+      secondary: g.slug,
+    };
   });
-});
 
   const roleItems: AssignmentItem[] = rolesLookup.map((r) => {
-  return ({
-    id: r.id,
-    label: r.name,
-    secondary: r.slug,
+    return {
+      id: r.id,
+      label: r.name,
+      secondary: r.slug,
+    };
   });
-});
 
   const handleSave = () => {
     if (!access) return;
@@ -87,7 +87,9 @@ export function UserAccessDialog({
       for (const id of groups) fdG.append('groupIds', String(id));
       const groupResult = await setUserGroups(fdG);
       if (groupResult && !groupResult.success) {
-        showErrorToast(groupResult.errors?.form?.join(' ') ?? 'Failed to update groups.');
+        showErrorToast(
+          groupResult.errors?.form?.join(' ') ?? 'Failed to update groups.'
+        );
         return;
       }
 
@@ -96,7 +98,9 @@ export function UserAccessDialog({
       for (const id of roles) fdR.append('roleIds', String(id));
       const roleResult = await setUserRoles(fdR);
       if (roleResult && !roleResult.success) {
-        showErrorToast(roleResult.errors?.form?.join(' ') ?? 'Failed to update roles.');
+        showErrorToast(
+          roleResult.errors?.form?.join(' ') ?? 'Failed to update roles.'
+        );
         return;
       }
 
@@ -138,8 +142,12 @@ export function UserAccessDialog({
         ) : (
           <Tabs defaultValue="groups">
             <TabsList>
-              <TabsTrigger value="groups">Groups ({access.groupIds.length})</TabsTrigger>
-              <TabsTrigger value="roles">Direct Roles ({access.roleIds.length})</TabsTrigger>
+              <TabsTrigger value="groups">
+                Groups ({access.groupIds.length})
+              </TabsTrigger>
+              <TabsTrigger value="roles">
+                Direct Roles ({access.roleIds.length})
+              </TabsTrigger>
             </TabsList>
             <TabsContent value="groups">
               <CheckboxAssignmentList
@@ -148,7 +156,9 @@ export function UserAccessDialog({
                 onChange={(next) =>
                   setAccess({
                     ...access,
-                    groupIds: next.filter((id): id is number => typeof id === 'number'),
+                    groupIds: next.filter(
+                      (id): id is number => typeof id === 'number'
+                    ),
                   })
                 }
                 searchPlaceholder="Search groups…"
@@ -162,7 +172,9 @@ export function UserAccessDialog({
                 onChange={(next) =>
                   setAccess({
                     ...access,
-                    roleIds: next.filter((id): id is number => typeof id === 'number'),
+                    roleIds: next.filter(
+                      (id): id is number => typeof id === 'number'
+                    ),
                   })
                 }
                 searchPlaceholder="Search roles…"
@@ -181,7 +193,11 @@ export function UserAccessDialog({
           >
             Cancel
           </Button>
-          <Button type="button" onClick={handleSave} disabled={isPending || !loaded}>
+          <Button
+            type="button"
+            onClick={handleSave}
+            disabled={isPending || !loaded}
+          >
             {isPending ? (
               <>
                 <Loader2 className="mr-2 size-4 animate-spin" />

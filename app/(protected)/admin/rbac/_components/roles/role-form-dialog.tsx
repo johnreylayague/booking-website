@@ -23,12 +23,9 @@ import {
   type RoleEditData,
   type RbacFormState,
 } from '@/app/(protected)/admin/rbac/_schema/rbac-schema';
-import {
-  addRole,
-  updateRole,
-} from '@/actions/role-actions';
+import { addRole, updateRole } from '@/actions/role-actions';
 import { showSuccessToast, showErrorToast } from '@/utils/toast-utils';
-import type { RoleListDTO } from '@/data/rbac';
+import type { RoleListDTO } from '@/types';
 
 interface RoleFormDialogProps {
   mode: 'add' | 'edit';

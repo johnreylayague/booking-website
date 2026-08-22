@@ -20,32 +20,34 @@ import {
   type PermissionFormData,
   type RbacFormState,
 } from '@/app/(protected)/admin/rbac/_schema/rbac-schema';
-import {
-  addPermission,
-  updatePermission,
-} from '@/actions/permission-actions';
+import { addPermission, updatePermission } from '@/actions/permission-actions';
 import { showSuccessToast, showErrorToast } from '@/utils/toast-utils';
-import type { PermissionDTO } from '@/data/rbac';
+import type { PermissionDTO } from '@/types';
 
 interface PermissionFormDialogProps {
   mode: 'add' | 'edit';
   permission?: PermissionDTO;
 }
 
-export function PermissionFormDialog({ mode, permission }: PermissionFormDialogProps) {
+export function PermissionFormDialog({
+  mode,
+  permission,
+}: PermissionFormDialogProps) {
   const [open, setOpen] = useState(false);
   const [isPending, startTransition] = useTransition();
 
   const initialKey =
-    mode === 'edit' && permission
-      ? permission.key
-      : 'example.view';
+    mode === 'edit' && permission ? permission.key : 'example.view';
 
   const form = useForm<PermissionFormData>({
     resolver: zodResolver(permissionFormSchema),
     defaultValues:
       mode === 'edit' && permission
-        ? { resource: permission.resource, action: permission.action, key: permission.key }
+        ? {
+            resource: permission.resource,
+            action: permission.action,
+            key: permission.key,
+          }
         : { resource: 'example', action: 'view', key: initialKey },
   });
 
@@ -148,7 +150,9 @@ export function PermissionFormDialog({ mode, permission }: PermissionFormDialogP
                   placeholder="example"
                   aria-invalid={fieldState.invalid}
                 />
-                {fieldState.invalid && <FieldError errors={[fieldState.error]} />}
+                {fieldState.invalid && (
+                  <FieldError errors={[fieldState.error]} />
+                )}
               </Field>
             )}
           />
@@ -165,7 +169,9 @@ export function PermissionFormDialog({ mode, permission }: PermissionFormDialogP
                   placeholder="view | create | update | delete | *"
                   aria-invalid={fieldState.invalid}
                 />
-                {fieldState.invalid && <FieldError errors={[fieldState.error]} />}
+                {fieldState.invalid && (
+                  <FieldError errors={[fieldState.error]} />
+                )}
               </Field>
             )}
           />

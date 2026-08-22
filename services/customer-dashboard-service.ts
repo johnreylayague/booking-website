@@ -7,7 +7,7 @@ import {
   findExpiredConfirmedBookingsByUserId,
   markBookingsNoShowByIds,
 } from '@/data/booking-dto';
-import type { NextBookingData } from '@/data/booking';
+import type { NextBookingData } from '@/types';
 import { ActionResult } from '@/utils/action-result';
 import type {
   SuccessResult,
@@ -16,9 +16,7 @@ import type {
 } from '@/utils/action-result';
 
 export type GetCustomerDashboardResult =
-  | SuccessResult<NextBookingData>
-  | UnauthorizedResult
-  | UnexpectedResult;
+  SuccessResult<NextBookingData> | UnauthorizedResult | UnexpectedResult;
 
 /**
  * Customer dashboard — composes next booking, pending review count, and
@@ -37,7 +35,7 @@ export async function getCustomerDashboardData(): Promise<GetCustomerDashboardRe
         message: 'Please log in to view your dashboard.',
       };
     }
-    
+
     // Auto-flip: clear any past-dated CONFIRMED bookings so the next
     // booking card never shows an expired booking.
     const expired = await findExpiredConfirmedBookingsByUserId(userResult.id);

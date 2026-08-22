@@ -50,7 +50,7 @@ import type {
   CashierBookingRowDTO,
   CashierRowStatus,
   DashboardDataDTO,
-} from '@/data/booking';
+} from '@/types';
 import { PERMISSIONS } from '@/constants/permissions';
 import { AUTH_PERMISSIONS } from '@/constants/auth-permissions';
 import { BookingStatus, PaymentMethod } from '@/prisma/generated/prisma/enums';

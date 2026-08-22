@@ -12,7 +12,7 @@ import {
   countCashierFilterFacets,
   findCashierBookingsForDate,
 } from '@/data/booking-dto';
-import type { CashierBookingRowDTO } from '@/data/booking';
+import type { CashierBookingRowDTO } from '@/types';
 import type { CashierFilterFacets } from '@/data/booking-dto';
 import { buildRevenueWhere } from '@/data/revenue-where';
 
@@ -82,7 +82,10 @@ export async function getRevenueBookingsAction(
 const EXPORT_ROW_CAP = 50_000;
 
 export async function findAllBookingsForExport(
-  args: Pick<GetRevenueBookingsArgs, 'from' | 'to' | 'channel' | 'statuses' | 'courtIds'>
+  args: Pick<
+    GetRevenueBookingsArgs,
+    'from' | 'to' | 'channel' | 'statuses' | 'courtIds'
+  >
 ): Promise<CashierBookingRowDTO[]> {
   const statuses = args.statuses ?? [];
   try {
@@ -147,7 +150,10 @@ export interface RevenueTotals {
 }
 
 export async function getRevenueTotalsAction(
-  args: Pick<GetRevenueBookingsArgs, 'from' | 'to' | 'channel' | 'statuses' | 'courtIds'>
+  args: Pick<
+    GetRevenueBookingsArgs,
+    'from' | 'to' | 'channel' | 'statuses' | 'courtIds'
+  >
 ): Promise<RevenueTotals> {
   try {
     const where = buildRevenueWhere(args);

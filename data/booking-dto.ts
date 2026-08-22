@@ -21,7 +21,7 @@ import type {
   ConfirmedBookingSlotDTO,
   OperatingHoursDTO,
   PendingReviewCourtDTO,
-} from '@/data/booking';
+} from '@/types';
 
 /**
  * Booking DTO -- pure data access.

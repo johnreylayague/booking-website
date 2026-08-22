@@ -2,7 +2,10 @@ import 'server-only';
 
 import { parseLocalDate, parseTimeOfDay } from '@/data/dto-helpers';
 import { ActionResult } from '@/utils/action-result';
-import { requirePermission, type RequirePermissionResult } from '@/services/permission-service';
+import {
+  requirePermission,
+  type RequirePermissionResult,
+} from '@/services/permission-service';
 import { PERMISSIONS } from '@/constants/permissions';
 import {
   createBlockedSlotRecord,
@@ -10,7 +13,7 @@ import {
   findAllCourts,
   findBlockedSlotsForCourtOnDate,
 } from '@/data/availability-dto';
-import type { CourtDTO, BlockedSlotDTO } from '@/data/availability';
+import type { CourtDTO, BlockedSlotDTO } from '@/types';
 
 /**
  * Availability service — auth layer.
@@ -26,7 +29,9 @@ import type { CourtDTO, BlockedSlotDTO } from '@/data/availability';
 // ─────────────────────────────────────────────────────────────────────────────
 
 /** Admin: list all courts with their venue name. */
-export async function getCourtsForAdmin(): Promise<CourtDTO[] | RequirePermissionResult> {
+export async function getCourtsForAdmin(): Promise<
+  CourtDTO[] | RequirePermissionResult
+> {
   const result = await requirePermission(PERMISSIONS.AVAILABILITY_ALL);
   if (result.type !== ActionResult.SUCCESS) {
     return result;

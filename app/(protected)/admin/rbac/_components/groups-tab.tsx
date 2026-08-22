@@ -12,7 +12,7 @@ import type {
   RbacCapabilities,
   RoleOption,
   UserLookupDTO,
-} from '@/data/rbac';
+} from '@/types';
 import { GroupFormDialog } from './groups/group-form-dialog';
 import { GroupActionsCell } from './groups/group-actions-cell';
 import { RbacTabSearch } from './shared/rbac-tab-search';
@@ -76,28 +76,30 @@ export function GroupsTab({
               </TableRow>
             ) : (
               groups.map((g) => {
-  return (
-                <TableRow key={g.id}>
-                  <TableCell className="font-medium">{g.name}</TableCell>
-                  <TableCell>
-                    <Badge variant="outline" className="font-mono">{g.slug}</Badge>
-                  </TableCell>
-                  <TableCell className="text-muted-foreground text-sm">
-                    {g.description ?? '—'}
-                  </TableCell>
-                  <TableCell className="text-right">{g.userCount}</TableCell>
-                  <TableCell className="text-right">{g.roleCount}</TableCell>
-                  <TableCell className="text-right">
-                    <GroupActionsCell
-                      group={g}
-                      rolesLookup={rolesLookup}
-                      usersLookup={usersLookup}
-                      capabilities={capabilities}
-                    />
-                  </TableCell>
-                </TableRow>
-              );
-})
+                return (
+                  <TableRow key={g.id}>
+                    <TableCell className="font-medium">{g.name}</TableCell>
+                    <TableCell>
+                      <Badge variant="outline" className="font-mono">
+                        {g.slug}
+                      </Badge>
+                    </TableCell>
+                    <TableCell className="text-muted-foreground text-sm">
+                      {g.description ?? '—'}
+                    </TableCell>
+                    <TableCell className="text-right">{g.userCount}</TableCell>
+                    <TableCell className="text-right">{g.roleCount}</TableCell>
+                    <TableCell className="text-right">
+                      <GroupActionsCell
+                        group={g}
+                        rolesLookup={rolesLookup}
+                        usersLookup={usersLookup}
+                        capabilities={capabilities}
+                      />
+                    </TableCell>
+                  </TableRow>
+                );
+              })
             )}
           </TableBody>
         </Table>

@@ -3,7 +3,7 @@
 import { KeyRoundIcon } from 'lucide-react';
 
 import { setRolePermissions } from '@/actions/role-actions';
-import type { PermissionOption, RoleListDTO } from '@/data/rbac';
+import type { PermissionOption, RoleListDTO } from '@/types';
 import type { AssignmentItem } from '../shared/checkbox-assignment-list';
 import { AssignmentDialog } from '../shared/assignment-dialog';
 
@@ -19,13 +19,13 @@ export function RolePermissionsDialog({
   permissionsLookup,
 }: RolePermissionsDialogProps) {
   const items: AssignmentItem[] = permissionsLookup.map((p) => {
-  return ({
-    id: p.id,
-    label: `${p.resource}.${p.action}`,
-    secondary: p.key,
-    group: p.resource,
+    return {
+      id: p.id,
+      label: `${p.resource}.${p.action}`,
+      secondary: p.key,
+      group: p.resource,
+    };
   });
-});
 
   return (
     <AssignmentDialog

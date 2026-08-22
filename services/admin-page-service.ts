@@ -1,6 +1,6 @@
 import 'server-only';
-import type { PageDTO } from '@/data/page';
-import type { PermissionOption } from '@/data/rbac';
+import type { PageDTO } from '@/types';
+import type { PermissionOption } from '@/types';
 import { getPagesForAdminPage } from '@/services/page-service';
 import { getPermissionsLookup } from '@/data/permissions-dto';
 import { ActionResult } from '@/utils/action-result';
@@ -13,7 +13,11 @@ export interface AdminPageServiceData {
 }
 
 export type GetAdminPageServiceDataResult =
-  | { type: typeof ActionResult.SUCCESS; data: AdminPageServiceData; message: string }
+  | {
+      type: typeof ActionResult.SUCCESS;
+      data: AdminPageServiceData;
+      message: string;
+    }
   | { type: typeof ActionResult.UNEXPECTED; message: string };
 
 export async function getAdminPageServiceData(params: {
@@ -28,7 +32,10 @@ export async function getAdminPageServiceData(params: {
     // Permission denied at the inner layer — parent layout already gated, so
     // returning an empty page set is the safe degradation.
     if ('type' in pagesResult && pagesResult.type !== ActionResult.SUCCESS) {
-      console.error('getAdminPageServiceData: permission denied:', pagesResult.message);
+      console.error(
+        'getAdminPageServiceData: permission denied:',
+        pagesResult.message
+      );
       return {
         type: ActionResult.SUCCESS,
         data: {

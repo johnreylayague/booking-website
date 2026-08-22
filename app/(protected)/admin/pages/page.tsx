@@ -3,7 +3,7 @@ import { getPageRbacCapabilities } from '@/services/page-service';
 import { PagesTab } from './_components/pages-tab';
 import { getAdminPageServiceData } from '@/services/admin-page-service';
 import { ActionResult } from '@/utils/action-result';
-import type { PageRbacCapabilities } from '@/data/page';
+import type { PageRbacCapabilities } from '@/types';
 
 interface PageProps {
   searchParams: Promise<{
@@ -28,7 +28,7 @@ export default async function AdminPagesPage({ searchParams }: PageProps) {
   const page = Math.max(1, parseInt(params.page ?? '1', 10));
   const pageSize = Math.max(
     DEFAULT_PAGE_SIZE,
-    Math.min(100, parseInt(params.pageSize ?? String(DEFAULT_PAGE_SIZE), 10)),
+    Math.min(100, parseInt(params.pageSize ?? String(DEFAULT_PAGE_SIZE), 10))
   );
   const search = params.search ?? '';
 
@@ -39,7 +39,8 @@ export default async function AdminPagesPage({ searchParams }: PageProps) {
   const { pages, total, totalPages, permissionsLookup } = result.data;
   const capabilitiesResult = await getPageRbacCapabilities(user.id);
   const capabilities: PageRbacCapabilities =
-    'type' in capabilitiesResult && capabilitiesResult.type !== ActionResult.SUCCESS
+    'type' in capabilitiesResult &&
+    capabilitiesResult.type !== ActionResult.SUCCESS
       ? { canCreate: false, canUpdate: false, canDelete: false }
       : 'type' in capabilitiesResult
         ? { canCreate: false, canUpdate: false, canDelete: false }
@@ -50,8 +51,8 @@ export default async function AdminPagesPage({ searchParams }: PageProps) {
       <div>
         <h1 className="text-2xl font-bold">Pages</h1>
         <p className="text-muted-foreground">
-          Manage which URL requires which permission. The universal
-          page-access gate reads from this table.
+          Manage which URL requires which permission. The universal page-access
+          gate reads from this table.
         </p>
       </div>
 

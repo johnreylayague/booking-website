@@ -19,9 +19,9 @@ import type {
   PageNavByPath,
   PageNavDTO,
   PageRbacCapabilities,
-} from '@/data/page';
+} from '@/types';
 import { PERMISSIONS } from '@/constants/permissions';
-import type { PaginatedResult } from '@/data/pagination';
+import type { PaginatedResult } from '@/types';
 import { ActionResult } from '@/utils/action-result';
 import type {
   SuccessResult,
