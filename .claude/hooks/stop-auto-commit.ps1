@@ -137,21 +137,6 @@ $diffSample
     # Non-interactive Claude CLI (single-turn, plain text)
     $output = claude -p $prompt --system-prompt 'You write terse conventional commit messages. Output ONLY the message.' 2>$null
 
-    # DEBUG: capture prompt, exit, and output
-    $debugLog = Join-Path $repoRoot '.claude/hooks/.debug-claude-call.log'
-    $debugEntry = @(
-        "=== $(Get-Date -Format o) ===",
-        "EXIT=$LASTEXITCODE",
-        "OUTPUT_LEN=$(if ($null -ne $output) { $output.Length } else { -1 })",
-        "OUTPUT_RAW:",
-        ([string]$output),
-        "",
-        "PROMPT:",
-        $prompt,
-        "---"
-    ) -join "`n"
-    Add-Content -Path $debugLog -Value $debugEntry -ErrorAction SilentlyContinue
-
     if ($LASTEXITCODE -ne 0 -or [string]::IsNullOrWhiteSpace($output)) { return $null }
 
     # Strip any "[claude-code:...] {json}" warning lines some environments emit
