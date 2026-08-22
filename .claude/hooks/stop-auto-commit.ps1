@@ -173,8 +173,6 @@ function Get-HeuristicCommitMessage {
         if (-not ($topDirs -contains $first)) { $topDirs += $first }
     }
 
-    Write-Host "DEBUG: primary=$primary count=$count topDirs.Count=$($topDirs.Count) topDirs[0]=[$($topDirs[0])]"
-
     $scope = $null
     if ($topDirs.Count -eq 1 -and $topDirs[0] -ne '' -and $topDirs[0] -notmatch '\.') {
         $scope = $topDirs[0]
