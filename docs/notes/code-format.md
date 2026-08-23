@@ -556,3 +556,47 @@ All `*.ts` and `*.tsx` files at the project root and inside route folders. New h
 ### Reference
 
 `docs/workflow/folder-structure.md` lines 13, 20, 21 (the canonical purpose statements for `constants/`, `types/`, and `utils/`).
+
+## 17. Route Contents — Only Page-Related Components
+
+### Rule
+
+Inside a Next.js route folder, only `page.tsx` and `_components/` belong there. Every file in `_components/` must be a piece of UI directly related to that route's page — nothing else. Don't put unrelated components, utilities, constants, or types inside a route.
+
+### ❌ Don't — mix unrelated files into a route
+
+```tsx
+// app/(public)/auth/login/
+// ├── page.tsx
+// ├── _components/
+// │   ├── login-form.tsx       ← route-related ✓
+// │   ├── footer.tsx           ← belongs elsewhere (shared layout, not login)
+// │   └── date-picker.tsx      ← unrelated to the login page
+// ├── utils.ts                 ← belongs in /utils at project root
+// └── constants.ts             ← belongs in /constants at project root
+```
+
+### ✅ Do — only page-related components in `_components/`
+
+```tsx
+// app/(public)/auth/login/
+// ├── page.tsx
+// └── _components/
+//     ├── login-form.tsx       ← directly used by login/page.tsx
+//     └── signup-link.tsx      ← directly used by login/page.tsx
+```
+
+### Why
+
+- **Single-purpose folders** — a route folder stays scoped to one page's UI.
+- **Encapsulation** — anything unrelated sits at the project root (`utils/`, `constants/`, `types/`) or in a shared component folder where other routes can reuse it.
+- **Easier pruning** — deleting a route means deleting one page + one small `_components/`, nothing leaks.
+- **Mirrors §2 and §16** — `_components/` only holds route UI; shared concerns live elsewhere.
+
+### Applies to
+
+All route folders under `app/`.
+
+### Reference
+
+First applied at `<file>`:`<line>` — confirm or replace.
