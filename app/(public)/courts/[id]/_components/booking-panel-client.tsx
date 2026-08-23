@@ -134,13 +134,13 @@ export function BookingPanelClient({ court }: { court: CourtWithId }) {
     });
   };
 
-  function handleCancelLoginDialog() {
+  const handleCancelLoginDialog = () => {
     setLoginRequiredOpen(false);
-  }
+  };
 
-  function handleNavigateToLogin() {
+  const handleNavigateToLogin = () => {
     router.push('/auth/customer?tab=login');
-  }
+  };
 
   const resetBookingState = () => {
     reset();
