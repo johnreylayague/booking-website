@@ -37,6 +37,7 @@ import {
 import { useRouter } from 'next/navigation';
 import { CheckoutFormContent } from './booking-checkout-form';
 import { BookingConfirmation } from './booking-confirmation';
+import { getEndTimeFromSelection } from './_lib/slot-helpers';
 
 interface CourtWithId extends CourtDTO {
   courtId: number;
@@ -83,14 +84,7 @@ export function BookingPanelClient({ court }: { court: CourtWithId }) {
     a.time.localeCompare(b.time)
   );
   const selectedStartTime = selectedSorted[0]?.time ?? '';
-  const selectedEndTime =
-    selectedSorted.length > 0
-      ? (() => {
-          const last = selectedSorted[selectedSorted.length - 1].time;
-          const [h] = last.split(':').map(Number);
-          return `${String(h + 1).padStart(2, '0')}:00`;
-        })()
-      : '';
+  const selectedEndTime = getEndTimeFromSelection(selectedSorted);
   const selectedDuration = selectedSorted.length;
   const subtotal = selectedDuration * court.pricePerHour;
   const convenienceFee = Math.round(subtotal * CONVENIENCE_FEE_RATE);
