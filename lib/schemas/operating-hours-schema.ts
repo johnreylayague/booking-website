@@ -1,5 +1,12 @@
 import { z } from 'zod';
-import { ActionResult } from '@/utils/action-result';
+import {
+  ActionResult,
+  type SuccessResult,
+  type ValidationResult,
+  type UnauthorizedResult,
+  type ForbiddenResult,
+  type UnexpectedResult,
+} from '@/utils/action-result';
 
 // ─── RHF input schema (friendly messages) ─────────────────────────────────────
 // hours: RHF checkboxes already coerce to numbers; schema validates array shape.
@@ -29,12 +36,8 @@ export type OperatingHoursErrors = {
 };
 
 export type OperatingHoursFormState =
-  | { type: typeof ActionResult.SUCCESS }
-  | {
-      type: typeof ActionResult.VALIDATION;
-      message: string;
-      errors: OperatingHoursErrors;
-    }
-  | { type: typeof ActionResult.UNAUTHORIZED; message: string }
-  | { type: typeof ActionResult.FORBIDDEN; message: string }
-  | { type: typeof ActionResult.UNEXPECTED; message: string };
+  | SuccessResult<null>
+  | ValidationResult<OperatingHoursErrors>
+  | UnauthorizedResult
+  | ForbiddenResult
+  | UnexpectedResult;

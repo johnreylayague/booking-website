@@ -30,18 +30,21 @@ export async function submitReview(data: {
       if (result.type === ActionResult.UNAUTHORIZED) {
         return {
           type: ActionResult.UNAUTHORIZED,
+          data: null,
           message: 'Please log in to continue',
         };
       }
       if (result.type === ActionResult.FORBIDDEN) {
         return {
           type: ActionResult.FORBIDDEN,
+          data: null,
           message: result.message,
         };
       }
       // `RequirePermissionResult.SUCCESS` shouldn't occur — `requireAuth` already authenticated.
       return {
         type: ActionResult.UNEXPECTED,
+        data: null,
         message: 'An error occurred. Please try again.',
       };
     }
@@ -49,12 +52,14 @@ export async function submitReview(data: {
     revalidatePath(ROUTES.CUSTOMER_BOOKINGS);
     return {
       type: ActionResult.SUCCESS,
-      reviewId: result.reviewId,
+      data: { reviewId: result.reviewId },
+      message: 'Review submitted.',
     };
   } catch (error) {
     console.error('submitReview failed:', error);
     return {
       type: ActionResult.UNEXPECTED,
+      data: null,
       message: 'An error occurred. Please try again.',
     };
   }

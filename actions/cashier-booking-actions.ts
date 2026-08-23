@@ -18,7 +18,13 @@ import {
   getCashierFilterFacets,
   getOutOfRangeUpcomingCount,
 } from '@/services/booking-service';
-import { ActionResult } from '@/utils/action-result';
+import {
+  ActionResult,
+  type SuccessResult,
+  type UnauthorizedResult,
+  type ForbiddenResult,
+  type UnexpectedResult,
+} from '@/utils/action-result';
 import type { CashierBookingRowDTO, CashierRowStatus } from '@/types/booking';
 import {
   createCashierBookingInputSchema,
@@ -150,6 +156,7 @@ export async function createWalkInProfile(
       console.error('createWalkInProfile failed: walkins group not seeded');
       return {
         type: ActionResult.UNEXPECTED,
+        data: null,
         message: 'Walk-in group is not configured.',
       };
     }
@@ -162,11 +169,16 @@ export async function createWalkInProfile(
       },
       select: { id: true, uuid: true, fullName: true, phoneNumber: true },
     });
-    return { type: ActionResult.SUCCESS, profile: created };
+    return {
+      type: ActionResult.SUCCESS,
+      data: created,
+      message: 'Walk-in profile created.',
+    };
   } catch (error) {
     console.error('createWalkInProfile failed:', error);
     return {
       type: ActionResult.UNEXPECTED,
+      data: null,
       message: 'An error occurred. Please try again.',
     };
   }
@@ -332,6 +344,7 @@ export async function createCashierBooking(
     if (result.kind === 'NOT_FOUND') {
       return {
         type: ActionResult.UNEXPECTED,
+        data: null,
         message: 'Court or customer not found.',
       };
     }
@@ -339,7 +352,7 @@ export async function createCashierBooking(
       return {
         type: ActionResult.CONFLICT,
         message: 'Some hours were just booked. Please pick again.',
-        conflictingHours: result.conflictingHours,
+        errors: { conflictingHours: result.conflictingHours },
       };
     }
     if (result.kind === 'INSUFFICIENT_CASH') {
@@ -377,16 +390,18 @@ export async function createCashierBooking(
     if (!booking) {
       return {
         type: ActionResult.UNEXPECTED,
+        data: null,
         message: 'Booking creation failed unexpectedly.',
       };
     }
     return {
       type: ActionResult.SUCCESS,
-      booking: {
+      data: {
         referenceNumber: booking.referenceNumber,
         uuid: booking.id,
         total: Number(booking.total),
       },
+      message: 'Booking confirmed.',
     };
   } catch (error) {
     // Idempotency replay — unique constraint on idempotencyKey
@@ -398,17 +413,19 @@ export async function createCashierBooking(
       if (existing) {
         return {
           type: ActionResult.SUCCESS,
-          booking: {
+          data: {
             referenceNumber: existing.referenceNumber,
             uuid: existing.id,
             total: Number(existing.total),
           },
+          message: 'Booking confirmed.',
         };
       }
     }
     console.error('createCashierBooking failed:', error);
     return {
       type: ActionResult.UNEXPECTED,
+      data: null,
       message: 'An error occurred. Please try again.',
     };
   }
@@ -488,10 +505,10 @@ export async function getOutOfRangeUpcomingCountAction(params: {
 // ─────────────────────────────────────────────────────────────────────────────
 
 type WriteResult =
-  | { type: typeof ActionResult.SUCCESS; referenceNumber: string }
-  | { type: typeof ActionResult.UNAUTHORIZED; message: string }
-  | { type: typeof ActionResult.FORBIDDEN; message: string }
-  | { type: typeof ActionResult.UNEXPECTED; message: string };
+  | SuccessResult<{ referenceNumber: string }>
+  | UnauthorizedResult
+  | ForbiddenResult
+  | UnexpectedResult;
 
 export async function checkInBookingAction(input: {
   referenceNumber: string;
@@ -503,21 +520,35 @@ export async function checkInBookingAction(input: {
     revalidatePath('/booking/list');
     return {
       type: ActionResult.SUCCESS,
-      referenceNumber: updated.data.referenceNumber,
+      data: { referenceNumber: updated.data.referenceNumber },
+      message: 'Booking checked in.',
     };
   }
   if (updated.type === ActionResult.UNAUTHORIZED) {
-    return { type: ActionResult.UNAUTHORIZED, message: updated.message };
+    return {
+      type: ActionResult.UNAUTHORIZED,
+      data: null,
+      message: updated.message,
+    };
   }
   if (updated.type === ActionResult.FORBIDDEN) {
-    return { type: ActionResult.FORBIDDEN, message: updated.message };
+    return {
+      type: ActionResult.FORBIDDEN,
+      data: null,
+      message: updated.message,
+    };
   }
   if (updated.type === ActionResult.NOT_FOUND) {
-    return { type: ActionResult.FORBIDDEN, message: updated.message };
+    return {
+      type: ActionResult.FORBIDDEN,
+      data: null,
+      message: updated.message,
+    };
   }
   console.error('checkInBookingAction failed:', updated.message);
   return {
     type: ActionResult.UNEXPECTED,
+    data: null,
     message: updated.message,
   };
 }
@@ -532,21 +563,35 @@ export async function markBookingNoShowAction(input: {
     revalidatePath('/booking/list');
     return {
       type: ActionResult.SUCCESS,
-      referenceNumber: updated.data.referenceNumber,
+      data: { referenceNumber: updated.data.referenceNumber },
+      message: 'Booking marked as no-show.',
     };
   }
   if (updated.type === ActionResult.UNAUTHORIZED) {
-    return { type: ActionResult.UNAUTHORIZED, message: updated.message };
+    return {
+      type: ActionResult.UNAUTHORIZED,
+      data: null,
+      message: updated.message,
+    };
   }
   if (updated.type === ActionResult.FORBIDDEN) {
-    return { type: ActionResult.FORBIDDEN, message: updated.message };
+    return {
+      type: ActionResult.FORBIDDEN,
+      data: null,
+      message: updated.message,
+    };
   }
   if (updated.type === ActionResult.NOT_FOUND) {
-    return { type: ActionResult.FORBIDDEN, message: updated.message };
+    return {
+      type: ActionResult.FORBIDDEN,
+      data: null,
+      message: updated.message,
+    };
   }
   console.error('markBookingNoShowAction failed:', updated.message);
   return {
     type: ActionResult.UNEXPECTED,
+    data: null,
     message: updated.message,
   };
 }

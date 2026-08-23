@@ -1,5 +1,12 @@
 import { z } from 'zod';
-import { ActionResult } from '@/utils/action-result';
+import {
+  ActionResult,
+  type SuccessResult,
+  type ValidationResult,
+  type UnauthorizedResult,
+  type ForbiddenResult,
+  type UnexpectedResult,
+} from '@/utils/action-result';
 
 export const reviewFormSchema = z.object({
   courtId: z.number({ message: 'Invalid court' }),
@@ -36,24 +43,8 @@ export type ReviewCreateData = z.infer<typeof reviewCreateSchema>;
 
 /** Discriminated return type for the `submitReview` server action. */
 export type ReviewFormState =
-  | {
-      type: typeof ActionResult.SUCCESS;
-      reviewId: string;
-    }
-  | {
-      type: typeof ActionResult.VALIDATION;
-      message: string;
-      errors: Record<string, string[]>;
-    }
-  | {
-      type: typeof ActionResult.UNAUTHORIZED;
-      message: string;
-    }
-  | {
-      type: typeof ActionResult.FORBIDDEN;
-      message: string;
-    }
-  | {
-      type: typeof ActionResult.UNEXPECTED;
-      message: string;
-    };
+  | SuccessResult<{ reviewId: string }>
+  | ValidationResult<Record<string, string[]>>
+  | UnauthorizedResult
+  | ForbiddenResult
+  | UnexpectedResult;

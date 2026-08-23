@@ -76,6 +76,7 @@ export async function updateOperatingHours(
     console.error('updateOperatingHours failed:', error);
     return {
       type: ActionResult.UNEXPECTED,
+      data: null,
       message: 'An error occurred. Please try again.',
     };
   }
@@ -84,5 +85,9 @@ export async function updateOperatingHours(
   revalidatePath(ROUTES.CASHIER_POS);
   revalidatePath(ROUTES.CASHIER_BOOKINGS);
 
-  return { type: ActionResult.SUCCESS };
+  return {
+    type: ActionResult.SUCCESS,
+    data: null,
+    message: 'Operating hours updated.',
+  };
 }

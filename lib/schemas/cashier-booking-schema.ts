@@ -1,5 +1,11 @@
 import { z } from 'zod';
-import { ActionResult } from '@/utils/action-result';
+import {
+  ActionResult,
+  type SuccessResult,
+  type ValidationResult,
+  type UnexpectedResult,
+  type ConflictResult,
+} from '@/utils/action-result';
 
 export const createWalkInProfileSchema = z.object({
   fullName: z.string().min(2, 'Name is too short'),
@@ -62,22 +68,15 @@ export type CreateCashierBookingErrors = {
 };
 
 export type CreateCashierBookingResult =
-  | {
-      type: typeof ActionResult.SUCCESS;
-      booking: { referenceNumber: string; uuid: string; total: number };
-    }
-  | {
-      type: typeof ActionResult.VALIDATION;
-      message: string;
-      errors: CreateCashierBookingErrors;
-    }
-  | {
-      type: typeof ActionResult.CONFLICT;
-      message: string;
-      conflictingHours?: string[];
-    }
+  | SuccessResult<{
+      referenceNumber: string;
+      uuid: string;
+      total: number;
+    }>
+  | ValidationResult<CreateCashierBookingErrors>
+  | ConflictResult<{ conflictingHours?: string[] }>
   | { type: typeof ActionResult.OUT_OF_HOURS; message: string }
-  | { type: typeof ActionResult.UNEXPECTED; message: string };
+  | UnexpectedResult;
 
 export type CreateWalkInProfileErrors = {
   fullName?: string[];
@@ -85,18 +84,11 @@ export type CreateWalkInProfileErrors = {
 };
 
 export type CreateWalkInProfileResult =
-  | {
-      type: typeof ActionResult.SUCCESS;
-      profile: {
-        id: number;
-        uuid: string;
-        fullName: string;
-        phoneNumber: string | null;
-      };
-    }
-  | {
-      type: typeof ActionResult.VALIDATION;
-      message: string;
-      errors: CreateWalkInProfileErrors;
-    }
-  | { type: typeof ActionResult.UNEXPECTED; message: string };
+  | SuccessResult<{
+      id: number;
+      uuid: string;
+      fullName: string;
+      phoneNumber: string | null;
+    }>
+  | ValidationResult<CreateWalkInProfileErrors>
+  | UnexpectedResult;

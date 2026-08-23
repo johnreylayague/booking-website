@@ -214,9 +214,7 @@ export function CashierDashboardClient({ snapshot }: Props) {
         });
 
         if (result.type === ActionResult.SUCCESS) {
-          showSuccessToast(
-            `Booking ${result.booking.referenceNumber} confirmed`
-          );
+          showSuccessToast(`Booking ${result.data.referenceNumber} confirmed`);
           setSelectedCourtUuid(null);
           setSelectedHours([]);
           setCustomer(null);
@@ -232,7 +230,9 @@ export function CashierDashboardClient({ snapshot }: Props) {
         if (result.type === ActionResult.CONFLICT) {
           showErrorToast(result.message);
           const conflicting = new Set(
-            (result.conflictingHours ?? []).map((h) => Number(h.split(':')[0]))
+            (result.errors.conflictingHours ?? []).map((h: string) =>
+              Number(h.split(':')[0])
+            )
           );
           setSelectedHours((prev) => prev.filter((h) => !conflicting.has(h)));
           router.refresh();

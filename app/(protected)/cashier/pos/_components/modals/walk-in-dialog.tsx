@@ -57,7 +57,7 @@ export function WalkInDialog({
       const result = await createWalkInProfile(data);
       if (result.type === ActionResult.SUCCESS) {
         reset();
-        onCreated(result.profile);
+        onCreated(result.data);
       }
       if (result.type === ActionResult.VALIDATION) {
         Object.entries(result.errors).forEach(([field, msgs]) => {
