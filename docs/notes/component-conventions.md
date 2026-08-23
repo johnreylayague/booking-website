@@ -161,6 +161,51 @@ in this repo.
 
 ---
 
+## 5. Always Use Braces on `if` Statements
+
+Single-line `if` statements without braces are not allowed. Even when the
+body is one short line, wrap it in `{ }`. This is enforced by
+`prettier` (default `curly` setting via `prettier`'s print width) and
+matches the project's `eslint-config-next` baseline.
+
+### ❌ Don't — braceless `if`
+
+```tsx
+if (!data.date) showErrorToast('Date is required');
+if (selectedSlots.length === 0) showErrorToast('Time slot is required');
+if (!data.paymentMethod)
+  setError('paymentMethod', {
+    message: 'Payment method is required',
+    type: 'required',
+  });
+return;
+```
+
+### ✅ Do — braced `if`
+
+```tsx
+if (!data.date) {
+  showErrorToast('Date is required');
+}
+if (selectedSlots.length === 0) {
+  showErrorToast('Time slot is required');
+}
+if (!data.paymentMethod) {
+  setError('paymentMethod', {
+    message: 'Payment method is required',
+    type: 'required',
+  });
+}
+return;
+```
+
+Mixed styles in the same file are the worst outcome — pick one
+(braces) and stick with it. Adding a second statement to a braceless
+`if` later is a common source of bugs (the new line silently becomes
+unconditional).
+
+---
+
 ## Why
 
 - **Named constants** travel better than magic strings — the import name
