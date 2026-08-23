@@ -19,8 +19,7 @@ export interface LandingPageData {
 }
 
 export type GetLandingPageResult =
-  | SuccessResult<LandingPageData>
-  | UnexpectedResult;
+  SuccessResult<LandingPageData> | UnexpectedResult;
 
 export async function getLandingPageData(): Promise<GetLandingPageResult> {
   try {
