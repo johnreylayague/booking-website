@@ -74,33 +74,7 @@ Server-side `cancelBookingForUser` enforces `startTime > now` separately, so the
 
 - [ ] **Step 3: Render CancelBookingButton next to Total**
 
-Replace the entire `<div className="mt-4 flex items-center justify-between">` block (currently lines 66-86) with:
-
-```tsx
-<div className="mt-4 flex items-center justify-between">
-  <div>
-    <p className="text-xs text-muted-foreground">Reference</p>
-    <p className="font-mono text-sm">{booking.referenceNumber}</p>
-  </div>
-  <div className="flex items-center gap-2">
-    {canReview && (
-      <Button variant="outline" size="sm" onClick={handleLeaveReviewClick}>
-        Leave review
-      </Button>
-    )}
-    {canCancel && (
-      <CancelBookingButton
-        referenceNumber={booking.referenceNumber}
-        courtName={booking.courtName}
-      />
-    )}
-    <div className="text-right">
-      <p className="text-xs text-muted-foreground">Total</p>
-      <p className="font-semibold">₱{formatPeso(booking.total)}</p>
-    </div>
-  </div>
-</div>
-```
+Add the missing `{canCancel && (<CancelBookingButton ... />)}` slot inside the existing `<div className="flex items-center gap-2">`, immediately after the `{canReview && (...)}` block, before the `<div className="text-right">Total</div>`. Do not rewrite the surrounding block — the wrapper, canReview button, and Total are already in place.
 
 This keeps "Leave review" and "Cancel" mutually exclusive in practice (`canReview` only fires for `COMPLETED` bookings whose `endTime` has passed; `canCancel` only fires for `CONFIRMED` bookings). The two flags never both render true.
 
