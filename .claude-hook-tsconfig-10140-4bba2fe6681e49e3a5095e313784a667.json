@@ -1,7 +1,7 @@
 ﻿{
     "include":  [
                     "next-env.d.ts",
-                    "app/(protected)/admin/rbac/_components/shared/confirm-delete-dialog.tsx"
+                    "app/(protected)/admin/availability/_components/availability-client.tsx"
                 ],
     "extends":  "./tsconfig.json"
 }

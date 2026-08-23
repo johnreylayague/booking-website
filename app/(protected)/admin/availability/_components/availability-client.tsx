@@ -119,80 +119,86 @@ export function AvailabilityClient() {
   const handleSaveChanges = () => {
     if (!selectedCourtId || !selectedDate) return;
 
-    setIsSaving(true);
-    const dateStr = format(selectedDate, 'yyyy-MM-dd');
-    const courtId = parseInt(selectedCourtId, 10);
+    try {
+      setIsSaving(true);
+      const dateStr = format(selectedDate, 'yyyy-MM-dd');
+      const courtId = parseInt(selectedCourtId, 10);
 
-    const addedSlots = pendingBlockedSlots.filter(
-      (s) => !blockedSlots.includes(s)
-    );
-    const removedSlots = blockedSlots.filter(
-      (s) => !pendingBlockedSlots.includes(s)
-    );
+      const addedSlots = pendingBlockedSlots.filter(
+        (s) => !blockedSlots.includes(s)
+      );
+      const removedSlots = blockedSlots.filter(
+        (s) => !pendingBlockedSlots.includes(s)
+      );
 
-    const creates = addedSlots.map((key) => {
-      const parts = key.split('-');
-      return { time: parts[3] };
-    });
-    const deletes = removedSlots.map((key) => {
-      const parts = key.split('-');
-      return { time: parts[3] };
-    });
+      const creates = addedSlots.map((key) => {
+        const parts = key.split('-');
+        return { time: parts[3] };
+      });
+      const deletes = removedSlots.map((key) => {
+        const parts = key.split('-');
+        return { time: parts[3] };
+      });
 
-    startTransition(async () => {
-      // Deletes first
-      for (const { time } of deletes) {
-        const result = await toggleBlockedSlotAction(
-          courtId,
-          dateStr,
-          time,
-          false
-        );
-        if (
-          result.type === ActionResult.FORBIDDEN ||
-          result.type === ActionResult.UNAUTHORIZED
-        ) {
-          showErrorToast(result.message);
-          setIsSaving(false);
-          return;
+      startTransition(async () => {
+        // Deletes first
+        for (const { time } of deletes) {
+          const result = await toggleBlockedSlotAction(
+            courtId,
+            dateStr,
+            time,
+            false
+          );
+          if (
+            result.type === ActionResult.FORBIDDEN ||
+            result.type === ActionResult.UNAUTHORIZED
+          ) {
+            showErrorToast(result.message);
+            setIsSaving(false);
+            return;
+          }
+          if (result.type === ActionResult.UNEXPECTED) {
+            showErrorToast(result.message);
+            setIsSaving(false);
+            return;
+          }
         }
-        if (result.type === ActionResult.UNEXPECTED) {
-          showErrorToast(result.message);
-          setIsSaving(false);
-          return;
-        }
-      }
 
-      // Then creates
-      for (const { time } of creates) {
-        const result = await toggleBlockedSlotAction(
-          courtId,
-          dateStr,
-          time,
-          true
-        );
-        if (
-          result.type === ActionResult.FORBIDDEN ||
-          result.type === ActionResult.UNAUTHORIZED
-        ) {
-          showErrorToast(result.message);
-          setIsSaving(false);
-          return;
+        // Then creates
+        for (const { time } of creates) {
+          const result = await toggleBlockedSlotAction(
+            courtId,
+            dateStr,
+            time,
+            true
+          );
+          if (
+            result.type === ActionResult.FORBIDDEN ||
+            result.type === ActionResult.UNAUTHORIZED
+          ) {
+            showErrorToast(result.message);
+            setIsSaving(false);
+            return;
+          }
+          if (result.type === ActionResult.UNEXPECTED) {
+            showErrorToast(result.message);
+            setIsSaving(false);
+            return;
+          }
         }
-        if (result.type === ActionResult.UNEXPECTED) {
-          showErrorToast(result.message);
-          setIsSaving(false);
-          return;
-        }
-      }
 
-      // Refresh data on success
-      const updated = await getBlockedSlotsAction(courtId, dateStr);
-      const slotKeys = updated.map((s) => `${s.date}-${s.time}`);
-      setBlockedSlots(slotKeys);
-      setPendingBlockedSlots(slotKeys);
-      setIsSaving(false);
-    });
+        // Refresh data on success
+        const updated = await getBlockedSlotsAction(courtId, dateStr);
+        const slotKeys = updated.map((s) => `${s.date}-${s.time}`);
+        setBlockedSlots(slotKeys);
+        setPendingBlockedSlots(slotKeys);
+        setIsSaving(false);
+      });
+    } catch (error) {
+      showErrorToast(
+        (error as Error)?.message ?? 'Action failed. Please try again.'
+      );
+    }
   };
 
   return (

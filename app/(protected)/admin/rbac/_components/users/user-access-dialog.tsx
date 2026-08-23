@@ -82,32 +82,38 @@ export function UserAccessDialog({
     if (!access) return;
     const groups = access.groupIds;
     const roles = access.roleIds;
-    startTransition(async () => {
-      const fdG = new FormData();
-      fdG.set('userId', user.id);
-      for (const id of groups) fdG.append('groupIds', String(id));
-      const groupResult = await setUserGroups(fdG);
-      if (groupResult.type === ActionResult.VALIDATION) {
-        showErrorToast(
-          groupResult.errors?.form?.join(' ') ?? 'Failed to update groups.'
-        );
-        return;
-      }
+    try {
+      startTransition(async () => {
+        const fdG = new FormData();
+        fdG.set('userId', user.id);
+        for (const id of groups) fdG.append('groupIds', String(id));
+        const groupResult = await setUserGroups(fdG);
+        if (groupResult.type === ActionResult.VALIDATION) {
+          showErrorToast(
+            groupResult.errors?.form?.join(' ') ?? 'Failed to update groups.'
+          );
+          return;
+        }
 
-      const fdR = new FormData();
-      fdR.set('userId', user.id);
-      for (const id of roles) fdR.append('roleIds', String(id));
-      const roleResult = await setUserRoles(fdR);
-      if (roleResult.type === ActionResult.VALIDATION) {
-        showErrorToast(
-          roleResult.errors?.form?.join(' ') ?? 'Failed to update roles.'
-        );
-        return;
-      }
+        const fdR = new FormData();
+        fdR.set('userId', user.id);
+        for (const id of roles) fdR.append('roleIds', String(id));
+        const roleResult = await setUserRoles(fdR);
+        if (roleResult.type === ActionResult.VALIDATION) {
+          showErrorToast(
+            roleResult.errors?.form?.join(' ') ?? 'Failed to update roles.'
+          );
+          return;
+        }
 
-      showSuccessToast('Access updated successfully');
-      setOpen(false);
-    });
+        showSuccessToast('Access updated successfully');
+        setOpen(false);
+      });
+    } catch (error) {
+      showErrorToast(
+        (error as Error)?.message ?? 'Action failed. Please try again.'
+      );
+    }
   };
 
   const loaded = access !== null;

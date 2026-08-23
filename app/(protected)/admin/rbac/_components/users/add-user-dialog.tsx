@@ -60,59 +60,65 @@ export function AddUserDialog({
   const { control, handleSubmit, setError, reset, formState } = form;
 
   const onSubmit = handleSubmit((data) => {
-    startTransition(async () => {
-      const fd = new FormData();
-      fd.set('email', data.email);
-      fd.set('name', data.name);
-      fd.set('password', data.password);
-      for (const id of groupIds) fd.append('groupIds', String(id));
-      for (const id of roleIds) fd.append('roleIds', String(id));
+    try {
+      startTransition(async () => {
+        const fd = new FormData();
+        fd.set('email', data.email);
+        fd.set('name', data.name);
+        fd.set('password', data.password);
+        for (const id of groupIds) fd.append('groupIds', String(id));
+        for (const id of roleIds) fd.append('roleIds', String(id));
 
-      const result: RbacFormState = await createUserAsAdmin(fd);
+        const result: RbacFormState = await createUserAsAdmin(fd);
 
-      if (result.type === ActionResult.SUCCESS) {
-        showSuccessToast(result.message ?? 'User created.');
-        setOpen(false);
-        reset();
-        setGroupIds([]);
-        setRoleIds([]);
-        return;
-      }
-      if (result.type === ActionResult.VALIDATION) {
-        let applied = false;
-        for (const [key, messages] of Object.entries(result.errors ?? {})) {
-          if (!messages?.length) continue;
-          if (key === 'form') {
-            showErrorToast(messages.join(' '));
-            continue;
+        if (result.type === ActionResult.SUCCESS) {
+          showSuccessToast(result.message ?? 'User created.');
+          setOpen(false);
+          reset();
+          setGroupIds([]);
+          setRoleIds([]);
+          return;
+        }
+        if (result.type === ActionResult.VALIDATION) {
+          let applied = false;
+          for (const [key, messages] of Object.entries(result.errors ?? {})) {
+            if (!messages?.length) continue;
+            if (key === 'form') {
+              showErrorToast(messages.join(' '));
+              continue;
+            }
+            setError(key as keyof AdminCreateUserData, {
+              type: 'server',
+              message: messages.join(' '),
+            });
+            applied = true;
           }
-          setError(key as keyof AdminCreateUserData, {
-            type: 'server',
-            message: messages.join(' '),
-          });
-          applied = true;
+          if (!applied && !result.errors?.form) {
+            showErrorToast('Unexpected error.');
+          }
+          return;
         }
-        if (!applied && !result.errors?.form) {
-          showErrorToast('Unexpected error.');
+        if (result.type === ActionResult.UNAUTHORIZED) {
+          showErrorToast(result.message);
+          return;
         }
-        return;
-      }
-      if (result.type === ActionResult.UNAUTHORIZED) {
-        showErrorToast(result.message);
-        return;
-      }
-      if (result.type === ActionResult.FORBIDDEN) {
-        showErrorToast(result.message);
-        return;
-      }
-      if (result.type === ActionResult.UNEXPECTED) {
-        showErrorToast(
-          result.message ?? 'An unexpected error occurred. Please try again.'
-        );
-        return;
-      }
-      showErrorToast(result.message ?? 'Unexpected response.');
-    });
+        if (result.type === ActionResult.FORBIDDEN) {
+          showErrorToast(result.message);
+          return;
+        }
+        if (result.type === ActionResult.UNEXPECTED) {
+          showErrorToast(
+            result.message ?? 'An unexpected error occurred. Please try again.'
+          );
+          return;
+        }
+        showErrorToast(result.message ?? 'Unexpected response.');
+      });
+    } catch (error) {
+      showErrorToast(
+        (error as Error)?.message ?? 'Action failed. Please try again.'
+      );
+    }
   });
 
   const groupItems: AssignmentItem[] = groupsLookup.map((g) => {
