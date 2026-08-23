@@ -9,21 +9,21 @@ layer rule that every new feature must follow, see
 
 ## Tech Stack
 
-| Layer            | Choice                                                      |
-| ---------------- | ----------------------------------------------------------- |
-| Framework        | Next.js 16 (App Router) — note: breaking changes from older majors; read `node_modules/next/dist/docs/` before writing code. |
-| Language         | TypeScript (strict), React 19                                |
-| Database         | MariaDB via Prisma 7 (`@prisma/adapter-mariadb`)            |
-| Auth             | better-auth 1.6 + Prisma adapter; admin/customer user types  |
-| Authorization    | Custom RBAC layer (roles, permissions, policies)             |
-| UI               | shadcn/ui (Base UI under the hood) + Tailwind 4              |
-| Forms            | React Hook Form + Zod resolvers                             |
-| Dates / Time     | date-fns + `@date-fns/tz`; all court times in PHT            |
-| Validation       | Zod 4                                                       |
-| Storage          | Cloudinary (image uploads via `services/upload.ts`)         |
-| Reporting        | ExcelJS for revenue exports, Recharts for dashboards        |
-| Testing          | Playwright (E2E + component), ESLint, Prettier              |
-| Container        | Docker Compose for MariaDB                                  |
+| Layer         | Choice                                                                                                                       |
+| ------------- | ---------------------------------------------------------------------------------------------------------------------------- |
+| Framework     | Next.js 16 (App Router) — note: breaking changes from older majors; read `node_modules/next/dist/docs/` before writing code. |
+| Language      | TypeScript (strict), React 19                                                                                                |
+| Database      | MariaDB via Prisma 7 (`@prisma/adapter-mariadb`)                                                                             |
+| Auth          | better-auth 1.6 + Prisma adapter; admin/customer user types                                                                  |
+| Authorization | Custom RBAC layer (roles, permissions, policies)                                                                             |
+| UI            | shadcn/ui (Base UI under the hood) + Tailwind 4                                                                              |
+| Forms         | React Hook Form + Zod resolvers                                                                                              |
+| Dates / Time  | date-fns + `@date-fns/tz`; all court times in PHT                                                                            |
+| Validation    | Zod 4                                                                                                                        |
+| Storage       | Cloudinary (image uploads via `services/upload.ts`)                                                                          |
+| Reporting     | ExcelJS for revenue exports, Recharts for dashboards                                                                         |
+| Testing       | Playwright (E2E + component), ESLint, Prettier                                                                               |
+| Container     | Docker Compose for MariaDB                                                                                                   |
 
 ## Architecture
 
@@ -58,21 +58,21 @@ in `docs/notes/form-action-pattern.md`.
 
 The codebase is organized around these domains. Each maps to a service + data pair.
 
-| Domain           | Service                                       | Notes                                              |
-| ---------------- | --------------------------------------------- | -------------------------------------------------- |
-| Booking          | `services/booking-service.ts`                 | Core entity — customer + admin + cashier flows     |
-| Court            | `services/court-detail-service.ts`            | Public court browse; admin CRUD via admin-*        |
-| Operating hours  | `services/availability-service.ts`             | Per-venue/court hours, PHT timezone                |
-| Availability     | `services/availability-service.ts`            | Slot generation from operating hours               |
-| RBAC             | `services/rbac-policy.ts`, `admin-rbac-service.ts` | Roles, permissions, policies                   |
-| Page content     | `services/page-service.ts`, `admin-page-service.ts` | CMS for landing and marketing pages          |
-| Review           | `services/review-service.ts`                  | Customer reviews on completed bookings             |
-| Revenue          | `services/report-service.ts`, `revenue-*`     | Reports + ExcelJS export                           |
-| POS / Cashier    | `services/cashier-pos-service.ts`, `sweep`    | Walk-in booking + end-of-day sweep                 |
-| Customer         | `services/customer-*-service.ts`              | Dashboard, profile, bookings (end-user scope)      |
-| Admin            | `services/admin-*-service.ts`                 | Admin-only operations per domain                   |
-| Auth             | `services/auth-service.ts`                    | Session, user-type checks (admin vs customer)      |
-| Upload           | `services/upload.ts`                          | Cloudinary signing + helpers                       |
+| Domain          | Service                                             | Notes                                          |
+| --------------- | --------------------------------------------------- | ---------------------------------------------- |
+| Booking         | `services/booking-service.ts`                       | Core entity — customer + admin + cashier flows |
+| Court           | `services/court-detail-service.ts`                  | Public court browse; admin CRUD via admin-*    |
+| Operating hours | `services/availability-service.ts`                  | Per-venue/court hours, PHT timezone            |
+| Availability    | `services/availability-service.ts`                  | Slot generation from operating hours           |
+| RBAC            | `services/rbac-policy.ts`, `admin-rbac-service.ts`  | Roles, permissions, policies                   |
+| Page content    | `services/page-service.ts`, `admin-page-service.ts` | CMS for landing and marketing pages            |
+| Review          | `services/review-service.ts`                        | Customer reviews on completed bookings         |
+| Revenue         | `services/report-service.ts`, `revenue-*`           | Reports + ExcelJS export                       |
+| POS / Cashier   | `services/cashier-pos-service.ts`, `sweep`          | Walk-in booking + end-of-day sweep             |
+| Customer        | `services/customer-*-service.ts`                    | Dashboard, profile, bookings (end-user scope)  |
+| Admin           | `services/admin-*-service.ts`                       | Admin-only operations per domain               |
+| Auth            | `services/auth-service.ts`                          | Session, user-type checks (admin vs customer)  |
+| Upload          | `services/upload.ts`                                | Cloudinary signing + helpers                   |
 
 DTO shaping lives next to queries in `data/<domain>-dto.ts`. Constants live in
 `constants/` (permissions, route paths, icons, timezones).
