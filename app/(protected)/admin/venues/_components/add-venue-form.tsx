@@ -36,7 +36,7 @@ export function AddVenueForm({ onSuccess }: AddVenueFormProps) {
       const result = await addVenue(data);
 
       if (result.type === ActionResult.SUCCESS) {
-        showSuccessToast(`Venue ${result.venue.name} created`);
+        showSuccessToast(`Venue ${result.data.venue.name} created`);
         onSuccess?.();
         return;
       }
@@ -56,11 +56,6 @@ export function AddVenueForm({ onSuccess }: AddVenueFormProps) {
       }
 
       if (result.type === ActionResult.UNAUTHORIZED) {
-        showErrorToast(result.message);
-        return;
-      }
-
-      if (result.type === ActionResult.FORBIDDEN) {
         showErrorToast(result.message);
         return;
       }

@@ -32,14 +32,23 @@ export async function addVenue(data: VenueInput): Promise<VenueFormState> {
     revalidatePath(ROUTES.ADMIN_VENUES);
     return {
       type: ActionResult.SUCCESS,
-      venue: result.data.venue,
+      data: { venue: result.data.venue },
+      message: result.message,
     };
   }
   if (result.type === ActionResult.UNAUTHORIZED) {
-    return { type: ActionResult.UNAUTHORIZED, message: result.message };
+    return {
+      type: ActionResult.UNAUTHORIZED,
+      data: null,
+      message: result.message,
+    };
   }
   console.error('addVenue failed:', result.message);
-  return { type: ActionResult.UNEXPECTED, message: result.message };
+  return {
+    type: ActionResult.UNEXPECTED,
+    data: null,
+    message: result.message,
+  };
 }
 
 export async function updateVenue(
@@ -61,14 +70,23 @@ export async function updateVenue(
     revalidatePath(ROUTES.ADMIN_VENUES);
     return {
       type: ActionResult.SUCCESS,
-      venue: result.data.venue,
+      data: { venue: result.data.venue },
+      message: result.message,
     };
   }
   if (result.type === ActionResult.UNAUTHORIZED) {
-    return { type: ActionResult.UNAUTHORIZED, message: result.message };
+    return {
+      type: ActionResult.UNAUTHORIZED,
+      data: null,
+      message: result.message,
+    };
   }
   console.error('updateVenue failed:', result.message);
-  return { type: ActionResult.UNEXPECTED, message: result.message };
+  return {
+    type: ActionResult.UNEXPECTED,
+    data: null,
+    message: result.message,
+  };
 }
 
 export async function deleteVenue(
@@ -78,10 +96,18 @@ export async function deleteVenue(
 
   if (result.type === ActionResult.SUCCESS) {
     revalidatePath(ROUTES.ADMIN_VENUES);
-    return { type: ActionResult.SUCCESS, uuid: result.data.uuid };
+    return {
+      type: ActionResult.SUCCESS,
+      data: { uuid: result.data.uuid },
+      message: result.message,
+    };
   }
   if (result.type === ActionResult.UNAUTHORIZED) {
-    return { type: ActionResult.UNAUTHORIZED, message: result.message };
+    return {
+      type: ActionResult.UNAUTHORIZED,
+      data: null,
+      message: result.message,
+    };
   }
   if (result.type === ActionResult.NOT_FOUND) {
     // Map missing-resource to form-level validation so the dialog can surface it.
@@ -91,6 +117,18 @@ export async function deleteVenue(
       errors: { form: [result.message] },
     };
   }
+  if (result.type === ActionResult.BUSINESS_RULE_VIOLATION) {
+    // "Has active bookings" — surface as form-level validation error.
+    return {
+      type: ActionResult.VALIDATION,
+      message: result.message,
+      errors: { form: [result.message] },
+    };
+  }
   console.error('deleteVenue failed:', result.message);
-  return { type: ActionResult.UNEXPECTED, message: result.message };
+  return {
+    type: ActionResult.UNEXPECTED,
+    data: null,
+    message: result.message,
+  };
 }

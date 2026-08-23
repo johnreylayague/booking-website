@@ -18,6 +18,7 @@ export const ActionResult = {
   CONFLICT: 'conflict',
   OUT_OF_HOURS: 'out_of_hours',
   UNEXPECTED: 'unexpected',
+  BUSINESS_RULE_VIOLATION: 'business_rule_violation',
 } as const;
 
 export type ActionResultType = (typeof ActionResult)[keyof typeof ActionResult];
@@ -89,4 +90,19 @@ export type ConflictResult<TConflict> = {
   type: typeof ActionResult.CONFLICT;
   message: string;
   errors: TConflict;
+};
+
+/**
+ * Per-branch result type — service-layer business rule violation.
+ * Use when a known business rule blocks the operation (e.g. "venue has active
+ * bookings and cannot be deleted"). Unlike `UnexpectedResult`, this is NOT a
+ * thrown/unhandled error — the service reached a deliberate decision.
+ *
+ * The action layer typically maps this to a `ValidationResult` (form error)
+ * or `ConflictResult` (per the consumer's UX preference).
+ */
+export type BusinessRuleViolationResult = {
+  type: typeof ActionResult.BUSINESS_RULE_VIOLATION;
+  data: null;
+  message: string;
 };

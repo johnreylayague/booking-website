@@ -73,11 +73,6 @@ export function EditVenueDialog({
         return;
       }
 
-      if (result.type === ActionResult.FORBIDDEN) {
-        showErrorToast(result.message);
-        return;
-      }
-
       if (result.type === ActionResult.UNEXPECTED) {
         showErrorToast(result.message);
         return;

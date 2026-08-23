@@ -11,6 +11,7 @@ import {
 import { getSessionUserDTO } from '@/data/auth';
 import {
   ActionResult,
+  BusinessRuleViolationResult,
   NotFoundResult,
   SuccessResult,
   UnexpectedResult,
@@ -144,6 +145,7 @@ export async function updateVenue(
 export type DeleteVenueResult =
   | SuccessResult<{ uuid: string }>
   | NotFoundResult
+  | BusinessRuleViolationResult
   | UnauthorizedResult
   | UnexpectedResult;
 
@@ -172,7 +174,7 @@ export async function deleteVenue(
 
     if (await venueHasBookings(venueId)) {
       return {
-        type: ActionResult.UNEXPECTED,
+        type: ActionResult.BUSINESS_RULE_VIOLATION,
         data: null,
         message: 'This venue has active bookings and cannot be deleted.',
       };
