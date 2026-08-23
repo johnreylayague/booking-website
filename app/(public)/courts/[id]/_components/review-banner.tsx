@@ -11,7 +11,7 @@ interface ReviewBannerProps {
 
 export function ReviewBanner({ courtName, onOpenChange }: ReviewBannerProps) {
   return (
-    <div className="relative overflow-hidden rounded-xl border-2 border-amber-400 bg-gradient-to-r from-amber-50 to-orange-50 p-5 dark:from-amber-950/30 dark:to-orange-950/30">
+    <div className="relative overflow-hidden rounded-xl border-2 border-amber-400 bg-linear-to-r from-amber-50 to-orange-50 p-5 dark:from-amber-950/30 dark:to-orange-950/30">
       {/* Decorative star row — top right, subtle */}
       <div className="absolute right-4 top-4 flex gap-1 opacity-40">
         {[...Array(5)].map((_, i) => {
