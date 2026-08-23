@@ -41,7 +41,6 @@ import {
 import { useRouter } from 'next/navigation';
 import { CheckoutFormContent } from './booking-checkout-form';
 import { BookingConfirmation } from './booking-confirmation';
-import { getEndTime } from '@/utils/time-utils';
 
 export function BookingPanelClient({ court }: { court: CourtWithId }) {
   const [modalOpen, setModalOpen] = useState(false);
