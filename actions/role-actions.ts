@@ -15,7 +15,7 @@ import {
   roleEditSchema,
   setRolePermissionsSchema,
   type RbacFormState,
-} from '@/lib/schemas/rbac-schema';
+} from '@/app/(protected)/admin/rbac/_schemas/rbac-schema';
 import {
   buildSuccess,
   buildValidationError,

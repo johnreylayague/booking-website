@@ -17,7 +17,7 @@ import { ActionResult } from '@/utils/action-result';
 import {
   createWalkInProfileSchema,
   type CreateWalkInProfileInput,
-} from '@/lib/schemas/cashier-booking-schema';
+} from '@/app/(protected)/cashier/pos/_schemas/cashier-booking-schema';
 import { createWalkInProfile } from '@/actions/cashier-booking-actions';
 
 interface WalkInDialogProps {

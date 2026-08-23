@@ -6,7 +6,7 @@ import { z } from 'zod';
 import {
   reviewCreateSchema,
   ReviewFormState,
-} from '@/components/shared/_schema/review-schema';
+} from '@/components/shared/_schemas/review-schema';
 import { ActionResult } from '@/utils/action-result';
 import { ROUTES } from '@/constants/routes-paths';
 

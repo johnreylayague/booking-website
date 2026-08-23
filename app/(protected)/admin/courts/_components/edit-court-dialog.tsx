@@ -27,7 +27,7 @@ import { updateCourt } from '@/actions/court-actions';
 import {
   courtFormSchema,
   type CourtFormData,
-} from '@/lib/schemas/court-schema';
+} from '@/app/(protected)/admin/courts/_schemas/court-schema';
 import type { CourtDTO } from '@/data/court-dto';
 import type { VenueOption } from '@/data/venue-dto';
 import type { SportTypeOption } from '@/data/sport-type-dto';

@@ -17,7 +17,7 @@ import {
   UnexpectedResult,
   UnauthorizedResult,
 } from '@/utils/action-result';
-import type { VenueInput } from '@/lib/schemas/venue-schema';
+import type { VenueInput } from '@/app/(protected)/admin/venues/_schemas/venue-schema';
 
 export interface AdminVenuePageData {
   venues: Venue[];

@@ -22,7 +22,7 @@ import {
   type GroupFormData,
   type GroupEditData,
   type RbacFormState,
-} from '@/lib/schemas/rbac-schema';
+} from '@/app/(protected)/admin/rbac/_schemas/rbac-schema';
 import { addGroup, updateGroup } from '@/actions/group-actions';
 import { showSuccessToast, showErrorToast } from '@/utils/toast-utils';
 import { ActionResult } from '@/utils/action-result';

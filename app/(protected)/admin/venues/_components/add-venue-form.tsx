@@ -8,7 +8,7 @@ import { addVenue } from '@/actions/venue-actions';
 import {
   venueFormSchema,
   type VenueFormData,
-} from '@/lib/schemas/venue-schema';
+} from '@/app/(protected)/admin/venues/_schemas/venue-schema';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Field, FieldLabel, FieldError } from '@/components/ui/field';

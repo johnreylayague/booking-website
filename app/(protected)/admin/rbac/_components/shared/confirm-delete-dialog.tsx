@@ -15,7 +15,7 @@ import {
 import { Button } from '@/components/ui/button';
 import { showErrorToast } from '@/utils/toast-utils';
 import { ActionResult } from '@/utils/action-result';
-import type { RbacFormState } from '@/lib/schemas/rbac-schema';
+import type { RbacFormState } from '@/app/(protected)/admin/rbac/_schemas/rbac-schema';
 
 interface ConfirmDeleteDialogProps {
   /**

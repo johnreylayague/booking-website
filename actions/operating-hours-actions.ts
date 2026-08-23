@@ -6,7 +6,7 @@ import { z } from 'zod';
 import {
   operatingHoursInputSchema,
   type OperatingHoursFormState,
-} from '@/lib/schemas/operating-hours-schema';
+} from '@/app/(protected)/admin/operating-hours/_schemas/operating-hours-schema';
 import { requireAuth } from '@/actions/auth-actions';
 import { ActionResult } from '@/utils/action-result';
 import { ROUTES } from '@/constants/routes-paths';

@@ -9,7 +9,7 @@ import { ActionResult } from '@/utils/action-result';
 import {
   courtFormSchema,
   type CourtFormData,
-} from '@/lib/schemas/court-schema';
+} from '@/app/(protected)/admin/courts/_schemas/court-schema';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';

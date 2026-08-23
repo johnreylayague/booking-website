@@ -1,4 +1,7 @@
-import { parseRbacTab, DEFAULT_RBAC_TAB } from '@/lib/schemas/rbac-schema';
+import {
+  parseRbacTab,
+  DEFAULT_RBAC_TAB,
+} from '@/app/(protected)/admin/rbac/_schemas/rbac-schema';
 import { RbacTabs } from './_components/rbac-tabs';
 import { RolesTab } from './_components/roles-tab';
 import { PermissionsTab } from './_components/permissions-tab';

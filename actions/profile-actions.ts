@@ -3,7 +3,7 @@
 import {
   profileFormSchema,
   type ProfileFormState,
-} from '@/lib/schemas/profile-schema';
+} from '@/app/(protected)/customer/profile/_schemas/profile-schema';
 import { getProfile, createProfile, updateProfile } from '@/data/profile';
 import { revalidatePath } from 'next/cache';
 import { z } from 'zod';

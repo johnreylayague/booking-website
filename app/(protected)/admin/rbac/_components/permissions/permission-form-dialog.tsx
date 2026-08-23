@@ -19,7 +19,7 @@ import {
   permissionFormSchema,
   type PermissionFormData,
   type RbacFormState,
-} from '@/lib/schemas/rbac-schema';
+} from '@/app/(protected)/admin/rbac/_schemas/rbac-schema';
 import { addPermission, updatePermission } from '@/actions/permission-actions';
 import { showSuccessToast, showErrorToast } from '@/utils/toast-utils';
 import { ActionResult } from '@/utils/action-result';

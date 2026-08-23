@@ -22,7 +22,7 @@ import {
   adminCreateUserSchema,
   type AdminCreateUserData,
   type RbacFormState,
-} from '@/lib/schemas/rbac-schema';
+} from '@/app/(protected)/admin/rbac/_schemas/rbac-schema';
 import { createUserAsAdmin } from '@/actions/user-rbac-actions';
 import {
   CheckboxAssignmentList,

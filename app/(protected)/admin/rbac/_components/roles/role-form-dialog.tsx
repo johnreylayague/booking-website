@@ -22,7 +22,7 @@ import {
   type RoleFormData,
   type RoleEditData,
   type RbacFormState,
-} from '@/lib/schemas/rbac-schema';
+} from '@/app/(protected)/admin/rbac/_schemas/rbac-schema';
 import { addRole, updateRole } from '@/actions/role-actions';
 import { showSuccessToast, showErrorToast } from '@/utils/toast-utils';
 import { ActionResult } from '@/utils/action-result';

@@ -8,7 +8,7 @@ import { Separator } from '@/components/ui/separator';
 import { Button } from '@/components/ui/button';
 import { format } from 'date-fns';
 import { formatPeso } from '@/utils/date-format';
-import { BookingFormData } from '@/app/(public)/courts/[id]/_schema/booking-schema';
+import { BookingFormData } from '@/app/(public)/courts/[id]/_schemas/booking-schema';
 import { Field, FieldLabel, FieldError } from '@/components/ui/field';
 
 interface CheckoutFormContentProps {
@@ -122,11 +122,7 @@ export function CheckoutFormContent({
       />
 
       <div className="flex gap-2">
-        <Button
-          variant="outline"
-          className="flex-1"
-          onClick={onCancel}
-        >
+        <Button variant="outline" className="flex-1" onClick={onCancel}>
           Cancel
         </Button>
         <Button

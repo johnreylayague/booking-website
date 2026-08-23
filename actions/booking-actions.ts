@@ -14,11 +14,11 @@ import { z } from 'zod';
 import {
   bookCourtSchema,
   BookCourtFormState,
-} from '@/app/(public)/courts/[id]/_schema/booking-schema';
+} from '@/app/(public)/courts/[id]/_schemas/booking-schema';
 import {
   cancelBookingInputSchema,
   CancelBookingFormState,
-} from '@/lib/schemas/cancel-booking-schema';
+} from '@/app/(protected)/customer/_schemas/cancel-booking-schema';
 import { ActionResult } from '@/utils/action-result';
 import { requireAuth } from '@/actions/auth-actions';
 

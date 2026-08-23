@@ -10,7 +10,7 @@ import {
   parseCourtCoordinates,
   type CourtFormState,
   type CourtDeleteState,
-} from '@/lib/schemas/court-schema';
+} from '@/app/(protected)/admin/courts/_schemas/court-schema';
 import { requireAuth } from '@/actions/auth-actions';
 import { ActionResult } from '@/utils/action-result';
 import { saveFile, validateImage, deleteFile } from '@/services/upload';

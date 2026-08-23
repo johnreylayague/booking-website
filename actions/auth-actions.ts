@@ -19,7 +19,7 @@ import {
   type LoginFieldErrors,
   type SignupFormData,
   type SignupFieldErrors,
-} from '@/app/(public)/auth/_schema/auth-schema';
+} from '@/app/(public)/auth/_schemas/auth-schema';
 import { ActionResult } from '@/utils/action-result';
 import { isAPIError } from 'better-auth/api';
 import {

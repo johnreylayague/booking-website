@@ -33,7 +33,7 @@ import {
   type CreateCashierBookingInput,
   type CreateCashierBookingResult,
   type CreateWalkInProfileResult,
-} from '@/lib/schemas/cashier-booking-schema';
+} from '@/app/(protected)/cashier/pos/_schemas/cashier-booking-schema';
 import {
   isWithinOperatingHours,
   getHourPhtFromTime,

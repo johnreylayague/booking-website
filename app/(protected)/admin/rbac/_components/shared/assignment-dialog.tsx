@@ -13,7 +13,7 @@ import {
 } from '@/components/ui/dialog';
 import { showSuccessToast, showErrorToast } from '@/utils/toast-utils';
 import { ActionResult } from '@/utils/action-result';
-import type { RbacFormState } from '@/lib/schemas/rbac-schema';
+import type { RbacFormState } from '@/app/(protected)/admin/rbac/_schemas/rbac-schema';
 import {
   CheckboxAssignmentList,
   type AssignmentItem,

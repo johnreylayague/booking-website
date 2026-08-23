@@ -33,7 +33,7 @@ import {
   type PageFormData,
   type PageUpdateData,
   type PageFormState,
-} from '@/lib/schemas/page-schema';
+} from '@/app/(protected)/admin/pages/_schemas/page-schema';
 import { addPage, updatePage } from '@/actions/page-actions';
 import { ActionResult } from '@/utils/action-result';
 import { showSuccessToast, showErrorToast } from '@/utils/toast-utils';

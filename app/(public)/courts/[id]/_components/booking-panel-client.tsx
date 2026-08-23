@@ -14,7 +14,7 @@ import {
   bookingFormSchema,
   type BookingFormData,
   type BookingFieldErrorEntries,
-} from '@/app/(public)/courts/[id]/_schema/booking-schema';
+} from '@/app/(public)/courts/[id]/_schemas/booking-schema';
 import { Card, CardContent, CardHeader } from '@/components/ui/card';
 import { Calendar } from '@/components/ui/calendar';
 import { Button } from '@/components/ui/button';

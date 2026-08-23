@@ -9,7 +9,7 @@ import {
   pageFormSchema,
   pageUpdateSchema,
   type PageFormState,
-} from '@/lib/schemas/page-schema';
+} from '@/app/(protected)/admin/pages/_schemas/page-schema';
 import {
   buildSuccess,
   buildValidationError,

@@ -17,7 +17,7 @@ import { updateVenue } from '@/actions/venue-actions';
 import {
   venueFormSchema,
   type VenueFormData,
-} from '@/lib/schemas/venue-schema';
+} from '@/app/(protected)/admin/venues/_schemas/venue-schema';
 import type { Venue } from '@/data/venue-dto';
 import { ActionResult } from '@/utils/action-result';
 
