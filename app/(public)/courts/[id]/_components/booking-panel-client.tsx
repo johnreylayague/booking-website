@@ -5,10 +5,6 @@ import { useForm, FormProvider } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import type { CourtDTO } from '@/data/court-dto';
 import type { TimeSlot } from '@/services/booking-service';
-
-interface CourtWithId extends CourtDTO {
-  courtId: number;
-}
 import { getAvailableSlots, bookCourt } from '@/actions/booking-actions';
 import {
   bookingFormSchema,
@@ -41,6 +37,10 @@ import {
 import { useRouter } from 'next/navigation';
 import { CheckoutFormContent } from './booking-checkout-form';
 import { BookingConfirmation } from './booking-confirmation';
+
+interface CourtWithId extends CourtDTO {
+  courtId: number;
+}
 
 export function BookingPanelClient({ court }: { court: CourtWithId }) {
   const [modalOpen, setModalOpen] = useState(false);
