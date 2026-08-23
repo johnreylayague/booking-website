@@ -164,19 +164,19 @@ export function BookingPanelClient({ court }: { court: CourtWithId }) {
   };
 
   const onSubmit = handleSubmit(async (data: BookingFormData) => {
-    if (!data.date || selectedSlots.length === 0 || !data.paymentMethod) {
-      if (!data.date) {
-        showErrorToast('Date is required');
-      }
-      if (selectedSlots.length === 0) {
-        showErrorToast('Time slot is required');
-      }
-      if (!data.paymentMethod) {
-        setError('paymentMethod', {
-          message: 'Payment method is required',
-          type: 'required',
-        });
-      }
+    if (!data.date) {
+      showErrorToast('Date is required');
+      return;
+    }
+    if (selectedSlots.length === 0) {
+      showErrorToast('Time slot is required');
+      return;
+    }
+    if (!data.paymentMethod) {
+      setError('paymentMethod', {
+        message: 'Payment method is required',
+        type: 'required',
+      });
       return;
     }
     try {
