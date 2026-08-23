@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useTransition } from 'react';
+import { useState } from 'react';
 import { useForm, Controller } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { PlusIcon, Loader2 } from 'lucide-react';
@@ -52,7 +52,8 @@ export function GroupFormDialog({ mode, group }: GroupFormDialogProps) {
   });
 
   const onAddSubmit = addForm.handleSubmit((data) => {
-    startTransition(async () => {
+    try {
+      startTransition(async () => {
       const fd = new FormData();
       fd.set('slug', data.slug);
       fd.set('name', data.name);

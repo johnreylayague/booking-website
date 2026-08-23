@@ -1,7 +1,7 @@
 ﻿{
     "include":  [
                     "next-env.d.ts",
-                    "app/(protected)/admin/courts/_components/edit-court-dialog.tsx"
+                    "app/(protected)/admin/rbac/_components/groups/group-form-dialog.tsx"
                 ],
     "extends":  "./tsconfig.json"
 }

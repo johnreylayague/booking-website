@@ -72,6 +72,20 @@ export function AssignmentDialog({
         );
         return;
       }
+      if (result.type === ActionResult.UNAUTHORIZED) {
+        showErrorToast(result.message);
+        return;
+      }
+      if (result.type === ActionResult.FORBIDDEN) {
+        showErrorToast(result.message);
+        return;
+      }
+      if (result.type === ActionResult.UNEXPECTED) {
+        showErrorToast(
+          result.message ?? 'An unexpected error occurred. Please try again.'
+        );
+        return;
+      }
       showErrorToast('Unexpected response.');
     });
   };

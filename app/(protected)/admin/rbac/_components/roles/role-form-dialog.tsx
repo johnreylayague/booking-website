@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useTransition } from 'react';
+import { useState } from 'react';
 import { useForm, Controller } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { PlusIcon, Loader2 } from 'lucide-react';
@@ -58,25 +58,37 @@ export function RoleFormDialog({ mode, role }: RoleFormDialogProps) {
   });
 
   const onAddSubmit = addForm.handleSubmit((data) => {
-    startTransition(async () => {
-      const fd = new FormData();
-      fd.set('slug', data.slug);
-      fd.set('name', data.name);
-      fd.set('description', data.description ?? '');
-      const result = await addRole(fd);
-      handleResult(result, addForm.setError as never, () => addForm.reset());
-    });
+    try {
+      startTransition(async () => {
+        const fd = new FormData();
+        fd.set('slug', data.slug);
+        fd.set('name', data.name);
+        fd.set('description', data.description ?? '');
+        const result = await addRole(fd);
+        handleResult(result, addForm.setError as never, () => addForm.reset());
+      });
+    } catch (error) {
+      showErrorToast(
+        (error as Error)?.message ?? 'Action failed. Please try again.'
+      );
+    }
   });
 
   const onEditSubmit = editForm.handleSubmit((data) => {
     if (!role) return;
-    startTransition(async () => {
-      const fd = new FormData();
-      fd.set('name', data.name);
-      fd.set('description', data.description ?? '');
-      const result = await updateRole(role.id, fd);
-      handleResult(result, editForm.setError as never, () => {});
-    });
+    try {
+      startTransition(async () => {
+        const fd = new FormData();
+        fd.set('name', data.name);
+        fd.set('description', data.description ?? '');
+        const result = await updateRole(role.id, fd);
+        handleResult(result, editForm.setError as never, () => {});
+      });
+    } catch (error) {
+      showErrorToast(
+        (error as Error)?.message ?? 'Action failed. Please try again.'
+      );
+    }
   });
 
   const handleResult = (
