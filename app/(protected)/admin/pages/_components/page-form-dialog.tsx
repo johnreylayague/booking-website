@@ -1,6 +1,6 @@
 ﻿'use client';
 
-import { useMemo, useState, useTransition } from 'react';
+import { useMemo, useState } from 'react';
 import { useForm, Controller, type Resolver } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { PlusIcon, Loader2 } from 'lucide-react';
@@ -56,7 +56,6 @@ export function PageFormDialog({
   permissionsLookup,
 }: PageFormDialogProps) {
   const [open, setOpen] = useState(false);
-  const [isPending, startTransition] = useTransition();
   const isAdd = mode === 'add';
 
   // Mirrors the item shape used by the /admin/rbac permissions modal
@@ -156,21 +155,19 @@ export function PageFormDialog({
     );
   };
 
-  const onAddSubmit = addForm.handleSubmit((data) => {
+  const onAddSubmit = addForm.handleSubmit(async (data) => {
     try {
-      startTransition(async () => {
-        const fd = new FormData();
-        fd.set('pathPattern', data.pathPattern);
-        fd.set('displayName', data.displayName);
-        fd.set('description', data.description ?? '');
-        fd.set('requiredPermission', data.requiredPermission ?? '');
-        fd.set('routeType', data.routeType);
-        fd.set('sortOrder', String(data.sortOrder));
-        fd.set('isActive', data.isActive ? 'true' : 'false');
-        fd.set('icon', data.icon ?? '');
-        const result = await addPage(fd);
-        handleResult(result, addForm.setError as never, () => addForm.reset());
-      });
+      const fd = new FormData();
+      fd.set('pathPattern', data.pathPattern);
+      fd.set('displayName', data.displayName);
+      fd.set('description', data.description ?? '');
+      fd.set('requiredPermission', data.requiredPermission ?? '');
+      fd.set('routeType', data.routeType);
+      fd.set('sortOrder', String(data.sortOrder));
+      fd.set('isActive', data.isActive ? 'true' : 'false');
+      fd.set('icon', data.icon ?? '');
+      const result = await addPage(fd);
+      handleResult(result, addForm.setError as never, () => addForm.reset());
     } catch (error) {
       showErrorToast(
         (error as Error)?.message ?? 'Action failed. Please try again.'
@@ -178,21 +175,19 @@ export function PageFormDialog({
     }
   });
 
-  const onEditSubmit = editForm.handleSubmit((data) => {
+  const onEditSubmit = editForm.handleSubmit(async (data) => {
     if (!page) return;
     try {
-      startTransition(async () => {
-        const fd = new FormData();
-        fd.set('displayName', data.displayName);
-        fd.set('description', data.description ?? '');
-        fd.set('requiredPermission', data.requiredPermission ?? '');
-        fd.set('routeType', data.routeType);
-        fd.set('sortOrder', String(data.sortOrder));
-        fd.set('isActive', data.isActive ? 'true' : 'false');
-        fd.set('icon', data.icon ?? '');
-        const result = await updatePage(page.id, fd);
-        handleResult(result, editForm.setError as never, () => {});
-      });
+      const fd = new FormData();
+      fd.set('displayName', data.displayName);
+      fd.set('description', data.description ?? '');
+      fd.set('requiredPermission', data.requiredPermission ?? '');
+      fd.set('routeType', data.routeType);
+      fd.set('sortOrder', String(data.sortOrder));
+      fd.set('isActive', data.isActive ? 'true' : 'false');
+      fd.set('icon', data.icon ?? '');
+      const result = await updatePage(page.id, fd);
+      handleResult(result, editForm.setError as never, () => {});
     } catch (error) {
       showErrorToast(
         (error as Error)?.message ?? 'Action failed. Please try again.'
@@ -413,12 +408,12 @@ export function PageFormDialog({
                 type="button"
                 variant="outline"
                 onClick={() => setOpen(false)}
-                disabled={formState.isSubmitting}
+                disabled={addForm.formState.isSubmitting}
               >
                 Cancel
               </Button>
-              <Button type="submit" disabled={formState.isSubmitting}>
-                {formState.isSubmitting ? (
+              <Button type="submit" disabled={addForm.formState.isSubmitting}>
+                {addForm.formState.isSubmitting ? (
                   <>
                     <Loader2 className="size-4 mr-2 animate-spin" />
                     Adding…
@@ -604,12 +599,12 @@ export function PageFormDialog({
                 type="button"
                 variant="outline"
                 onClick={() => setOpen(false)}
-                disabled={formState.isSubmitting}
+                disabled={editForm.formState.isSubmitting}
               >
                 Cancel
               </Button>
-              <Button type="submit" disabled={formState.isSubmitting}>
-                {formState.isSubmitting ? (
+              <Button type="submit" disabled={editForm.formState.isSubmitting}>
+                {editForm.formState.isSubmitting ? (
                   <>
                     <Loader2 className="size-4 mr-2 animate-spin" />
                     Saving…

@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useTransition } from 'react';
+import { useState } from 'react';
 import { useForm, Controller } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { PlusIcon, Loader2 } from 'lucide-react';
@@ -35,7 +35,6 @@ interface RoleFormDialogProps {
 
 export function RoleFormDialog({ mode, role }: RoleFormDialogProps) {
   const [open, setOpen] = useState(false);
-  const [isPending, startTransition] = useTransition();
 
   // add mode uses RoleFormData (slug + name + desc)
   // edit mode uses RoleEditData (name + desc — slug is immutable)
@@ -57,16 +56,14 @@ export function RoleFormDialog({ mode, role }: RoleFormDialogProps) {
     },
   });
 
-  const onAddSubmit = addForm.handleSubmit((data) => {
+  const onAddSubmit = addForm.handleSubmit(async (data) => {
     try {
-      startTransition(async () => {
-        const fd = new FormData();
-        fd.set('slug', data.slug);
-        fd.set('name', data.name);
-        fd.set('description', data.description ?? '');
-        const result = await addRole(fd);
-        handleResult(result, addForm.setError as never, () => addForm.reset());
-      });
+      const fd = new FormData();
+      fd.set('slug', data.slug);
+      fd.set('name', data.name);
+      fd.set('description', data.description ?? '');
+      const result = await addRole(fd);
+      handleResult(result, addForm.setError as never, () => addForm.reset());
     } catch (error) {
       showErrorToast(
         (error as Error)?.message ?? 'Action failed. Please try again.'
@@ -74,16 +71,14 @@ export function RoleFormDialog({ mode, role }: RoleFormDialogProps) {
     }
   });
 
-  const onEditSubmit = editForm.handleSubmit((data) => {
+  const onEditSubmit = editForm.handleSubmit(async (data) => {
     if (!role) return;
     try {
-      startTransition(async () => {
-        const fd = new FormData();
-        fd.set('name', data.name);
-        fd.set('description', data.description ?? '');
-        const result = await updateRole(role.id, fd);
-        handleResult(result, editForm.setError as never, () => {});
-      });
+      const fd = new FormData();
+      fd.set('name', data.name);
+      fd.set('description', data.description ?? '');
+      const result = await updateRole(role.id, fd);
+      handleResult(result, editForm.setError as never, () => {});
     } catch (error) {
       showErrorToast(
         (error as Error)?.message ?? 'Action failed. Please try again.'
@@ -116,11 +111,10 @@ export function RoleFormDialog({ mode, role }: RoleFormDialogProps) {
       if (!applied && !result.errors?.form) showErrorToast(result.message);
       return;
     }
-    if (result.type === ActionResult.UNAUTHORIZED) {
-      showErrorToast(result.message);
-      return;
-    }
-    if (result.type === ActionResult.FORBIDDEN) {
+    if (
+      result.type === ActionResult.UNAUTHORIZED ||
+      result.type === ActionResult.FORBIDDEN
+    ) {
       showErrorToast(result.message);
       return;
     }
@@ -226,12 +220,12 @@ export function RoleFormDialog({ mode, role }: RoleFormDialogProps) {
                 type="button"
                 variant="outline"
                 onClick={() => setOpen(false)}
-                disabled={formState.isSubmitting}
+                disabled={addForm.formState.isSubmitting}
               >
                 Cancel
               </Button>
-              <Button type="submit" disabled={formState.isSubmitting}>
-                {formState.isSubmitting ? (
+              <Button type="submit" disabled={addForm.formState.isSubmitting}>
+                {addForm.formState.isSubmitting ? (
                   <>
                     <Loader2 className="mr-2 size-4 animate-spin" />
                     Adding…
@@ -287,12 +281,12 @@ export function RoleFormDialog({ mode, role }: RoleFormDialogProps) {
                 type="button"
                 variant="outline"
                 onClick={() => setOpen(false)}
-                disabled={formState.isSubmitting}
+                disabled={editForm.formState.isSubmitting}
               >
                 Cancel
               </Button>
-              <Button type="submit" disabled={formState.isSubmitting}>
-                {formState.isSubmitting ? (
+              <Button type="submit" disabled={editForm.formState.isSubmitting}>
+                {editForm.formState.isSubmitting ? (
                   <>
                     <Loader2 className="mr-2 size-4 animate-spin" />
                     Saving…
