@@ -13,7 +13,8 @@ interface CourtCardProps {
 }
 
 export function CourtCard({ court }: CourtCardProps) {
-  const imageUrl = court.images[0] ?? COURT_CARD_FALLBACK_IMAGE;
+  const { images } = court;
+  const imageUrl = images[0] ?? COURT_CARD_FALLBACK_IMAGE;
 
   return (
     <Link href={`/courts/${court.uuid}`}>
