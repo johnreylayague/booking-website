@@ -26,6 +26,7 @@ import { getYmdPht } from '@/utils/date-pht';
 import { Dialog, DialogContent } from '@/components/ui/dialog';
 import { CONVENIENCE_FEE_RATE } from '@/constants/booking';
 import { showErrorToast, showFormError } from '@/utils/toast-utils';
+import { ActionResult } from '@/utils/action-result';
 import { authClient } from '@/lib/auth-client';
 import {
   AlertDialog,
@@ -187,13 +188,13 @@ export function BookingPanelClient({ court }: { court: CourtWithId }) {
         idempotencyKey: idempotencyKeyRef.current,
       });
 
-      if (result.type === 'success') {
-        setReferenceNumber(result.booking.referenceNumber);
+      if (result.type === ActionResult.SUCCESS) {
+        setReferenceNumber(result.data.referenceNumber);
         setStep('confirmation');
         idempotencyKeyRef.current = crypto.randomUUID();
         return;
       }
-      if (result.type === 'validation') {
+      if (result.type === ActionResult.VALIDATION) {
         showFormError(result.message);
         (Object.entries(result.errors) as BookingFieldErrorEntries).forEach(
           ([field, messages]) => {
@@ -212,15 +213,15 @@ export function BookingPanelClient({ court }: { court: CourtWithId }) {
         );
         return;
       }
-      if (result.type === 'unauthorized') {
+      if (result.type === ActionResult.UNAUTHORIZED) {
         setLoginRequiredOpen(true);
         return;
       }
-      if (result.type === 'forbidden') {
+      if (result.type === ActionResult.FORBIDDEN) {
         showErrorToast(result.message);
         return;
       }
-      if (result.type === 'unexpected') {
+      if (result.type === ActionResult.UNEXPECTED) {
         showErrorToast(result.message);
         return;
       }

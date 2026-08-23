@@ -1,5 +1,12 @@
 import { z } from 'zod';
-import { ActionResult } from '@/utils/action-result';
+import {
+  ActionResult,
+  type SuccessResult,
+  type ValidationResult,
+  type UnauthorizedResult,
+  type ForbiddenResult,
+  type UnexpectedResult,
+} from '@/utils/action-result';
 
 // # 1. RHF input schema (zodResolver on client)
 export const cancelBookingFormSchema = z.object({
@@ -20,12 +27,8 @@ export type CancelBookingErrors = {
 
 // # 4. Discriminated union result type — composed from shared per-branch types
 export type CancelBookingFormState =
-  | { type: typeof ActionResult.SUCCESS; data: { referenceNumber: string } }
-  | {
-      type: typeof ActionResult.VALIDATION;
-      message: string;
-      errors: CancelBookingErrors;
-    }
-  | { type: typeof ActionResult.UNAUTHORIZED; message: string }
-  | { type: typeof ActionResult.FORBIDDEN; message: string }
-  | { type: typeof ActionResult.UNEXPECTED; message: string };
+  | SuccessResult<{ referenceNumber: string }>
+  | ValidationResult<CancelBookingErrors>
+  | UnauthorizedResult
+  | ForbiddenResult
+  | UnexpectedResult;

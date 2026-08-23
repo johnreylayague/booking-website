@@ -77,17 +77,26 @@ export async function bookCourt(data: {
     revalidatePath('/bookings');
     return {
       type: ActionResult.SUCCESS,
-      booking: { referenceNumber: result.data.referenceNumber },
+      data: { referenceNumber: result.data.referenceNumber },
+      message: 'Booking confirmed.',
     };
   }
   if (result.type === ActionResult.UNAUTHORIZED) {
-    return { type: ActionResult.UNAUTHORIZED, message: result.message };
+    return {
+      type: ActionResult.UNAUTHORIZED,
+      data: null,
+      message: result.message,
+    };
   }
   if (result.type === ActionResult.FORBIDDEN) {
-    return { type: ActionResult.FORBIDDEN, message: result.message };
+    return {
+      type: ActionResult.FORBIDDEN,
+      data: null,
+      message: result.message,
+    };
   }
   console.error('bookCourt failed:', result.message);
-  return { type: ActionResult.UNEXPECTED, message: result.message };
+  return { type: ActionResult.UNEXPECTED, data: null, message: result.message };
 }
 
 /**
@@ -120,17 +129,30 @@ export async function cancelBooking(data: {
     return {
       type: ActionResult.SUCCESS,
       data: { referenceNumber: parsed.data.referenceNumber },
+      message: 'Booking cancelled.',
     };
   }
   if (result.type === ActionResult.UNAUTHORIZED) {
-    return { type: ActionResult.UNAUTHORIZED, message: result.message };
+    return {
+      type: ActionResult.UNAUTHORIZED,
+      data: null,
+      message: result.message,
+    };
   }
   if (result.type === ActionResult.FORBIDDEN) {
-    return { type: ActionResult.FORBIDDEN, message: result.message };
+    return {
+      type: ActionResult.FORBIDDEN,
+      data: null,
+      message: result.message,
+    };
   }
   if (result.type === ActionResult.NOT_FOUND) {
-    return { type: ActionResult.FORBIDDEN, message: result.message };
+    return {
+      type: ActionResult.FORBIDDEN,
+      data: null,
+      message: result.message,
+    };
   }
   console.error('cancelBooking failed:', result.message);
-  return { type: ActionResult.UNEXPECTED, message: result.message };
+  return { type: ActionResult.UNEXPECTED, data: null, message: result.message };
 }

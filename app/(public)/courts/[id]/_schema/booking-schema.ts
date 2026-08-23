@@ -1,5 +1,12 @@
 import { z } from 'zod';
-import { ActionResult } from '@/utils/action-result';
+import {
+  ActionResult,
+  type SuccessResult,
+  type ValidationResult,
+  type UnauthorizedResult,
+  type ForbiddenResult,
+  type UnexpectedResult,
+} from '@/utils/action-result';
 
 export const bookingFormSchema = z.object({
   date: z.date({ message: 'Please select a date' }).optional(),
@@ -65,24 +72,8 @@ export type BookCourtErrors = {
 
 /** Discriminated return type for the `bookCourt` server action. */
 export type BookCourtFormState =
-  | {
-      type: typeof ActionResult.VALIDATION;
-      message: string;
-      errors: BookCourtErrors;
-    }
-  | {
-      type: typeof ActionResult.SUCCESS;
-      booking: { referenceNumber: string };
-    }
-  | {
-      type: typeof ActionResult.UNAUTHORIZED;
-      message: string;
-    }
-  | {
-      type: typeof ActionResult.FORBIDDEN;
-      message: string;
-    }
-  | {
-      type: typeof ActionResult.UNEXPECTED;
-      message: string;
-    };
+  | SuccessResult<{ referenceNumber: string }>
+  | ValidationResult<BookCourtErrors>
+  | UnauthorizedResult
+  | ForbiddenResult
+  | UnexpectedResult;
