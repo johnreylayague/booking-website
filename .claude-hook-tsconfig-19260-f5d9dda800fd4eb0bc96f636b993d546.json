@@ -1,0 +1,7 @@
+﻿{
+    "include":  [
+                    "next-env.d.ts",
+                    "app/(protected)/admin/bookings/page.tsx"
+                ],
+    "extends":  "./tsconfig.json"
+}

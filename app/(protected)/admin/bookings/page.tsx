@@ -1,7 +1,7 @@
-import { getAdminBookingsAction } from "@/actions/admin-bookings-actions";
-import { BookingsTable } from "./bookings-table";
-import { BookingsSearch } from "./_components/bookings-search";
-import { DataTablePagination } from "@/app/(protected)/admin/_components/pagination/data-table-pagination";
+import { getAdminBookingsPage } from '@/services/booking-service';
+import { BookingsTable } from './bookings-table';
+import { BookingsSearch } from './_components/bookings-search';
+import { DataTablePagination } from '@/app/(protected)/admin/_components/pagination/data-table-pagination';
 
 interface PageProps {
   searchParams: Promise<{
@@ -26,7 +26,11 @@ export default async function AdminBookingsPage({ searchParams }: PageProps) {
   );
   const search = params.search ?? '';
 
-  const { items: bookings, total, totalPages } = await getAdminBookingsAction({
+  const {
+    items: bookings,
+    total,
+    totalPages,
+  } = await getAdminBookingsAction({
     page,
     pageSize,
     search,

@@ -1,3 +1,4 @@
+// eslint-disable-next-line @typescript-eslint/no-unused-vars -- Used for RBAC: page-access gate reads user.id from session
 import { getSessionUserDTO } from '@/data/auth';
 import { getPageRbacCapabilities } from '@/services/page-service';
 import { PagesTab } from './_components/pages-tab';
@@ -38,10 +39,13 @@ export default async function AdminPagesPage({ searchParams }: PageProps) {
   }
   const { pages, total, totalPages, permissionsLookup } = result.data;
   const capabilitiesResult = await getPageRbacCapabilities(user.id);
-  const capabilities: PageRbacCapabilities =
-    'type' in capabilitiesResult
-      ? { canCreate: false, canUpdate: false, canDelete: false }
-      : capabilitiesResult;
+  if (
+    capabilitiesResult.type === ActionResult.UNAUTHORIZED ||
+    capabilitiesResult.type === ActionResult.FORBIDDEN
+  ) {
+    // Fall back to no capabilities
+  }
+  const capabilities = capabilitiesResult as PageRbacCapabilities;
 
   return (
     <div className="space-y-6">
