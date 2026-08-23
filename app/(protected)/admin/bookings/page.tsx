@@ -1,4 +1,5 @@
 import { getAdminBookingsPage } from '@/services/booking-service';
+import { ActionResult } from '@/utils/action-result';
 import { BookingsTable } from './bookings-table';
 import { BookingsSearch } from './_components/bookings-search';
 import { DataTablePagination } from '@/app/(protected)/admin/_components/pagination/data-table-pagination';
@@ -34,7 +35,11 @@ export default async function AdminBookingsPage({ searchParams }: PageProps) {
   if (result.type === ActionResult.UNEXPECTED) {
     throw new Error(result.message);
   }
-  const { items: bookings, total, totalPages } = result.data;
+  const {
+    items: bookings,
+    total,
+    totalPages,
+  } = result.data ?? { items: [], total: 0, totalPages: 0 };
 
   return (
     <div className="space-y-6">
