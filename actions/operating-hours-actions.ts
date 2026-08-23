@@ -6,7 +6,7 @@ import { z } from 'zod';
 import {
   operatingHoursInputSchema,
   type OperatingHoursFormState,
-} from '@/app/(protected)/admin/operating-hours/_schema/operating-hours-schema';
+} from '@/lib/schemas/operating-hours-schema';
 import { requireAuth } from '@/actions/auth-actions';
 import { ActionResult } from '@/utils/action-result';
 import { ROUTES } from '@/constants/routes-paths';
@@ -74,7 +74,10 @@ export async function updateOperatingHours(
     ]);
   } catch (error) {
     console.error('updateOperatingHours failed:', error);
-    return { type: ActionResult.UNEXPECTED, message: 'An error occurred. Please try again.' };
+    return {
+      type: ActionResult.UNEXPECTED,
+      message: 'An error occurred. Please try again.',
+    };
   }
 
   revalidatePath(ROUTES.ADMIN_OPERATING_HOURS);

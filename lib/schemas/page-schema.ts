@@ -1,7 +1,11 @@
 import { z } from 'zod';
 import { PAGE_ICONS, type PageIconKey } from '@/utils/page-icons';
+import { ActionResult } from '@/utils/action-result';
 
-const PAGE_ICON_KEYS = Object.keys(PAGE_ICONS) as [PageIconKey, ...PageIconKey[]];
+const PAGE_ICON_KEYS = Object.keys(PAGE_ICONS) as [
+  PageIconKey,
+  ...PageIconKey[],
+];
 
 // ─────────────────────────────────────────────────────────────────────────────
 // Primitives
@@ -123,9 +127,15 @@ export type PageUpdateData = z.infer<typeof pageUpdateSchema>;
 // ─────────────────────────────────────────────────────────────────────────────
 
 export type PageFormState =
-  | { success: true; message: string }
-  | { success: false; errors: Record<string, string[]> }
-  | null;
+  | { type: typeof ActionResult.SUCCESS }
+  | {
+      type: typeof ActionResult.VALIDATION;
+      message: string;
+      errors: Record<string, string[]>;
+    }
+  | { type: typeof ActionResult.UNAUTHORIZED; message: string }
+  | { type: typeof ActionResult.FORBIDDEN; message: string }
+  | { type: typeof ActionResult.UNEXPECTED; message: string };
 
 // ─────────────────────────────────────────────────────────────────────────────
 // Tab whitelist (for the RBAC admin Pages tab)

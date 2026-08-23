@@ -12,7 +12,8 @@ import {
   DialogTrigger,
 } from '@/components/ui/dialog';
 import { showSuccessToast, showErrorToast } from '@/utils/toast-utils';
-import type { RbacFormState } from '@/app/(protected)/admin/rbac/_schema/rbac-schema';
+import { ActionResult } from '@/utils/action-result';
+import type { RbacFormState } from '@/lib/schemas/rbac-schema';
 import {
   CheckboxAssignmentList,
   type AssignmentItem,
@@ -60,13 +61,15 @@ export function AssignmentDialog({
   const handleSave = () => {
     startTransition(async () => {
       const result = await onSave(selected);
-      if (result?.success) {
-        showSuccessToast(result.message);
+      if (result.type === ActionResult.SUCCESS) {
+        showSuccessToast(result.message ?? 'Saved successfully.');
         setOpen(false);
         return;
       }
-      if (result && !result.success) {
-        showErrorToast(result.errors?.form?.join(' ') ?? 'Failed to save changes.');
+      if (result.type === ActionResult.VALIDATION) {
+        showErrorToast(
+          result.errors?.form?.join(' ') ?? 'Failed to save changes.'
+        );
         return;
       }
       showErrorToast('Unexpected response.');

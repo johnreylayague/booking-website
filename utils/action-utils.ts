@@ -5,7 +5,8 @@
 
 import 'server-only';
 import { revalidatePath } from 'next/cache';
-import type { RbacFormState } from '@/app/(protected)/admin/rbac/_schema/rbac-schema';
+import type { RbacFormState } from '@/lib/schemas/rbac-schema';
+import { ActionResult } from '@/utils/action-result';
 import { ROUTES } from '@/constants/routes-paths';
 
 /**
@@ -24,20 +25,23 @@ export function mapErrorToFormState(
     const code = (err as { code?: unknown }).code;
     if (code === 'P2002') {
       return {
-        success: false,
-        errors: { form: ['A record with that identifier already exists.'] },
+        type: ActionResult.VALIDATION,
+        message: 'A record with that identifier already exists.',
+        errors: {},
       };
     }
     if (code === 'P2025') {
       return {
-        success: false,
-        errors: { form: ['Record not found.'] },
+        type: ActionResult.VALIDATION,
+        message: 'Record not found.',
+        errors: {},
       };
     }
     if (code === 'P2003') {
       return {
-        success: false,
-        errors: { form: ['Cannot complete: this record is referenced by other records.'] },
+        type: ActionResult.VALIDATION,
+        message: 'Cannot complete: this record is referenced by other records.',
+        errors: {},
       };
     }
   }
@@ -46,24 +50,25 @@ export function mapErrorToFormState(
   // policy errors are plain Errors now, with the code attached as a property).
   if (err instanceof Error) {
     return {
-      success: false,
-      errors: { form: [err.message] },
+      type: ActionResult.VALIDATION,
+      message: err.message,
+      errors: {},
     };
   }
 
   console.error('RBAC action failed:', err);
   return {
-    success: false,
-    errors: { form: [fallbackMessage] },
+    type: ActionResult.UNEXPECTED,
+    message: fallbackMessage,
   };
 }
 
 /**
  * Build a success result and revalidate the RBAC page.
  */
-export function buildSuccess(message: string): RbacFormState {
+export function buildSuccess(message?: string): RbacFormState {
   revalidatePath(ROUTES.ADMIN_RBAC);
-  return { success: true, message };
+  return { type: ActionResult.SUCCESS, message };
 }
 
 /**
@@ -78,5 +83,9 @@ export function buildValidationError(
       errors[key] = value;
     }
   }
-  return { success: false, errors };
+  return {
+    type: ActionResult.VALIDATION,
+    message: 'Validation failed.',
+    errors,
+  };
 }

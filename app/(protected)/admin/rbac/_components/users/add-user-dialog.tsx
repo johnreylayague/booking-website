@@ -17,11 +17,12 @@ import {
 import { Field, FieldLabel, FieldError } from '@/components/ui/field';
 import { Tabs, TabsList, TabsTrigger, TabsContent } from '@/components/ui/tabs';
 import { showSuccessToast, showErrorToast } from '@/utils/toast-utils';
+import { ActionResult } from '@/utils/action-result';
 import {
   adminCreateUserSchema,
   type AdminCreateUserData,
   type RbacFormState,
-} from '@/app/(protected)/admin/rbac/_schema/rbac-schema';
+} from '@/lib/schemas/rbac-schema';
 import { createUserAsAdmin } from '@/actions/user-rbac-actions';
 import {
   CheckboxAssignmentList,
@@ -56,7 +57,7 @@ export function AddUserDialog({
     },
   });
 
-  const { control, handleSubmit, setError, reset } = form;
+  const { control, handleSubmit, setError, reset, formState } = form;
 
   const onSubmit = handleSubmit((data) => {
     startTransition(async () => {
@@ -69,15 +70,15 @@ export function AddUserDialog({
 
       const result: RbacFormState = await createUserAsAdmin(fd);
 
-      if (result?.success) {
-        showSuccessToast(result.message);
+      if (result.type === ActionResult.SUCCESS) {
+        showSuccessToast(result.message ?? 'User created.');
         setOpen(false);
         reset();
         setGroupIds([]);
         setRoleIds([]);
         return;
       }
-      if (result && !result.success) {
+      if (result.type === ActionResult.VALIDATION) {
         let applied = false;
         for (const [key, messages] of Object.entries(result.errors ?? {})) {
           if (!messages?.length) continue;
@@ -94,9 +95,9 @@ export function AddUserDialog({
         if (!applied && !result.errors?.form) {
           showErrorToast('Unexpected error.');
         }
-      } else {
-        showErrorToast('Unexpected response.');
+        return;
       }
+      showErrorToast(result.message ?? 'Unexpected response.');
     });
   });
 
@@ -250,7 +251,7 @@ export function AddUserDialog({
             >
               Cancel
             </Button>
-            <Button type="submit" disabled={isPending}>
+            <Button type="submit" disabled={formState.isSubmitting}>
               {isPending ? (
                 <>
                   <Loader2 className="mr-2 size-4 animate-spin" />

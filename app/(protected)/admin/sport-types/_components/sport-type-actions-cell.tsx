@@ -5,7 +5,11 @@ import { PencilIcon, Trash2Icon, Loader2 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { EditSportTypeDialog } from './edit-sport-type-dialog';
 import { deleteSportType } from '@/actions/sport-type-actions';
-import { showSportTypeDeleteSuccess, showErrorToast } from '@/utils/toast-utils';
+import {
+  showSportTypeDeleteSuccess,
+  showErrorToast,
+} from '@/utils/toast-utils';
+import { ActionResult } from '@/utils/action-result';
 import type { SportType } from '@/data/sport-type-dto';
 
 interface SportTypeActionsCellProps {
@@ -20,28 +24,28 @@ export function SportTypeActionsCell({ sportType }: SportTypeActionsCellProps) {
     startTransition(async () => {
       const result = await deleteSportType(sportType.uuid);
 
-      if (result.type === 'success') {
+      if (result.type === ActionResult.SUCCESS) {
         showSportTypeDeleteSuccess(sportType.name);
         return;
       }
 
-      if (result.type === 'validation') {
+      if (result.type === ActionResult.VALIDATION) {
         const formMessage = result.errors.form?.[0];
         showErrorToast(formMessage ?? result.message);
         return;
       }
 
-      if (result.type === 'unauthorized') {
+      if (result.type === ActionResult.UNAUTHORIZED) {
         showErrorToast(result.message);
         return;
       }
 
-      if (result.type === 'forbidden') {
+      if (result.type === ActionResult.FORBIDDEN) {
         showErrorToast(result.message);
         return;
       }
 
-      if (result.type === 'unexpected') {
+      if (result.type === ActionResult.UNEXPECTED) {
         showErrorToast(result.message);
         return;
       }

@@ -33,8 +33,9 @@ import {
   type PageFormData,
   type PageUpdateData,
   type PageFormState,
-} from '@/app/(protected)/admin/pages/_schema/page-schema';
+} from '@/lib/schemas/page-schema';
 import { addPage, updatePage } from '@/actions/page-actions';
+import { ActionResult } from '@/utils/action-result';
 import { showSuccessToast, showErrorToast } from '@/utils/toast-utils';
 import { PAGE_ICONS, getPageIcon } from '@/utils/page-icons';
 import type { PageDTO } from '@/types/page';
@@ -115,13 +116,13 @@ export function PageFormDialog({
     setError: (k: string, v: { type: string; message: string }) => void,
     resetFn: () => void
   ) => {
-    if (result?.success) {
-      showSuccessToast(result.message);
+    if (result.type === ActionResult.SUCCESS) {
+      showSuccessToast('Page saved successfully.');
       setOpen(false);
       resetFn();
       return;
     }
-    if (result && !result.success) {
+    if (result.type === ActionResult.VALIDATION) {
       let applied = false;
       for (const [key, messages] of Object.entries(result.errors ?? {})) {
         if (!messages?.length) continue;
@@ -132,10 +133,17 @@ export function PageFormDialog({
         setError(key, { type: 'server', message: messages.join(' ') });
         applied = true;
       }
-      if (!applied && !result.errors?.form) showErrorToast('Unexpected error.');
-    } else {
-      showErrorToast('Unexpected response.');
+      if (!applied && !result.errors?.form) showErrorToast(result.message);
+      return;
     }
+    if (
+      result.type === ActionResult.UNAUTHORIZED ||
+      result.type === ActionResult.FORBIDDEN
+    ) {
+      showErrorToast(result.message);
+      return;
+    }
+    showErrorToast(result.message);
   };
 
   const onAddSubmit = addForm.handleSubmit((data) => {

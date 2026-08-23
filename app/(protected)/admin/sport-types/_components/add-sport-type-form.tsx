@@ -4,11 +4,12 @@ import { useForm, Controller } from 'react-hook-form';
 import { useTransition } from 'react';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { showErrorToast, showSuccessToast } from '@/utils/toast-utils';
+import { ActionResult } from '@/utils/action-result';
 import { addSportType } from '@/actions/sport-type-actions';
 import {
   sportTypeFormSchema,
   type SportTypeFormData,
-} from '@/app/(protected)/admin/sport-types/_schema/sport-type-schema';
+} from '@/lib/schemas/sport-type-schema';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Field, FieldLabel, FieldError } from '@/components/ui/field';
@@ -34,13 +35,13 @@ export function AddSportTypeForm({ onSuccess }: AddSportTypeFormProps) {
       startTransition(async () => {
         const result = await addSportType(data);
 
-        if (result.type === 'success') {
+        if (result.type === ActionResult.SUCCESS) {
           showSuccessToast(`Sport type ${result.sportType.name} created`);
           onSuccess?.();
           return;
         }
 
-        if (result.type === 'validation') {
+        if (result.type === ActionResult.VALIDATION) {
           Object.entries(result.errors).forEach(([field, messages]) => {
             if (Array.isArray(messages)) {
               messages.forEach((message) => {
@@ -54,24 +55,26 @@ export function AddSportTypeForm({ onSuccess }: AddSportTypeFormProps) {
           return;
         }
 
-        if (result.type === 'unauthorized') {
+        if (result.type === ActionResult.UNAUTHORIZED) {
           showErrorToast(result.message);
           return;
         }
 
-        if (result.type === 'forbidden') {
+        if (result.type === ActionResult.FORBIDDEN) {
           showErrorToast(result.message);
           return;
         }
 
-        if (result.type === 'unexpected') {
+        if (result.type === ActionResult.UNEXPECTED) {
           showErrorToast(result.message);
           return;
         }
       });
     } catch (error) {
       showErrorToast(
-        error instanceof Error ? error.message : 'Action failed. Please try again.'
+        error instanceof Error
+          ? error.message
+          : 'Action failed. Please try again.'
       );
     }
   });

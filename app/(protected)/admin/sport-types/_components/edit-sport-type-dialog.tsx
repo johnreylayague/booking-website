@@ -18,8 +18,9 @@ import { updateSportType } from '@/actions/sport-type-actions';
 import {
   sportTypeFormSchema,
   type SportTypeFormData,
-} from '@/app/(protected)/admin/sport-types/_schema/sport-type-schema';
+} from '@/lib/schemas/sport-type-schema';
 import type { SportType } from '@/data/sport-type-dto';
+import { ActionResult } from '@/utils/action-result';
 
 interface EditSportTypeDialogProps {
   sportType: SportType;
@@ -47,13 +48,13 @@ export function EditSportTypeDialog({
       startTransition(async () => {
         const result = await updateSportType(sportType.uuid, data);
 
-        if (result.type === 'success') {
+        if (result.type === ActionResult.SUCCESS) {
           showSportTypeEditSuccess(data.name);
           onOpenChange(false);
           return;
         }
 
-        if (result.type === 'validation') {
+        if (result.type === ActionResult.VALIDATION) {
           Object.entries(result.errors).forEach(([field, messages]) => {
             if (Array.isArray(messages)) {
               messages.forEach((message) => {
@@ -67,24 +68,26 @@ export function EditSportTypeDialog({
           return;
         }
 
-        if (result.type === 'unauthorized') {
+        if (result.type === ActionResult.UNAUTHORIZED) {
           showErrorToast(result.message);
           return;
         }
 
-        if (result.type === 'forbidden') {
+        if (result.type === ActionResult.FORBIDDEN) {
           showErrorToast(result.message);
           return;
         }
 
-        if (result.type === 'unexpected') {
+        if (result.type === ActionResult.UNEXPECTED) {
           showErrorToast(result.message);
           return;
         }
       });
     } catch (error) {
       showErrorToast(
-        error instanceof Error ? error.message : 'Action failed. Please try again.'
+        error instanceof Error
+          ? error.message
+          : 'Action failed. Please try again.'
       );
     }
   });
@@ -121,7 +124,9 @@ export function EditSportTypeDialog({
               <Field orientation="vertical" data-invalid={fieldState.invalid}>
                 <FieldLabel htmlFor={field.name}>
                   Description{' '}
-                  <span className="text-muted-foreground text-xs">(optional)</span>
+                  <span className="text-muted-foreground text-xs">
+                    (optional)
+                  </span>
                 </FieldLabel>
                 <Input
                   {...field}

@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { ActionResult } from '@/utils/action-result';
 
 // ─────────────────────────────────────────────────────────────────────────────
 // Shared primitives
@@ -13,7 +14,10 @@ export const slugSchema = z
   .trim()
   .min(2, 'Must be at least 2 characters')
   .max(32, 'Must be 32 characters or fewer')
-  .regex(/^[a-z][a-z0-9-]*$/, 'Use lowercase letters, digits, and dashes; must start with a letter')
+  .regex(
+    /^[a-z][a-z0-9-]*$/,
+    'Use lowercase letters, digits, and dashes; must start with a letter'
+  )
   .transform((s) => s.toLowerCase());
 
 /**
@@ -24,7 +28,10 @@ export const segmentSchema = z
   .string()
   .trim()
   .max(32, 'Must be 32 characters or fewer')
-  .regex(/^[a-z][a-z0-9-]*$/, 'Use lowercase letters, digits, and dashes; must start with a letter')
+  .regex(
+    /^[a-z][a-z0-9-]*$/,
+    'Use lowercase letters, digits, and dashes; must start with a letter'
+  )
   .transform((s) => s.toLowerCase());
 
 /**
@@ -200,15 +207,15 @@ export type AdminCreateUserData = z.infer<typeof adminCreateUserSchema>;
 // ─────────────────────────────────────────────────────────────────────────────
 
 export type RbacFormState =
+  | { type: typeof ActionResult.SUCCESS; message?: string }
   | {
-      success: true;
+      type: typeof ActionResult.VALIDATION;
       message: string;
-    }
-  | {
-      success: false;
       errors: Record<string, string[]>;
     }
-  | null;
+  | { type: typeof ActionResult.UNAUTHORIZED; message: string }
+  | { type: typeof ActionResult.FORBIDDEN; message: string }
+  | { type: typeof ActionResult.UNEXPECTED; message: string };
 
 // ─────────────────────────────────────────────────────────────────────────────
 // Tab whitelist (server-side, used by page)

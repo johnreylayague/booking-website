@@ -15,6 +15,7 @@ import { Tabs, TabsList, TabsTrigger, TabsContent } from '@/components/ui/tabs';
 import { setUserGroups, setUserRoles } from '@/actions/user-rbac-actions';
 import { fetchUserDirectAccessAction } from '@/actions/rbac-read';
 import { showSuccessToast, showErrorToast } from '@/utils/toast-utils';
+import { ActionResult } from '@/utils/action-result';
 import type { GroupOption, RoleOption, UserAssignmentsDTO } from '@/types/rbac';
 import {
   CheckboxAssignmentList,
@@ -86,7 +87,7 @@ export function UserAccessDialog({
       fdG.set('userId', user.id);
       for (const id of groups) fdG.append('groupIds', String(id));
       const groupResult = await setUserGroups(fdG);
-      if (groupResult && !groupResult.success) {
+      if (groupResult.type === ActionResult.VALIDATION) {
         showErrorToast(
           groupResult.errors?.form?.join(' ') ?? 'Failed to update groups.'
         );
@@ -97,7 +98,7 @@ export function UserAccessDialog({
       fdR.set('userId', user.id);
       for (const id of roles) fdR.append('roleIds', String(id));
       const roleResult = await setUserRoles(fdR);
-      if (roleResult && !roleResult.success) {
+      if (roleResult.type === ActionResult.VALIDATION) {
         showErrorToast(
           roleResult.errors?.form?.join(' ') ?? 'Failed to update roles.'
         );

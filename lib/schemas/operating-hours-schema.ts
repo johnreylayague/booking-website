@@ -18,8 +18,8 @@ export const operatingHoursInputSchema = z.object({
   dayOfWeek: z.coerce.number().int().min(0).max(6),
   hours: z.array(z.coerce.number().int().min(0).max(23)).max(24),
   closed: z.preprocess(
-    (v) => v === 'true' ? true : v === 'false' ? false : Boolean(v),
-    z.boolean(),
+    (v) => (v === 'true' ? true : v === 'false' ? false : Boolean(v)),
+    z.boolean()
   ),
 });
 export type OperatingHoursInput = z.infer<typeof operatingHoursInputSchema>;
@@ -30,7 +30,11 @@ export type OperatingHoursErrors = {
 
 export type OperatingHoursFormState =
   | { type: typeof ActionResult.SUCCESS }
-  | { type: typeof ActionResult.VALIDATION; message: string; errors: OperatingHoursErrors }
+  | {
+      type: typeof ActionResult.VALIDATION;
+      message: string;
+      errors: OperatingHoursErrors;
+    }
   | { type: typeof ActionResult.UNAUTHORIZED; message: string }
   | { type: typeof ActionResult.FORBIDDEN; message: string }
   | { type: typeof ActionResult.UNEXPECTED; message: string };

@@ -30,7 +30,7 @@ import { updateOperatingHours } from '@/actions/operating-hours-actions';
 import {
   operatingHoursFormSchema,
   type OperatingHoursFormData,
-} from '@/app/(protected)/admin/operating-hours/_schema/operating-hours-schema';
+} from '@/lib/schemas/operating-hours-schema';
 import { ActionResult } from '@/utils/action-result';
 import { DAYS } from '@/constants/booking';
 
@@ -129,7 +129,8 @@ export function EditOperatingHoursDialog({
       <DialogContent>
         <DialogHeader>
           <DialogTitle>
-            Edit {operatingHour.courtName} — {DAYS[operatingHour.dayOfWeek]} hours
+            Edit {operatingHour.courtName} — {DAYS[operatingHour.dayOfWeek]}{' '}
+            hours
           </DialogTitle>
         </DialogHeader>
         <form onSubmit={onSubmit} className="space-y-4">
@@ -173,8 +174,8 @@ export function EditOperatingHoursDialog({
               role="status"
               className="rounded-md border border-amber-300 bg-amber-50 px-3 py-2 text-sm text-amber-900 dark:bg-amber-950/30 dark:text-amber-100 dark:border-amber-800"
             >
-              ⚠ No hours selected — this day will show as &quot;Closed all day&quot;
-              until you pick at least one.
+              ⚠ No hours selected — this day will show as &quot;Closed all
+              day&quot; until you pick at least one.
             </div>
           )}
 
@@ -191,10 +192,7 @@ export function EditOperatingHoursDialog({
                 field.onChange([...next].sort((a: number, b: number) => a - b));
               };
               return (
-                <Field
-                  orientation="vertical"
-                  data-invalid={fieldState.invalid}
-                >
+                <Field orientation="vertical" data-invalid={fieldState.invalid}>
                   <FieldLabel>Available hours</FieldLabel>
                   <div
                     role="group"
@@ -205,28 +203,28 @@ export function EditOperatingHoursDialog({
                     )}
                   >
                     {HOURS.map((h) => {
-  return (
-                      <label
-                        key={h}
-                        className={cn(
-                          'flex h-12 cursor-pointer items-center justify-center rounded-md border text-sm tabular-nums select-none transition-colors',
-                          selected.has(h)
-                            ? 'border-primary bg-primary text-primary-foreground hover:bg-primary/90'
-                            : 'border-border bg-background hover:bg-accent'
-                        )}
-                      >
-                        <input
-                          type="checkbox"
-                          className="sr-only"
-                          checked={selected.has(h)}
-                          onChange={() => toggle(h)}
-                          disabled={closed}
-                          aria-label={`${pad(h)}:00`}
-                        />
-                        {pad(h)}:00
-                      </label>
-                    );
-})}
+                      return (
+                        <label
+                          key={h}
+                          className={cn(
+                            'flex h-12 cursor-pointer items-center justify-center rounded-md border text-sm tabular-nums select-none transition-colors',
+                            selected.has(h)
+                              ? 'border-primary bg-primary text-primary-foreground hover:bg-primary/90'
+                              : 'border-border bg-background hover:bg-accent'
+                          )}
+                        >
+                          <input
+                            type="checkbox"
+                            className="sr-only"
+                            checked={selected.has(h)}
+                            onChange={() => toggle(h)}
+                            disabled={closed}
+                            aria-label={`${pad(h)}:00`}
+                          />
+                          {pad(h)}:00
+                        </label>
+                      );
+                    })}
                   </div>
                   <p className="text-xs text-muted-foreground">
                     {hours.length} hour{hours.length === 1 ? '' : 's'} selected

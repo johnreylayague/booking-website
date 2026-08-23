@@ -15,12 +15,17 @@ import {
   setUserGroupsSchema,
   setUserRolesSchema,
   type RbacFormState,
-} from '@/app/(protected)/admin/rbac/_schema/rbac-schema';
-import { buildSuccess, buildValidationError, mapErrorToFormState } from '@/utils/action-utils';
+} from '@/lib/schemas/rbac-schema';
+import {
+  buildSuccess,
+  buildValidationError,
+  mapErrorToFormState,
+} from '@/utils/action-utils';
 import { auth } from '@/lib/auth';
 import { isAPIError } from 'better-auth/api';
 import { createProfile } from '@/data/profile';
 import { ProfileStatus } from '@/prisma/generated/prisma/enums';
+import { ActionResult } from '@/utils/action-result';
 
 async function verifyGroupIdsExist(
   tx: Prisma.TransactionClient,
@@ -32,10 +37,7 @@ async function verifyGroupIdsExist(
     select: { id: true },
   });
   if (found.length !== ids.length) {
-    throw policyError(
-      'One or more groups were not found.',
-      'RBAC_INVALID_ID'
-    );
+    throw policyError('One or more groups were not found.', 'RBAC_INVALID_ID');
   }
 }
 
@@ -49,10 +51,7 @@ async function verifyRoleIdsExist(
     select: { id: true },
   });
   if (found.length !== ids.length) {
-    throw policyError(
-      'One or more roles were not found.',
-      'RBAC_INVALID_ID'
-    );
+    throw policyError('One or more roles were not found.', 'RBAC_INVALID_ID');
   }
 }
 
@@ -63,7 +62,9 @@ export async function setUserGroups(
 
   const raw = {
     userId: formData.get('userId'),
-    groupIds: formData.getAll('groupIds').filter((v): v is string => typeof v === 'string'),
+    groupIds: formData
+      .getAll('groupIds')
+      .filter((v): v is string => typeof v === 'string'),
   };
 
   const result = setUserGroupsSchema.safeParse(raw);
@@ -109,20 +110,20 @@ export async function setUserGroups(
       }
     });
 
-    return buildSuccess('User groups updated successfully');
+    return buildSuccess();
   } catch (err) {
     return mapErrorToFormState(err);
   }
 }
 
-export async function setUserRoles(
-  formData: FormData
-): Promise<RbacFormState> {
+export async function setUserRoles(formData: FormData): Promise<RbacFormState> {
   const user = await requireActionPermission(PERMISSIONS.RBAC_UPDATE);
 
   const raw = {
     userId: formData.get('userId'),
-    roleIds: formData.getAll('roleIds').filter((v): v is string => typeof v === 'string'),
+    roleIds: formData
+      .getAll('roleIds')
+      .filter((v): v is string => typeof v === 'string'),
   };
 
   const result = setUserRolesSchema.safeParse(raw);
@@ -167,7 +168,7 @@ export async function setUserRoles(
       }
     });
 
-    return buildSuccess('User roles updated successfully');
+    return buildSuccess();
   } catch (err) {
     return mapErrorToFormState(err);
   }
@@ -230,8 +231,9 @@ export async function createUserAsAdmin(
 
     if (!userId) {
       return {
-        success: false,
-        errors: { form: ['Failed to create user account.'] },
+        type: ActionResult.VALIDATION,
+        message: 'Failed to create user account.',
+        errors: {},
       };
     }
 
@@ -244,8 +246,9 @@ export async function createUserAsAdmin(
   } catch (err) {
     if (isAPIError(err)) {
       return {
-        success: false,
-        errors: { form: [err.message ?? 'Sign-up failed.'] },
+        type: ActionResult.VALIDATION,
+        message: err.message ?? 'Sign-up failed.',
+        errors: {},
       };
     }
     return mapErrorToFormState(err);
@@ -273,5 +276,5 @@ export async function createUserAsAdmin(
     return mapErrorToFormState(err);
   }
 
-  return buildSuccess(`User ${email} created successfully`);
+  return buildSuccess();
 }

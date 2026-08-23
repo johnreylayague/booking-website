@@ -19,8 +19,13 @@ import {
   setGroupRolesSchema,
   setGroupMembersSchema,
   type RbacFormState,
-} from '@/app/(protected)/admin/rbac/_schema/rbac-schema';
-import { buildSuccess, buildValidationError, mapErrorToFormState } from '@/utils/action-utils';
+} from '@/lib/schemas/rbac-schema';
+import {
+  buildSuccess,
+  buildValidationError,
+  mapErrorToFormState,
+} from '@/utils/action-utils';
+import { ActionResult } from '@/utils/action-result';
 
 export async function addGroup(formData: FormData): Promise<RbacFormState> {
   await requireActionPermission(PERMISSIONS.RBAC_CREATE);
@@ -47,7 +52,7 @@ export async function addGroup(formData: FormData): Promise<RbacFormState> {
       },
     });
 
-    return buildSuccess('Group created successfully');
+    return buildSuccess();
   } catch (err) {
     return mapErrorToFormState(err);
   }
@@ -60,7 +65,11 @@ export async function updateGroup(
   await requireActionPermission(PERMISSIONS.RBAC_UPDATE);
 
   if (!groupId) {
-    return { success: false, errors: { form: ['Missing group id'] } };
+    return {
+      type: ActionResult.VALIDATION,
+      message: 'Missing group id',
+      errors: {},
+    };
   }
 
   const raw = {
@@ -94,7 +103,7 @@ export async function updateGroup(
       });
     });
 
-    return buildSuccess('Group updated successfully');
+    return buildSuccess();
   } catch (err) {
     return mapErrorToFormState(err);
   }
@@ -104,7 +113,11 @@ export async function deleteGroup(groupId: number): Promise<RbacFormState> {
   await requireActionPermission(PERMISSIONS.RBAC_DELETE);
 
   if (!groupId) {
-    return { success: false, errors: { form: ['Missing group id'] } };
+    return {
+      type: ActionResult.VALIDATION,
+      message: 'Missing group id',
+      errors: {},
+    };
   }
 
   try {
@@ -138,7 +151,7 @@ export async function deleteGroup(groupId: number): Promise<RbacFormState> {
     });
 
     revalidatePath(ROUTES.ADMIN_RBAC);
-    return { success: true, message: 'Group deleted successfully' };
+    return buildSuccess();
   } catch (err) {
     return mapErrorToFormState(err);
   }
@@ -151,7 +164,9 @@ export async function setGroupRoles(
 
   const raw = {
     groupId: formData.get('groupId'),
-    roleIds: formData.getAll('roleIds').filter((v): v is string => typeof v === 'string'),
+    roleIds: formData
+      .getAll('roleIds')
+      .filter((v): v is string => typeof v === 'string'),
   };
 
   const result = setGroupRolesSchema.safeParse(raw);
@@ -203,7 +218,7 @@ export async function setGroupRoles(
       }
     });
 
-    return buildSuccess('Group roles updated successfully');
+    return buildSuccess();
   } catch (err) {
     return mapErrorToFormState(err);
   }
@@ -221,7 +236,9 @@ export async function setGroupMembers(
 
   const raw = {
     groupId: formData.get('groupId'),
-    userIds: formData.getAll('userIds').filter((v): v is string => typeof v === 'string'),
+    userIds: formData
+      .getAll('userIds')
+      .filter((v): v is string => typeof v === 'string'),
   };
 
   const result = setGroupMembersSchema.safeParse(raw);
@@ -268,17 +285,19 @@ export async function setGroupMembers(
 
       // Self-lockout: if current user is being removed from a system group,
       // verify they retain admin+rbac through other paths.
-      // NOTE: `currentSet` contains userIds (strings), not groupIds. After
-      // the RBAC id/uuid split, `groupId` is `number`, so the filter
-      // `g !== groupId` is a no-op (always true). The cast preserves the
-      // pre-existing behavior; the self-lockout check is effectively
-      // forwarded with the membership snapshot the original code passed.
       if (toRemove.includes(currentUserId)) {
-        await assertCurrentUserRetainsManagement(tx, currentUserId, currentUserId, {
-          proposedGroupIds: [
-            ...[...currentSet].filter((g) => (g as unknown as number) !== groupId),
-          ] as unknown as number[],
-        });
+        await assertCurrentUserRetainsManagement(
+          tx,
+          currentUserId,
+          currentUserId,
+          {
+            proposedGroupIds: [
+              ...[...currentSet].filter(
+                (g) => (g as unknown as number) !== groupId
+              ),
+            ] as unknown as number[],
+          }
+        );
       }
 
       if (toAdd.length) {
@@ -302,7 +321,7 @@ export async function setGroupMembers(
       }
     });
 
-    return buildSuccess('Group members updated successfully');
+    return buildSuccess();
   } catch (err) {
     return mapErrorToFormState(err);
   }

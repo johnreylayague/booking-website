@@ -9,7 +9,7 @@ import {
   type VenueInput,
   type VenueFormState,
   type VenueDeleteState,
-} from '@/app/(protected)/admin/venues/_schema/venue-schema';
+} from '@/lib/schemas/venue-schema';
 import { requireAuth } from '@/actions/auth-actions';
 import { ROUTES } from '@/constants/routes-paths';
 

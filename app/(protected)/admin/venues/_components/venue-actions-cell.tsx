@@ -6,6 +6,7 @@ import { Button } from '@/components/ui/button';
 import { EditVenueDialog } from './edit-venue-dialog';
 import { deleteVenue } from '@/actions/venue-actions';
 import { showVenueDeleteSuccess, showErrorToast } from '@/utils/toast-utils';
+import { ActionResult } from '@/utils/action-result';
 import type { Venue } from '@/data/venue-dto';
 
 interface VenueActionsCellProps {
@@ -20,12 +21,12 @@ export function VenueActionsCell({ venue }: VenueActionsCellProps) {
     startTransition(async () => {
       const result = await deleteVenue(venue.uuid);
 
-      if (result.type === 'success') {
+      if (result.type === ActionResult.SUCCESS) {
         showVenueDeleteSuccess(venue.name);
         return;
       }
 
-      if (result.type === 'validation') {
+      if (result.type === ActionResult.VALIDATION) {
         // Prefer the user-facing form-level error (e.g. "active bookings")
         // over the internal message used by setError callers.
         const formMessage = result.errors.form?.[0];
@@ -33,17 +34,17 @@ export function VenueActionsCell({ venue }: VenueActionsCellProps) {
         return;
       }
 
-      if (result.type === 'unauthorized') {
+      if (result.type === ActionResult.UNAUTHORIZED) {
         showErrorToast(result.message);
         return;
       }
 
-      if (result.type === 'forbidden') {
+      if (result.type === ActionResult.FORBIDDEN) {
         showErrorToast(result.message);
         return;
       }
 
-      if (result.type === 'unexpected') {
+      if (result.type === ActionResult.UNEXPECTED) {
         showErrorToast(result.message);
         return;
       }

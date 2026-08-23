@@ -27,7 +27,7 @@ import { updateCourt } from '@/actions/court-actions';
 import {
   courtFormSchema,
   type CourtFormData,
-} from '@/app/(protected)/admin/courts/_schema/court-schema';
+} from '@/lib/schemas/court-schema';
 import type { CourtDTO } from '@/data/court-dto';
 import type { VenueOption } from '@/data/venue-dto';
 import type { SportTypeOption } from '@/data/sport-type-dto';
@@ -79,14 +79,24 @@ export function EditCourtDialog({
 
   const [isPending, startTransition] = useTransition();
   // Track selected images via state (drives JSX thumbnails) and a ref (read in onSubmit)
-  const [selectedImages, _setSelectedImages] = useState<{ kept: string[]; new: File[] }>({
+  const [selectedImages, _setSelectedImages] = useState<{
+    kept: string[];
+    new: File[];
+  }>({
     kept: court.images,
     new: [],
   });
   const selectedImagesRef = useRef(selectedImages);
   selectedImagesRef.current = selectedImages;
 
-  const setSelectedImages = (updater: { kept: string[]; new: File[] } | ((prev: { kept: string[]; new: File[] }) => { kept: string[]; new: File[] })) => {
+  const setSelectedImages = (
+    updater:
+      | { kept: string[]; new: File[] }
+      | ((prev: { kept: string[]; new: File[] }) => {
+          kept: string[];
+          new: File[];
+        })
+  ) => {
     _setSelectedImages((prev) => {
       const next = typeof updater === 'function' ? updater(prev) : updater;
       selectedImagesRef.current = next;
@@ -204,12 +214,12 @@ export function EditCourtDialog({
                     </SelectTrigger>
                     <SelectContent>
                       {sportTypes.map((sport) => {
-  return (
-                        <SelectItem key={sport.uuid} value={sport.uuid}>
-                          {sport.name}
-                        </SelectItem>
-                      );
-})}
+                        return (
+                          <SelectItem key={sport.uuid} value={sport.uuid}>
+                            {sport.name}
+                          </SelectItem>
+                        );
+                      })}
                     </SelectContent>
                   </Select>
                   {fieldState.invalid && (
@@ -244,12 +254,12 @@ export function EditCourtDialog({
                     </SelectTrigger>
                     <SelectContent>
                       {venues.map((venue) => {
-  return (
-                        <SelectItem key={venue.uuid} value={venue.uuid}>
-                          {venue.name}
-                        </SelectItem>
-                      );
-})}
+                        return (
+                          <SelectItem key={venue.uuid} value={venue.uuid}>
+                            {venue.name}
+                          </SelectItem>
+                        );
+                      })}
                     </SelectContent>
                   </Select>
                   {fieldState.invalid && (
@@ -307,7 +317,9 @@ export function EditCourtDialog({
               name="images"
               defaultUrls={court.images}
               maxFiles={8}
-              onChange={(kept, newFiles) => setSelectedImages({ kept, new: newFiles })}
+              onChange={(kept, newFiles) =>
+                setSelectedImages({ kept, new: newFiles })
+              }
             />
           </Field>
 
@@ -447,10 +459,7 @@ export function EditCourtDialog({
             >
               Cancel
             </Button>
-            <Button
-              type="submit"
-              disabled={isPending}
-            >
+            <Button type="submit" disabled={isPending}>
               {isPending ? (
                 <>
                   <Loader2 className="mr-2 size-4 animate-spin" />

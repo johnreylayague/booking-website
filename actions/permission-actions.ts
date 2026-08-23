@@ -10,8 +10,16 @@ import {
   isSystemPermissionKey,
   policyError,
 } from '@/services/rbac-policy';
-import { permissionFormSchema, type RbacFormState } from '@/app/(protected)/admin/rbac/_schema/rbac-schema';
-import { buildSuccess, buildValidationError, mapErrorToFormState } from '@/utils/action-utils';
+import {
+  permissionFormSchema,
+  type RbacFormState,
+} from '@/lib/schemas/rbac-schema';
+import {
+  buildSuccess,
+  buildValidationError,
+  mapErrorToFormState,
+} from '@/utils/action-utils';
+import { ActionResult } from '@/utils/action-result';
 import { ROUTES } from '@/constants/routes-paths';
 
 export async function addPermission(
@@ -35,10 +43,9 @@ export async function addPermission(
   // System keys are reserved for code-managed permissions.
   if (isSystemPermissionKey(data.key)) {
     return {
-      success: false,
-      errors: {
-        form: [`"${data.key}" is a reserved system permission and cannot be created manually.`],
-      },
+      type: ActionResult.VALIDATION,
+      message: `"${data.key}" is a reserved system permission and cannot be created manually.`,
+      errors: {},
     };
   }
 
@@ -54,7 +61,7 @@ export async function addPermission(
       });
     });
 
-    return buildSuccess('Permission created successfully');
+    return buildSuccess();
   } catch (err) {
     return mapErrorToFormState(err);
   }
@@ -67,7 +74,11 @@ export async function updatePermission(
   await requireActionPermission(PERMISSIONS.RBAC_UPDATE);
 
   if (!permissionId) {
-    return { success: false, errors: { form: ['Missing permission id'] } };
+    return {
+      type: ActionResult.VALIDATION,
+      message: 'Missing permission id',
+      errors: {},
+    };
   }
 
   const raw = {
@@ -105,17 +116,23 @@ export async function updatePermission(
       });
     });
 
-    return buildSuccess('Permission updated successfully');
+    return buildSuccess();
   } catch (err) {
     return mapErrorToFormState(err);
   }
 }
 
-export async function deletePermission(permissionId: number): Promise<RbacFormState> {
+export async function deletePermission(
+  permissionId: number
+): Promise<RbacFormState> {
   await requireActionPermission(PERMISSIONS.RBAC_DELETE);
 
   if (!permissionId) {
-    return { success: false, errors: { form: ['Missing permission id'] } };
+    return {
+      type: ActionResult.VALIDATION,
+      message: 'Missing permission id',
+      errors: {},
+    };
   }
 
   try {
@@ -155,8 +172,7 @@ export async function deletePermission(permissionId: number): Promise<RbacFormSt
       await tx.permission.delete({ where: { id: permissionId } });
     });
 
-    revalidatePath(ROUTES.ADMIN_RBAC);
-    return { success: true, message: 'Permission deleted successfully' };
+    return buildSuccess();
   } catch (err) {
     return mapErrorToFormState(err);
   }

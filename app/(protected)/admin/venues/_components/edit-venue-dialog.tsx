@@ -18,8 +18,9 @@ import { updateVenue } from '@/actions/venue-actions';
 import {
   venueFormSchema,
   type VenueFormData,
-} from '@/app/(protected)/admin/venues/_schema/venue-schema';
+} from '@/lib/schemas/venue-schema';
 import type { Venue } from '@/data/venue-dto';
+import { ActionResult } from '@/utils/action-result';
 
 interface EditVenueDialogProps {
   venue: Venue;
@@ -38,9 +39,7 @@ export function EditVenueDialog({
       name: venue.name,
       address: venue.address,
       location: venue.location,
-      coordinates: venue.coordinates
-        ? JSON.stringify(venue.coordinates)
-        : '',
+      coordinates: venue.coordinates ? JSON.stringify(venue.coordinates) : '',
     },
   });
 
@@ -51,13 +50,13 @@ export function EditVenueDialog({
       startTransition(async () => {
         const result = await updateVenue(venue.uuid, data);
 
-        if (result.type === 'success') {
+        if (result.type === ActionResult.SUCCESS) {
           showVenueEditSuccess(data.name);
           onOpenChange(false);
           return;
         }
 
-        if (result.type === 'validation') {
+        if (result.type === ActionResult.VALIDATION) {
           Object.entries(result.errors).forEach(([field, messages]) => {
             if (Array.isArray(messages)) {
               messages.forEach((message) => {
@@ -71,24 +70,26 @@ export function EditVenueDialog({
           return;
         }
 
-        if (result.type === 'unauthorized') {
+        if (result.type === ActionResult.UNAUTHORIZED) {
           showErrorToast(result.message);
           return;
         }
 
-        if (result.type === 'forbidden') {
+        if (result.type === ActionResult.FORBIDDEN) {
           showErrorToast(result.message);
           return;
         }
 
-        if (result.type === 'unexpected') {
+        if (result.type === ActionResult.UNEXPECTED) {
           showErrorToast(result.message);
           return;
         }
       });
     } catch (error) {
       showErrorToast(
-        error instanceof Error ? error.message : 'Action failed. Please try again.'
+        error instanceof Error
+          ? error.message
+          : 'Action failed. Please try again.'
       );
     }
   });
@@ -165,7 +166,9 @@ export function EditVenueDialog({
               <Field orientation="vertical" data-invalid={fieldState.invalid}>
                 <FieldLabel htmlFor={field.name}>
                   Coordinates{' '}
-                  <span className="text-muted-foreground text-xs">(optional)</span>
+                  <span className="text-muted-foreground text-xs">
+                    (optional)
+                  </span>
                 </FieldLabel>
                 <Input
                   {...field}

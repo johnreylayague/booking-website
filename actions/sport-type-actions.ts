@@ -9,7 +9,7 @@ import {
   type SportTypeInput,
   type SportTypeFormState,
   type SportTypeDeleteState,
-} from '@/app/(protected)/admin/sport-types/_schema/sport-type-schema';
+} from '@/lib/schemas/sport-type-schema';
 import { requireAuth } from '@/actions/auth-actions';
 import { ROUTES } from '@/constants/routes-paths';
 

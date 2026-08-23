@@ -1,9 +1,13 @@
 'use client';
 
-import type { RbacFormState } from '@/app/(protected)/admin/rbac/_schema/rbac-schema';
+import type { RbacFormState } from '@/lib/schemas/rbac-schema';
+import { ActionResult } from '@/utils/action-result';
 import { showErrorToast } from '@/utils/toast-utils';
 
-type AnySetError = (name: string, error: { type: string; message: string }) => void;
+type AnySetError = (
+  name: string,
+  error: { type: string; message: string }
+) => void;
 
 /**
  * Apply server `{ errors }` map to a generic react-hook-form `setError`.
@@ -23,7 +27,7 @@ export function applyServerErrors(
   setError: AnySetError,
   state: RbacFormState
 ): boolean {
-  if (!state || state.success) return false;
+  if (state.type !== ActionResult.VALIDATION) return false;
 
   let applied = false;
   const { errors } = state;

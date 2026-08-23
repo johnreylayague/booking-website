@@ -39,12 +39,9 @@ export default async function AdminPagesPage({ searchParams }: PageProps) {
   const { pages, total, totalPages, permissionsLookup } = result.data;
   const capabilitiesResult = await getPageRbacCapabilities(user.id);
   const capabilities: PageRbacCapabilities =
-    'type' in capabilitiesResult &&
-    capabilitiesResult.type !== ActionResult.SUCCESS
+    'type' in capabilitiesResult
       ? { canCreate: false, canUpdate: false, canDelete: false }
-      : 'type' in capabilitiesResult
-        ? { canCreate: false, canUpdate: false, canDelete: false }
-        : capabilitiesResult;
+      : capabilitiesResult;
 
   return (
     <div className="space-y-6">

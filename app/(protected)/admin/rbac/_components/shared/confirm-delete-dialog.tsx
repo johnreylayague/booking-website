@@ -14,7 +14,8 @@ import {
 } from '@/components/ui/alert-dialog';
 import { Button } from '@/components/ui/button';
 import { showErrorToast } from '@/utils/toast-utils';
-import type { RbacFormState } from '@/app/(protected)/admin/rbac/_schema/rbac-schema';
+import { ActionResult } from '@/utils/action-result';
+import type { RbacFormState } from '@/lib/schemas/rbac-schema';
 
 interface ConfirmDeleteDialogProps {
   /**
@@ -57,16 +58,18 @@ export function ConfirmDeleteDialog({
   const handleConfirm = () => {
     startTransition(async () => {
       const result = await onConfirm();
-      if (result?.success) {
+      if (result.type === ActionResult.SUCCESS) {
         setOpen(false);
         onDeleted?.();
         return;
       }
-      if (result && !result.success) {
-        showErrorToast(result.errors?.form?.join(' ') ?? `Failed to delete ${entity}.`);
-      } else {
-        showErrorToast(`Failed to delete ${entity}.`);
+      if (result.type === ActionResult.VALIDATION) {
+        showErrorToast(
+          result.errors?.form?.join(' ') ?? `Failed to delete ${entity}.`
+        );
+        return;
       }
+      showErrorToast(result.message ?? `Failed to delete ${entity}.`);
     });
   };
 
@@ -90,8 +93,8 @@ export function ConfirmDeleteDialog({
         <AlertDialogHeader>
           <AlertDialogTitle>Delete {entity}?</AlertDialogTitle>
           <AlertDialogDescription>
-            This will permanently delete <strong>{label}</strong>.
-            This action cannot be undone.
+            This will permanently delete <strong>{label}</strong>. This action
+            cannot be undone.
           </AlertDialogDescription>
         </AlertDialogHeader>
         <AlertDialogFooter>

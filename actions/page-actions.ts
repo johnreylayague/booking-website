@@ -9,8 +9,13 @@ import {
   pageFormSchema,
   pageUpdateSchema,
   type PageFormState,
-} from '@/app/(protected)/admin/pages/_schema/page-schema';
-import { buildSuccess, buildValidationError, mapErrorToFormState } from '@/utils/action-utils';
+} from '@/lib/schemas/page-schema';
+import {
+  buildSuccess,
+  buildValidationError,
+  mapErrorToFormState,
+} from '@/utils/action-utils';
+import { ActionResult } from '@/utils/action-result';
 import { ROUTES } from '@/constants/routes-paths';
 
 /**
@@ -19,7 +24,9 @@ import { ROUTES } from '@/constants/routes-paths';
  * the key does not exist — the latter case is caught by the caller's
  * "permission does not exist" branch and surfaced as a form error.
  */
-async function resolvePermissionId(key: string | null | undefined): Promise<number | null> {
+async function resolvePermissionId(
+  key: string | null | undefined
+): Promise<number | null> {
   if (!key) return null;
   const trimmed = key.trim();
   if (trimmed.length === 0) return null;
@@ -51,8 +58,14 @@ export async function addPage(formData: FormData): Promise<PageFormState> {
   }
 
   const data = result.data;
-  const requiredPermissionId = await resolvePermissionId(data.requiredPermission);
-  if (data.requiredPermission && data.requiredPermission.length > 0 && !requiredPermissionId) {
+  const requiredPermissionId = await resolvePermissionId(
+    data.requiredPermission
+  );
+  if (
+    data.requiredPermission &&
+    data.requiredPermission.length > 0 &&
+    !requiredPermissionId
+  ) {
     return buildValidationError({
       requiredPermission: ['Permission does not exist'],
     });
@@ -72,7 +85,7 @@ export async function addPage(formData: FormData): Promise<PageFormState> {
         icon: data.icon?.trim() ? data.icon : null,
       },
     });
-    return buildSuccess('Page created successfully');
+    return buildSuccess();
   } catch (err) {
     return mapErrorToFormState(err);
   }
@@ -85,7 +98,11 @@ export async function updatePage(
   await requireActionPermission(PERMISSIONS.RBAC_UPDATE);
 
   if (!pageId) {
-    return { success: false, errors: { form: ['Missing page id'] } };
+    return {
+      type: ActionResult.VALIDATION,
+      message: 'Missing page id',
+      errors: {},
+    };
   }
 
   const raw = {
@@ -105,8 +122,14 @@ export async function updatePage(
   }
 
   const data = result.data;
-  const requiredPermissionId = await resolvePermissionId(data.requiredPermission);
-  if (data.requiredPermission && data.requiredPermission.length > 0 && !requiredPermissionId) {
+  const requiredPermissionId = await resolvePermissionId(
+    data.requiredPermission
+  );
+  if (
+    data.requiredPermission &&
+    data.requiredPermission.length > 0 &&
+    !requiredPermissionId
+  ) {
     return buildValidationError({
       requiredPermission: ['Permission does not exist'],
     });
@@ -127,7 +150,7 @@ export async function updatePage(
       },
     });
     revalidatePath(ROUTES.ADMIN_PAGES);
-    return { success: true, message: 'Page updated successfully' };
+    return buildSuccess();
   } catch (err) {
     return mapErrorToFormState(err);
   }
@@ -137,13 +160,17 @@ export async function deletePage(pageId: number): Promise<PageFormState> {
   await requireActionPermission(PERMISSIONS.RBAC_DELETE);
 
   if (!pageId) {
-    return { success: false, errors: { form: ['Missing page id'] } };
+    return {
+      type: ActionResult.VALIDATION,
+      message: 'Missing page id',
+      errors: {},
+    };
   }
 
   try {
     await prisma.page.delete({ where: { id: pageId } });
     revalidatePath(ROUTES.ADMIN_PAGES);
-    return { success: true, message: 'Page deleted successfully' };
+    return buildSuccess();
   } catch (err) {
     return mapErrorToFormState(err);
   }

@@ -9,7 +9,7 @@ import { ActionResult } from '@/utils/action-result';
 import {
   courtFormSchema,
   type CourtFormData,
-} from '@/app/(protected)/admin/courts/_schema/court-schema';
+} from '@/lib/schemas/court-schema';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
@@ -37,29 +37,33 @@ export function AddCourtForm({
   sportTypes,
   onSuccess,
 }: AddCourtFormProps) {
-  const { handleSubmit, control, setError } = useForm<CourtFormData>({
-    resolver: zodResolver(courtFormSchema),
-    defaultValues: {
-      name: 'Court 1 - Basketball',
-      sportTypeUuid: sportTypes[0]?.uuid ?? '',
-      venueUuid: venues[0]?.uuid ?? '',
-      description: 'Full-court basketball court with indoor lighting',
-      pricePerHour: '50',
-      images: '',
-      amenities: 'Parking, Restroom, Lighting, Water Fountain',
-      rules: 'No food, No smoking, Wear athletic shoes',
-      location: '',
-    },
-  });
+  const { handleSubmit, control, setError, formState } = useForm<CourtFormData>(
+    {
+      resolver: zodResolver(courtFormSchema),
+      defaultValues: {
+        name: 'Court 1 - Basketball',
+        sportTypeUuid: sportTypes[0]?.uuid ?? '',
+        venueUuid: venues[0]?.uuid ?? '',
+        description: 'Full-court basketball court with indoor lighting',
+        pricePerHour: '50',
+        images: '',
+        amenities: 'Parking, Restroom, Lighting, Water Fountain',
+        rules: 'No food, No smoking, Wear athletic shoes',
+        location: '',
+      },
+    }
+  );
 
   const [isPending, startTransition] = useTransition();
   // Track selected images so the form can append them to FormData on submit
-  const [selectedImages, setSelectedImages] = useState<{ kept: string[]; new: File[] }>({
+  const [selectedImages, setSelectedImages] = useState<{
+    kept: string[];
+    new: File[];
+  }>({
     kept: [],
     new: [],
   });
 
-   
   const onSubmit = handleSubmit(async (data: CourtFormData) => {
     startTransition(async () => {
       const formData = new FormData();
@@ -164,12 +168,12 @@ export function AddCourtForm({
                 </SelectTrigger>
                 <SelectContent>
                   {sportTypes.map((sport) => {
-  return (
-                    <SelectItem key={sport.uuid} value={sport.uuid}>
-                      {sport.name}
-                    </SelectItem>
-                  );
-})}
+                    return (
+                      <SelectItem key={sport.uuid} value={sport.uuid}>
+                        {sport.name}
+                      </SelectItem>
+                    );
+                  })}
                 </SelectContent>
               </Select>
               {fieldState.invalid && <FieldError errors={[fieldState.error]} />}
@@ -202,12 +206,12 @@ export function AddCourtForm({
                 </SelectTrigger>
                 <SelectContent>
                   {venues.map((venue) => {
-  return (
-                    <SelectItem key={venue.uuid} value={venue.uuid}>
-                      {venue.name}
-                    </SelectItem>
-                  );
-})}
+                    return (
+                      <SelectItem key={venue.uuid} value={venue.uuid}>
+                        {venue.name}
+                      </SelectItem>
+                    );
+                  })}
                 </SelectContent>
               </Select>
               {fieldState.invalid && <FieldError errors={[fieldState.error]} />}
@@ -303,8 +307,8 @@ export function AddCourtForm({
       />
 
       <div className="flex justify-end gap-2 pt-4">
-        <Button type="submit" disabled={isPending}>
-          {isPending ? (
+        <Button type="submit" disabled={isPending || formState.isSubmitting}>
+          {isPending || formState.isSubmitting ? (
             <>
               <Loader2 className="mr-2 size-4 animate-spin" />
               Adding...

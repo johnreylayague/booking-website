@@ -11,31 +11,20 @@ import type { CourtDTO, BlockedSlotDTO } from '@/types/availability';
 import { requireAuth } from '@/actions/auth-actions';
 import { ActionResult } from '@/utils/action-result';
 
-/**
- * Discriminated result for read actions. Lets callers distinguish
- * "empty list" (real data shape) from "request failed" (silent failure).
- */
-export type ActionResult<T> =
-  { ok: true; data: T } | { ok: false; error: string };
-
-export async function getCourtsAction(): Promise<ActionResult<CourtDTO[]>> {
-  await requireAuth();
+export async function getCourtsAction(): Promise<
+  { ok: true; data: CourtDTO[] } | { ok: false; error: string }
+> {
   try {
+    await requireAuth();
     const courts = await getCourtsForAdmin();
     if ('type' in courts) {
       if (courts.type === ActionResult.SUCCESS) {
-        // Parent layout already authenticated; SUCCESS branch shouldn't reach here.
-        return {
-          ok: false,
-          error: 'You do not have permission to view courts.',
-        };
+        return { ok: false, error: 'Unexpected permission state.' };
       }
-      console.error('[getCourtsAction] Permission denied:', courts.message);
       return { ok: false, error: courts.message };
     }
     return { ok: true, data: courts };
   } catch (error) {
-    console.error('[getCourtsAction] Unexpected error:', error);
     return { ok: false, error: 'Failed to load courts. Please try again.' };
   }
 }

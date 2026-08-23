@@ -4,11 +4,12 @@ import { useForm, Controller } from 'react-hook-form';
 import { useTransition } from 'react';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { showErrorToast, showSuccessToast } from '@/utils/toast-utils';
+import { ActionResult } from '@/utils/action-result';
 import { addVenue } from '@/actions/venue-actions';
 import {
   venueFormSchema,
   type VenueFormData,
-} from '@/app/(protected)/admin/venues/_schema/venue-schema';
+} from '@/lib/schemas/venue-schema';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Field, FieldLabel, FieldError } from '@/components/ui/field';
@@ -36,13 +37,13 @@ export function AddVenueForm({ onSuccess }: AddVenueFormProps) {
       startTransition(async () => {
         const result = await addVenue(data);
 
-        if (result.type === 'success') {
+        if (result.type === ActionResult.SUCCESS) {
           showSuccessToast(`Venue ${result.venue.name} created`);
           onSuccess?.();
           return;
         }
 
-        if (result.type === 'validation') {
+        if (result.type === ActionResult.VALIDATION) {
           Object.entries(result.errors).forEach(([field, messages]) => {
             if (Array.isArray(messages)) {
               messages.forEach((message) => {
@@ -56,24 +57,26 @@ export function AddVenueForm({ onSuccess }: AddVenueFormProps) {
           return;
         }
 
-        if (result.type === 'unauthorized') {
+        if (result.type === ActionResult.UNAUTHORIZED) {
           showErrorToast(result.message);
           return;
         }
 
-        if (result.type === 'forbidden') {
+        if (result.type === ActionResult.FORBIDDEN) {
           showErrorToast(result.message);
           return;
         }
 
-        if (result.type === 'unexpected') {
+        if (result.type === ActionResult.UNEXPECTED) {
           showErrorToast(result.message);
           return;
         }
       });
     } catch (error) {
       showErrorToast(
-        error instanceof Error ? error.message : 'Action failed. Please try again.'
+        error instanceof Error
+          ? error.message
+          : 'Action failed. Please try again.'
       );
     }
   });

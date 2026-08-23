@@ -27,7 +27,11 @@ export type VenueErrors = {
 // # 4. Discriminated union result type for add/update (mirrors BookCourtFormState)
 export type VenueFormState =
   | { type: typeof ActionResult.SUCCESS; venue: { uuid: string; name: string } }
-  | { type: typeof ActionResult.VALIDATION; message: string; errors: VenueErrors }
+  | {
+      type: typeof ActionResult.VALIDATION;
+      message: string;
+      errors: VenueErrors;
+    }
   | { type: typeof ActionResult.UNAUTHORIZED; message: string }
   | { type: typeof ActionResult.FORBIDDEN; message: string }
   | { type: typeof ActionResult.UNEXPECTED; message: string };
@@ -35,7 +39,11 @@ export type VenueFormState =
 // # 5. Delete-specific discriminated union
 export type VenueDeleteState =
   | { type: typeof ActionResult.SUCCESS; uuid: string }
-  | { type: typeof ActionResult.VALIDATION; message: string; errors: { form?: string[] } }
+  | {
+      type: typeof ActionResult.VALIDATION;
+      message: string;
+      errors: { form?: string[] };
+    }
   | { type: typeof ActionResult.UNAUTHORIZED; message: string }
   | { type: typeof ActionResult.FORBIDDEN; message: string }
   | { type: typeof ActionResult.UNEXPECTED; message: string };

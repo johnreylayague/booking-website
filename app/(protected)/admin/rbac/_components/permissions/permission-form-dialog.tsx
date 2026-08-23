@@ -19,9 +19,10 @@ import {
   permissionFormSchema,
   type PermissionFormData,
   type RbacFormState,
-} from '@/app/(protected)/admin/rbac/_schema/rbac-schema';
+} from '@/lib/schemas/rbac-schema';
 import { addPermission, updatePermission } from '@/actions/permission-actions';
 import { showSuccessToast, showErrorToast } from '@/utils/toast-utils';
+import { ActionResult } from '@/utils/action-result';
 import type { PermissionDTO } from '@/types/rbac';
 
 interface PermissionFormDialogProps {
@@ -77,14 +78,13 @@ export function PermissionFormDialog({
           ? await updatePermission(permission.id, fd)
           : await addPermission(fd);
 
-      if (result?.success) {
-        showSuccessToast(result.message);
+      if (result.type === ActionResult.SUCCESS) {
+        showSuccessToast(result.message ?? 'Permission saved successfully.');
         setOpen(false);
         reset();
         return;
       }
-
-      if (result && !result.success) {
+      if (result.type === ActionResult.VALIDATION) {
         let applied = false;
         for (const [key, messages] of Object.entries(result.errors ?? {})) {
           if (!messages?.length) continue;
@@ -98,12 +98,17 @@ export function PermissionFormDialog({
           });
           applied = true;
         }
-        if (!applied && !result.errors?.form) {
-          showErrorToast('Unexpected error.');
-        }
-      } else {
-        showErrorToast('Unexpected response.');
+        if (!applied && !result.errors?.form) showErrorToast(result.message);
+        return;
       }
+      if (
+        result.type === ActionResult.UNAUTHORIZED ||
+        result.type === ActionResult.FORBIDDEN
+      ) {
+        showErrorToast(result.message);
+        return;
+      }
+      showErrorToast(result.message);
     });
   });
 

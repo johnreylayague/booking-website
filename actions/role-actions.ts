@@ -2,7 +2,6 @@
 
 import { z } from 'zod';
 import { prisma } from '@/lib/prisma';
-import { revalidatePath } from 'next/cache';
 import { requireActionPermission } from '@/actions/auth-actions';
 import { PERMISSIONS } from '@/constants/permissions';
 import {
@@ -16,9 +15,13 @@ import {
   roleEditSchema,
   setRolePermissionsSchema,
   type RbacFormState,
-} from '@/app/(protected)/admin/rbac/_schema/rbac-schema';
-import { buildSuccess, buildValidationError, mapErrorToFormState } from '@/utils/action-utils';
-import { ROUTES } from '@/constants/routes-paths';
+} from '@/lib/schemas/rbac-schema';
+import {
+  buildSuccess,
+  buildValidationError,
+  mapErrorToFormState,
+} from '@/utils/action-utils';
+import { ActionResult } from '@/utils/action-result';
 
 export async function addRole(formData: FormData): Promise<RbacFormState> {
   await requireActionPermission(PERMISSIONS.RBAC_CREATE);
@@ -45,7 +48,7 @@ export async function addRole(formData: FormData): Promise<RbacFormState> {
       },
     });
 
-    return buildSuccess('Role created successfully');
+    return buildSuccess();
   } catch (err) {
     return mapErrorToFormState(err);
   }
@@ -58,7 +61,11 @@ export async function updateRole(
   await requireActionPermission(PERMISSIONS.RBAC_UPDATE);
 
   if (!roleId) {
-    return { success: false, errors: { form: ['Missing role id'] } };
+    return {
+      type: ActionResult.VALIDATION,
+      message: 'Missing role id',
+      errors: {},
+    };
   }
 
   const raw = {
@@ -93,7 +100,7 @@ export async function updateRole(
       });
     });
 
-    return buildSuccess('Role updated successfully');
+    return buildSuccess();
   } catch (err) {
     return mapErrorToFormState(err);
   }
@@ -103,7 +110,11 @@ export async function deleteRole(roleId: number): Promise<RbacFormState> {
   await requireActionPermission(PERMISSIONS.RBAC_DELETE);
 
   if (!roleId) {
-    return { success: false, errors: { form: ['Missing role id'] } };
+    return {
+      type: ActionResult.VALIDATION,
+      message: 'Missing role id',
+      errors: {},
+    };
   }
 
   try {
@@ -124,8 +135,12 @@ export async function deleteRole(roleId: number): Promise<RbacFormState> {
 
       if (userRoleCount > 0 || groupRoleCount > 0) {
         const parts: string[] = [];
-        if (userRoleCount > 0) parts.push(`${userRoleCount} user${userRoleCount === 1 ? '' : 's'}`);
-        if (groupRoleCount > 0) parts.push(`${groupRoleCount} group${groupRoleCount === 1 ? '' : 's'}`);
+        if (userRoleCount > 0)
+          parts.push(`${userRoleCount} user${userRoleCount === 1 ? '' : 's'}`);
+        if (groupRoleCount > 0)
+          parts.push(
+            `${groupRoleCount} group${groupRoleCount === 1 ? '' : 's'}`
+          );
         throw policyError(
           `Cannot delete: this role is currently assigned to ${parts.join(' and ')}.`,
           'RBAC_ROLE_IN_USE'
@@ -145,8 +160,7 @@ export async function deleteRole(roleId: number): Promise<RbacFormState> {
       await tx.role.delete({ where: { id: roleId } });
     });
 
-    revalidatePath(ROUTES.ADMIN_RBAC);
-    return { success: true, message: 'Role deleted successfully' };
+    return buildSuccess();
   } catch (err) {
     return mapErrorToFormState(err);
   }
@@ -159,7 +173,9 @@ export async function setRolePermissions(
 
   const raw = {
     roleId: formData.get('roleId'),
-    permissionIds: formData.getAll('permissionIds').filter((v): v is string => typeof v === 'string'),
+    permissionIds: formData
+      .getAll('permissionIds')
+      .filter((v): v is string => typeof v === 'string'),
   };
 
   const result = setRolePermissionsSchema.safeParse(raw);
@@ -214,7 +230,7 @@ export async function setRolePermissions(
       }
     });
 
-    return buildSuccess('Role permissions updated successfully');
+    return buildSuccess();
   } catch (err) {
     return mapErrorToFormState(err);
   }
