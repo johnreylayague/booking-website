@@ -35,7 +35,7 @@ interface RoleFormDialogProps {
 
 export function RoleFormDialog({ mode, role }: RoleFormDialogProps) {
   const [open, setOpen] = useState(false);
-  const [formState.isSubmitting, startTransition] = useTransition();
+  const [isPending, startTransition] = useTransition();
 
   // add mode uses RoleFormData (slug + name + desc)
   // edit mode uses RoleEditData (name + desc — slug is immutable)

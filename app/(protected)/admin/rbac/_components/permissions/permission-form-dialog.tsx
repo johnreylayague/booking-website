@@ -35,7 +35,7 @@ export function PermissionFormDialog({
   permission,
 }: PermissionFormDialogProps) {
   const [open, setOpen] = useState(false);
-  const [formState.isSubmitting, startTransition] = useTransition();
+  const [isPending, startTransition] = useTransition();
 
   const initialKey =
     mode === 'edit' && permission ? permission.key : 'example.view';

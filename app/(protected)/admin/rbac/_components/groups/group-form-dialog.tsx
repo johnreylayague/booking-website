@@ -35,7 +35,7 @@ interface GroupFormDialogProps {
 
 export function GroupFormDialog({ mode, group }: GroupFormDialogProps) {
   const [open, setOpen] = useState(false);
-  const [formState.isSubmitting, startTransition] = useTransition();
+  const [isPending, startTransition] = useTransition();
   const isAdd = mode === 'add';
 
   const addForm = useForm<GroupFormData>({

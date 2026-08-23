@@ -56,7 +56,7 @@ export function PageFormDialog({
   permissionsLookup,
 }: PageFormDialogProps) {
   const [open, setOpen] = useState(false);
-  const [formState.isSubmitting, startTransition] = useTransition();
+  const [isPending, startTransition] = useTransition();
   const isAdd = mode === 'add';
 
   // Mirrors the item shape used by the /admin/rbac permissions modal

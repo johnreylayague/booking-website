@@ -1,6 +1,6 @@
 ﻿'use client';
 
-import { useState, useRef, useTransition } from 'react';
+import { useState, useRef } from 'react';
 import { useForm, Controller } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { showEditSuccess, showErrorToast } from '@/utils/toast-utils';
@@ -54,22 +54,23 @@ export function EditCourtDialog({
 }: EditCourtDialogProps) {
   const [mapOpen, setMapOpen] = useState(false);
 
-  const { handleSubmit, control, watch, setError } = useForm<CourtFormData>({
-    resolver: zodResolver(courtFormSchema),
-    defaultValues: {
-      name: court.name,
-      sportTypeUuid: court.sportTypeUuid,
-      venueUuid: court.venueUuid,
-      description: court.description,
-      pricePerHour: court.pricePerHour.toString(),
-      images: '',
-      amenities: court.amenities.join(', '),
-      rules: court.rules.join(', '),
-      location: court.location,
-      latitude: court.coordinates?.lat?.toString() ?? '',
-      longitude: court.coordinates?.lng?.toString() ?? '',
-    },
-  });
+  const { handleSubmit, control, watch, setError, formState } =
+    useForm<CourtFormData>({
+      resolver: zodResolver(courtFormSchema),
+      defaultValues: {
+        name: court.name,
+        sportTypeUuid: court.sportTypeUuid,
+        venueUuid: court.venueUuid,
+        description: court.description,
+        pricePerHour: court.pricePerHour.toString(),
+        images: '',
+        amenities: court.amenities.join(', '),
+        rules: court.rules.join(', '),
+        location: court.location,
+        latitude: court.coordinates?.lat?.toString() ?? '',
+        longitude: court.coordinates?.lng?.toString() ?? '',
+      },
+    });
 
   const watchedLat = watch('latitude');
   const watchedLng = watch('longitude');
@@ -77,7 +78,6 @@ export function EditCourtDialog({
   const parsedLng = parseFloat(watchedLng ?? '');
   const hasCoords = !isNaN(parsedLat) && !isNaN(parsedLng);
 
-  const [formState.isSubmitting, startTransition] = useTransition();
   // Track selected images via state (drives JSX thumbnails) and a ref (read in onSubmit)
   const [selectedImages, _setSelectedImages] = useState<{
     kept: string[];

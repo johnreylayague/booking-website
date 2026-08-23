@@ -1,6 +1,6 @@
 ﻿'use client';
 
-import { useState, useTransition } from 'react';
+import { useState } from 'react';
 import { useForm, Controller } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { addCourt } from '@/actions/court-actions';
@@ -54,7 +54,6 @@ export function AddCourtForm({
     }
   );
 
-  const [formState.isSubmitting, startTransition] = useTransition();
   // Track selected images so the form can append them to FormData on submit
   const [selectedImages, setSelectedImages] = useState<{
     kept: string[];
@@ -66,63 +65,61 @@ export function AddCourtForm({
 
   const onSubmit = handleSubmit(async (data: CourtFormData) => {
     try {
-      startTransition(async () => {
-        const formData = new FormData();
-        // Set non-image fields
-        Object.entries(data).forEach(([key, value]) => {
-          if (value !== undefined) formData.set(key, value);
-        });
-
-        if (data.venueUuid) {
-          const selectedVenue = venues.find((v) => v.uuid === data.venueUuid);
-          if (selectedVenue) formData.set('location', selectedVenue.address);
-        }
-
-        // Append kept existing URLs and new file uploads — server reads them via
-        // formData.getAll('existingImages') (strings) and formData.getAll('images') (Files)
-        for (const url of selectedImages.kept) {
-          formData.append('existingImages', url);
-        }
-        for (const file of selectedImages.new) {
-          formData.append('images', file);
-        }
-
-        const result = await addCourt(formData);
-
-        if (result.type === ActionResult.SUCCESS) {
-          showSuccessToast(`Court ${result.court.name} created`);
-          setSelectedImages({ kept: [], new: [] });
-          onSuccess?.();
-          return;
-        }
-
-        if (result.type === ActionResult.VALIDATION) {
-          Object.entries(result.errors).forEach(([field, messages]) => {
-            if (Array.isArray(messages)) {
-              messages.forEach((message) => {
-                setError(field as keyof CourtFormData, {
-                  message,
-                  type: 'server',
-                });
-              });
-            }
-          });
-          return;
-        }
-
-        if (result.type === ActionResult.UNAUTHORIZED) {
-          showErrorToast(result.message);
-          return;
-        }
-        if (result.type === ActionResult.FORBIDDEN) {
-          showErrorToast(result.message);
-          return;
-        }
-        if (result.type === ActionResult.UNEXPECTED) {
-          showErrorToast(result.message);
-          return;
-        }
+      const formData = new FormData();
+      // Set non-image fields
+      Object.entries(data).forEach(([key, value]) => {
+        if (value !== undefined) formData.set(key, value);
       });
+
+      if (data.venueUuid) {
+        const selectedVenue = venues.find((v) => v.uuid === data.venueUuid);
+        if (selectedVenue) formData.set('location', selectedVenue.address);
+      }
+
+      // Append kept existing URLs and new file uploads — server reads them via
+      // formData.getAll('existingImages') (strings) and formData.getAll('images') (Files)
+      for (const url of selectedImages.kept) {
+        formData.append('existingImages', url);
+      }
+      for (const file of selectedImages.new) {
+        formData.append('images', file);
+      }
+
+      const result = await addCourt(formData);
+
+      if (result.type === ActionResult.SUCCESS) {
+        showSuccessToast(`Court ${result.court.name} created`);
+        setSelectedImages({ kept: [], new: [] });
+        onSuccess?.();
+        return;
+      }
+
+      if (result.type === ActionResult.VALIDATION) {
+        Object.entries(result.errors).forEach(([field, messages]) => {
+          if (Array.isArray(messages)) {
+            messages.forEach((message) => {
+              setError(field as keyof CourtFormData, {
+                message,
+                type: 'server',
+              });
+            });
+          }
+        });
+        return;
+      }
+
+      if (result.type === ActionResult.UNAUTHORIZED) {
+        showErrorToast(result.message);
+        return;
+      }
+      if (result.type === ActionResult.FORBIDDEN) {
+        showErrorToast(result.message);
+        return;
+      }
+      if (result.type === ActionResult.UNEXPECTED) {
+        showErrorToast(result.message);
+        return;
+      }
     } catch (error) {
       showErrorToast(
         (error as Error)?.message ?? 'Action failed. Please try again.'
@@ -313,7 +310,7 @@ export function AddCourtForm({
       />
 
       <div className="flex justify-end gap-2 pt-4">
-        <Button type="submit" disabled={formState.isSubmitting || formState.isSubmitting}>
+        <Button type="submit" disabled={formState.isSubmitting}>
           {formState.isSubmitting || formState.isSubmitting ? (
             <>
               <Loader2 className="mr-2 size-4 animate-spin" />
