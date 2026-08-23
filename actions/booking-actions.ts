@@ -74,7 +74,6 @@ export async function bookCourt(data: {
   });
 
   if (result.type === ActionResult.SUCCESS) {
-    revalidatePath('/bookings');
     return {
       type: ActionResult.SUCCESS,
       data: { referenceNumber: result.data.referenceNumber },
