@@ -32,20 +32,11 @@ export async function addVenue(data: VenueInput): Promise<VenueFormState> {
     revalidatePath(ROUTES.ADMIN_VENUES);
     return {
       type: ActionResult.SUCCESS,
-      venue: result.venue,
+      venue: result.data.venue,
     };
   }
   if (result.type === ActionResult.UNAUTHORIZED) {
     return { type: ActionResult.UNAUTHORIZED, message: result.message };
-  }
-  if (result.type === ActionResult.VALIDATION) {
-    return {
-      type: ActionResult.VALIDATION,
-      message: result.message,
-      // Service-level VALIDATION is coordinate-specific; merge into the
-      // schema-shaped error bag so the form can surface it on `coordinates`.
-      errors: { coordinates: result.errors.coordinates },
-    };
   }
   console.error('addVenue failed:', result.message);
   return { type: ActionResult.UNEXPECTED, message: result.message };
@@ -70,18 +61,11 @@ export async function updateVenue(
     revalidatePath(ROUTES.ADMIN_VENUES);
     return {
       type: ActionResult.SUCCESS,
-      venue: result.venue,
+      venue: result.data.venue,
     };
   }
   if (result.type === ActionResult.UNAUTHORIZED) {
     return { type: ActionResult.UNAUTHORIZED, message: result.message };
-  }
-  if (result.type === ActionResult.VALIDATION) {
-    return {
-      type: ActionResult.VALIDATION,
-      message: result.message,
-      errors: { coordinates: result.errors.coordinates },
-    };
   }
   console.error('updateVenue failed:', result.message);
   return { type: ActionResult.UNEXPECTED, message: result.message };
@@ -94,16 +78,17 @@ export async function deleteVenue(
 
   if (result.type === ActionResult.SUCCESS) {
     revalidatePath(ROUTES.ADMIN_VENUES);
-    return { type: ActionResult.SUCCESS, uuid: result.uuid };
+    return { type: ActionResult.SUCCESS, uuid: result.data.uuid };
   }
   if (result.type === ActionResult.UNAUTHORIZED) {
     return { type: ActionResult.UNAUTHORIZED, message: result.message };
   }
-  if (result.type === ActionResult.VALIDATION) {
+  if (result.type === ActionResult.NOT_FOUND) {
+    // Map missing-resource to form-level validation so the dialog can surface it.
     return {
       type: ActionResult.VALIDATION,
       message: result.message,
-      errors: result.errors,
+      errors: { form: [result.message] },
     };
   }
   console.error('deleteVenue failed:', result.message);

@@ -9,7 +9,13 @@ import {
   venueHasBookings,
 } from '@/data/venue-dto';
 import { getSessionUserDTO } from '@/data/auth';
-import { ActionResult } from '@/utils/action-result';
+import {
+  ActionResult,
+  NotFoundResult,
+  SuccessResult,
+  UnexpectedResult,
+  UnauthorizedResult,
+} from '@/utils/action-result';
 import type { VenueInput } from '@/lib/schemas/venue-schema';
 
 export interface AdminVenuePageData {
@@ -19,12 +25,7 @@ export interface AdminVenuePageData {
 }
 
 export type GetAdminVenuePageDataResult =
-  | {
-      type: typeof ActionResult.SUCCESS;
-      data: AdminVenuePageData;
-      message: string;
-    }
-  | { type: typeof ActionResult.UNEXPECTED; message: string };
+  SuccessResult<AdminVenuePageData> | UnexpectedResult;
 
 export async function getAdminVenuePageData(params: {
   page: number;
@@ -45,105 +46,52 @@ export async function getAdminVenuePageData(params: {
   } catch (error) {
     return {
       type: ActionResult.UNEXPECTED,
+      data: null,
       message: `getAdminVenuePageData failed: ${error instanceof Error ? error.message : String(error)}`,
     };
   }
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
-// Write use-cases — auth + coordinate parsing + DTO delegation
+// Write use-cases — auth + inline coord parse + DTO delegation.
+// Coordinate JSON shape/range is enforced by `venueInputSchema`; the service
+// trusts the schema and parses inline.
 // ─────────────────────────────────────────────────────────────────────────────
 
-/**
- * Parse and validate a venue coordinates JSON string.
- * Returns:
- *   - `undefined` when the input is empty/absent (coordinates are optional).
- *   - `{ lat, lng }` when the input is a valid `{lat:number, lng:number}` within range.
- *   - `'invalid_json'` when the string fails JSON.parse.
- *   - `'invalid_format'` when parsed value is wrong shape, non-numeric, or out of range.
- */
-function parseVenueCoordinates(
-  raw: string | undefined
-):
-  { lat: number; lng: number } | undefined | 'invalid_json' | 'invalid_format' {
-  if (!raw) return undefined;
-  let parsed: unknown;
-  try {
-    parsed = JSON.parse(raw);
-  } catch {
-    return 'invalid_json';
-  }
-  interface ParsedCoords {
-    lat: number;
-    lng: number;
-  }
-  const coords = parsed as ParsedCoords;
-  if (
-    typeof parsed !== 'object' ||
-    parsed === null ||
-    typeof coords.lat !== 'number' ||
-    typeof coords.lng !== 'number' ||
-    !Number.isFinite(coords.lat) ||
-    !Number.isFinite(coords.lng)
-  ) {
-    return 'invalid_format';
-  }
-  const { lat, lng } = coords;
-  if (lat < -90 || lat > 90 || lng < -180 || lng > 180) {
-    return 'invalid_format';
-  }
-  return { lat, lng };
-}
-
-/** Add-venue result — mirrors `VenueFormState` SUCCESS/VALIDATION/UNAUTHORIZED/UNEXPECTED branches. */
 export type AddVenueResult =
-  | {
-      type: typeof ActionResult.SUCCESS;
-      venue: { uuid: string; name: string };
-    }
-  | {
-      type: typeof ActionResult.VALIDATION;
-      message: string;
-      errors: { coordinates?: string[] };
-    }
-  | { type: typeof ActionResult.UNAUTHORIZED; message: string }
-  | { type: typeof ActionResult.UNEXPECTED; message: string };
+  | SuccessResult<{ venue: { uuid: string; name: string } }>
+  | UnauthorizedResult
+  | UnexpectedResult;
 
 export async function addVenue(input: VenueInput): Promise<AddVenueResult> {
   const session = await getSessionUserDTO();
   if (!session) {
-    return { type: ActionResult.UNAUTHORIZED, message: 'Unauthorized' };
-  }
-
-  const coordsResult = parseVenueCoordinates(input.coordinates);
-  if (coordsResult === 'invalid_json' || coordsResult === 'invalid_format') {
     return {
-      type: ActionResult.VALIDATION,
-      message: 'Invalid coordinates format',
-      errors: {
-        coordinates: [
-          coordsResult === 'invalid_json'
-            ? 'Invalid JSON format'
-            : 'Coordinates must be numbers within valid range',
-        ],
-      },
+      type: ActionResult.UNAUTHORIZED,
+      data: null,
+      message: 'Unauthorized',
     };
   }
+
+  // Schema already validates JSON shape + range; inline parse is safe.
+  const coordinates = input.coordinates ? input.coordinates : null;
 
   try {
     const venue = await createVenue({
       name: input.name,
       address: input.address,
       location: input.location,
-      coordinates: coordsResult ? JSON.stringify(coordsResult) : null,
+      coordinates,
     });
     return {
       type: ActionResult.SUCCESS,
-      venue,
+      data: { venue },
+      message: 'Venue created.',
     };
   } catch (error) {
     return {
       type: ActionResult.UNEXPECTED,
+      data: null,
       message:
         error instanceof Error
           ? error.message
@@ -152,7 +100,6 @@ export async function addVenue(input: VenueInput): Promise<AddVenueResult> {
   }
 }
 
-/** Update-venue result — same shape as AddVenueResult. */
 export type UpdateVenueResult = AddVenueResult;
 
 export async function updateVenue(
@@ -161,38 +108,31 @@ export async function updateVenue(
 ): Promise<UpdateVenueResult> {
   const session = await getSessionUserDTO();
   if (!session) {
-    return { type: ActionResult.UNAUTHORIZED, message: 'Unauthorized' };
-  }
-
-  const coordsResult = parseVenueCoordinates(input.coordinates);
-  if (coordsResult === 'invalid_json' || coordsResult === 'invalid_format') {
     return {
-      type: ActionResult.VALIDATION,
-      message: 'Invalid coordinates format',
-      errors: {
-        coordinates: [
-          coordsResult === 'invalid_json'
-            ? 'Invalid JSON format'
-            : 'Coordinates must be numbers within valid range',
-        ],
-      },
+      type: ActionResult.UNAUTHORIZED,
+      data: null,
+      message: 'Unauthorized',
     };
   }
+
+  const coordinates = input.coordinates ? input.coordinates : null;
 
   try {
     const venue = await updateVenueByUuid(venueUuid, {
       name: input.name,
       address: input.address,
       location: input.location,
-      coordinates: coordsResult ? JSON.stringify(coordsResult) : null,
+      coordinates,
     });
     return {
       type: ActionResult.SUCCESS,
-      venue,
+      data: { venue },
+      message: 'Venue updated.',
     };
   } catch (error) {
     return {
       type: ActionResult.UNEXPECTED,
+      data: null,
       message:
         error instanceof Error
           ? error.message
@@ -201,23 +141,22 @@ export async function updateVenue(
   }
 }
 
-/** Delete-venue result — VALIDATION branch carries a `form` key when blocked by existing bookings. */
 export type DeleteVenueResult =
-  | { type: typeof ActionResult.SUCCESS; uuid: string }
-  | {
-      type: typeof ActionResult.VALIDATION;
-      message: string;
-      errors: { form: string[] };
-    }
-  | { type: typeof ActionResult.UNAUTHORIZED; message: string }
-  | { type: typeof ActionResult.UNEXPECTED; message: string };
+  | SuccessResult<{ uuid: string }>
+  | NotFoundResult
+  | UnauthorizedResult
+  | UnexpectedResult;
 
 export async function deleteVenue(
   venueUuid: string
 ): Promise<DeleteVenueResult> {
   const session = await getSessionUserDTO();
   if (!session) {
-    return { type: ActionResult.UNAUTHORIZED, message: 'Unauthorized' };
+    return {
+      type: ActionResult.UNAUTHORIZED,
+      data: null,
+      message: 'Unauthorized',
+    };
   }
 
   try {
@@ -225,27 +164,30 @@ export async function deleteVenue(
     const venueId = await findVenueDbIdByUuid(venueUuid);
     if (venueId === null) {
       return {
-        type: ActionResult.VALIDATION,
-        message: 'Venue not found',
-        errors: { form: ['Venue not found.'] },
+        type: ActionResult.NOT_FOUND,
+        data: null,
+        message: `Venue not found: ${venueUuid}`,
       };
     }
 
     if (await venueHasBookings(venueId)) {
       return {
-        type: ActionResult.VALIDATION,
-        message: 'Cannot delete venue with existing bookings',
-        errors: {
-          form: ['This venue has active bookings and cannot be deleted.'],
-        },
+        type: ActionResult.UNEXPECTED,
+        data: null,
+        message: 'This venue has active bookings and cannot be deleted.',
       };
     }
 
     await deleteVenueByUuid(venueUuid);
-    return { type: ActionResult.SUCCESS, uuid: venueUuid };
+    return {
+      type: ActionResult.SUCCESS,
+      data: { uuid: venueUuid },
+      message: 'Venue deleted.',
+    };
   } catch (error) {
     return {
       type: ActionResult.UNEXPECTED,
+      data: null,
       message:
         error instanceof Error
           ? error.message
