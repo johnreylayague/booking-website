@@ -127,7 +127,7 @@ export function EditCourtDialog({
       const result = await updateCourt(court.uuid, formData);
 
       if (result.type === ActionResult.SUCCESS) {
-        showEditSuccess(result.court.name);
+        showEditSuccess(result.data.name);
         setSelectedImages({ kept: court.images, new: [] });
         onOpenChange(false);
         return;

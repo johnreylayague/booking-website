@@ -1,5 +1,12 @@
 import { z } from 'zod';
-import { ActionResult } from '@/utils/action-result';
+import {
+  ActionResult,
+  type SuccessResult,
+  type ValidationResult,
+  type UnauthorizedResult,
+  type ForbiddenResult,
+  type UnexpectedResult,
+} from '@/utils/action-result';
 
 // # 1. RHF input schema (zodResolver on client) — uses friendly messages
 export const courtFormSchema = z.object({
@@ -58,27 +65,19 @@ export type CourtErrors = {
 
 // # 4. Discriminated union result type for add/update
 export type CourtFormState =
-  | { type: typeof ActionResult.SUCCESS; court: { uuid: string; name: string } }
-  | {
-      type: typeof ActionResult.VALIDATION;
-      message: string;
-      errors: CourtErrors;
-    }
-  | { type: typeof ActionResult.UNAUTHORIZED; message: string }
-  | { type: typeof ActionResult.FORBIDDEN; message: string }
-  | { type: typeof ActionResult.UNEXPECTED; message: string };
+  | SuccessResult<{ uuid: string; name: string }>
+  | ValidationResult<CourtErrors>
+  | UnauthorizedResult
+  | ForbiddenResult
+  | UnexpectedResult;
 
 // # 5. Delete-specific discriminated union
 export type CourtDeleteState =
-  | { type: typeof ActionResult.SUCCESS; uuid: string }
-  | {
-      type: typeof ActionResult.VALIDATION;
-      message: string;
-      errors: { form?: string[] };
-    }
-  | { type: typeof ActionResult.UNAUTHORIZED; message: string }
-  | { type: typeof ActionResult.FORBIDDEN; message: string }
-  | { type: typeof ActionResult.UNEXPECTED; message: string };
+  | SuccessResult<{ uuid: string }>
+  | ValidationResult<{ form?: string[] }>
+  | UnauthorizedResult
+  | ForbiddenResult
+  | UnexpectedResult;
 
 /**
  * Parse `CourtFormData` lat/lng strings into a `Court.coordinates` JSON

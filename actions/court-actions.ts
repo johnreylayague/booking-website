@@ -171,6 +171,7 @@ export async function addCourt(formData: FormData): Promise<CourtFormState> {
     if (court.operatingHours.length !== 7) {
       return {
         type: ActionResult.UNEXPECTED,
+        data: null,
         message:
           'Court created with unexpected operating hours. Please contact support.',
       };
@@ -183,12 +184,14 @@ export async function addCourt(formData: FormData): Promise<CourtFormState> {
 
     return {
       type: ActionResult.SUCCESS,
-      court: { uuid: court.uuid, name: court.name },
+      data: { uuid: court.uuid, name: court.name },
+      message: `Court "${court.name}" created.`,
     };
   } catch (error) {
     console.error('addCourt failed:', error);
     return {
       type: ActionResult.UNEXPECTED,
+      data: null,
       message: 'An error occurred. Please try again.',
     };
   }
@@ -332,12 +335,14 @@ export async function updateCourt(
 
     return {
       type: ActionResult.SUCCESS,
-      court: { uuid: court.uuid, name: court.name },
+      data: { uuid: court.uuid, name: court.name },
+      message: `Court "${court.name}" updated.`,
     };
   } catch (error) {
     console.error('updateCourt failed:', error);
     return {
       type: ActionResult.UNEXPECTED,
+      data: null,
       message: 'An error occurred. Please try again.',
     };
   }
@@ -364,11 +369,16 @@ export async function deleteCourt(
 
     revalidatePath(ROUTES.ADMIN_COURTS);
 
-    return { type: ActionResult.SUCCESS, uuid: courtUuid };
+    return {
+      type: ActionResult.SUCCESS,
+      data: { uuid: courtUuid },
+      message: 'Court deleted.',
+    };
   } catch (error) {
     console.error('deleteCourt failed:', error);
     return {
       type: ActionResult.UNEXPECTED,
+      data: null,
       message: 'An error occurred. Please try again.',
     };
   }

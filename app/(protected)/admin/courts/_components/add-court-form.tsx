@@ -88,7 +88,7 @@ export function AddCourtForm({
       const result = await addCourt(formData);
 
       if (result.type === ActionResult.SUCCESS) {
-        showSuccessToast(`Court ${result.court.name} created`);
+        showSuccessToast(`Court ${result.data.name} created`);
         setSelectedImages({ kept: [], new: [] });
         onSuccess?.();
         return;
