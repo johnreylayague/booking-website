@@ -39,9 +39,11 @@ export default async function AdminPagesPage({ searchParams }: PageProps) {
   }
   const { pages, total, totalPages, permissionsLookup } = result.data;
   const capabilitiesResult = await getPageRbacCapabilities(user.id);
+  // Narrow via property presence first, then explicit ActionResult.* discrimination
   if (
-    capabilitiesResult.type === ActionResult.UNAUTHORIZED ||
-    capabilitiesResult.type === ActionResult.FORBIDDEN
+    'type' in capabilitiesResult &&
+    (capabilitiesResult.type === ActionResult.UNAUTHORIZED ||
+      capabilitiesResult.type === ActionResult.FORBIDDEN)
   ) {
     // Fall back to no capabilities
   }
