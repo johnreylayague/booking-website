@@ -490,3 +490,69 @@ All `*.ts` files in `services/` that wrap a data-layer DTO.
 ### Reference
 
 First applied at `services/customer-profile-service.ts:7` (`Awaited<ReturnType<typeof getProfile>>`). Mirrors the "DTO interfaces belong in `data/dto-types.ts`" rule in §6 and the "explicit return types" rule in §8.
+
+---
+
+## 16. Top-Level Folder Responsibilities
+
+### Rule
+
+Use the project-root folders for their documented purpose only:
+
+- `utils/` — pure, reusable helper functions (date math, formatting, action-result envelopes).
+- `constants/` — static lookup data and hard-coded string values (permissions, route paths, icons, timezones).
+- `types/` — shared type-only declarations safe for both client and server (no `import 'server-only'`).
+
+Don't scatter these concerns across route folders — keep the canonical home at the project root.
+
+### ❌ Don't — colocate utils/constants/types inside route folders
+
+```tsx
+// app/(protected)/cashier/_lib/format-peso.ts — duplicated per feature
+export function formatPeso(amount: number) {
+  return `₱${amount.toFixed(2)}`;
+}
+
+// app/(protected)/cashier/_lib/routes.ts — hard-coded paths copied into components
+export const POS_ROUTE = '/cashier/pos';
+
+// app/(protected)/cashier/_components/types.ts — type declared next to one consumer
+export type CourtCardProps = { /* ... */ };
+```
+
+### ✅ Do — import from the project-root folders
+
+```tsx
+// utils/number-format.ts (project root)
+export function formatPeso(amount: number) {
+  return `₱${amount.toFixed(2)}`;
+}
+
+// constants/routes.ts (project root)
+export const POS_ROUTE = '/cashier/pos' as const;
+
+// types/court.ts (project root) — shared across client + server
+export type CourtCardProps = { /* ... */ };
+```
+
+```tsx
+// any consumer — imports from the canonical location
+import { formatPeso } from '@/utils/number-format';
+import { POS_ROUTE } from '@/constants/routes';
+import type { CourtCardProps } from '@/types/court';
+```
+
+### Why
+
+- **Single source of truth** — one canonical location for each concern; no duplicate helpers, paths, or types across route folders.
+- **Discoverability** — anyone hunting for a helper, constant, or shared type starts at the project root, not by grepping every `_lib/`.
+- **Cross-cutting reuse** — `utils/`, `constants/`, and `types/` are imported by every layer (page, component, service, data); scattering them inside routes breaks that reusability.
+- **Mirrors the canonical docs** — `docs/workflow/folder-structure.md` (lines 13, 20, 21) is the source of truth for these purposes; `docs/notes/` mirrors the rule so the format guide and the architecture doc agree.
+
+### Applies to
+
+All `*.ts` and `*.tsx` files at the project root and inside route folders. New helpers, constants, or shared types must live in `utils/`, `constants/`, or `types/` respectively.
+
+### Reference
+
+`docs/workflow/folder-structure.md` lines 13, 20, 21 (the canonical purpose statements for `constants/`, `types/`, and `utils/`).
