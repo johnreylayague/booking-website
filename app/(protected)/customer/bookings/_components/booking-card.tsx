@@ -6,6 +6,7 @@ import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import type { CustomerBookingDTO } from '@/data/booking-dto';
 import { BookingStatus } from '@/prisma/generated/prisma/enums';
+import { CancelBookingButton } from '@/app/(protected)/customer/_components/cancel-booking-button';
 
 interface BookingCardProps {
   booking: CustomerBookingDTO;
@@ -21,6 +22,8 @@ export function BookingCard({
   const handleLeaveReviewClick = () => {
     onReviewClick?.(booking.courtId, booking.courtName);
   };
+
+  const canCancel = booking.status === BookingStatus.CONFIRMED;
 
   return (
     <div className="rounded-lg border bg-card p-4">
@@ -77,6 +80,12 @@ export function BookingCard({
             >
               Leave review
             </Button>
+          )}
+          {canCancel && (
+            <CancelBookingButton
+              referenceNumber={booking.referenceNumber}
+              courtName={booking.courtName}
+            />
           )}
           <div className="text-right">
             <p className="text-xs text-muted-foreground">Total</p>
