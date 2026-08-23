@@ -1,7 +1,7 @@
 ﻿{
     "include":  [
                     "next-env.d.ts",
-                    "app/(protected)/admin/rbac/_components/permissions/permission-form-dialog.tsx"
+                    "app/(protected)/admin/rbac/_components/shared/confirm-delete-dialog.tsx"
                 ],
     "extends":  "./tsconfig.json"
 }

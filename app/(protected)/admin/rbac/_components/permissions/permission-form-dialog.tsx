@@ -67,56 +67,62 @@ export function PermissionFormDialog({
   }, [derivedKey, setValue]);
 
   const onSubmit = handleSubmit((data: PermissionFormData) => {
-    startTransition(async () => {
-      const fd = new FormData();
-      fd.set('resource', data.resource);
-      fd.set('action', data.action);
-      fd.set('key', data.key);
+    try {
+      startTransition(async () => {
+        const fd = new FormData();
+        fd.set('resource', data.resource);
+        fd.set('action', data.action);
+        fd.set('key', data.key);
 
-      const result: RbacFormState =
-        mode === 'edit' && permission
-          ? await updatePermission(permission.id, fd)
-          : await addPermission(fd);
+        const result: RbacFormState =
+          mode === 'edit' && permission
+            ? await updatePermission(permission.id, fd)
+            : await addPermission(fd);
 
-      if (result.type === ActionResult.SUCCESS) {
-        showSuccessToast(result.message ?? 'Permission saved successfully.');
-        setOpen(false);
-        reset();
-        return;
-      }
-      if (result.type === ActionResult.VALIDATION) {
-        let applied = false;
-        for (const [key, messages] of Object.entries(result.errors ?? {})) {
-          if (!messages?.length) continue;
-          if (key === 'form') {
-            showErrorToast(messages.join(' '));
-            continue;
-          }
-          setError(key as keyof PermissionFormData, {
-            type: 'server',
-            message: messages.join(' '),
-          });
-          applied = true;
+        if (result.type === ActionResult.SUCCESS) {
+          showSuccessToast(result.message ?? 'Permission saved successfully.');
+          setOpen(false);
+          reset();
+          return;
         }
-        if (!applied && !result.errors?.form) showErrorToast(result.message);
-        return;
-      }
-      if (result.type === ActionResult.UNAUTHORIZED) {
+        if (result.type === ActionResult.VALIDATION) {
+          let applied = false;
+          for (const [key, messages] of Object.entries(result.errors ?? {})) {
+            if (!messages?.length) continue;
+            if (key === 'form') {
+              showErrorToast(messages.join(' '));
+              continue;
+            }
+            setError(key as keyof PermissionFormData, {
+              type: 'server',
+              message: messages.join(' '),
+            });
+            applied = true;
+          }
+          if (!applied && !result.errors?.form) showErrorToast(result.message);
+          return;
+        }
+        if (result.type === ActionResult.UNAUTHORIZED) {
+          showErrorToast(result.message);
+          return;
+        }
+        if (result.type === ActionResult.FORBIDDEN) {
+          showErrorToast(result.message);
+          return;
+        }
+        if (result.type === ActionResult.UNEXPECTED) {
+          showErrorToast(
+            result.message ?? 'An unexpected error occurred. Please try again.'
+          );
+          return;
+        }
         showErrorToast(result.message);
-        return;
-      }
-      if (result.type === ActionResult.FORBIDDEN) {
-        showErrorToast(result.message);
-        return;
-      }
-      if (result.type === ActionResult.UNEXPECTED) {
-        showErrorToast(
-          result.message ?? 'An unexpected error occurred. Please try again.'
-        );
-        return;
-      }
-      showErrorToast(result.message);
-    });
+      });
+    } catch (error) {
+      showErrorToast(
+        (error as Error)?.message ?? 'Action failed. Please try again.'
+      );
+    }
   });
 
   return (

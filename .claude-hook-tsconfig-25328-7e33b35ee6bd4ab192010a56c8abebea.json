@@ -1,7 +1,0 @@
-﻿{
-    "include":  [
-                    "next-env.d.ts",
-                    "app/(protected)/admin/rbac/_components/groups/group-form-dialog.tsx"
-                ],
-    "extends":  "./tsconfig.json"
-}

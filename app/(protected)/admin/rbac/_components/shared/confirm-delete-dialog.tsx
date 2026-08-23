@@ -56,33 +56,39 @@ export function ConfirmDeleteDialog({
   const [isPending, startTransition] = useTransition();
 
   const handleConfirm = () => {
-    startTransition(async () => {
-      const result = await onConfirm();
-      if (result.type === ActionResult.SUCCESS) {
-        setOpen(false);
-        onDeleted?.();
-        return;
-      }
-      if (result.type === ActionResult.VALIDATION) {
-        showErrorToast(
-          result.errors?.form?.join(' ') ?? `Failed to delete ${entity}.`
-        );
-        return;
-      }
-      if (result.type === ActionResult.UNAUTHORIZED) {
-        showErrorToast(result.message);
-        return;
-      }
-      if (result.type === ActionResult.FORBIDDEN) {
-        showErrorToast(result.message);
-        return;
-      }
-      if (result.type === ActionResult.UNEXPECTED) {
+    try {
+      startTransition(async () => {
+        const result = await onConfirm();
+        if (result.type === ActionResult.SUCCESS) {
+          setOpen(false);
+          onDeleted?.();
+          return;
+        }
+        if (result.type === ActionResult.VALIDATION) {
+          showErrorToast(
+            result.errors?.form?.join(' ') ?? `Failed to delete ${entity}.`
+          );
+          return;
+        }
+        if (result.type === ActionResult.UNAUTHORIZED) {
+          showErrorToast(result.message);
+          return;
+        }
+        if (result.type === ActionResult.FORBIDDEN) {
+          showErrorToast(result.message);
+          return;
+        }
+        if (result.type === ActionResult.UNEXPECTED) {
+          showErrorToast(result.message ?? `Failed to delete ${entity}.`);
+          return;
+        }
         showErrorToast(result.message ?? `Failed to delete ${entity}.`);
-        return;
-      }
-      showErrorToast(result.message ?? `Failed to delete ${entity}.`);
-    });
+      });
+    } catch (error) {
+      showErrorToast(
+        (error as Error)?.message ?? 'Action failed. Please try again.'
+      );
+    }
   };
 
   return (

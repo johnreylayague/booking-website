@@ -54,24 +54,35 @@ export function GroupFormDialog({ mode, group }: GroupFormDialogProps) {
   const onAddSubmit = addForm.handleSubmit((data) => {
     try {
       startTransition(async () => {
-      const fd = new FormData();
-      fd.set('slug', data.slug);
-      fd.set('name', data.name);
-      fd.set('description', data.description ?? '');
-      const result = await addGroup(fd);
-      handleResult(result, addForm.setError as never, () => addForm.reset());
-    });
+        const fd = new FormData();
+        fd.set('slug', data.slug);
+        fd.set('name', data.name);
+        fd.set('description', data.description ?? '');
+        const result = await addGroup(fd);
+        handleResult(result, addForm.setError as never, () => addForm.reset());
+      });
+    } catch (error) {
+      showErrorToast(
+        (error as Error)?.message ?? 'Action failed. Please try again.'
+      );
+    }
   });
 
   const onEditSubmit = editForm.handleSubmit((data) => {
     if (!group) return;
-    startTransition(async () => {
-      const fd = new FormData();
-      fd.set('name', data.name);
-      fd.set('description', data.description ?? '');
-      const result = await updateGroup(group.id, fd);
-      handleResult(result, editForm.setError as never, () => {});
-    });
+    try {
+      startTransition(async () => {
+        const fd = new FormData();
+        fd.set('name', data.name);
+        fd.set('description', data.description ?? '');
+        const result = await updateGroup(group.id, fd);
+        handleResult(result, editForm.setError as never, () => {});
+      });
+    } catch (error) {
+      showErrorToast(
+        (error as Error)?.message ?? 'Action failed. Please try again.'
+      );
+    }
   });
 
   const handleResult = (
