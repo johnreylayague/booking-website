@@ -94,6 +94,13 @@ export async function bookCourt(data: {
       message: result.message,
     };
   }
+  if (result.type === ActionResult.NOT_FOUND) {
+    return {
+      type: ActionResult.FORBIDDEN,
+      data: null,
+      message: result.message,
+    };
+  }
   console.error('bookCourt failed:', result.message);
   return { type: ActionResult.UNEXPECTED, data: null, message: result.message };
 }
