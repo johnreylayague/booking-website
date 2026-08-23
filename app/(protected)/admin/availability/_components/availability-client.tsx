@@ -62,12 +62,12 @@ export function AvailabilityClient() {
     (async () => {
       const result = await getCourtsAction();
       if (cancelled) return;
-      if (result.ok) {
+      if (result.type === ActionResult.SUCCESS) {
         setCourts(result.data);
         setCourtsError(null);
       } else {
         setCourts([]);
-        setCourtsError(result.error);
+        setCourtsError(result.message);
       }
       setIsLoadingCourts(false);
     })();
@@ -84,10 +84,16 @@ export function AvailabilityClient() {
     const courtId = parseInt(selectedCourtId, 10);
 
     getBlockedSlotsAction(courtId, dateStr)
-      .then((slots: BlockedSlotDTO[]) => {
-        const slotKeys = slots.map((s) => `${s.date}-${s.time}`);
-        setBlockedSlots(slotKeys);
-        setPendingBlockedSlots(slotKeys);
+      .then((result) => {
+        if (result.type === ActionResult.SUCCESS) {
+          const slotKeys = result.data.map((s) => `${s.date}-${s.time}`);
+          setBlockedSlots(slotKeys);
+          setPendingBlockedSlots(slotKeys);
+        } else {
+          setBlockedSlots([]);
+          setPendingBlockedSlots([]);
+          showErrorToast(result.message);
+        }
       })
       .finally(() => setIsLoadingSlots(false));
   }, [selectedCourtId, selectedDate]);
@@ -189,9 +195,13 @@ export function AvailabilityClient() {
 
         // Refresh data on success
         const updated = await getBlockedSlotsAction(courtId, dateStr);
-        const slotKeys = updated.map((s) => `${s.date}-${s.time}`);
-        setBlockedSlots(slotKeys);
-        setPendingBlockedSlots(slotKeys);
+        if (updated.type === ActionResult.SUCCESS) {
+          const slotKeys = updated.data.map((s) => `${s.date}-${s.time}`);
+          setBlockedSlots(slotKeys);
+          setPendingBlockedSlots(slotKeys);
+        } else {
+          showErrorToast(updated.message);
+        }
         setIsSaving(false);
       });
     } catch (error) {
