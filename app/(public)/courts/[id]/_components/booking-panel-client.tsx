@@ -182,7 +182,7 @@ export function BookingPanelClient({ court }: { court: CourtWithId }) {
     try {
       const result = await bookCourt({
         courtId: court.courtId,
-        date: format(data.date!, 'yyyy-MM-dd'),
+        date: format(data.date, 'yyyy-MM-dd'),
         startTime: selectedStartTime,
         endTime: selectedEndTime,
         subtotal,
