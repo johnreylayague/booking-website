@@ -125,6 +125,42 @@ the trust boundary; the component is downstream of it.
 
 ---
 
+## 4. Remove Unused Imports
+
+If you delete the last usage of an import, also delete the import line.
+Don't leave dead imports behind for "later" — `npm run lint` flags them
+(`@typescript-eslint/no-unused-vars`, enabled via `eslint-config-next/typescript`),
+and the next person reading the file shouldn't have to wonder whether the
+import is dead or just unreferenced in the snippet they can see.
+
+### ❌ Don't — orphan import
+
+```tsx
+import { getEndTime } from '@/utils/time-utils'; // no `getEndTime` in this file
+
+export function BookingPanelClient({ court }: { court: CourtWithId }) {
+  // ...
+}
+```
+
+### ✅ Do — delete the line
+
+```tsx
+// no import
+
+export function BookingPanelClient({ court }: { court: CourtWithId }) {
+  // ...
+}
+```
+
+If an import is genuinely needed for a side effect (a type-only import,
+a CSS side-effect import, a registered global), keep it and disable the
+rule for that line with a short comment explaining why — see
+`app/(protected)/admin/pages/page.tsx:1` for the only accepted exception
+in this repo.
+
+---
+
 ## Why
 
 - **Named constants** travel better than magic strings — the import name
