@@ -14,7 +14,7 @@ layer rule that every new feature must follow, see
 | Framework     | Next.js 16 (App Router) — note: breaking changes from older majors; read `node_modules/next/dist/docs/` before writing code. |
 | Language      | TypeScript (strict), React 19                                                                                                |
 | Database      | MariaDB via Prisma 7 (`@prisma/adapter-mariadb`)                                                                             |
-| Auth          | better-auth 1.6 + Prisma adapter; admin/customer user types                                                                  |
+| Auth          | better-auth 1.6 + Prisma adapter                                                                                             |
 | Authorization | Custom RBAC layer (roles, permissions, policies)                                                                             |
 | UI            | shadcn/ui (Base UI under the hood) + Tailwind 4                                                                              |
 | Forms         | React Hook Form + Zod resolvers                                                                                              |
@@ -58,21 +58,20 @@ in `docs/notes/form-action-pattern.md`.
 
 The codebase is organized around these domains. Each maps to a service + data pair.
 
-| Domain          | Service                                             | Notes                                          |
-| --------------- | --------------------------------------------------- | ---------------------------------------------- |
-| Booking         | `services/booking-service.ts`                       | Core entity — customer + admin + cashier flows |
-| Court           | `services/court-detail-service.ts`                  | Public court browse; admin CRUD via admin-*    |
-| Operating hours | `services/availability-service.ts`                  | Per-venue/court hours, PHT timezone            |
-| Availability    | `services/availability-service.ts`                  | Slot generation from operating hours           |
-| RBAC            | `services/rbac-policy.ts`, `admin-rbac-service.ts`  | Roles, permissions, policies                   |
-| Page content    | `services/page-service.ts`, `admin-page-service.ts` | CMS for landing and marketing pages            |
-| Review          | `services/review-service.ts`                        | Customer reviews on completed bookings         |
-| Revenue         | `services/report-service.ts`, `revenue-*`           | Reports + ExcelJS export                       |
-| POS / Cashier   | `services/cashier-pos-service.ts`, `sweep`          | Walk-in booking + end-of-day sweep             |
-| Customer        | `services/customer-*-service.ts`                    | Dashboard, profile, bookings (end-user scope)  |
-| Admin           | `services/admin-*-service.ts`                       | Admin-only operations per domain               |
-| Auth            | `services/auth-service.ts`                          | Session, user-type checks (admin vs customer)  |
-| Upload          | `services/upload.ts`                                | Cloudinary signing + helpers                   |
+| Domain          | Service                                                        | Notes                                                  |
+| --------------- | -------------------------------------------------------------- | ------------------------------------------------------ |
+| Booking         | `services/booking-service.ts`                                  | Core entity — customer + admin + cashier flows         |
+| Court           | `services/court-detail-service.ts`                             | Public court browse; admin CRUD via admin-*            |
+| Operating hours | `services/availability-service.ts`                             | Per-venue/court hours + slot generation (PHT timezone) |
+| RBAC            | `services/rbac-policy.ts`, `admin-rbac-service.ts`             | Roles, permissions, policies                           |
+| Page content    | `services/page-service.ts`, `admin-page-service.ts`            | CMS for landing and marketing pages                    |
+| Review          | `services/review-service.ts`                                   | Customer reviews on completed bookings                 |
+| Revenue         | `services/report-service.ts`, `cashier-revenue-service.ts`     | Reports + ExcelJS export                               |
+| POS / Cashier   | `services/cashier-pos-service.ts`, `cashier-sweep-service.ts`  | Walk-in booking + end-of-day sweep                     |
+| Customer        | `services/customer-booking-service.ts`, `dashboard`, `profile` | End-user scope (dashboard, profile, bookings)          |
+| Admin           | `services/admin-*-service.ts`                                  | Admin-only operations per domain                       |
+| Auth            | `services/auth-service.ts`                                     | Session + role gating                                  |
+| Upload          | `services/upload.ts`                                           | Cloudinary signing + helpers                           |
 
 DTO shaping lives next to queries in `data/<domain>-dto.ts`. Constants live in
 `constants/` (permissions, route paths, icons, timezones).
@@ -81,12 +80,11 @@ DTO shaping lives next to queries in `data/<domain>-dto.ts`. Constants live in
 
 - **Auth**: better-auth is wired in `lib/auth.ts` (server) and `lib/auth-client.ts` (client).
   The `api/auth/[...betterauth]` route handler exposes the auth endpoints.
-- **User types**: `admin` and `customer` (defined in the auth schema; see
-  `lib/auth.ts`). They gate which route groups a user can reach.
-- **RBAC**: roles and permissions are stored in Prisma. `services/rbac-policy.ts` is the
-  read path; `services/admin-rbac-service.ts` is the admin write path. Enforcement points:
-  `(protected)/layout.tsx` (gate), role layouts (role gate), and per-action checks inside
-  services and server actions.
+- **RBAC**: roles and permissions are stored in Prisma and seeded by `prisma/seed.ts`
+  (`admin`, `super-admin`, `customer`, `cashier`, `staff`, etc.). `services/rbac-policy.ts`
+  is the read path; `services/admin-rbac-service.ts` is the admin write path.
+  Enforcement points: `(protected)/layout.tsx` (gate), role layouts (role gate), and
+  per-action checks inside services and server actions.
 - **Proxy**: `proxy.ts` runs at the request layer (Next.js 16 middleware). Use it for
   request-level redirects/headers, not for authorization decisions.
 

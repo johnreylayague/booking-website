@@ -31,9 +31,10 @@ Next.js route groups use `(name)` parentheses. They are layout/URL-segregation t
 ```
 app/
 ├── (public)/              Unauthenticated pages
-│   ├── auth/              Sign-in, sign-up, password reset
+│   ├── auth/              Sign-in, sign-up, password reset (admin/customer/cashier/staff subfolders)
 │   ├── courts/            Public court browsing
-│   ├── _components/       Public-only widgets
+│   ├── _components/       Public-only widgets (also nested under `courts/[id]/`, `auth/<role>/`)
+│   ├── _schemas/          Public-only form schemas (also nested under `auth/`)
 │   ├── layout.tsx         Guest navbar, footer
 │   └── page.tsx           Landing
 │
@@ -60,8 +61,8 @@ Each role folder follows the same convention:
 (role)/
 ├── _components/           Role-scoped React components
 ├── _lib/                  Non-reusable helpers scoped to this role (private). Reusable functions go in `utils/`.
-├── _schema/               Zod schemas for forms in this role
-├── <feature>/             Feature routes (e.g. bookings/, courts/, rbac/)
+├── _schemas/              Zod schemas for forms in this role (or in a feature folder beneath)
+├── <feature>/             Feature routes (e.g. bookings/, courts/, rbac/). May also have its own `_components/`, `_lib/`, `_schemas/`.
 ├── layout.tsx             Role layout (nav, role check)
 ├── page.tsx               Role landing
 └── error.tsx / not-found.tsx  Role-scoped error pages
@@ -74,18 +75,23 @@ Special: `app/(protected)/admin/[...slug]/` is a catch-all admin route.
 ```
 components/
 ├── shared/                App-specific composite UI (navbars, dialogs, forms)
-│   └── _schema/           Form schemas paired with shared form components
 └── ui/                    shadcn primitives (button, card, dialog, table, …)
                            Treat as a vendored library — don't add app logic here.
 ```
 
+Form schemas paired with shared components live in the route folder that uses them
+(e.g. `app/(public)/auth/_schemas/`), not under `components/shared/`.
+
 ## `services/` and `data/` Pairing
 
-Every domain module has both files. The pattern is `services/<domain>-service.ts`
-paired with `data/<domain>.ts` (queries) and often `data/<domain>-dto.ts` (shaping).
-
-Examples: `services/booking-service.ts` ↔ `data/booking.ts` + `data/booking-dto.ts`;
+Most domain modules follow this pattern: `services/<domain>-service.ts` paired with
+`data/<domain>.ts` (queries) and `data/<domain>-dto.ts` (shaping). Examples:
+`services/booking-service.ts` ↔ `data/booking.ts` + `data/booking-dto.ts`;
 `services/rbac-policy.ts` ↔ `data/rbac.ts` + `data/permissions-dto.ts`.
+
+The pattern is common but not universal — some `data/` files are scoped helpers
+(`cashier-filters.ts`, `revenue-where.ts`, `dto-helpers.ts`) without a matching
+`data/<domain>.ts`.
 
 See `docs/notes/layered-architecture.md` for the strict one-way rule and the inline-logic
 rule (no extracted helpers for filtering/arithmetic/transformation in services).
