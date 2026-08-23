@@ -583,6 +583,7 @@ export type CreateBookingResult =
   | SuccessResult<BookingDTO>
   | UnauthorizedResult
   | ForbiddenResult
+  | NotFoundResult
   | UnexpectedResult;
 
 /** Customer creates a booking. Auth is handled inline — no @/services/ imports. */
@@ -618,8 +619,17 @@ export async function createBookingForUser(data: {
     }
     // ─────────────────────────────────────────────────────────────────────────
 
-    // Resolve profile id
+    // Resolve profile id — null means the user record exists but has no
+    // linked Profile row, which is a deterministic "no row" condition, not
+    // an unexpected runtime failure. Surface as NOT_FOUND.
     const profileId = await findProfileIdByUserId(session.id);
+    if (profileId === null) {
+      return {
+        type: ActionResult.NOT_FOUND,
+        data: null,
+        message: 'No profile linked to your account.',
+      };
+    }
 
     // ── Overlap detection ──────────────────────────────────────────────────────
     const newStart = parseISO(`1970-01-01T${data.startTime}:00.000Z`);

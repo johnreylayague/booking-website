@@ -35,17 +35,18 @@ import type {
 
 /**
  * Resolve a user's profile id. Every booking is FK-linked to Profile.
- * Throws if no profile exists for the user.
+ * Returns `null` if no profile exists for the user — callers narrow against
+ * the miss and surface a typed branch (see `NotFoundResult` in
+ * `utils/action-result.ts`).
  */
-export async function findProfileIdByUserId(userId: string): Promise<number> {
+export async function findProfileIdByUserId(
+  userId: string
+): Promise<number | null> {
   const profile = await prisma.profile.findUnique({
     where: { userId },
     select: { id: true },
   });
-  if (!profile) {
-    throw new Error('No profile linked to the current user.');
-  }
-  return profile.id;
+  return profile?.id ?? null;
 }
 
 /**
