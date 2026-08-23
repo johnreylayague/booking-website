@@ -1,5 +1,12 @@
 import { z } from 'zod';
-import { ActionResult } from '@/utils/action-result';
+import {
+  ActionResult,
+  type SuccessResult,
+  type ValidationResult,
+  type UnauthorizedResult,
+  type ForbiddenResult,
+  type UnexpectedResult,
+} from '@/utils/action-result';
 
 // # 1. RHF input schema (zodResolver on client)
 export const sportTypeFormSchema = z.object({
@@ -22,27 +29,16 @@ export type SportTypeErrors = {
 
 // # 4. Discriminated union result type for add/update
 export type SportTypeFormState =
-  | {
-      type: typeof ActionResult.SUCCESS;
-      sportType: { uuid: string; name: string };
-    }
-  | {
-      type: typeof ActionResult.VALIDATION;
-      message: string;
-      errors: SportTypeErrors;
-    }
-  | { type: typeof ActionResult.UNAUTHORIZED; message: string }
-  | { type: typeof ActionResult.FORBIDDEN; message: string }
-  | { type: typeof ActionResult.UNEXPECTED; message: string };
+  | SuccessResult<{ uuid: string; name: string }>
+  | ValidationResult<SportTypeErrors>
+  | UnauthorizedResult
+  | ForbiddenResult
+  | UnexpectedResult;
 
 // # 5. Delete-specific discriminated union
 export type SportTypeDeleteState =
-  | { type: typeof ActionResult.SUCCESS; uuid: string }
-  | {
-      type: typeof ActionResult.VALIDATION;
-      message: string;
-      errors: { form?: string[] };
-    }
-  | { type: typeof ActionResult.UNAUTHORIZED; message: string }
-  | { type: typeof ActionResult.FORBIDDEN; message: string }
-  | { type: typeof ActionResult.UNEXPECTED; message: string };
+  | SuccessResult<{ uuid: string }>
+  | ValidationResult<{ form?: string[] }>
+  | UnauthorizedResult
+  | ForbiddenResult
+  | UnexpectedResult;

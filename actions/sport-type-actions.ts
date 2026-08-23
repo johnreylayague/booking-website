@@ -24,10 +24,9 @@ function isPrismaClientKnownRequestError(
   );
 }
 
-async function getSportTypeId(uuid: string): Promise<number> {
+async function getSportTypeId(uuid: string): Promise<number | null> {
   const sportType = await prisma.sportType.findUnique({ where: { uuid } });
-  if (!sportType) throw new Error('Sport type not found');
-  return sportType.id;
+  return sportType?.id ?? null;
 }
 
 export async function addSportType(
@@ -56,7 +55,8 @@ export async function addSportType(
 
     return {
       type: ActionResult.SUCCESS,
-      sportType: { uuid: sportType.uuid, name: sportType.name },
+      data: { uuid: sportType.uuid, name: sportType.name },
+      message: `Sport type "${sportType.name}" created.`,
     };
   } catch (error) {
     // P2002 = unique constraint violation on name
@@ -70,6 +70,7 @@ export async function addSportType(
     console.error('addSportType failed:', error);
     return {
       type: ActionResult.UNEXPECTED,
+      data: null,
       message: 'An error occurred. Please try again.',
     };
   }
@@ -103,7 +104,8 @@ export async function updateSportType(
 
     return {
       type: ActionResult.SUCCESS,
-      sportType: { uuid: sportType.uuid, name: sportType.name },
+      data: { uuid: sportType.uuid, name: sportType.name },
+      message: `Sport type "${sportType.name}" updated.`,
     };
   } catch (error) {
     // P2002 = unique constraint violation on name
@@ -117,6 +119,7 @@ export async function updateSportType(
     console.error('updateSportType failed:', error);
     return {
       type: ActionResult.UNEXPECTED,
+      data: null,
       message: 'An error occurred. Please try again.',
     };
   }
@@ -130,8 +133,15 @@ export async function deleteSportType(
   try {
     // Pre-check: refuse if any court references this sport type
     const sportTypeId = await getSportTypeId(sportTypeUuid);
+    if (sportTypeId === null) {
+      return {
+        type: ActionResult.UNEXPECTED,
+        data: null,
+        message: 'Sport type not found',
+      };
+    }
     const courtExists = await prisma.court.findFirst({
-      where: { sportTypeId: sportTypeId },
+      where: { sportTypeId },
     });
 
     if (courtExists) {
@@ -152,11 +162,16 @@ export async function deleteSportType(
 
     revalidatePath(ROUTES.ADMIN_SPORT_TYPES);
 
-    return { type: ActionResult.SUCCESS, uuid: sportTypeUuid };
+    return {
+      type: ActionResult.SUCCESS,
+      data: { uuid: sportTypeUuid },
+      message: 'Sport type deleted.',
+    };
   } catch (error) {
     console.error('deleteSportType failed:', error);
     return {
       type: ActionResult.UNEXPECTED,
+      data: null,
       message: 'An error occurred. Please try again.',
     };
   }

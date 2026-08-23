@@ -33,7 +33,7 @@ export function AddSportTypeForm({ onSuccess }: AddSportTypeFormProps) {
       const result = await addSportType(data);
 
       if (result.type === ActionResult.SUCCESS) {
-        showSuccessToast(`Sport type ${result.sportType.name} created`);
+        showSuccessToast(`Sport type ${result.data.name} created`);
         onSuccess?.();
         return;
       }
