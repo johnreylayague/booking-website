@@ -2,7 +2,7 @@
 
 import Link from 'next/link';
 import Image from 'next/image';
-import type { CourtDTO, SportType } from '@/data/court-dto';
+import type { CourtDTO } from '@/data/court-dto';
 import { Badge } from '@/components/ui/badge';
 import { formatPeso } from '@/utils/date-format';
 import { MapPinIcon, StarIcon } from 'lucide-react';
@@ -10,13 +10,6 @@ import { MapPinIcon, StarIcon } from 'lucide-react';
 interface CourtCardProps {
   court: CourtDTO;
 }
-
-const sportLabels: Record<SportType, string> = {
-  tennis: 'Tennis',
-  basketball: 'Basketball',
-  badminton: 'Badminton',
-  pickleball: 'Pickleball',
-};
 
 const DEFAULT_IMAGE =
   'https://images.unsplash.com/photo-1544620347-c4fd4a3d5957?w=800';
@@ -60,7 +53,7 @@ export function CourtCard({ court }: CourtCardProps) {
             variant="secondary"
             className="absolute top-3 right-3 bg-background/90 backdrop-blur"
           >
-            {sportLabels[court.sport]}
+            {court.sportTypeName}
           </Badge>
         </div>
         <div className="p-4">
