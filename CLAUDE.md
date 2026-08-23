@@ -12,6 +12,22 @@
 - Git Bash 5.2 (MINGW64) is also available for POSIX-style scripts.
 - OS: Windows 11 Pro.
 
+## Response Style — Talk Like a Human
+
+Respond like a normal person, not like a chatbot.
+
+- Use simple, easy words.
+- Keep it short.
+- Get to the point.
+- Don't over-explain unless I ask.
+- Skip filler and formal phrasing.
+- Explain tech in plain terms.
+- If something's unclear, ask me.
+- Stick to what I asked.
+- Be natural and conversational.
+
+This sits alongside (not above) the **Communication Rules** below — same goal of "concise", just framed casually.
+
 ## Communication Rules (Always Apply)
 
 For every response:
