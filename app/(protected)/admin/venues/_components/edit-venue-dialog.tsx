@@ -32,17 +32,17 @@ export function EditVenueDialog({
   open,
   onOpenChange,
 }: EditVenueDialogProps) {
-  const { handleSubmit, control, setError } = useForm<VenueFormData>({
-    resolver: zodResolver(venueFormSchema),
-    defaultValues: {
-      name: venue.name,
-      address: venue.address,
-      location: venue.location,
-      coordinates: venue.coordinates ? JSON.stringify(venue.coordinates) : '',
-    },
-  });
-
-  const [isPending, startTransition] = useTransition();
+  const { handleSubmit, control, setError, formState } = useForm<VenueFormData>(
+    {
+      resolver: zodResolver(venueFormSchema),
+      defaultValues: {
+        name: venue.name,
+        address: venue.address,
+        location: venue.location,
+        coordinates: venue.coordinates ? JSON.stringify(venue.coordinates) : '',
+      },
+    }
+  );
 
   const onSubmit = handleSubmit(async (data: VenueFormData) => {
     try {

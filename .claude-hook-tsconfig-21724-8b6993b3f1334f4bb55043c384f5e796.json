@@ -1,0 +1,7 @@
+﻿{
+    "include":  [
+                    "next-env.d.ts",
+                    "app/(protected)/admin/venues/_components/edit-venue-dialog.tsx"
+                ],
+    "extends":  "./tsconfig.json"
+}

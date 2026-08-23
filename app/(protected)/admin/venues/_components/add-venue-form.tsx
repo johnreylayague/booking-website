@@ -19,17 +19,17 @@ interface AddVenueFormProps {
 }
 
 export function AddVenueForm({ onSuccess }: AddVenueFormProps) {
-  const { handleSubmit, control, setError } = useForm<VenueFormData>({
-    resolver: zodResolver(venueFormSchema),
-    defaultValues: {
-      name: '',
-      address: '',
-      location: '',
-      coordinates: '',
-    },
-  });
-
-  const [isPending, startTransition] = useTransition();
+  const { handleSubmit, control, setError, formState } = useForm<VenueFormData>(
+    {
+      resolver: zodResolver(venueFormSchema),
+      defaultValues: {
+        name: '',
+        address: '',
+        location: '',
+        coordinates: '',
+      },
+    }
+  );
 
   const onSubmit = handleSubmit(async (data: VenueFormData) => {
     try {
