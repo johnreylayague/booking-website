@@ -13,14 +13,39 @@ Replace `<feature>` with the form's domain (e.g. `login`, `signup`, `booking`, `
 ## 1. The four files
 
 ```
-lib/schemas/<feature>-schema.ts        ← Zod schema + result union
-actions/<feature>-actions.ts            ← 'use server' action (the transport)
+<schemas>/<feature>-schema.ts         ← Zod schema + result union (see §1a)
+actions/<feature>-actions.ts           ← 'use server' action (the transport)
 app/(<route>)/<feature>/_components/
-  <feature>-form.tsx                   ← 'use client' form (RHF + zodResolver)
-(consumer)                             ← page.tsx / layout.tsx / server-component caller
+  <feature>-form.tsx                  ← 'use client' form (RHF + zodResolver)
+(consumer)                            ← page.tsx / layout.tsx / server-component caller
 ```
 
 `actions/` is the **transport layer**; `services/` (if any business logic) calls `data/`. The form calls the action directly — never the service.
+
+### §1a. Where the `<schemas>/` folder lives
+
+Schemas are **feature- or route-based** — co-located with the form that uses them, in a private `_schemas/` folder. The underscore prefix keeps the folder out of Next.js's route space.
+
+| Form lives in                                                      | Schema path                                                  |
+| ------------------------------------------------------------------ | ------------------------------------------------------------ |
+| `app/(<role>)/<role>/<feature>/_components/` — feature route       | `app/(<role>)/<role>/<feature>/_schemas/<feature>-schema.ts` |
+| `app/(<role>)/<role>/_components/` — role-level route              | `app/(<role>)/<role>/_schemas/<feature>-schema.ts`           |
+| `components/shared/_components/` or `components/shared/<feature>/` | `components/shared/_schemas/<feature>-schema.ts`             |
+
+Imports always use the full `@/` aliased path (matches the existing convention), e.g.:
+
+```ts
+// from app/(public)/auth/_components/customer-login-form.tsx
+import {
+  loginSchema,
+  type LoginFormData,
+} from '@/app/(public)/auth/_schemas/auth-schema';
+
+// from components/shared/_components/review-form.tsx
+import { reviewFormSchema } from '@/components/shared/_schemas/review-schema';
+```
+
+**Legacy:** `lib/schemas/` exists for older forms. New code follows the feature/route-based rule above; legacy files stay where they are until migrated.
 
 ---
 
@@ -43,7 +68,7 @@ The form's `onSubmit` runs **inside** `handleSubmit`; `formState.isSubmitting` d
 
 ---
 
-## 3. Schema — `lib/schemas/<feature>-schema.ts`
+## 3. Schema — `<schemas>/<feature>-schema.ts`
 
 ```ts
 import { z } from 'zod';
@@ -85,7 +110,9 @@ import {
   <feature>Schema,
   type <Feature>FormData,
   type <Feature>FieldErrors,
-} from '@/lib/schemas/<feature>-schema';
+} from '<schemas>/<feature>-schema';
+// # `<schemas>/` = the co-located `_schemas/` path from §1a. Imports use the
+// # full `@/` aliased path, e.g. '@/app/(public)/auth/_schemas/auth-schema'.
 
 // # <Feature>FormState — declared locally, directly above the action, so the
 // # full set of outcomes is visible without opening another file.
@@ -149,7 +176,9 @@ import { useRouter } from 'next/navigation';
 import { ActionResult } from '@/utils/action-result';
 import { showErrorToast, showFormError } from '@/utils/toast-utils';
 import { <featureAction> } from '@/actions/<feature>-actions';
-import { <feature>Schema, type <Feature>FormData } from '@/lib/schemas/<feature>-schema';
+import { <feature>Schema, type <Feature>FormData } from '<schemas>/<feature>-schema';
+// # `<schemas>/` = the co-located `_schemas/` path from §1a. Imports use the
+// # full `@/` aliased path, e.g. '@/app/(public)/auth/_schemas/auth-schema'.
 
 export function <Feature>Form() {
   // ── Local state ──────────────────────────────────────────────────────────
@@ -266,11 +295,11 @@ Only handle the branches the action actually returns. With a narrow union, TS na
 File paths only — **never line numbers**. This doc is a format guide, not a
 mirror of the code; line references rot on the next edit.
 
-| Feature                 | Action                                                   | Form                                         | Schema                                                                                          |
-| ----------------------- | -------------------------------------------------------- | -------------------------------------------- | ----------------------------------------------------------------------------------------------- |
-| Customer login / signup | `actions/auth-actions.ts`                                | `app/(public)/auth/customer/_components/`    | `lib/schemas/auth-schema.ts`                                                                    |
-| Court booking           | `actions/booking-actions.ts`                             | `components/shared/booking-panel-client.tsx` | `lib/schemas/booking-schema.ts`                                                                 |
-| RBAC admin CRUD         | `actions/*-actions.ts` (group/role/permission/user-rbac) | `app/(protected)/admin/rbac/`                | `lib/schemas/rbac-schema.ts` (separate `RbacFormState` shape — see `lib/utils/action-utils.ts`) |
+| Feature                 | Action                                                   | Form                                         | Schema                                                                                                                 |
+| ----------------------- | -------------------------------------------------------- | -------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------- |
+| Customer login / signup | `actions/auth-actions.ts`                                | `app/(public)/auth/customer/_components/`    | `@/app/(public)/auth/_schemas/auth-schema.ts`                                                                          |
+| Court booking           | `actions/booking-actions.ts`                             | `components/shared/booking-panel-client.tsx` | `@/app/(public)/courts/[id]/_schemas/booking-schema.ts`                                                                |
+| RBAC admin CRUD         | `actions/*-actions.ts` (group/role/permission/user-rbac) | `app/(protected)/admin/rbac/`                | `lib/schemas/rbac-schema.ts` (legacy centralized — see §1a; new schemas co-locate under the form's `_schemas/` folder) |
 
 ---
 
