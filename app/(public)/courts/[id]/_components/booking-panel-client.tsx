@@ -37,7 +37,7 @@ import {
 import { useRouter } from 'next/navigation';
 import { CheckoutFormContent } from './booking-checkout-form';
 import { BookingConfirmation } from './booking-confirmation';
-import { getEndTimeFromSelection } from './_lib/slot-helpers';
+import { getEndTimeFromSelection } from '../_lib/slot-helpers';
 
 interface CourtWithId extends CourtDTO {
   courtId: number;
