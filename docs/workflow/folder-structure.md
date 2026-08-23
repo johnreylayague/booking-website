@@ -5,20 +5,20 @@ Annotated map of the project root. Pair with `docs/notes/layered-architecture.md
 
 ## Top-Level Folders
 
-| Folder        | Purpose                                                                                     |
-| ------------- | ------------------------------------------------------------------------------------------- |
-| `app/`        | Next.js App Router. Route groups, layouts, pages, and route handlers.                       |
-| `actions/`    | Server Actions invoked from client components (forms, mutations).                           |
-| `components/` | React UI. `shared/` for app-specific, `ui/` for shadcn primitives.                          |
-| `constants/`  | Static lookup data — permissions, route paths, icons, timezones.                            |
-| `data/`       | Prisma queries and DTO mappings. Called by `services/`, never pages.                        |
-| `hooks/`      | Reusable React hooks (debounce, mobile breakpoint).                                         |
-| `lib/`        | Cross-cutting infra — Prisma client, better-auth setup, `cn` utility.                       |
-| `prisma/`     | `schema.prisma`, migrations, generated client, seed scripts.                                |
-| `public/`     | Static assets served as-is at the site root.                                                |
-| `services/`   | Business logic and orchestration. The only layer pages and actions call.                    |
-| `types/`      | Shared type-only declarations. No `import 'server-only'` — safe for both client and server. |
-| `utils/`      | Pure helpers (date math, formatting, action result envelopes).                              |
+| Folder        | Purpose                                                                                        |
+| ------------- | ---------------------------------------------------------------------------------------------- |
+| `app/`        | Next.js App Router. Route groups, layouts, pages, and route handlers.                          |
+| `actions/`    | Server Actions invoked from client components (forms, mutations).                              |
+| `components/` | React UI. `shared/` for app-specific, `ui/` for shadcn primitives.                             |
+| `constants/`  | Static lookup data — permissions, route paths, icons, timezones.                               |
+| `data/`       | Prisma queries and DTO mappings. Called by `services/`, never pages.                           |
+| `hooks/`      | Reusable React hooks (debounce, mobile breakpoint).                                            |
+| `lib/`        | Cross-cutting infra — Prisma client, better-auth setup, `cn` utility.                          |
+| `prisma/`     | `schema.prisma`, migrations, generated client, seed scripts.                                   |
+| `public/`     | Static assets served as-is at the site root.                                                   |
+| `services/`   | Business logic and orchestration. The only layer pages and actions call.                       |
+| `types/`      | Shared type-only declarations. No `import 'server-only'` — safe for both client and server.    |
+| `utils/`      | Pure helpers (date math, formatting, action result envelopes). **Reusable functions go here.** |
 
 Supporting files at the project root: `next.config.ts`, `proxy.ts` (request middleware),
 `eslint.config.mjs`, `prettier` config, `playwright.config.ts`, `docker-compose.yaml`,
@@ -59,7 +59,7 @@ Each role folder follows the same convention:
 ```
 (role)/
 ├── _components/           Role-scoped React components
-├── _lib/                  Role-scoped helpers (only admin has this)
+├── _lib/                  Non-reusable helpers scoped to this role (private). Reusable functions go in `utils/`.
 ├── _schema/               Zod schemas for forms in this role
 ├── <feature>/             Feature routes (e.g. bookings/, courts/, rbac/)
 ├── layout.tsx             Role layout (nav, role check)
