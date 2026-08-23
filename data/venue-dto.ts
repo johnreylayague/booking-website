@@ -160,3 +160,75 @@ export async function getVenuesPaginated(
     totalPages: Math.ceil(total / pageSize),
   };
 }
+
+/**
+ * Write-side helpers — pure prisma calls for venue CRUD.
+ *
+ * No auth, no permission checks, no coordinate parsing.
+ * `services/admin-venue-service.ts` is responsible for orchestration
+ * (auth + coordinate parsing + booking-existence guard for delete).
+ */
+
+export interface CreateVenueInput {
+  name: string;
+  address: string;
+  location: string;
+  /** Pre-stringified JSON. Pass `null` to skip coordinates. */
+  coordinates: string | null;
+}
+
+export async function createVenue(
+  input: CreateVenueInput
+): Promise<{ uuid: string; name: string }> {
+  const venue = await prisma.venue.create({
+    data: {
+      name: input.name,
+      address: input.address,
+      location: input.location,
+      coordinates: input.coordinates,
+    },
+    select: { uuid: true, name: true },
+  });
+  return { uuid: venue.uuid, name: venue.name };
+}
+
+export async function updateVenueByUuid(
+  uuid: string,
+  input: CreateVenueInput
+): Promise<{ uuid: string; name: string }> {
+  const venue = await prisma.venue.update({
+    where: { uuid },
+    data: {
+      name: input.name,
+      address: input.address,
+      location: input.location,
+      coordinates: input.coordinates,
+    },
+    select: { uuid: true, name: true },
+  });
+  return { uuid: venue.uuid, name: venue.name };
+}
+
+export async function deleteVenueByUuid(uuid: string): Promise<void> {
+  await prisma.venue.delete({ where: { uuid } });
+}
+
+/** Resolve a venue's public UUID to its DB id. Returns `null` when missing. */
+export async function findVenueDbIdByUuid(
+  uuid: string
+): Promise<number | null> {
+  const venue = await prisma.venue.findUnique({
+    where: { uuid },
+    select: { id: true },
+  });
+  return venue?.id ?? null;
+}
+
+/** Returns true when at least one booking exists for any court under this venue. */
+export async function venueHasBookings(venueId: number): Promise<boolean> {
+  const booking = await prisma.booking.findFirst({
+    where: { court: { venueId } },
+    select: { id: true },
+  });
+  return booking !== null;
+}
