@@ -150,7 +150,9 @@ export function PageFormDialog({
       );
       return;
     }
-    showErrorToast(result.message);
+    showErrorToast(
+      result.message ?? 'An unexpected error occurred. Please try again.'
+    );
   };
 
   const onAddSubmit = addForm.handleSubmit((data) => {

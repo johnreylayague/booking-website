@@ -1,7 +1,7 @@
 ﻿{
     "include":  [
                     "next-env.d.ts",
-                    "app/(protected)/admin/availability/_components/availability-client.tsx"
+                    "app/(protected)/admin/pages/_components/page-form-dialog.tsx"
                 ],
     "extends":  "./tsconfig.json"
 }
