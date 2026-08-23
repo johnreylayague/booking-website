@@ -9,6 +9,7 @@ import { submitReview } from '@/actions/review-actions';
 import { reviewFormSchema } from '@/components/shared/_schema/review-schema';
 import { authClient } from '@/lib/auth-client';
 import { showErrorToast, showSuccessToast } from '@/utils/toast-utils';
+import { ActionResult } from '@/utils/action-result';
 import { Button } from '@/components/ui/button';
 import { Textarea } from '@/components/ui/textarea';
 import { Label } from '@/components/ui/label';
@@ -81,7 +82,7 @@ export function ReviewForm({
       comment: data.comment,
     });
 
-    if (result.type === 'validation') {
+    if (result.type === ActionResult.VALIDATION) {
       for (const [field, messages] of Object.entries(result.errors)) {
         if (field === 'rating' || field === 'comment') {
           setError(field, { message: messages.join(' '), type: 'server' });
@@ -92,9 +93,9 @@ export function ReviewForm({
       return;
     }
     if (
-      result.type === 'unexpected' ||
-      result.type === 'unauthorized' ||
-      result.type === 'forbidden'
+      result.type === ActionResult.UNEXPECTED ||
+      result.type === ActionResult.UNAUTHORIZED ||
+      result.type === ActionResult.FORBIDDEN
     ) {
       showErrorToast(result.message);
       return;
