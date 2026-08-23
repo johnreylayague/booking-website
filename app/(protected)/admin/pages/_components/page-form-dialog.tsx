@@ -110,47 +110,6 @@ export function PageFormDialog({
     },
   });
 
-  const handleResult = (
-    result: PageFormState,
-    setError: (k: string, v: { type: string; message: string }) => void,
-    resetFn: () => void
-  ) => {
-    if (result.type === ActionResult.SUCCESS) {
-      showSuccessToast('Page saved successfully.');
-      setOpen(false);
-      resetFn();
-      return;
-    }
-    if (result.type === ActionResult.VALIDATION) {
-      let applied = false;
-      for (const [key, messages] of Object.entries(result.errors ?? {})) {
-        if (!messages?.length) continue;
-        if (key === 'form') {
-          showErrorToast(messages.join(' '));
-          continue;
-        }
-        setError(key, { type: 'server', message: messages.join(' ') });
-        applied = true;
-      }
-      if (!applied && !result.errors?.form) showErrorToast(result.message);
-      return;
-    }
-    if (result.type === ActionResult.UNAUTHORIZED) {
-      showErrorToast(result.message);
-      return;
-    }
-    if (result.type === ActionResult.FORBIDDEN) {
-      showErrorToast(result.message);
-      return;
-    }
-    if (result.type === ActionResult.UNEXPECTED) {
-      showErrorToast(
-        result.message ?? 'An unexpected error occurred. Please try again.'
-      );
-      return;
-    }
-  };
-
   const onAddSubmit = addForm.handleSubmit(async (data) => {
     try {
       const fd = new FormData();
@@ -162,8 +121,45 @@ export function PageFormDialog({
       fd.set('sortOrder', String(data.sortOrder));
       fd.set('isActive', data.isActive ? 'true' : 'false');
       fd.set('icon', data.icon ?? '');
-      const result = await addPage(fd);
-      handleResult(result, addForm.setError as never, () => addForm.reset());
+      const result: PageFormState = await addPage(fd);
+
+      if (result.type === ActionResult.SUCCESS) {
+        showSuccessToast('Page saved successfully.');
+        setOpen(false);
+        addForm.reset();
+        return;
+      }
+      if (result.type === ActionResult.VALIDATION) {
+        let applied = false;
+        for (const [key, messages] of Object.entries(result.errors ?? {})) {
+          if (!messages?.length) continue;
+          if (key === 'form') {
+            showErrorToast(messages.join(' '));
+            continue;
+          }
+          addForm.setError(key as keyof PageFormData, {
+            type: 'server',
+            message: messages.join(' '),
+          });
+          applied = true;
+        }
+        if (!applied && !result.errors?.form) showErrorToast(result.message);
+        return;
+      }
+      if (result.type === ActionResult.UNAUTHORIZED) {
+        showErrorToast(result.message);
+        return;
+      }
+      if (result.type === ActionResult.FORBIDDEN) {
+        showErrorToast(result.message);
+        return;
+      }
+      if (result.type === ActionResult.UNEXPECTED) {
+        showErrorToast(
+          result.message ?? 'An unexpected error occurred. Please try again.'
+        );
+        return;
+      }
     } catch (error) {
       showErrorToast(
         (error as Error)?.message ?? 'Action failed. Please try again.'
@@ -182,8 +178,45 @@ export function PageFormDialog({
       fd.set('sortOrder', String(data.sortOrder));
       fd.set('isActive', data.isActive ? 'true' : 'false');
       fd.set('icon', data.icon ?? '');
-      const result = await updatePage(page.id, fd);
-      handleResult(result, editForm.setError as never, () => {});
+      const result: PageFormState = await updatePage(page.id, fd);
+
+      if (result.type === ActionResult.SUCCESS) {
+        showSuccessToast('Page saved successfully.');
+        setOpen(false);
+        editForm.reset();
+        return;
+      }
+      if (result.type === ActionResult.VALIDATION) {
+        let applied = false;
+        for (const [key, messages] of Object.entries(result.errors ?? {})) {
+          if (!messages?.length) continue;
+          if (key === 'form') {
+            showErrorToast(messages.join(' '));
+            continue;
+          }
+          editForm.setError(key as keyof PageUpdateData, {
+            type: 'server',
+            message: messages.join(' '),
+          });
+          applied = true;
+        }
+        if (!applied && !result.errors?.form) showErrorToast(result.message);
+        return;
+      }
+      if (result.type === ActionResult.UNAUTHORIZED) {
+        showErrorToast(result.message);
+        return;
+      }
+      if (result.type === ActionResult.FORBIDDEN) {
+        showErrorToast(result.message);
+        return;
+      }
+      if (result.type === ActionResult.UNEXPECTED) {
+        showErrorToast(
+          result.message ?? 'An unexpected error occurred. Please try again.'
+        );
+        return;
+      }
     } catch (error) {
       showErrorToast(
         (error as Error)?.message ?? 'Action failed. Please try again.'

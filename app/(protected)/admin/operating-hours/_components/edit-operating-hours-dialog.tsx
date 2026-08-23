@@ -1,9 +1,7 @@
 ﻿'use client';
 
 import { useForm, Controller } from 'react-hook-form';
-import { useState } from 'react';
 import { zodResolver } from '@hookform/resolvers/zod';
-import { useRouter } from 'next/navigation';
 import { showErrorToast, showEditSuccess } from '@/utils/toast-utils';
 import { Button } from '@/components/ui/button';
 import { Switch } from '@/components/ui/switch';
@@ -13,16 +11,6 @@ import {
   DialogHeader,
   DialogTitle,
 } from '@/components/ui/dialog';
-import {
-  AlertDialog,
-  AlertDialogAction,
-  AlertDialogCancel,
-  AlertDialogContent,
-  AlertDialogDescription,
-  AlertDialogFooter,
-  AlertDialogHeader,
-  AlertDialogTitle,
-} from '@/components/ui/alert-dialog';
 import { Field, FieldLabel, FieldError } from '@/components/ui/field';
 import { Loader2 } from 'lucide-react';
 import { cn } from '@/lib/utils';
@@ -69,9 +57,6 @@ export function EditOperatingHoursDialog({
   const closed = watch('closed');
   const hours = watch('hours') ?? [];
 
-  const [loginOpen, setLoginOpen] = useState(false);
-  const router = useRouter();
-
   const onSubmit = handleSubmit(async (data) => {
     try {
       const formData = new FormData();
@@ -88,8 +73,11 @@ export function EditOperatingHoursDialog({
         return;
       }
 
+      // Per form-action-pattern §6 + §8: UNAUTHORIZED is a mid-flow
+      // state. Toast the message; do not auto-redirect — the user can
+      // navigate or retry as they choose.
       if (result.type === ActionResult.UNAUTHORIZED) {
-        setLoginOpen(true);
+        showErrorToast(result.message);
         return;
       }
 
@@ -254,22 +242,6 @@ export function EditOperatingHoursDialog({
           </div>
         </form>
       </DialogContent>
-      <AlertDialog open={loginOpen} onOpenChange={setLoginOpen}>
-        <AlertDialogContent>
-          <AlertDialogHeader>
-            <AlertDialogTitle>Login Required</AlertDialogTitle>
-            <AlertDialogDescription>
-              Please log in to continue.
-            </AlertDialogDescription>
-          </AlertDialogHeader>
-          <AlertDialogFooter>
-            <AlertDialogCancel>Cancel</AlertDialogCancel>
-            <AlertDialogAction onClick={() => router.push('/login')}>
-              Log In
-            </AlertDialogAction>
-          </AlertDialogFooter>
-        </AlertDialogContent>
-      </AlertDialog>
     </Dialog>
   );
 }

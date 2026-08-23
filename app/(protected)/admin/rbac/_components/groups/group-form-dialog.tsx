@@ -56,8 +56,45 @@ export function GroupFormDialog({ mode, group }: GroupFormDialogProps) {
       fd.set('slug', data.slug);
       fd.set('name', data.name);
       fd.set('description', data.description ?? '');
-      const result = await addGroup(fd);
-      handleResult(result, addForm.setError as never, () => addForm.reset());
+      const result: RbacFormState = await addGroup(fd);
+
+      if (result.type === ActionResult.SUCCESS) {
+        showSuccessToast(result.message ?? 'Group saved successfully.');
+        setOpen(false);
+        addForm.reset();
+        return;
+      }
+      if (result.type === ActionResult.VALIDATION) {
+        let applied = false;
+        for (const [key, messages] of Object.entries(result.errors ?? {})) {
+          if (!messages?.length) continue;
+          if (key === 'form') {
+            showErrorToast(messages.join(' '));
+            continue;
+          }
+          addForm.setError(key as keyof GroupFormData, {
+            type: 'server',
+            message: messages.join(' '),
+          });
+          applied = true;
+        }
+        if (!applied && !result.errors?.form) showErrorToast(result.message);
+        return;
+      }
+      if (result.type === ActionResult.UNAUTHORIZED) {
+        showErrorToast(result.message);
+        return;
+      }
+      if (result.type === ActionResult.FORBIDDEN) {
+        showErrorToast(result.message);
+        return;
+      }
+      if (result.type === ActionResult.UNEXPECTED) {
+        showErrorToast(
+          result.message ?? 'An unexpected error occurred. Please try again.'
+        );
+        return;
+      }
     } catch (error) {
       showErrorToast(
         (error as Error)?.message ?? 'Action failed. Please try again.'
@@ -71,55 +108,54 @@ export function GroupFormDialog({ mode, group }: GroupFormDialogProps) {
       const fd = new FormData();
       fd.set('name', data.name);
       fd.set('description', data.description ?? '');
-      const result = await updateGroup(group.id, fd);
-      handleResult(result, editForm.setError as never, () => {});
+      const result: RbacFormState = await updateGroup(group.id, fd);
+
+      if (result.type === ActionResult.SUCCESS) {
+        showSuccessToast(result.message ?? 'Group saved successfully.');
+        setOpen(false);
+        editForm.reset({
+          name: data.name,
+          description: data.description ?? '',
+        });
+        return;
+      }
+      if (result.type === ActionResult.VALIDATION) {
+        let applied = false;
+        for (const [key, messages] of Object.entries(result.errors ?? {})) {
+          if (!messages?.length) continue;
+          if (key === 'form') {
+            showErrorToast(messages.join(' '));
+            continue;
+          }
+          editForm.setError(key as keyof GroupEditData, {
+            type: 'server',
+            message: messages.join(' '),
+          });
+          applied = true;
+        }
+        if (!applied && !result.errors?.form) showErrorToast(result.message);
+        return;
+      }
+      if (result.type === ActionResult.UNAUTHORIZED) {
+        showErrorToast(result.message);
+        return;
+      }
+      if (result.type === ActionResult.FORBIDDEN) {
+        showErrorToast(result.message);
+        return;
+      }
+      if (result.type === ActionResult.UNEXPECTED) {
+        showErrorToast(
+          result.message ?? 'An unexpected error occurred. Please try again.'
+        );
+        return;
+      }
     } catch (error) {
       showErrorToast(
         (error as Error)?.message ?? 'Action failed. Please try again.'
       );
     }
   });
-
-  const handleResult = (
-    result: RbacFormState,
-    setError: (k: string, v: { type: string; message: string }) => void,
-    resetFn: () => void
-  ) => {
-    if (result.type === ActionResult.SUCCESS) {
-      showSuccessToast(result.message ?? 'Group saved successfully.');
-      setOpen(false);
-      resetFn();
-      return;
-    }
-    if (result.type === ActionResult.VALIDATION) {
-      let applied = false;
-      for (const [key, messages] of Object.entries(result.errors ?? {})) {
-        if (!messages?.length) continue;
-        if (key === 'form') {
-          showErrorToast(messages.join(' '));
-          continue;
-        }
-        setError(key, { type: 'server', message: messages.join(' ') });
-        applied = true;
-      }
-      if (!applied && !result.errors?.form) showErrorToast(result.message);
-      return;
-    }
-    if (result.type === ActionResult.UNAUTHORIZED) {
-      showErrorToast(result.message);
-      return;
-    }
-    if (result.type === ActionResult.FORBIDDEN) {
-      showErrorToast(result.message);
-      return;
-    }
-    if (result.type === ActionResult.UNEXPECTED) {
-      showErrorToast(
-        result.message ?? 'An unexpected error occurred. Please try again.'
-      );
-      return;
-    }
-  };
 
   return (
     <Dialog

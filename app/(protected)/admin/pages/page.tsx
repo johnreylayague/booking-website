@@ -40,16 +40,19 @@ export default async function AdminPagesPage({ searchParams }: PageProps) {
     throw new Error(result.message);
   }
   const { pages, total, totalPages, permissionsLookup } = result.data;
+
+  // getPageRbacCapabilities returns either PageRbacCapabilities (plain object,
+  // no `type` field) OR a RequirePermissionResult (discriminated by `type`).
+  // Discriminate via `'type' in` so TS narrows without an `as` cast.
+  // UNAUTHORIZED/FORBIDDEN fall back to "no edit permissions"; the user
+  // can still view the page list.
   const capabilitiesResult = await getPageRbacCapabilities(user.id);
-  // Narrow via property presence first, then explicit ActionResult.* discrimination
-  if (
-    'type' in capabilitiesResult &&
-    (capabilitiesResult.type === ActionResult.UNAUTHORIZED ||
-      capabilitiesResult.type === ActionResult.FORBIDDEN)
-  ) {
-    // Fall back to no capabilities
+  let capabilities: PageRbacCapabilities;
+  if ('type' in capabilitiesResult) {
+    capabilities = { canCreate: false, canUpdate: false, canDelete: false };
+  } else {
+    capabilities = capabilitiesResult;
   }
-  const capabilities = capabilitiesResult as PageRbacCapabilities;
 
   return (
     <div className="space-y-6">
