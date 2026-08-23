@@ -38,18 +38,22 @@ function parseVenueCoordinates(
   } catch {
     return 'invalid_json';
   }
+  interface ParsedCoords {
+    lat: number;
+    lng: number;
+  }
+  const coords = parsed as ParsedCoords;
   if (
     typeof parsed !== 'object' ||
     parsed === null ||
-    typeof (parsed as Record<string, unknown>).lat !== 'number' ||
-    typeof (parsed as Record<string, unknown>).lng !== 'number' ||
-    !Number.isFinite((parsed as Record<string, unknown>).lat) ||
-    !Number.isFinite((parsed as Record<string, unknown>).lng)
+    typeof coords.lat !== 'number' ||
+    typeof coords.lng !== 'number' ||
+    !Number.isFinite(coords.lat) ||
+    !Number.isFinite(coords.lng)
   ) {
     return 'invalid_format';
   }
-  const lat = (parsed as Record<string, unknown>).lat as number;
-  const lng = (parsed as Record<string, unknown>).lng as number;
+  const { lat, lng } = coords;
   if (lat < -90 || lat > 90 || lng < -180 || lng > 180) {
     return 'invalid_format';
   }

@@ -100,14 +100,7 @@ export async function addCourt(formData: FormData): Promise<CourtFormState> {
     const rawJsonList = data.images;
     let parsedUrls: string[] = [];
     if (rawJsonList) {
-      try {
-        parsedUrls = JSON.parse(rawJsonList) as string[];
-      } catch {
-        parsedUrls = rawJsonList
-          .split(',')
-          .map((s) => s.trim())
-          .filter(Boolean);
-      }
+      parsedUrls = JSON.parse(rawJsonList) as string[];
     }
 
     const newUrls: string[] = [];
@@ -264,14 +257,7 @@ export async function updateCourt(
     const rawJsonList = data.images;
     let parsedUrls: string[] = [];
     if (rawJsonList) {
-      try {
-        parsedUrls = JSON.parse(rawJsonList) as string[];
-      } catch {
-        parsedUrls = rawJsonList
-          .split(',')
-          .map((s) => s.trim())
-          .filter(Boolean);
-      }
+      parsedUrls = JSON.parse(rawJsonList) as string[];
     }
 
     const newUrls: string[] = [];

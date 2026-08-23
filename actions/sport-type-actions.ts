@@ -13,6 +13,17 @@ import {
 import { requireAuth } from '@/actions/auth-actions';
 import { ROUTES } from '@/constants/routes-paths';
 
+function isPrismaClientKnownRequestError(
+  error: unknown
+): error is { code: string; clientVersion: string } {
+  return (
+    typeof error === 'object' &&
+    error !== null &&
+    'code' in error &&
+    'clientVersion' in error
+  );
+}
+
 async function getSportTypeId(uuid: string): Promise<number> {
   const sportType = await prisma.sportType.findUnique({ where: { uuid } });
   if (!sportType) throw new Error('Sport type not found');
@@ -49,12 +60,7 @@ export async function addSportType(
     };
   } catch (error) {
     // P2002 = unique constraint violation on name
-    if (
-      typeof error === 'object' &&
-      error !== null &&
-      'code' in error &&
-      (error as { code?: unknown }).code === 'P2002'
-    ) {
+    if (isPrismaClientKnownRequestError(error) && error.code === 'P2002') {
       return {
         type: ActionResult.VALIDATION,
         message: 'Please fix the highlighted fields',
@@ -101,12 +107,7 @@ export async function updateSportType(
     };
   } catch (error) {
     // P2002 = unique constraint violation on name
-    if (
-      typeof error === 'object' &&
-      error !== null &&
-      'code' in error &&
-      (error as { code?: unknown }).code === 'P2002'
-    ) {
+    if (isPrismaClientKnownRequestError(error) && error.code === 'P2002') {
       return {
         type: ActionResult.VALIDATION,
         message: 'Please fix the highlighted fields',

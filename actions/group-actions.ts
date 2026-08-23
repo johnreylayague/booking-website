@@ -291,11 +291,9 @@ export async function setGroupMembers(
           currentUserId,
           currentUserId,
           {
-            proposedGroupIds: [
-              ...[...currentSet].filter(
-                (g) => (g as unknown as number) !== groupId
-              ),
-            ] as unknown as number[],
+            proposedGroupIds: Array.from(currentSet)
+              .filter((g) => Number(g) !== groupId)
+              .map(Number),
           }
         );
       }

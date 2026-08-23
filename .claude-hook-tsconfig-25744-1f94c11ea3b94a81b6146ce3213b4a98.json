@@ -1,0 +1,7 @@
+﻿{
+    "include":  [
+                    "next-env.d.ts",
+                    "app/(protected)/admin/courts/_components/edit-court-dialog.tsx"
+                ],
+    "extends":  "./tsconfig.json"
+}

@@ -1,0 +1,7 @@
+﻿{
+    "include":  [
+                    "next-env.d.ts",
+                    "app/(protected)/admin/venues/_components/add-venue-form.tsx"
+                ],
+    "extends":  "./tsconfig.json"
+}

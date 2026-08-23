@@ -105,7 +105,8 @@ export function EditCourtDialog({
   };
 
   const onSubmit = handleSubmit(async (data: CourtFormData) => {
-    startTransition(async () => {
+    try {
+      startTransition(async () => {
       const formData = new FormData();
       Object.entries(data).forEach(([key, value]) => {
         if (value !== undefined) formData.set(key, value);

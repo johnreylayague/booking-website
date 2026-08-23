@@ -243,18 +243,7 @@ export async function createUserAsAdmin(
       phoneNumber: '',
       profileStatus: ProfileStatus.ACTIVE,
     });
-  } catch (err) {
-    if (isAPIError(err)) {
-      return {
-        type: ActionResult.VALIDATION,
-        message: err.message ?? 'Sign-up failed.',
-        errors: {},
-      };
-    }
-    return mapErrorToFormState(err);
-  }
 
-  try {
     await prisma.$transaction(async (tx) => {
       if (groupIds.length) await verifyGroupIdsExist(tx, groupIds);
       if (roleIds.length) await verifyRoleIdsExist(tx, roleIds);
@@ -273,6 +262,13 @@ export async function createUserAsAdmin(
       }
     });
   } catch (err) {
+    if (isAPIError(err)) {
+      return {
+        type: ActionResult.VALIDATION,
+        message: err.message ?? 'Sign-up failed.',
+        errors: {},
+      };
+    }
     return mapErrorToFormState(err);
   }
 
