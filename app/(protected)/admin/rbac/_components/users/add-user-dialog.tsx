@@ -112,7 +112,9 @@ export function AddUserDialog({
           );
           return;
         }
-        showErrorToast(result.message ?? 'Unexpected response.');
+        showErrorToast(
+          (result as { message?: string }).message ?? 'Unexpected response.'
+        );
       });
     } catch (error) {
       showErrorToast(

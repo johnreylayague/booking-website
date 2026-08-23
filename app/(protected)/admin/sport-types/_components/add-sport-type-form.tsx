@@ -30,44 +30,42 @@ export function AddSportTypeForm({ onSuccess }: AddSportTypeFormProps) {
 
   const onSubmit = handleSubmit(async (data: SportTypeFormData) => {
     try {
-      startTransition(async () => {
-        const result = await addSportType(data);
+      const result = await addSportType(data);
 
-        if (result.type === ActionResult.SUCCESS) {
-          showSuccessToast(`Sport type ${result.sportType.name} created`);
-          onSuccess?.();
-          return;
-        }
+      if (result.type === ActionResult.SUCCESS) {
+        showSuccessToast(`Sport type ${result.sportType.name} created`);
+        onSuccess?.();
+        return;
+      }
 
-        if (result.type === ActionResult.VALIDATION) {
-          Object.entries(result.errors).forEach(([field, messages]) => {
-            if (Array.isArray(messages)) {
-              messages.forEach((message) => {
-                setError(field as keyof SportTypeFormData, {
-                  message,
-                  type: 'server',
-                });
+      if (result.type === ActionResult.VALIDATION) {
+        Object.entries(result.errors).forEach(([field, messages]) => {
+          if (Array.isArray(messages)) {
+            messages.forEach((message) => {
+              setError(field as keyof SportTypeFormData, {
+                message,
+                type: 'server',
               });
-            }
-          });
-          return;
-        }
+            });
+          }
+        });
+        return;
+      }
 
-        if (result.type === ActionResult.UNAUTHORIZED) {
-          showErrorToast(result.message);
-          return;
-        }
+      if (result.type === ActionResult.UNAUTHORIZED) {
+        showErrorToast(result.message);
+        return;
+      }
 
-        if (result.type === ActionResult.FORBIDDEN) {
-          showErrorToast(result.message);
-          return;
-        }
+      if (result.type === ActionResult.FORBIDDEN) {
+        showErrorToast(result.message);
+        return;
+      }
 
-        if (result.type === ActionResult.UNEXPECTED) {
-          showErrorToast(result.message);
-          return;
-        }
-      });
+      if (result.type === ActionResult.UNEXPECTED) {
+        showErrorToast(result.message);
+        return;
+      }
     } catch (error) {
       showErrorToast(
         error instanceof Error
@@ -117,8 +115,8 @@ export function AddSportTypeForm({ onSuccess }: AddSportTypeFormProps) {
       />
 
       <div className="flex justify-end gap-2 pt-4">
-        <Button type="submit" disabled={isPending}>
-          {isPending ? (
+        <Button type="submit" disabled={formState.isSubmitting}>
+          {formState.isSubmitting ? (
             <>
               <Loader2 className="mr-2 size-4 animate-spin" />
               Adding...

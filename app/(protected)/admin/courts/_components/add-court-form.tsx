@@ -1,6 +1,6 @@
 ﻿'use client';
 
-import { useState } from 'react';
+import { useState, useTransition } from 'react';
 import { useForm, Controller } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { addCourt } from '@/actions/court-actions';
@@ -54,7 +54,7 @@ export function AddCourtForm({
     }
   );
 
-  const [isPending, startTransition] = useTransition();
+  const [formState.isSubmitting, startTransition] = useTransition();
   // Track selected images so the form can append them to FormData on submit
   const [selectedImages, setSelectedImages] = useState<{
     kept: string[];
@@ -313,8 +313,8 @@ export function AddCourtForm({
       />
 
       <div className="flex justify-end gap-2 pt-4">
-        <Button type="submit" disabled={isPending || formState.isSubmitting}>
-          {isPending || formState.isSubmitting ? (
+        <Button type="submit" disabled={formState.isSubmitting || formState.isSubmitting}>
+          {formState.isSubmitting || formState.isSubmitting ? (
             <>
               <Loader2 className="mr-2 size-4 animate-spin" />
               Adding...

@@ -1,6 +1,6 @@
 ﻿'use client';
 
-import { useState, useRef } from 'react';
+import { useState, useRef, useTransition } from 'react';
 import { useForm, Controller } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { showEditSuccess, showErrorToast } from '@/utils/toast-utils';
@@ -77,7 +77,7 @@ export function EditCourtDialog({
   const parsedLng = parseFloat(watchedLng ?? '');
   const hasCoords = !isNaN(parsedLat) && !isNaN(parsedLng);
 
-  const [isPending, startTransition] = useTransition();
+  const [formState.isSubmitting, startTransition] = useTransition();
   // Track selected images via state (drives JSX thumbnails) and a ref (read in onSubmit)
   const [selectedImages, _setSelectedImages] = useState<{
     kept: string[];
@@ -465,8 +465,8 @@ export function EditCourtDialog({
             >
               Cancel
             </Button>
-            <Button type="submit" disabled={isPending}>
-              {isPending ? (
+            <Button type="submit" disabled={formState.isSubmitting}>
+              {formState.isSubmitting ? (
                 <>
                   <Loader2 className="mr-2 size-4 animate-spin" />
                   Saving...

@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useEffect, useState, useTransition } from 'react';
 import { useForm, Controller, useWatch } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { PlusIcon, Loader2 } from 'lucide-react';
@@ -35,7 +35,7 @@ export function PermissionFormDialog({
   permission,
 }: PermissionFormDialogProps) {
   const [open, setOpen] = useState(false);
-  const [isPending, startTransition] = useTransition();
+  const [formState.isSubmitting, startTransition] = useTransition();
 
   const initialKey =
     mode === 'edit' && permission ? permission.key : 'example.view';
@@ -116,7 +116,10 @@ export function PermissionFormDialog({
           );
           return;
         }
-        showErrorToast(result.message);
+        showErrorToast(
+          (result as { message?: string }).message ??
+            'An unexpected error occurred. Please try again.'
+        );
       });
     } catch (error) {
       showErrorToast(
@@ -205,12 +208,12 @@ export function PermissionFormDialog({
               type="button"
               variant="outline"
               onClick={() => setOpen(false)}
-              disabled={isPending}
+              disabled={formState.isSubmitting}
             >
               Cancel
             </Button>
-            <Button type="submit" disabled={isPending}>
-              {isPending ? (
+            <Button type="submit" disabled={formState.isSubmitting}>
+              {formState.isSubmitting ? (
                 <>
                   <Loader2 className="mr-2 size-4 animate-spin" />
                   Saving…

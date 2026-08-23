@@ -56,7 +56,7 @@ export function PageFormDialog({
   permissionsLookup,
 }: PageFormDialogProps) {
   const [open, setOpen] = useState(false);
-  const [isPending, startTransition] = useTransition();
+  const [formState.isSubmitting, startTransition] = useTransition();
   const isAdd = mode === 'add';
 
   // Mirrors the item shape used by the /admin/rbac permissions modal
@@ -413,12 +413,12 @@ export function PageFormDialog({
                 type="button"
                 variant="outline"
                 onClick={() => setOpen(false)}
-                disabled={isPending}
+                disabled={formState.isSubmitting}
               >
                 Cancel
               </Button>
-              <Button type="submit" disabled={isPending}>
-                {isPending ? (
+              <Button type="submit" disabled={formState.isSubmitting}>
+                {formState.isSubmitting ? (
                   <>
                     <Loader2 className="size-4 mr-2 animate-spin" />
                     Adding…
@@ -604,12 +604,12 @@ export function PageFormDialog({
                 type="button"
                 variant="outline"
                 onClick={() => setOpen(false)}
-                disabled={isPending}
+                disabled={formState.isSubmitting}
               >
                 Cancel
               </Button>
-              <Button type="submit" disabled={isPending}>
-                {isPending ? (
+              <Button type="submit" disabled={formState.isSubmitting}>
+                {formState.isSubmitting ? (
                   <>
                     <Loader2 className="size-4 mr-2 animate-spin" />
                     Saving…

@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { useState, useTransition } from 'react';
 import { useForm, Controller } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { PlusIcon, Loader2 } from 'lucide-react';
@@ -35,7 +35,7 @@ interface RoleFormDialogProps {
 
 export function RoleFormDialog({ mode, role }: RoleFormDialogProps) {
   const [open, setOpen] = useState(false);
-  const [isPending, startTransition] = useTransition();
+  const [formState.isSubmitting, startTransition] = useTransition();
 
   // add mode uses RoleFormData (slug + name + desc)
   // edit mode uses RoleEditData (name + desc — slug is immutable)
@@ -130,7 +130,10 @@ export function RoleFormDialog({ mode, role }: RoleFormDialogProps) {
       );
       return;
     }
-    showErrorToast(result.message);
+    showErrorToast(
+      (result as { message?: string }).message ??
+        'An unexpected error occurred. Please try again.'
+    );
   };
 
   return (
@@ -223,12 +226,12 @@ export function RoleFormDialog({ mode, role }: RoleFormDialogProps) {
                 type="button"
                 variant="outline"
                 onClick={() => setOpen(false)}
-                disabled={isPending}
+                disabled={formState.isSubmitting}
               >
                 Cancel
               </Button>
-              <Button type="submit" disabled={isPending}>
-                {isPending ? (
+              <Button type="submit" disabled={formState.isSubmitting}>
+                {formState.isSubmitting ? (
                   <>
                     <Loader2 className="mr-2 size-4 animate-spin" />
                     Adding…
@@ -284,12 +287,12 @@ export function RoleFormDialog({ mode, role }: RoleFormDialogProps) {
                 type="button"
                 variant="outline"
                 onClick={() => setOpen(false)}
-                disabled={isPending}
+                disabled={formState.isSubmitting}
               >
                 Cancel
               </Button>
-              <Button type="submit" disabled={isPending}>
-                {isPending ? (
+              <Button type="submit" disabled={formState.isSubmitting}>
+                {formState.isSubmitting ? (
                   <>
                     <Loader2 className="mr-2 size-4 animate-spin" />
                     Saving…

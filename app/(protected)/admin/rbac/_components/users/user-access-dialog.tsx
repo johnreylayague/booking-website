@@ -94,6 +94,21 @@ export function UserAccessDialog({
           );
           return;
         }
+        if (groupResult.type === ActionResult.UNAUTHORIZED) {
+          showErrorToast(groupResult.message);
+          return;
+        }
+        if (groupResult.type === ActionResult.FORBIDDEN) {
+          showErrorToast(groupResult.message);
+          return;
+        }
+        if (groupResult.type === ActionResult.UNEXPECTED) {
+          showErrorToast(
+            groupResult.message ??
+              'An unexpected error occurred. Please try again.'
+          );
+          return;
+        }
 
         const fdR = new FormData();
         fdR.set('userId', user.id);
@@ -102,6 +117,21 @@ export function UserAccessDialog({
         if (roleResult.type === ActionResult.VALIDATION) {
           showErrorToast(
             roleResult.errors?.form?.join(' ') ?? 'Failed to update roles.'
+          );
+          return;
+        }
+        if (roleResult.type === ActionResult.UNAUTHORIZED) {
+          showErrorToast(roleResult.message);
+          return;
+        }
+        if (roleResult.type === ActionResult.FORBIDDEN) {
+          showErrorToast(roleResult.message);
+          return;
+        }
+        if (roleResult.type === ActionResult.UNEXPECTED) {
+          showErrorToast(
+            roleResult.message ??
+              'An unexpected error occurred. Please try again.'
           );
           return;
         }

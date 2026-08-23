@@ -46,44 +46,42 @@ export function EditVenueDialog({
 
   const onSubmit = handleSubmit(async (data: VenueFormData) => {
     try {
-      startTransition(async () => {
-        const result = await updateVenue(venue.uuid, data);
+      const result = await updateVenue(venue.uuid, data);
 
-        if (result.type === ActionResult.SUCCESS) {
-          showVenueEditSuccess(data.name);
-          onOpenChange(false);
-          return;
-        }
+      if (result.type === ActionResult.SUCCESS) {
+        showVenueEditSuccess(data.name);
+        onOpenChange(false);
+        return;
+      }
 
-        if (result.type === ActionResult.VALIDATION) {
-          Object.entries(result.errors).forEach(([field, messages]) => {
-            if (Array.isArray(messages)) {
-              messages.forEach((message) => {
-                setError(field as keyof VenueFormData, {
-                  message,
-                  type: 'server',
-                });
+      if (result.type === ActionResult.VALIDATION) {
+        Object.entries(result.errors).forEach(([field, messages]) => {
+          if (Array.isArray(messages)) {
+            messages.forEach((message) => {
+              setError(field as keyof VenueFormData, {
+                message,
+                type: 'server',
               });
-            }
-          });
-          return;
-        }
+            });
+          }
+        });
+        return;
+      }
 
-        if (result.type === ActionResult.UNAUTHORIZED) {
-          showErrorToast(result.message);
-          return;
-        }
+      if (result.type === ActionResult.UNAUTHORIZED) {
+        showErrorToast(result.message);
+        return;
+      }
 
-        if (result.type === ActionResult.FORBIDDEN) {
-          showErrorToast(result.message);
-          return;
-        }
+      if (result.type === ActionResult.FORBIDDEN) {
+        showErrorToast(result.message);
+        return;
+      }
 
-        if (result.type === ActionResult.UNEXPECTED) {
-          showErrorToast(result.message);
-          return;
-        }
-      });
+      if (result.type === ActionResult.UNEXPECTED) {
+        showErrorToast(result.message);
+        return;
+      }
     } catch (error) {
       showErrorToast(
         error instanceof Error
@@ -190,8 +188,8 @@ export function EditVenueDialog({
             >
               Cancel
             </Button>
-            <Button type="submit" disabled={isPending}>
-              {isPending ? (
+            <Button type="submit" disabled={formState.isSubmitting}>
+              {formState.isSubmitting ? (
                 <>
                   <Loader2 className="mr-2 size-4 animate-spin" />
                   Saving...
