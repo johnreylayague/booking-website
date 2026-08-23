@@ -39,7 +39,7 @@ app/(<route>)/<feature>/_components/
                            └─ UNEXPECTED  → toast
 ```
 
-The form's `onSubmit` runs **inside** `handleSubmit`; `formState.isSubmitting` drives the submit-button pending state (per `docs/notes/code-format.md#14`). Do not wrap in `useTransition`.
+The form's `onSubmit` runs **inside** `handleSubmit`; `formState.isSubmitting` drives the submit-button pending state. Do not wrap in `useTransition`.
 
 ---
 
@@ -129,10 +129,11 @@ export async function <featureAction>(
 }
 ```
 
-**Rules** (per `docs/notes/code-format.md`):
+**Rules:**
+
 - `'use server'` at the top — the file is the transport.
 - Return value, never throw — TS class info is lost across the boundary.
-- `redirect()` does **not** belong here (rule #9). The client navigates via `router.push` + `router.refresh`.
+- `redirect()` does **not** belong here. The client navigates via `router.push` + `router.refresh`.
 - For Better Auth failures, branch on `isAPIError(error)` and return `UNAUTHORIZED`.
 
 ---
@@ -211,25 +212,26 @@ export function <Feature>Form() {
 }
 ```
 
-**Rules** (per `docs/notes/code-format.md`):
-- Use `formState.isSubmitting` for the submit-pending UI (rule #14). Do **not** wrap in `useTransition`.
+**Rules:**
+
+- Use `formState.isSubmitting` for the submit-pending UI. Do **not** wrap in `useTransition`.
 - Type guards use `ActionResult.*` constants — never string literals (matches `docs/notes/layered-architecture.md`).
-- Handlers above `return` (rule #11). State/hooks grouped at top (rule #12).
+- Handlers above `return`. State/hooks grouped at top.
 - `Object.entries(result.errors)` only runs on `VALIDATION` — TS narrows the union before the loop.
 
 ---
 
 ## 6. Type-guard table
 
-| `result.type` | Client action |
-|---|---|
-| `ActionResult.SUCCESS` | Side effect (set state, advance step) + `router.push(<route>)` + `router.refresh()` |
-| `ActionResult.VALIDATION` | `showFormError(result.message)`, then `setError(field, { message, type: 'server' })` per field |
+| `result.type`               | Client action                                                                                                         |
+| --------------------------- | --------------------------------------------------------------------------------------------------------------------- |
+| `ActionResult.SUCCESS`      | Side effect (set state, advance step) + `router.push(<route>)` + `router.refresh()`                                   |
+| `ActionResult.VALIDATION`   | `showFormError(result.message)`, then `setError(field, { message, type: 'server' })` per field                        |
 | `ActionResult.UNAUTHORIZED` | `showErrorToast(result.message)`. Do **not** auto-redirect — reuse an existing `AlertDialog` if the user is mid-flow. |
-| `ActionResult.FORBIDDEN` | `showErrorToast(result.message)` |
-| `ActionResult.NOT_FOUND` | `showErrorToast(result.message)` (or `notFound()` from a server caller) |
-| `ActionResult.CONFLICT` | `showFormError(result.message)` + `setError` per field |
-| `ActionResult.UNEXPECTED` | `showErrorToast(result.message)` |
+| `ActionResult.FORBIDDEN`    | `showErrorToast(result.message)`                                                                                      |
+| `ActionResult.NOT_FOUND`    | `showErrorToast(result.message)` (or `notFound()` from a server caller)                                               |
+| `ActionResult.CONFLICT`     | `showFormError(result.message)` + `setError` per field                                                                |
+| `ActionResult.UNEXPECTED`   | `showErrorToast(result.message)`                                                                                      |
 
 Only handle the branches the action actually returns. With a narrow union, TS narrows `result.data` after the last explicit guard — no `!== SUCCESS` fallback needed.
 
@@ -249,9 +251,9 @@ Only handle the branches the action actually returns. With a narrow union, TS na
 
 - **String-literal discriminators** — `if (result.type === 'success')`. Use `ActionResult.SUCCESS`.
 - **Property-presence discrimination** — `if (result?.errors)` (current admin/staff/cashier login form style). Brittle: silent fall-through on non-validation branches. Switch to `result.type === ActionResult.VALIDATION`.
-- **`useTransition` wrapping RHF submit** — flicker between `isPending` and `isSubmitting`. Use `formState.isSubmitting` only (rule #14).
+- **`useTransition` wrapping RHF submit** — flicker between `isPending` and `isSubmitting`. Use `formState.isSubmitting` only.
 - **Throwing from the action** for known failure modes — TS class info is lost across the boundary; client sees plain `Error`. Return a branch instead.
-- **`redirect()` inside the action** — violates rule #9 (`redirect()` lives in pages/layouts). The client navigates.
+- **`redirect()` inside the action** — `redirect()` lives in pages/layouts. The client navigates.
 - **Auto-redirect on `UNAUTHORIZED`** — the user is mid-flow. Reuse an existing `AlertDialog` or `showErrorToast`.
 - **Helper-unwrapping the result** — `unwrap(result)`. Inline the per-branch guards so the union stays visible at the call site.
 - **`as` casts on `result.data`** — let TS narrow. If narrowing is awkward, the union is too wide; trim it.
@@ -264,16 +266,14 @@ Only handle the branches the action actually returns. With a narrow union, TS na
 File paths only — **never line numbers**. This doc is a format guide, not a
 mirror of the code; line references rot on the next edit.
 
-| Feature | Action | Form | Schema |
-|---|---|---|---|
-| Customer login / signup | `actions/auth-actions.ts` | `app/(public)/auth/customer/_components/` | `lib/schemas/auth-schema.ts` |
-| Court booking | `actions/booking-actions.ts` | `components/shared/booking-panel-client.tsx` | `lib/schemas/booking-schema.ts` |
-| RBAC admin CRUD | `actions/*-actions.ts` (group/role/permission/user-rbac) | `app/(protected)/admin/rbac/` | `lib/schemas/rbac-schema.ts` (separate `RbacFormState` shape — see `lib/utils/action-utils.ts`) |
+| Feature                 | Action                                                   | Form                                         | Schema                                                                                          |
+| ----------------------- | -------------------------------------------------------- | -------------------------------------------- | ----------------------------------------------------------------------------------------------- |
+| Customer login / signup | `actions/auth-actions.ts`                                | `app/(public)/auth/customer/_components/`    | `lib/schemas/auth-schema.ts`                                                                    |
+| Court booking           | `actions/booking-actions.ts`                             | `components/shared/booking-panel-client.tsx` | `lib/schemas/booking-schema.ts`                                                                 |
+| RBAC admin CRUD         | `actions/*-actions.ts` (group/role/permission/user-rbac) | `app/(protected)/admin/rbac/`                | `lib/schemas/rbac-schema.ts` (separate `RbacFormState` shape — see `lib/utils/action-utils.ts`) |
 
 ---
 
 ## 10. Related
 
 - `docs/notes/layered-architecture.md` — result-union narrowing, `ActionResult` constants.
-- `docs/notes/code-format.md#14` — `formState.isSubmitting` rule.
-- `docs/notes/code-format.md#9` — `redirect()` placement rule.

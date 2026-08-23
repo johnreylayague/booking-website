@@ -43,10 +43,6 @@ npx playwright test              # E2E tests
 npx playwright test tests/<file> # Specific test file
 ```
 
-## Code Format
-
-Follow `docs/notes/code-format.md` for all code changes. Use `add-code-format-rule` skill to append new rules.
-
 ## Security Flag Rules
 
 - **Sensitive files**: `*.env`, `.env.*`, `*.pem`, `*.key`, `credentials.*`, `secrets.*`, `service-account*.json`, etc. — must be in `.gitignore` before commit.
@@ -81,14 +77,14 @@ Follow `docs/notes/code-format.md` for all code changes. Use `add-code-format-ru
 
 ### Docs Folder Structure
 
-| Folder                    | Purpose                                                        |
-| ------------------------- | -------------------------------------------------------------- |
-| `docs/workflow/`          | Architecture, PRD, developer guide, design system, conventions |
-| `docs/notes/`             | Quick-reference notes and patterns                             |
-| `docs/prisma/`            | Prisma migration and schema docs                               |
-| `docs/better-auth/`       | better-auth setup and documentation                            |
-| `docs/context/`           | Project-specific rules                                         |
-| `docs/fix/`               | Implementation errors and fixes (debug log)                    |
+| Folder              | Purpose                                                        |
+| ------------------- | -------------------------------------------------------------- |
+| `docs/workflow/`    | Architecture, PRD, developer guide, design system, conventions |
+| `docs/notes/`       | Quick-reference notes and patterns                             |
+| `docs/prisma/`      | Prisma migration and schema docs                               |
+| `docs/better-auth/` | better-auth setup and documentation                            |
+| `docs/context/`     | Project-specific rules                                         |
+| `docs/fix/`         | Implementation errors and fixes (debug log)                    |
 
 ### Key docs (entry points)
 
@@ -112,14 +108,13 @@ Process/methodology: brainstorming, writing-plans, TDD, debugging, code review. 
 
 ### Custom skills (`.claude/skills/*`)
 
-| Skill                    | Trigger                       |
-| ------------------------ | ----------------------------- |
-| `playwright-testing`     | Browser tests with Playwright |
-| `mcp-mysql`              | MySQL/MariaDB operations      |
-| `github-repo-operations` | Issues, PRs on private repo   |
+| Skill                          | Trigger                                                                                                                                                          |
+| ------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `playwright-testing`           | Browser tests with Playwright                                                                                                                                    |
+| `mcp-mysql`                    | MySQL/MariaDB operations                                                                                                                                         |
+| `github-repo-operations`       | Issues, PRs on private repo                                                                                                                                      |
 | `engineering-workflow` (agent) | Multi-phase ANALYZE → PLAN → IMPLEMENT → VERIFY workflows with persistent memory in `.claude/memory/agent/`. Routes mmx calls via `.claude/skills/mmx/SKILL.md`. |
-| `add-code-format-rule`   | Append a new numbered rule section to `docs/notes/code-format.md` using the established don't/do/why template; auto-detects next section number, append-only. |
-| `new-worktree`           | Create a new git worktree via `/new-worktree <branch-name>` (slash command only, not auto-loaded) |
+| `new-worktree`                 | Create a new git worktree via `/new-worktree <branch-name>` (slash command only, not auto-loaded)                                                                |
 
 ### MMX CLI
 
