@@ -18,7 +18,9 @@ export default async function StaffLayout({
   const staffPages = allPages.filter(
     (p) => p.pathPattern === '/staff' || p.pathPattern.startsWith('/staff/')
   );
-  const visibleHrefs = Array.from(new Set(staffPages.map((p) => p.pathPattern)));
+  const visibleHrefs = Array.from(
+    new Set(staffPages.map((p) => p.pathPattern))
+  );
 
   return (
     <div className="flex min-h-screen">
