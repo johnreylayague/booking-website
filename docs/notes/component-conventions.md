@@ -206,6 +206,66 @@ unconditional).
 
 ---
 
+## 6. Place Component-Local Interfaces Above the Component
+
+Interfaces and type aliases that exist solely to type a single component's
+props belong directly above that component. Don't wedge them between import
+blocks — keep imports together as a single block, then put the interface
+right before the component that uses it. This keeps the import section
+scannable and keeps the type next to its sole consumer.
+
+### ❌ Don't — interface split the import block
+
+```tsx
+import type { CourtDTO } from '@/data/court-dto';
+import type { TimeSlot } from '@/services/booking-service';
+
+interface CourtWithId extends CourtDTO {
+  courtId: number;
+}
+import { getAvailableSlots, bookCourt } from '@/actions/booking-actions';
+import {
+  bookingFormSchema,
+  type BookingFormData,
+  type BookingFieldErrorEntries,
+} from '@/app/(public)/courts/[id]/_schemas/booking-schema';
+// ... more imports
+```
+
+The interface sits between two import lines, so anyone scanning imports has
+to skip past it, and anyone scrolling for the component has to skip past a
+dozen imports to find the type that explains its props.
+
+### ✅ Do — imports together, interface co-located with component
+
+```tsx
+import type { CourtDTO } from '@/data/court-dto';
+import type { TimeSlot } from '@/services/booking-service';
+import { getAvailableSlots, bookCourt } from '@/actions/booking-actions';
+import {
+  bookingFormSchema,
+  type BookingFormData,
+  type BookingFieldErrorEntries,
+} from '@/app/(public)/courts/[id]/_schemas/booking-schema';
+// ... more imports
+
+interface CourtWithId extends CourtDTO {
+  courtId: number;
+}
+
+export function BookingPanelClient({ court }: { court: CourtWithId }) {
+  // ...
+}
+```
+
+One import block, then the interface, then the component. The reader meets
+the type and its only user in the same glance. If an interface is shared
+across multiple files, promote it to a module under `_schemas/`,
+`_types/`, or the relevant domain folder — don't repeat the placement
+trick in every consumer.
+
+---
+
 ## Why
 
 - **Named constants** travel better than magic strings — the import name
@@ -214,3 +274,6 @@ unconditional).
   one place and makes incomplete refactors obvious (`grep "court\."`).
 - **Trust the DTO** keeps normalization in one layer (data/) where it
   belongs, instead of letting it leak into every consumer.
+- **Co-located interfaces** keep the import block scannable and put the
+  type next to its only reader, so the component's contract is visible
+  in one glance.
