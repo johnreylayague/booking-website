@@ -151,7 +151,8 @@ export function PageFormDialog({
       return;
     }
     showErrorToast(
-      (result as { message?: string }).message ?? 'An unexpected error occurred. Please try again.'
+      (result as { message?: string }).message ??
+        'An unexpected error occurred. Please try again.'
     );
   };
 

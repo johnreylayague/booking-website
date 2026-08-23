@@ -32,15 +32,14 @@ export function EditSportTypeDialog({
   open,
   onOpenChange,
 }: EditSportTypeDialogProps) {
-  const { handleSubmit, control, setError } = useForm<SportTypeFormData>({
-    resolver: zodResolver(sportTypeFormSchema),
-    defaultValues: {
-      name: sportType.name,
-      description: sportType.description ?? '',
-    },
-  });
-
-  const [isPending, startTransition] = useTransition();
+  const { handleSubmit, control, setError, formState } =
+    useForm<SportTypeFormData>({
+      resolver: zodResolver(sportTypeFormSchema),
+      defaultValues: {
+        name: sportType.name,
+        description: sportType.description ?? '',
+      },
+    });
 
   const onSubmit = handleSubmit(async (data: SportTypeFormData) => {
     try {

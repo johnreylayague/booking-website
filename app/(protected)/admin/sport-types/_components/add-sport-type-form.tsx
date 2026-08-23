@@ -19,15 +19,14 @@ interface AddSportTypeFormProps {
 }
 
 export function AddSportTypeForm({ onSuccess }: AddSportTypeFormProps) {
-  const { handleSubmit, control, setError } = useForm<SportTypeFormData>({
-    resolver: zodResolver(sportTypeFormSchema),
-    defaultValues: {
-      name: '',
-      description: '',
-    },
-  });
-
-  const [isPending, startTransition] = useTransition();
+  const { handleSubmit, control, setError, formState } =
+    useForm<SportTypeFormData>({
+      resolver: zodResolver(sportTypeFormSchema),
+      defaultValues: {
+        name: '',
+        description: '',
+      },
+    });
 
   const onSubmit = handleSubmit(async (data: SportTypeFormData) => {
     try {
