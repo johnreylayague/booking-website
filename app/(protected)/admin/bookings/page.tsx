@@ -26,15 +26,15 @@ export default async function AdminBookingsPage({ searchParams }: PageProps) {
   );
   const search = params.search ?? '';
 
-  const {
-    items: bookings,
-    total,
-    totalPages,
-  } = await getAdminBookingsAction({
+  const result = await getAdminBookingsPage({
     page,
     pageSize,
     search,
   });
+  if (result.type === ActionResult.UNEXPECTED) {
+    throw new Error(result.message);
+  }
+  const { items: bookings, total, totalPages } = result.data;
 
   return (
     <div className="space-y-6">
