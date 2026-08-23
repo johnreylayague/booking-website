@@ -104,7 +104,9 @@ export function BookingPanelClient({ court }: { court: CourtWithId }) {
   };
 
   const handleSlotToggle = (slot: TimeSlot) => {
-    if (!slot.available) return;
+    if (!slot.available) {
+      return;
+    }
 
     setSelectedSlots((prev) => {
       const times = prev.map((s) => s.time);
@@ -114,16 +116,20 @@ export function BookingPanelClient({ court }: { court: CourtWithId }) {
         return prev.filter((s) => s.time !== slot.time);
       }
 
-      if (prev.length === 0) return [slot];
+      if (prev.length === 0) {
+        return [slot];
+      }
 
       const min = Math.min(...prev.map((s) => Number(s.time.split(':')[0])));
       const max = Math.max(...prev.map((s) => Number(s.time.split(':')[0])));
       const slotHour = Number(slot.time.split(':')[0]);
 
-      if (slotHour === min - 1)
+      if (slotHour === min - 1) {
         return [...prev, slot].sort((a, b) => a.time.localeCompare(b.time));
-      if (slotHour === max + 1)
+      }
+      if (slotHour === max + 1) {
         return [...prev, slot].sort((a, b) => a.time.localeCompare(b.time));
+      }
       return [slot];
     });
   };
