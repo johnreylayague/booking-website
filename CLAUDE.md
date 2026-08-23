@@ -26,27 +26,6 @@ Respond like a normal person, not like a chatbot.
 - Stick to what I asked.
 - Be natural and conversational.
 
-This sits alongside (not above) the **Communication Rules** below — same goal of "concise", just framed casually.
-
-## Communication Rules (Always Apply)
-
-For every response:
-
-- Answer the user's question first.
-- Summarize the concept in plain English.
-- Keep responses concise.
-- Do not dump information.
-- Only expand if the user asks.
-- **Summarize when long** — If a response spans more than 3 short paragraphs, end with a brief one-line summary capturing the core answer.
-- When explaining code or architecture, always explain:
-  - What it does
-  - Why it exists
-  - The execution flow
-- Avoid unnecessary theory.
-- Prefer practical explanations over academic ones.
-- Use simple language.
-- Break complex topics into small steps.
-
 ## Dev Commands
 
 ```bash
