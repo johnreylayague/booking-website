@@ -4,4 +4,4 @@
  */
 
 /** Fallback image shown when a court has no images. Served from /public. */
-export const COURT_CARD_FALLBACK_IMAGE = '/no-image.png';
+export const COURT_FALLBACK_IMAGE = '/no-image.png';
