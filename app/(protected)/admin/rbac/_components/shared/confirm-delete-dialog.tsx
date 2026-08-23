@@ -82,10 +82,6 @@ export function ConfirmDeleteDialog({
           showErrorToast(result.message ?? `Failed to delete ${entity}.`);
           return;
         }
-        showErrorToast(
-          (result as { message?: string }).message ??
-            `Failed to delete ${entity}.`
-        );
       });
     } catch (error) {
       showErrorToast(

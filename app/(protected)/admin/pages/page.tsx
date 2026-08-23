@@ -1,4 +1,6 @@
-// eslint-disable-next-line @typescript-eslint/no-unused-vars -- Used for RBAC: page-access gate reads user.id from session
+// eslint-disable-next-line @typescript-eslint/no-unused-vars -- Direct @/data/auth import is an acknowledged exception: this page reads
+// session identity (user.id) for getPageRbacCapabilities and for the sidebar
+// user info. See layout.tsx NOTE for the full rationale on this exception.
 import { getSessionUserDTO } from '@/data/auth';
 import { getPageRbacCapabilities } from '@/services/page-service';
 import { PagesTab } from './_components/pages-tab';

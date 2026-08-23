@@ -87,7 +87,6 @@ export function AssignmentDialog({
           );
           return;
         }
-        showErrorToast('Unexpected response.');
       });
     } catch (error) {
       showErrorToast(

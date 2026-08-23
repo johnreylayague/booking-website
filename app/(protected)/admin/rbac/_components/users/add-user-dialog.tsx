@@ -1,6 +1,6 @@
 ﻿'use client';
 
-import { useState, useTransition } from 'react';
+import { useState } from 'react';
 import { useForm, Controller, type Resolver } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { PlusIcon, Loader2 } from 'lucide-react';
@@ -40,7 +40,6 @@ export function AddUserDialog({
   rolesLookup,
 }: AddUserDialogProps) {
   const [open, setOpen] = useState(false);
-  const [isPending, startTransition] = useTransition();
   const [groupIds, setGroupIds] = useState<number[]>([]);
   const [roleIds, setRoleIds] = useState<number[]>([]);
 
@@ -59,63 +58,58 @@ export function AddUserDialog({
 
   const { control, handleSubmit, setError, reset, formState } = form;
 
-  const onSubmit = handleSubmit((data) => {
+  const onSubmit = handleSubmit(async (data) => {
     try {
-      startTransition(async () => {
-        const fd = new FormData();
-        fd.set('email', data.email);
-        fd.set('name', data.name);
-        fd.set('password', data.password);
-        for (const id of groupIds) fd.append('groupIds', String(id));
-        for (const id of roleIds) fd.append('roleIds', String(id));
+      const fd = new FormData();
+      fd.set('email', data.email);
+      fd.set('name', data.name);
+      fd.set('password', data.password);
+      for (const id of groupIds) fd.append('groupIds', String(id));
+      for (const id of roleIds) fd.append('roleIds', String(id));
 
-        const result: RbacFormState = await createUserAsAdmin(fd);
+      const result: RbacFormState = await createUserAsAdmin(fd);
 
-        if (result.type === ActionResult.SUCCESS) {
-          showSuccessToast(result.message ?? 'User created.');
-          setOpen(false);
-          reset();
-          setGroupIds([]);
-          setRoleIds([]);
-          return;
-        }
-        if (result.type === ActionResult.VALIDATION) {
-          let applied = false;
-          for (const [key, messages] of Object.entries(result.errors ?? {})) {
-            if (!messages?.length) continue;
-            if (key === 'form') {
-              showErrorToast(messages.join(' '));
-              continue;
-            }
-            setError(key as keyof AdminCreateUserData, {
-              type: 'server',
-              message: messages.join(' '),
-            });
-            applied = true;
+      if (result.type === ActionResult.SUCCESS) {
+        showSuccessToast(result.message ?? 'User created.');
+        setOpen(false);
+        reset();
+        setGroupIds([]);
+        setRoleIds([]);
+        return;
+      }
+      if (result.type === ActionResult.VALIDATION) {
+        let applied = false;
+        for (const [key, messages] of Object.entries(result.errors ?? {})) {
+          if (!messages?.length) continue;
+          if (key === 'form') {
+            showErrorToast(messages.join(' '));
+            continue;
           }
-          if (!applied && !result.errors?.form) {
-            showErrorToast('Unexpected error.');
-          }
-          return;
+          setError(key as keyof AdminCreateUserData, {
+            type: 'server',
+            message: messages.join(' '),
+          });
+          applied = true;
         }
-        if (result.type === ActionResult.UNAUTHORIZED) {
-          showErrorToast(result.message);
-          return;
+        if (!applied && !result.errors?.form) {
+          showErrorToast('Unexpected error.');
         }
-        if (result.type === ActionResult.FORBIDDEN) {
-          showErrorToast(result.message);
-          return;
-        }
-        if (result.type === ActionResult.UNEXPECTED) {
-          showErrorToast(
-            result.message ?? 'An unexpected error occurred. Please try again.'
-          );
-          return;
-        }
+        return;
+      }
+      if (result.type === ActionResult.UNAUTHORIZED) {
+        showErrorToast(result.message);
+        return;
+      }
+      if (result.type === ActionResult.FORBIDDEN) {
+        showErrorToast(result.message);
+        return;
+      }
+      if (result.type === ActionResult.UNEXPECTED) {
         showErrorToast(
-          (result as { message?: string }).message ?? 'Unexpected response.'
+          result.message ?? 'An unexpected error occurred. Please try again.'
         );
-      });
+        return;
+      }
     } catch (error) {
       showErrorToast(
         (error as Error)?.message ?? 'Action failed. Please try again.'
@@ -269,12 +263,12 @@ export function AddUserDialog({
               type="button"
               variant="outline"
               onClick={() => setOpen(false)}
-              disabled={isPending}
+              disabled={formState.isSubmitting}
             >
               Cancel
             </Button>
             <Button type="submit" disabled={formState.isSubmitting}>
-              {isPending ? (
+              {formState.isSubmitting ? (
                 <>
                   <Loader2 className="mr-2 size-4 animate-spin" />
                   Creating…

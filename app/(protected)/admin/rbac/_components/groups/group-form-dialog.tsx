@@ -119,10 +119,6 @@ export function GroupFormDialog({ mode, group }: GroupFormDialogProps) {
       );
       return;
     }
-    showErrorToast(
-      (result as { message?: string }).message ??
-        'An unexpected error occurred. Please try again.'
-    );
   };
 
   return (

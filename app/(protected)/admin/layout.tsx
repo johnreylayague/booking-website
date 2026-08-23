@@ -2,11 +2,12 @@ import { AdminSidebar } from '@/app/(protected)/admin/_components/admin-sidebar'
 import { getSessionUserDTO } from '@/data/auth';
 import { getVisiblePagesForUser } from '@/services/page-service';
 
-// NOTE: getSessionUserDTO is called directly from data/auth here rather than
-// via a service because this layout only reads session identity for UI rendering
-// (user name/email in sidebar). No business logic or Prisma queries are
-// executed in this component. The auth/access enforcement happens in the
-// parent layout via requirePageAccess.
+// NOTE: getSessionUserDTO is called directly from @/data/auth here — not
+// through a service — because this layout only reads session identity for
+// rendering the sidebar user name/email. No business logic or Prisma queries
+// execute here. Auth/access enforcement runs in the parent layout via
+// requirePageAccess. This direct data/ import is an acknowledged exception
+// to the page → service → data layer chain.
 
 /**
  * Admin chrome. The shared parent layout (app/(protected)/layout.tsx) has

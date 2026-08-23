@@ -114,10 +114,6 @@ export function PermissionFormDialog({
         );
         return;
       }
-      showErrorToast(
-        (result as { message?: string }).message ??
-          'An unexpected error occurred. Please try again.'
-      );
     } catch (error) {
       showErrorToast(
         (error as Error)?.message ?? 'Action failed. Please try again.'

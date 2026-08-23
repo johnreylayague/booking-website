@@ -311,7 +311,7 @@ export function AddCourtForm({
 
       <div className="flex justify-end gap-2 pt-4">
         <Button type="submit" disabled={formState.isSubmitting}>
-          {formState.isSubmitting || formState.isSubmitting ? (
+          {formState.isSubmitting ? (
             <>
               <Loader2 className="mr-2 size-4 animate-spin" />
               Adding...

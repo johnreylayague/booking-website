@@ -1,7 +1,7 @@
 ﻿'use client';
 
 import { useForm, Controller } from 'react-hook-form';
-import { useState, useTransition } from 'react';
+import { useState } from 'react';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useRouter } from 'next/navigation';
 import { showErrorToast, showEditSuccess } from '@/utils/toast-utils';
@@ -55,7 +55,7 @@ export function EditOperatingHoursDialog({
   open,
   onOpenChange,
 }: EditOperatingHoursDialogProps) {
-  const { handleSubmit, control, watch, setError } =
+  const { handleSubmit, control, watch, setError, formState } =
     useForm<OperatingHoursFormData>({
       resolver: zodResolver(operatingHoursFormSchema),
       defaultValues: {
@@ -69,59 +69,55 @@ export function EditOperatingHoursDialog({
   const closed = watch('closed');
   const hours = watch('hours') ?? [];
 
-  const [isPending, startTransition] = useTransition();
   const [loginOpen, setLoginOpen] = useState(false);
   const router = useRouter();
 
   const onSubmit = handleSubmit(async (data) => {
-    startTransition(async () => {
-      try {
-        const formData = new FormData();
-        formData.set('courtUuid', data.courtUuid);
-        formData.set('dayOfWeek', String(data.dayOfWeek));
-        data.hours.forEach((h) => formData.append('hours', String(h)));
-        formData.set('closed', String(data.closed));
+    try {
+      const formData = new FormData();
+      formData.set('courtUuid', data.courtUuid);
+      formData.set('dayOfWeek', String(data.dayOfWeek));
+      data.hours.forEach((h) => formData.append('hours', String(h)));
+      formData.set('closed', String(data.closed));
 
-        const result = await updateOperatingHours(operatingHour.uuid, formData);
+      const result = await updateOperatingHours(operatingHour.uuid, formData);
 
-        if (result.type === ActionResult.SUCCESS) {
-          showEditSuccess(operatingHour.courtName);
-          onOpenChange(false);
-          return;
-        }
-
-        if (result.type === ActionResult.UNAUTHORIZED) {
-          setLoginOpen(true);
-          return;
-        }
-
-        if (result.type === ActionResult.FORBIDDEN) {
-          showErrorToast(result.message);
-          router.push('/forbidden');
-          return;
-        }
-
-        if (result.type === ActionResult.VALIDATION) {
-          Object.entries(result.errors).forEach(([field, messages]) => {
-            if (Array.isArray(messages)) {
-              messages.forEach((message) => {
-                setError(field as keyof OperatingHoursFormData, {
-                  message,
-                  type: 'server',
-                });
-              });
-            }
-          });
-          return;
-        }
-
-        if (result.type === ActionResult.UNEXPECTED) {
-          showErrorToast(result.message);
-        }
-      } catch (err) {
-        showErrorToast(err instanceof Error ? err.message : 'Network error');
+      if (result.type === ActionResult.SUCCESS) {
+        showEditSuccess(operatingHour.courtName);
+        onOpenChange(false);
+        return;
       }
-    });
+
+      if (result.type === ActionResult.UNAUTHORIZED) {
+        setLoginOpen(true);
+        return;
+      }
+
+      if (result.type === ActionResult.FORBIDDEN) {
+        showErrorToast(result.message);
+        return;
+      }
+
+      if (result.type === ActionResult.VALIDATION) {
+        Object.entries(result.errors).forEach(([field, messages]) => {
+          if (Array.isArray(messages)) {
+            messages.forEach((message) => {
+              setError(field as keyof OperatingHoursFormData, {
+                message,
+                type: 'server',
+              });
+            });
+          }
+        });
+        return;
+      }
+
+      if (result.type === ActionResult.UNEXPECTED) {
+        showErrorToast(result.message);
+      }
+    } catch (err) {
+      showErrorToast(err instanceof Error ? err.message : 'Network error');
+    }
   });
 
   return (
@@ -245,8 +241,8 @@ export function EditOperatingHoursDialog({
             >
               Cancel
             </Button>
-            <Button type="submit" disabled={isPending}>
-              {isPending ? (
+            <Button type="submit" disabled={formState.isSubmitting}>
+              {formState.isSubmitting ? (
                 <>
                   <Loader2 className="mr-2 size-4 animate-spin" />
                   Saving...
