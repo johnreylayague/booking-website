@@ -1,6 +1,5 @@
 'use client';
 
-import { useState } from 'react';
 import Image from 'next/image';
 import {
   Carousel,
@@ -10,31 +9,11 @@ import {
   CarouselPrevious,
 } from '@/components/ui/carousel';
 import { COURT_FALLBACK_IMAGE } from '@/constants/courts';
+import { GalleryImage } from './gallery-image';
 
 interface ImageGalleryProps {
   images: string[];
   courtName: string;
-}
-
-interface GalleryImageProps {
-  src: string;
-  alt: string;
-  priority?: boolean;
-}
-
-function GalleryImage({ src, alt, priority }: GalleryImageProps) {
-  const [imageUrl, setImageUrl] = useState(src);
-  return (
-    <Image
-      src={imageUrl}
-      alt={alt}
-      onError={() => setImageUrl(COURT_FALLBACK_IMAGE)}
-      fill
-      className="object-cover"
-      priority={priority}
-      sizes="(max-width: 768px) 100vw, (max-width: 1200px) 80vw, 1200px"
-    />
-  );
 }
 
 export function ImageGallery({ images, courtName }: ImageGalleryProps) {
