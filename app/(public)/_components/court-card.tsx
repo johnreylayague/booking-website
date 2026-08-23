@@ -6,37 +6,14 @@ import type { CourtDTO } from '@/data/court-dto';
 import { Badge } from '@/components/ui/badge';
 import { formatPeso } from '@/utils/date-format';
 import { MapPinIcon, StarIcon } from 'lucide-react';
+import { COURT_CARD_FALLBACK_IMAGE } from '@/constants/courts';
 
 interface CourtCardProps {
   court: CourtDTO;
 }
 
-const DEFAULT_IMAGE =
-  'https://images.unsplash.com/photo-1544620347-c4fd4a3d5957?w=800';
-
-function normalizeImages(images: unknown): string[] {
-  if (Array.isArray(images)) {
-    return images.filter(
-      (u): u is string => typeof u === 'string' && u.length > 0
-    );
-  }
-  if (typeof images === 'string') {
-    try {
-      const parsed = JSON.parse(images);
-      if (Array.isArray(parsed)) {
-        return parsed.filter(
-          (u): u is string => typeof u === 'string' && u.length > 0
-        );
-      }
-    } catch {
-      // fall through to empty array
-    }
-  }
-  return [];
-}
-
 export function CourtCard({ court }: CourtCardProps) {
-  const imageUrl = normalizeImages(court.images)[0] || DEFAULT_IMAGE;
+  const imageUrl = court.images[0] ?? COURT_CARD_FALLBACK_IMAGE;
 
   return (
     <Link href={`/courts/${court.uuid}`}>
