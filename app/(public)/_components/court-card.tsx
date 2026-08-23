@@ -1,5 +1,6 @@
 'use client';
 
+import { useState } from 'react';
 import Link from 'next/link';
 import Image from 'next/image';
 import type { CourtDTO } from '@/data/court-dto';
@@ -23,7 +24,9 @@ export function CourtCard({ court }: CourtCardProps) {
     pricePerHour,
     images,
   } = court;
-  const imageUrl = images[0] ?? COURT_CARD_FALLBACK_IMAGE;
+  const [imageUrl, setImageUrl] = useState(
+    images[0] ?? COURT_CARD_FALLBACK_IMAGE
+  );
 
   return (
     <Link href={`/courts/${uuid}`}>
@@ -32,6 +35,7 @@ export function CourtCard({ court }: CourtCardProps) {
           <Image
             src={imageUrl}
             alt={name}
+            onError={() => setImageUrl(COURT_CARD_FALLBACK_IMAGE)}
             fill
             className="object-cover"
             sizes="(max-width: 768px) 100vw, (max-width: 1200px) 50vw, 33vw"
