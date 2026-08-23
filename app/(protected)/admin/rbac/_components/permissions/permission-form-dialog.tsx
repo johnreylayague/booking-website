@@ -101,11 +101,18 @@ export function PermissionFormDialog({
         if (!applied && !result.errors?.form) showErrorToast(result.message);
         return;
       }
-      if (
-        result.type === ActionResult.UNAUTHORIZED ||
-        result.type === ActionResult.FORBIDDEN
-      ) {
+      if (result.type === ActionResult.UNAUTHORIZED) {
         showErrorToast(result.message);
+        return;
+      }
+      if (result.type === ActionResult.FORBIDDEN) {
+        showErrorToast(result.message);
+        return;
+      }
+      if (result.type === ActionResult.UNEXPECTED) {
+        showErrorToast(
+          result.message ?? 'An unexpected error occurred. Please try again.'
+        );
         return;
       }
       showErrorToast(result.message);

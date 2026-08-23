@@ -1,6 +1,6 @@
 ﻿'use client';
 
-import { useState, useRef, useTransition } from 'react';
+import { useState, useRef } from 'react';
 import { useForm, Controller } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { showEditSuccess, showErrorToast } from '@/utils/toast-utils';
@@ -107,60 +107,65 @@ export function EditCourtDialog({
   const onSubmit = handleSubmit(async (data: CourtFormData) => {
     try {
       startTransition(async () => {
-      const formData = new FormData();
-      Object.entries(data).forEach(([key, value]) => {
-        if (value !== undefined) formData.set(key, value);
-      });
-      if (data.venueUuid) {
-        const selectedVenue = venues.find((v) => v.uuid === data.venueUuid);
-        if (selectedVenue) formData.set('location', selectedVenue.address);
-      }
-      // Append kept existing URLs and new files from state
-      // NOTE: do NOT delete 'images' — formData.get('images') returns null after delete,
-      // which fails Zod validation. The empty-string from defaultValues passes harmlessly.
-      for (const url of selectedImagesRef.current.kept) {
-        formData.append('existingImages', url);
-      }
-      for (const file of selectedImagesRef.current.new) {
-        formData.append('images', file);
-      }
-
-      const result = await updateCourt(court.uuid, formData);
-
-      if (result.type === ActionResult.SUCCESS) {
-        showEditSuccess(result.court.name);
-        setSelectedImages({ kept: court.images, new: [] });
-        onOpenChange(false);
-        return;
-      }
-
-      if (result.type === ActionResult.VALIDATION) {
-        Object.entries(result.errors).forEach(([field, messages]) => {
-          if (Array.isArray(messages)) {
-            messages.forEach((message) => {
-              setError(field as keyof CourtFormData, {
-                message,
-                type: 'server',
-              });
-            });
-          }
+        const formData = new FormData();
+        Object.entries(data).forEach(([key, value]) => {
+          if (value !== undefined) formData.set(key, value);
         });
-        return;
-      }
+        if (data.venueUuid) {
+          const selectedVenue = venues.find((v) => v.uuid === data.venueUuid);
+          if (selectedVenue) formData.set('location', selectedVenue.address);
+        }
+        // Append kept existing URLs and new files from state
+        // NOTE: do NOT delete 'images' — formData.get('images') returns null after delete,
+        // which fails Zod validation. The empty-string from defaultValues passes harmlessly.
+        for (const url of selectedImagesRef.current.kept) {
+          formData.append('existingImages', url);
+        }
+        for (const file of selectedImagesRef.current.new) {
+          formData.append('images', file);
+        }
 
-      if (result.type === ActionResult.UNAUTHORIZED) {
-        showErrorToast(result.message);
-        return;
-      }
-      if (result.type === ActionResult.FORBIDDEN) {
-        showErrorToast(result.message);
-        return;
-      }
-      if (result.type === ActionResult.UNEXPECTED) {
-        showErrorToast(result.message);
-        return;
-      }
-    });
+        const result = await updateCourt(court.uuid, formData);
+
+        if (result.type === ActionResult.SUCCESS) {
+          showEditSuccess(result.court.name);
+          setSelectedImages({ kept: court.images, new: [] });
+          onOpenChange(false);
+          return;
+        }
+
+        if (result.type === ActionResult.VALIDATION) {
+          Object.entries(result.errors).forEach(([field, messages]) => {
+            if (Array.isArray(messages)) {
+              messages.forEach((message) => {
+                setError(field as keyof CourtFormData, {
+                  message,
+                  type: 'server',
+                });
+              });
+            }
+          });
+          return;
+        }
+
+        if (result.type === ActionResult.UNAUTHORIZED) {
+          showErrorToast(result.message);
+          return;
+        }
+        if (result.type === ActionResult.FORBIDDEN) {
+          showErrorToast(result.message);
+          return;
+        }
+        if (result.type === ActionResult.UNEXPECTED) {
+          showErrorToast(result.message);
+          return;
+        }
+      });
+    } catch (error) {
+      showErrorToast(
+        (error as Error)?.message ?? 'Action failed. Please try again.'
+      );
+    }
   });
 
   return (

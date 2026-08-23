@@ -69,6 +69,18 @@ export function ConfirmDeleteDialog({
         );
         return;
       }
+      if (result.type === ActionResult.UNAUTHORIZED) {
+        showErrorToast(result.message);
+        return;
+      }
+      if (result.type === ActionResult.FORBIDDEN) {
+        showErrorToast(result.message);
+        return;
+      }
+      if (result.type === ActionResult.UNEXPECTED) {
+        showErrorToast(result.message ?? `Failed to delete ${entity}.`);
+        return;
+      }
       showErrorToast(result.message ?? `Failed to delete ${entity}.`);
     });
   };

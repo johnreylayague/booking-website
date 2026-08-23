@@ -154,35 +154,47 @@ export function PageFormDialog({
   };
 
   const onAddSubmit = addForm.handleSubmit((data) => {
-    startTransition(async () => {
-      const fd = new FormData();
-      fd.set('pathPattern', data.pathPattern);
-      fd.set('displayName', data.displayName);
-      fd.set('description', data.description ?? '');
-      fd.set('requiredPermission', data.requiredPermission ?? '');
-      fd.set('routeType', data.routeType);
-      fd.set('sortOrder', String(data.sortOrder));
-      fd.set('isActive', data.isActive ? 'true' : 'false');
-      fd.set('icon', data.icon ?? '');
-      const result = await addPage(fd);
-      handleResult(result, addForm.setError as never, () => addForm.reset());
-    });
+    try {
+      startTransition(async () => {
+        const fd = new FormData();
+        fd.set('pathPattern', data.pathPattern);
+        fd.set('displayName', data.displayName);
+        fd.set('description', data.description ?? '');
+        fd.set('requiredPermission', data.requiredPermission ?? '');
+        fd.set('routeType', data.routeType);
+        fd.set('sortOrder', String(data.sortOrder));
+        fd.set('isActive', data.isActive ? 'true' : 'false');
+        fd.set('icon', data.icon ?? '');
+        const result = await addPage(fd);
+        handleResult(result, addForm.setError as never, () => addForm.reset());
+      });
+    } catch (error) {
+      showErrorToast(
+        (error as Error)?.message ?? 'Action failed. Please try again.'
+      );
+    }
   });
 
   const onEditSubmit = editForm.handleSubmit((data) => {
     if (!page) return;
-    startTransition(async () => {
-      const fd = new FormData();
-      fd.set('displayName', data.displayName);
-      fd.set('description', data.description ?? '');
-      fd.set('requiredPermission', data.requiredPermission ?? '');
-      fd.set('routeType', data.routeType);
-      fd.set('sortOrder', String(data.sortOrder));
-      fd.set('isActive', data.isActive ? 'true' : 'false');
-      fd.set('icon', data.icon ?? '');
-      const result = await updatePage(page.id, fd);
-      handleResult(result, editForm.setError as never, () => {});
-    });
+    try {
+      startTransition(async () => {
+        const fd = new FormData();
+        fd.set('displayName', data.displayName);
+        fd.set('description', data.description ?? '');
+        fd.set('requiredPermission', data.requiredPermission ?? '');
+        fd.set('routeType', data.routeType);
+        fd.set('sortOrder', String(data.sortOrder));
+        fd.set('isActive', data.isActive ? 'true' : 'false');
+        fd.set('icon', data.icon ?? '');
+        const result = await updatePage(page.id, fd);
+        handleResult(result, editForm.setError as never, () => {});
+      });
+    } catch (error) {
+      showErrorToast(
+        (error as Error)?.message ?? 'Action failed. Please try again.'
+      );
+    }
   });
 
   return (
