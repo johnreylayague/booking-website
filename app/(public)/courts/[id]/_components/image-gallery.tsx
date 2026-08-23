@@ -31,6 +31,14 @@ export function ImageGallery({ images, courtName }: ImageGalleryProps) {
     );
   }
 
+  if (images.length === 1) {
+    return (
+      <div className="relative aspect-4/3 w-full overflow-hidden rounded-lg">
+        <GalleryImage src={images[0]} alt={courtName} priority />
+      </div>
+    );
+  }
+
   return (
     <div className="aspect-4/3 relative w-full">
       <Carousel>
@@ -49,12 +57,8 @@ export function ImageGallery({ images, courtName }: ImageGalleryProps) {
             );
           })}
         </CarouselContent>
-        {images.length > 1 && (
-          <>
-            <CarouselPrevious className="left-2" />
-            <CarouselNext className="right-2" />
-          </>
-        )}
+        <CarouselPrevious className="left-2" />
+        <CarouselNext className="right-2" />
       </Carousel>
     </div>
   );
