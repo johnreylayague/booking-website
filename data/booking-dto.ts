@@ -379,10 +379,12 @@ export interface CustomerBookingDTO {
 }
 
 /**
- * Result of `findCustomerBookings` — the three buckets the customer "My Bookings"
- * page renders. `upcoming` is CONFIRMED, `past` is COMPLETED, `cancelled` is
- * CANCELLED + REFUNDED. Within each bucket the original `date: 'desc'`
- * ordering is preserved, so the caller never re-sorts.
+ * Result of `findCustomerBookings` — five buckets the customer "My Bookings"
+ * page renders: `upcoming` (CONFIRMED), `checkedIn` (CHECKED_IN), `completed`
+ * (COMPLETED), `cancelled` (CANCELLED), `noShow` (NO_SHOW). REFUNDED is
+ * intentionally excluded — refunds only flow through cashier/admin. Within
+ * each bucket the original `date: 'desc'` ordering is preserved, so the
+ * caller never re-sorts.
  */
 export interface CustomerBookingsByGroupDTO {
   upcoming: CustomerBookingDTO[];
