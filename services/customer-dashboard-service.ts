@@ -4,6 +4,8 @@ import { getSessionUserDTO } from '@/data/auth';
 import {
   findCustomerNextBooking,
   findCustomerPendingReviewCourts,
+  findExpiredConfirmedBookingsByUserId,
+  markBookingsNoShowByIds,
 } from '@/data/booking-dto';
 import type { NextBookingData } from '@/types/booking';
 import { ActionResult } from '@/utils/action-result';
@@ -36,6 +38,11 @@ export async function getCustomerDashboardData(): Promise<GetCustomerDashboardRe
         data: null,
         message: 'Please log in to view your dashboard.',
       };
+    }
+
+    const expired = await findExpiredConfirmedBookingsByUserId(userResult.id);
+    if (expired.length > 0) {
+      await markBookingsNoShowByIds(expired.map((b) => b.id));
     }
 
     const [nextBooking, pendingReviewCourts] = await Promise.all([
