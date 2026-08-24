@@ -34,6 +34,34 @@ import { COURT_CARD_FALLBACK_IMAGE } from '@/constants/courts';
 const imageUrl = images[0] ?? COURT_CARD_FALLBACK_IMAGE;
 ```
 
+### ✅ Do — named constant for an enum→label mapping
+
+```ts
+// constants/booking.ts
+import { BookingStatus } from '@/prisma/generated/prisma/enums';
+
+/** Display labels for booking statuses. Keys mirror the Prisma enum verbatim. */
+export const BOOKING_STATUS_LABELS: Record<BookingStatus, string> = {
+  [BookingStatus.CONFIRMED]: 'Confirmed',
+  [BookingStatus.COMPLETED]: 'Completed',
+  [BookingStatus.CANCELLED]: 'Cancelled',
+  [BookingStatus.CHECKED_IN]: 'Checked-in',
+  [BookingStatus.NO_SHOW]: 'No-show',
+  [BookingStatus.REFUNDED]: 'Refunded',
+};
+```
+
+```tsx
+import { BOOKING_STATUS_LABELS } from '@/constants/booking';
+
+<Badge>{BOOKING_STATUS_LABELS[booking.status]}</Badge>;
+```
+
+The mapping lives in `constants/`, not in the component, because every consumer
+needs the same label — booking-card, next-booking-card, anything future. Keys
+mirror the Prisma enum verbatim so a new status surfaces as a typed compile
+error, not a silent fall-through.
+
 The name should describe intent, not value. `COURT_CARD_FALLBACK_IMAGE` over
 `DEFAULT_IMAGE` — the second tells you nothing about where it's used.
 

@@ -74,7 +74,7 @@ The codebase is organized around these domains. Each maps to a service + data pa
 | Upload          | `services/upload.ts`                                           | Cloudinary signing + helpers                           |
 
 DTO shaping lives next to queries in `data/<domain>-dto.ts`. Constants live in
-`constants/` (permissions, route paths, icons, timezones).
+`constants/` (permissions, route paths, icons, timezones, display labels).
 
 ## Authentication & Authorization
 

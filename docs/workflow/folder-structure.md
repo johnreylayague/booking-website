@@ -10,7 +10,7 @@ Annotated map of the project root. Pair with `docs/notes/layered-architecture.md
 | `app/`        | Next.js App Router. Route groups, layouts, pages, and route handlers.                          |
 | `actions/`    | Server Actions invoked from client components (forms, mutations).                              |
 | `components/` | React UI. `shared/` for app-specific, `ui/` for shadcn primitives.                             |
-| `constants/`  | Static lookup data — permissions, route paths, icons, timezones.                               |
+| `constants/`  | Static lookup data — permissions, route paths, icons, timezones, display labels.               |
 | `data/`       | Prisma queries and DTO mappings. Called by `services/`, never pages.                           |
 | `hooks/`      | Reusable React hooks (debounce, mobile breakpoint).                                            |
 | `lib/`        | Cross-cutting infra — Prisma client, better-auth setup, `cn` utility.                          |
