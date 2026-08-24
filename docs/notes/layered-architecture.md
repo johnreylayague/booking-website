@@ -181,7 +181,7 @@ Example — `customer-booking-service.ts` (auth-gated, can never return `UNAUTHO
 
 ```ts
 export type GetCustomerBookingsPageResult =
-  SuccessResult<CustomerBookingsPageData> | UnexpectedResult;
+  SuccessResult<CustomerBookingsPageData> | ForbiddenResult | UnexpectedResult;
 ```
 
 Rule of thumb: if `data` would be meaningless, choose a `data: null` variant instead of fabricating one with `as`.
@@ -226,7 +226,7 @@ if (result.type === ActionResult.UNEXPECTED) {
   throw new Error(result.message);
 }
 
-const { upcoming, past, cancelled } = result.data;
+const { upcoming, checkedIn, completed, cancelled, noShow } = result.data;
 ```
 
 ---
