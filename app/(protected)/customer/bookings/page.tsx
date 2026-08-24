@@ -8,6 +8,17 @@ import { Empty, EmptyTitle, EmptyDescription } from '@/components/ui/empty';
 export default async function BookingsPage() {
   const result = await getCustomerBookingsPageData();
 
+  // FORBIDDEN is unreachable here: the protected layout's `requirePageAccess`
+  // already redirected unauthenticated/unauthorized users. The service returns
+  // only SUCCESS or UNEXPECTED. Defensive throw matches the admin dashboard
+  // pattern (`app/(protected)/admin/page.tsx:36-43`) so the page fails safely
+  // if the service contract ever changes to return FORBIDDEN.
+  if (result.type === ActionResult.FORBIDDEN) {
+    throw Object.assign(new Error(result.message), {
+      name: 'ForbiddenPageError',
+    });
+  }
+
   if (result.type === ActionResult.UNEXPECTED) {
     throw new Error(result.message);
   }

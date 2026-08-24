@@ -1,6 +1,10 @@
 import 'server-only';
 import { ActionResult } from '@/utils/action-result';
-import type { SuccessResult, UnexpectedResult } from '@/utils/action-result';
+import type {
+  SuccessResult,
+  UnexpectedResult,
+  ForbiddenResult,
+} from '@/utils/action-result';
 import { getSessionUserDTO } from '@/data/auth';
 import {
   findCustomerBookings,
@@ -12,7 +16,7 @@ import {
 export type CustomerBookingsPageData = CustomerBookingsByGroupDTO;
 
 export type GetCustomerBookingsPageResult =
-  SuccessResult<CustomerBookingsPageData> | UnexpectedResult;
+  SuccessResult<CustomerBookingsPageData> | ForbiddenResult | UnexpectedResult;
 
 export async function getCustomerBookingsPageData(): Promise<GetCustomerBookingsPageResult> {
   try {

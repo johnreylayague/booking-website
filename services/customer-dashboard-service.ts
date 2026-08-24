@@ -10,11 +10,15 @@ import { ActionResult } from '@/utils/action-result';
 import type {
   SuccessResult,
   UnauthorizedResult,
+  ForbiddenResult,
   UnexpectedResult,
 } from '@/utils/action-result';
 
 export type GetCustomerDashboardResult =
-  SuccessResult<NextBookingData> | UnauthorizedResult | UnexpectedResult;
+  | SuccessResult<NextBookingData>
+  | UnauthorizedResult
+  | ForbiddenResult
+  | UnexpectedResult;
 
 /**
  * Customer dashboard — composes next booking, pending review count, and
