@@ -386,8 +386,10 @@ export interface CustomerBookingDTO {
  */
 export interface CustomerBookingsByGroupDTO {
   upcoming: CustomerBookingDTO[];
-  past: CustomerBookingDTO[];
+  checkedIn: CustomerBookingDTO[];
+  completed: CustomerBookingDTO[];
   cancelled: CustomerBookingDTO[];
+  noShow: CustomerBookingDTO[];
 }
 
 export async function findCustomerBookings(
@@ -418,21 +420,24 @@ export async function findCustomerBookings(
     createdAt: b.createdAt.toISOString(),
   }));
   const upcoming: CustomerBookingDTO[] = [];
-  const past: CustomerBookingDTO[] = [];
+  const checkedIn: CustomerBookingDTO[] = [];
+  const completed: CustomerBookingDTO[] = [];
   const cancelled: CustomerBookingDTO[] = [];
+  const noShow: CustomerBookingDTO[] = [];
   for (const b of bookings) {
     if (b.status === BookingStatus.CONFIRMED) {
       upcoming.push(b);
+    } else if (b.status === BookingStatus.CHECKED_IN) {
+      checkedIn.push(b);
     } else if (b.status === BookingStatus.COMPLETED) {
-      past.push(b);
-    } else if (
-      b.status === BookingStatus.CANCELLED ||
-      b.status === BookingStatus.REFUNDED
-    ) {
+      completed.push(b);
+    } else if (b.status === BookingStatus.CANCELLED) {
       cancelled.push(b);
+    } else if (b.status === BookingStatus.NO_SHOW) {
+      noShow.push(b);
     }
   }
-  return { upcoming, past, cancelled };
+  return { upcoming, checkedIn, completed, cancelled, noShow };
 }
 
 /**
