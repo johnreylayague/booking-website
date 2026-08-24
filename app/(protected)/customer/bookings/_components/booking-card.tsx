@@ -7,6 +7,7 @@ import { Button } from '@/components/ui/button';
 import type { CustomerBookingDTO } from '@/data/booking-dto';
 import { BookingStatus } from '@/prisma/generated/prisma/enums';
 import { CancelBookingButton } from '@/app/(protected)/customer/_components/cancel-booking-button';
+import { formatBookingStatus } from '@/utils/booking-status-format';
 
 interface BookingCardProps {
   booking: CustomerBookingDTO;
@@ -49,7 +50,7 @@ export function BookingCard({
                 : 'destructive'
           }
         >
-          {booking.status.toString().toLowerCase()}
+          {formatBookingStatus(booking.status)}
         </Badge>
       </div>
 
