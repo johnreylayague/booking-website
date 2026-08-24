@@ -23,7 +23,7 @@ export default async function BookingsPage() {
     throw new Error(result.message);
   }
 
-  const { upcoming, past, cancelled } = result.data;
+  const { upcoming, checkedIn, completed, cancelled, noShow } = result.data;
 
   return (
     <div className="container py-8">
@@ -34,10 +34,16 @@ export default async function BookingsPage() {
           <TabsTrigger value="upcoming">
             Upcoming ({upcoming.length})
           </TabsTrigger>
-          <TabsTrigger value="past">Past ({past.length})</TabsTrigger>
+          <TabsTrigger value="checked-in">
+            Checked-in ({checkedIn.length})
+          </TabsTrigger>
+          <TabsTrigger value="completed">
+            Completed ({completed.length})
+          </TabsTrigger>
           <TabsTrigger value="cancelled">
             Cancelled ({cancelled.length})
           </TabsTrigger>
+          <TabsTrigger value="no-show">No-show ({noShow.length})</TabsTrigger>
         </TabsList>
 
         <TabsContent value="upcoming" className="mt-4">
@@ -57,17 +63,35 @@ export default async function BookingsPage() {
           )}
         </TabsContent>
 
-        <TabsContent value="past" className="mt-4">
-          {past.length === 0 ? (
+        <TabsContent value="checked-in" className="mt-4">
+          {checkedIn.length === 0 ? (
             <Empty>
-              <EmptyTitle>No past bookings</EmptyTitle>
+              <EmptyTitle>No active check-ins</EmptyTitle>
+              <EmptyDescription>
+                Bookings you&apos;ve checked in for will appear here while the
+                play window is open.
+              </EmptyDescription>
+            </Empty>
+          ) : (
+            <div className="space-y-4">
+              {checkedIn.map((booking) => {
+                return <BookingCard key={booking.uuid} booking={booking} />;
+              })}
+            </div>
+          )}
+        </TabsContent>
+
+        <TabsContent value="completed" className="mt-4">
+          {completed.length === 0 ? (
+            <Empty>
+              <EmptyTitle>No completed bookings</EmptyTitle>
               <EmptyDescription>
                 Your completed bookings will appear here.
               </EmptyDescription>
             </Empty>
           ) : (
             <div className="space-y-4">
-              <BookingsClient allBookings={past} />
+              <BookingsClient allBookings={completed} />
             </div>
           )}
         </TabsContent>
@@ -77,12 +101,29 @@ export default async function BookingsPage() {
             <Empty>
               <EmptyTitle>No cancelled bookings</EmptyTitle>
               <EmptyDescription>
-                Any cancelled or refunded bookings will appear here.
+                Any cancelled bookings will appear here.
               </EmptyDescription>
             </Empty>
           ) : (
             <div className="space-y-4">
               {cancelled.map((booking) => {
+                return <BookingCard key={booking.uuid} booking={booking} />;
+              })}
+            </div>
+          )}
+        </TabsContent>
+
+        <TabsContent value="no-show" className="mt-4">
+          {noShow.length === 0 ? (
+            <Empty>
+              <EmptyTitle>No no-show bookings</EmptyTitle>
+              <EmptyDescription>
+                Bookings you didn&apos;t check in for will appear here.
+              </EmptyDescription>
+            </Empty>
+          ) : (
+            <div className="space-y-4">
+              {noShow.map((booking) => {
                 return <BookingCard key={booking.uuid} booking={booking} />;
               })}
             </div>
