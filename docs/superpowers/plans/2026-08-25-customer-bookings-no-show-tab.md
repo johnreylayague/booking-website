@@ -1,10 +1,10 @@
-# Customer Bookings — No-Show Tab + Completed Rename — Implementation Plan
+# Customer Bookings — No-Show + Checked-In Tabs + Completed Rename — Implementation Plan
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
-**Goal:** Surface `NO_SHOW` bookings on `/customer/bookings` via a fourth "No-show" tab, rename the "Past" tab to "Completed", and drop `REFUNDED` from the customer-side cancelled bucket (cashier/admin flows keep using `REFUNDED`).
+**Goal:** Surface `NO_SHOW` and `CHECKED_IN` bookings on `/customer/bookings` via two new tabs ("No-show" and "Checked-in"), rename the "Past" tab to "Completed", and drop `REFUNDED` from the customer-side cancelled bucket (cashier/admin flows keep using `REFUNDED`).
 
-**Architecture:** Two files change. The DTO (`data/booking-dto.ts`) gets the new bucket shape (`completed` instead of `past`, plus a new `noShow`) and a new bucketing branch that drops `REFUNDED` from `cancelled` and routes `NO_SHOW` to the new bucket. The page (`app/(protected)/customer/bookings/page.tsx`) re-renders the tabs: destructure rename, tab-value + label rename, and a new `<TabsTrigger>` + `<TabsContent>` pair for "No-show". The service (`services/customer-booking-service.ts:16`) is a pure type alias and updates for free. `bookings-client.tsx` filters internally on `status === 'COMPLETED'` and is unaffected by the rename.
+**Architecture:** Two files change. The DTO (`data/booking-dto.ts`) gets the new bucket shape (`completed` instead of `past`, plus `noShow` and `checkedIn`) and bucketing branches that drop `REFUNDED` from `cancelled` and route `NO_SHOW` / `CHECKED_IN` to their respective new buckets. The page (`app/(protected)/customer/bookings/page.tsx`) re-renders the tabs: destructure rename, tab-value + label rename, and two new `<TabsTrigger>` + `<TabsContent>` pairs for "No-show" and "Checked-in". The service (`services/customer-booking-service.ts:16`) is a pure type alias and updates for free. `bookings-client.tsx` filters internally on `status === 'COMPLETED'` and is unaffected by the rename.
 
 **Tech Stack:** Next.js 16 (App Router), React 19, TypeScript, Prisma, shadcn/ui tabs.
 
@@ -24,11 +24,11 @@
 
 ## File Structure
 
-| File                                         | Change | Responsibility                                                                                    |
-| -------------------------------------------- | ------ | ------------------------------------------------------------------------------------------------- |
-| `data/booking-dto.ts`                        | Modify | Rename `past` → `completed` in `CustomerBookingsByGroupDTO`; add `noShow`; update bucketing loop. |
-| `app/(protected)/customer/bookings/page.tsx` | Modify | Destructure rename; rename tab value + label; add new "No-show" tab + content.                    |
-| _(no new files)_                             | —      | No new files.                                                                                     |
+| File                                         | Change | Responsibility                                                                                                  |
+| -------------------------------------------- | ------ | --------------------------------------------------------------------------------------------------------------- |
+| `data/booking-dto.ts`                        | Modify | Rename `past` → `completed` in `CustomerBookingsByGroupDTO`; add `noShow` + `checkedIn`; update bucketing loop. |
+| `app/(protected)/customer/bookings/page.tsx` | Modify | Destructure rename; rename tab value + label; add new "No-show" + "Checked-in" tabs + content.                  |
+| _(no new files)_                             | —      | No new files.                                                                                                   |
 
 Single commit per file. The DTO change can stand on its own (the page breaks at `tsc --noEmit` until updated, but that's the next task).
 
@@ -50,16 +50,17 @@ Single commit per file. The DTO change can stand on its own (the page breaks at 
     ```ts
     export interface CustomerBookingsByGroupDTO {
       upcoming: CustomerBookingDTO[];
+      checkedIn: CustomerBookingDTO[];
       completed: CustomerBookingDTO[];
       cancelled: CustomerBookingDTO[];
       noShow: CustomerBookingDTO[];
     }
     ```
-  - `findCustomerBookings` returns this shape. `cancelled` contains ONLY `BookingStatus.CANCELLED` rows. `noShow` contains `BookingStatus.NO_SHOW` rows. `completed` unchanged from the old `past` (still `BookingStatus.COMPLETED`).
+  - `findCustomerBookings` returns this shape. `cancelled` contains ONLY `BookingStatus.CANCELLED` rows. `noShow` contains `BookingStatus.NO_SHOW` rows. `checkedIn` contains `BookingStatus.CHECKED_IN` rows. `completed` unchanged from the old `past` (still `BookingStatus.COMPLETED`).
 
 **Why this task shape:** Interface + bucketing are the same file, the same logical change, and a reviewer can't sensibly reject one without the other. Folded into one task.
 
-- [ ] **Step 1: Rename `past` → `completed` and add `noShow` in the interface**
+- [ ] **Step 1: Rename `past` → `completed` and add `noShow` + `checkedIn` in the interface**
 
 Open `data/booking-dto.ts` and replace lines 387-391:
 
@@ -76,6 +77,7 @@ with:
 ```ts
 export interface CustomerBookingsByGroupDTO {
   upcoming: CustomerBookingDTO[];
+  checkedIn: CustomerBookingDTO[];
   completed: CustomerBookingDTO[];
   cancelled: CustomerBookingDTO[];
   noShow: CustomerBookingDTO[];
@@ -110,12 +112,15 @@ with:
 
 ```ts
   const upcoming: CustomerBookingDTO[] = [];
+  const checkedIn: CustomerBookingDTO[] = [];
   const completed: CustomerBookingDTO[] = [];
   const cancelled: CustomerBookingDTO[] = [];
   const noShow: CustomerBookingDTO[] = [];
   for (const b of bookings) {
     if (b.status === BookingStatus.CONFIRMED) {
       upcoming.push(b);
+    } else if (b.status === BookingStatus.CHECKED_IN) {
+      checkedIn.push(b);
     } else if (b.status === BookingStatus.COMPLETED) {
       completed.push(b);
     } else if (b.status === BookingStatus.CANCELLED) {
@@ -124,7 +129,7 @@ with:
       noShow.push(b);
     }
   }
-  return { upcoming, completed, cancelled, noShow };
+  return { upcoming, checkedIn, completed, cancelled, noShow };
 }
 ```
 
@@ -139,12 +144,12 @@ Expected: PASS for `data/booking-dto.ts`. Errors in `customer/bookings/page.tsx`
 
 ```bash
 git add data/booking-dto.ts
-git commit -m "refactor(dto): rename past->completed, add noShow bucket, drop REFUNDED from customer-side cancelled"
+git commit -m "refactor(dto): rename past->completed, add noShow + checkedIn buckets, drop REFUNDED from customer-side cancelled"
 ```
 
 ---
 
-## Task 2: Update `/customer/bookings` page — rename tab + add No-show tab
+## Task 2: Update `/customer/bookings` page — rename tab + add No-show + Checked-in tabs
 
 **Files:**
 
@@ -153,12 +158,12 @@ git commit -m "refactor(dto): rename past->completed, add noShow bucket, drop RE
 **Interfaces:**
 
 - Consumes:
-  - `result.data` from `await getCustomerBookingsPageData()` — now has `{ upcoming, completed, cancelled, noShow }` after Task 1.
+  - `result.data` from `await getCustomerBookingsPageData()` — now has `{ upcoming, checkedIn, completed, cancelled, noShow }` after Task 1.
   - `<Tabs>`, `<TabsList>`, `<TabsTrigger>`, `<TabsContent>` from `@/components/ui/tabs` (already imported line 5).
   - `<Empty>`, `<EmptyTitle>`, `<EmptyDescription>` from `@/components/ui/empty` (already imported line 6).
 - Produces:
-  - Four `<TabsTrigger>` rows: Upcoming, Completed, Cancelled, No-show — each with its count in parens.
-  - Four matching `<TabsContent>` blocks rendering `<BookingCard>` rows inside, or `<Empty>` when the bucket is empty.
+  - Five `<TabsTrigger>` rows: Upcoming, Checked-in, Completed, Cancelled, No-show — each with its count in parens.
+  - Five matching `<TabsContent>` blocks rendering `<BookingCard>` rows inside, or `<Empty>` when the bucket is empty.
   - The Completed tab still wraps `<BookingsClient allBookings={completed} />` because that component owns the review CTA — the other tabs render `<BookingCard>` directly (matching the existing pattern).
 
 **Why this task shape:** The destructure + tab-value + tab-label changes are inseparable — the destructured variable name has to match the tab content's data binding, and the TabsTrigger `value` has to match the TabsContent `value` for the tab system to work. Folded into one task.
@@ -174,7 +179,7 @@ const { upcoming, past, cancelled } = result.data;
 with:
 
 ```ts
-const { upcoming, completed, cancelled, noShow } = result.data;
+const { upcoming, checkedIn, completed, cancelled, noShow } = result.data;
 ```
 
 - [ ] **Step 2: Rename the "Past" tab — value + label + content binding**
@@ -229,9 +234,36 @@ with:
 </TabsContent>
 ```
 
-- [ ] **Step 3: Add the "No-show" tab**
+- [ ] **Step 3: Add the "Checked-in" and "No-show" tabs**
 
-In the same file, insert the new "No-show" tab between the "Cancelled" and the closing `</TabsList>`. Replace:
+Order in `<TabsList>` will be: Upcoming, Checked-in, Completed, Cancelled, No-show (Checked-in sits between Upcoming and Completed because it represents an active booking — the customer has arrived and is currently playing).
+
+In the same file, **insert the "Checked-in" `<TabsTrigger>` between Upcoming and Completed** (right after the existing `Upcoming` `<TabsTrigger>`). Find:
+
+```tsx
+        <TabsTrigger value="upcoming">
+          Upcoming ({upcoming.length})
+        </TabsTrigger>
+        <TabsTrigger value="completed">
+          Completed ({completed.length})
+        </TabsTrigger>
+```
+
+and insert a new `<TabsTrigger>` between them:
+
+```tsx
+        <TabsTrigger value="upcoming">
+          Upcoming ({upcoming.length})
+        </TabsTrigger>
+        <TabsTrigger value="checked-in">
+          Checked-in ({checkedIn.length})
+        </TabsTrigger>
+        <TabsTrigger value="completed">
+          Completed ({completed.length})
+        </TabsTrigger>
+```
+
+In the same file, **insert the "No-show" `<TabsTrigger>` between Cancelled and `</TabsList>`**. Replace:
 
 ```tsx
         <TabsTrigger value="cancelled">
@@ -252,29 +284,62 @@ with:
       </TabsList>
 ```
 
-Then insert the matching `<TabsContent>` block AFTER the existing "Cancelled" `<TabsContent>` (after line 79 of the original layout, before the closing `</Tabs>`). Replace the closing `</Tabs>` block (last `</TabsContent>` plus `</Tabs>`) with the new "No-show" content + the unchanged closing tags. Specifically, find:
+Now add the matching `<TabsContent>` blocks. Find the Completed `<TabsContent>` block:
 
 ```tsx
-        <TabsContent value="cancelled" className="mt-4">
-          {cancelled.length === 0 ? (
+<TabsContent value="completed" className="mt-4">
+  {completed.length === 0 ? (
+    <Empty>
+      <EmptyTitle>No completed bookings</EmptyTitle>
+      <EmptyDescription>
+        Your completed bookings will appear here.
+      </EmptyDescription>
+    </Empty>
+  ) : (
+    <div className="space-y-4">
+      <BookingsClient allBookings={completed} />
+    </div>
+  )}
+</TabsContent>
+```
+
+and insert the Checked-in `<TabsContent>` BEFORE it:
+
+```tsx
+        <TabsContent value="checked-in" className="mt-4">
+          {checkedIn.length === 0 ? (
             <Empty>
-              <EmptyTitle>No cancelled bookings</EmptyTitle>
+              <EmptyTitle>No active check-ins</EmptyTitle>
               <EmptyDescription>
-                Any cancelled or refunded bookings will appear here.
+                Bookings you&apos;ve checked in for will appear here while the play window is open.
               </EmptyDescription>
             </Empty>
           ) : (
             <div className="space-y-4">
-              {cancelled.map((booking) => {
+              {checkedIn.map((booking) => {
                 return <BookingCard key={booking.uuid} booking={booking} />;
               })}
             </div>
           )}
         </TabsContent>
-      </Tabs>
+
+        <TabsContent value="completed" className="mt-4">
+          {completed.length === 0 ? (
+            <Empty>
+              <EmptyTitle>No completed bookings</EmptyTitle>
+              <EmptyDescription>
+                Your completed bookings will appear here.
+              </EmptyDescription>
+            </Empty>
+          ) : (
+            <div className="space-y-4">
+              <BookingsClient allBookings={completed} />
+            </div>
+          )}
+        </TabsContent>
 ```
 
-Replace the cancelled `<TabsContent>`'s empty-state description (line 70-72) — drop "or refunded" since REFUNDED no longer lives here:
+Update the Cancelled `<TabsContent>`'s empty-state copy — drop "or refunded" since REFUNDED no longer lives here. Replace:
 
 ```tsx
 <EmptyDescription>
@@ -324,7 +389,7 @@ Expected: empty output. Braces are present, the new `<TabsContent>` mirrors the 
 
 ```bash
 git add app/\(protected\)/customer/bookings/page.tsx
-git commit -m "feat(customer): rename Past->Completed tab, add No-show tab"
+git commit -m "feat(customer): rename Past->Completed tab, add Checked-in + No-show tabs"
 ```
 
 ---
@@ -334,6 +399,7 @@ git commit -m "feat(customer): rename Past->Completed tab, add No-show tab"
 **1. Spec coverage:**
 
 - User request — "add tab" (No-show): covered by Task 2 Step 3.
+- User request — "add also checked in": covered by Task 1 Step 1 (`checkedIn` bucket) + Task 1 Step 2 (`BookingStatus.CHECKED_IN` branch) + Task 2 Step 3 (Checked-in `<TabsTrigger>` + `<TabsContent>`).
 - User request — "rename past to completed": covered by Task 2 Step 2 (tab value + label + content) and Task 1 Step 1 (DTO key) + Task 1 Step 2 (local variable).
 - User request — "we dont have any refund": covered by Task 1 Step 2 (drop REFUNDED branch from bucketing) + Task 2 Step 3 (update empty-state copy).
 - User request — "add no show" bucket at the DTO: covered by Task 1 Step 1 (`noShow: CustomerBookingDTO[]`) + Task 1 Step 2 (NO_SHOW branch).
@@ -344,9 +410,10 @@ No spec gaps.
 
 **3. Type consistency:**
 
-- `CustomerBookingsByGroupDTO` defined in Task 1 Step 1 with keys `{ upcoming, completed, cancelled, noShow }`. Task 2 Step 1 destructures exactly those names. ✓
-- `findCustomerBookings` returns `{ upcoming, completed, cancelled, noShow }` in Task 1 Step 2. ✓
-- `BookingStatus.NO_SHOW` referenced in Task 1 Step 2 — same constant the existing branches use for `CONFIRMED` / `COMPLETED` / `CANCELLED` in the same loop. ✓
+- `CustomerBookingsByGroupDTO` defined in Task 1 Step 1 with keys `{ upcoming, checkedIn, completed, cancelled, noShow }`. Task 2 Step 1 destructures exactly those names. ✓
+- `findCustomerBookings` returns `{ upcoming, checkedIn, completed, cancelled, noShow }` in Task 1 Step 2. ✓
+- `BookingStatus.NO_SHOW` and `BookingStatus.CHECKED_IN` referenced in Task 1 Step 2 — same constants the existing branches use for `CONFIRMED` / `COMPLETED` / `CANCELLED` in the same loop. ✓
+- `<TabsTrigger value="checked-in">` matches `<TabsContent value="checked-in">` in Task 2 Step 3. ✓
 - `<TabsTrigger value="no-show">` matches `<TabsContent value="no-show">` in Task 2 Step 3. ✓
 - `<BookingsClient allBookings={completed} />` — the renamed local variable, prop name unchanged (the client filters internally, see `bookings-client.tsx:36-38`). ✓
 
