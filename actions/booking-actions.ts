@@ -20,7 +20,6 @@ import {
   CancelBookingFormState,
 } from '@/app/(protected)/customer/_schemas/cancel-booking-schema';
 import { ActionResult } from '@/utils/action-result';
-import { requireAuth } from '@/actions/auth-actions';
 
 export async function getAvailableSlots(
   courtId: number,
@@ -113,8 +112,6 @@ export async function bookCourt(data: {
 export async function cancelBooking(data: {
   referenceNumber: string;
 }): Promise<CancelBookingFormState> {
-  const user = await requireAuth();
-
   const parsed = cancelBookingInputSchema.safeParse(data);
   if (!parsed.success) {
     return {
@@ -125,7 +122,6 @@ export async function cancelBooking(data: {
   }
 
   const result = await cancelBookingForUser({
-    userId: user.id,
     referenceNumber: parsed.data.referenceNumber,
   });
 

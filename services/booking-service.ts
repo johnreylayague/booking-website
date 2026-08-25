@@ -709,7 +709,6 @@ export type CancelBookingResult =
   | UnexpectedResult;
 
 export async function cancelBookingForUser(input: {
-  userId: string;
   referenceNumber: string;
 }): Promise<CancelBookingResult> {
   const perm = await requirePermission(PERMISSIONS.BOOKINGS_UPDATE);
@@ -725,9 +724,10 @@ export async function cancelBookingForUser(input: {
   }
 
   try {
+    const userId = perm.user.id;
     const booking = await findCustomerBookingByRef(
       input.referenceNumber,
-      input.userId
+      userId
     );
     if (!booking) {
       return {
@@ -756,7 +756,7 @@ export async function cancelBookingForUser(input: {
 
     const updated = await updateBookingStatus(
       input.referenceNumber,
-      input.userId,
+      userId,
       BookingStatus.CANCELLED
     );
 
