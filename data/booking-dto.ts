@@ -532,19 +532,29 @@ export async function findExpiredConfirmedBookingsByUserId(
 ): Promise<{ id: string }[]> {
   // Inline PHT helpers — local so this function is self-contained.
   const todayYmd = format(TZDate.tz(TIME_ZONE), 'yyyy-MM-dd');
+  const nowPhtTime = format(TZDate.tz(TIME_ZONE), 'HH:mm:ss');
   // Pass a JS Date at UTC midnight of today so Prisma truncates to today's
   // UTC DATE (matches the existing "today in PHT" for most of the day).
   const todayDate = parseISO(`${todayYmd}T00:00:00Z`);
+  // For TIME columns, MySQL only uses the time-of-day from a DateTime.
+  // Combine a fake date (1970-01-01) with the current PHT time so Prisma
+  // serializes a valid ISO-8601 DateTime that compares correctly against
+  // the stored `endTime`.
+  const nowTimeDate = parseISO(`1970-01-01T${nowPhtTime}Z`);
 
   const result = await prisma.booking.findMany({
     where: {
       status: BookingStatus.CONFIRMED,
       profile: { userId },
-      date: { lt: todayDate },
+      OR: [
+        { date: { lt: todayDate } },
+        {
+          AND: [{ date: todayDate }, { endTime: { lt: nowTimeDate } }],
+        },
+      ],
     },
     select: { id: true },
   });
-  console.log(todayDate);
   console.log(result);
   return result;
 }

@@ -30,9 +30,9 @@ export async function getCustomerBookingsPageData(): Promise<GetCustomerBookings
     }
 
     const expired = await findExpiredConfirmedBookingsByUserId(user.id);
-    if (expired.length > 0) {
-      await markBookingsNoShowByIds(expired.map((b) => b.id));
-    }
+    // if (expired.length > 0) {
+    //   await markBookingsNoShowByIds(expired.map((b) => b.id));
+    // }
 
     const grouped = await findCustomerBookings(user.id);
 
