@@ -23,8 +23,7 @@ import {
 } from '@/utils/action-utils';
 import { auth } from '@/lib/auth';
 import { isAPIError } from 'better-auth/api';
-import { createProfile } from '@/data/profile';
-import { ProfileStatus } from '@/prisma/generated/prisma/enums';
+import { createProfileForNewUser } from '@/services/customer-profile-service';
 import { ActionResult } from '@/utils/action-result';
 
 async function verifyGroupIdsExist(
@@ -263,11 +262,11 @@ export async function createUserAsAdmin(
       };
     }
 
-    await createProfile(userId, {
+    await createProfileForNewUser({
+      userId,
       fullName: name,
       email,
       phoneNumber: '',
-      profileStatus: ProfileStatus.ACTIVE,
     });
 
     await prisma.$transaction(async (tx) => {

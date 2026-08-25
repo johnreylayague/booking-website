@@ -1,5 +1,5 @@
 import 'server-only';
-import { getProfile, updateProfile } from '@/data/profile';
+import { createProfile, getProfile, updateProfile } from '@/data/profile';
 import { ActionResult } from '@/utils/action-result';
 import type {
   SuccessResult,
@@ -94,4 +94,23 @@ export async function saveProfile(
           : 'An unexpected error occurred.',
     };
   }
+}
+
+/**
+ * Create a profile row for a newly-provisioned user (admin-create or signup
+ * fallback). Thin wrapper over `data/profile.createProfile` — the action
+ * layer should not reach into `data/` directly.
+ */
+export async function createProfileForNewUser(input: {
+  userId: string;
+  fullName: string;
+  email: string;
+  phoneNumber: string;
+}): Promise<void> {
+  await createProfile(input.userId, {
+    fullName: input.fullName,
+    email: input.email,
+    phoneNumber: input.phoneNumber,
+    profileStatus: 'ACTIVE',
+  });
 }
