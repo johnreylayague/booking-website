@@ -41,6 +41,7 @@ import type { BookingConfirmationDTO, BookingDTO } from '@/data/booking-dto';
 import type { CustomerBookingDTO } from '@/data/booking-dto';
 import type { CashierFilterFacets } from '@/data/dto-types';
 import { getNextReferenceNumber } from '@/data/reference-sequence-dto';
+import { getAvailableHoursForPhtDay } from '@/data/availability-dto';
 import { requirePermission } from '@/services/permission-service';
 import { getSessionUserDTO } from '@/data/auth';
 import { getUserPermissions } from '@/data/permissions-dto';
@@ -52,6 +53,12 @@ import type {
   DashboardDataDTO,
 } from '@/types/booking';
 import { PERMISSIONS } from '@/constants/permissions';
+
+/**
+ * Re-exports for the cashier booking action layer — keeps `actions/`
+ * from reaching into `data/`.
+ */
+export { getAvailableHoursForPhtDay, type CashierFilterFacets };
 import { AUTH_PERMISSIONS } from '@/constants/auth-permissions';
 import { BookingStatus, PaymentMethod } from '@/prisma/generated/prisma/enums';
 

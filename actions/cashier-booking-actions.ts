@@ -41,7 +41,10 @@ import {
   parsePhtTimeOfDay,
 } from '@/utils/operating-hours-pht';
 import { getYmdPht } from '@/utils/date-pht';
-import { getAvailableHoursForPhtDay } from '@/data/availability-dto';
+import {
+  getAvailableHoursForPhtDay,
+  type CashierFilterFacets,
+} from '@/services/booking-service';
 
 export async function searchCustomersForCashier(input: unknown): Promise<{
   items: {
@@ -464,9 +467,9 @@ export async function getCashierFilterFacetsAction(params: {
   dateFrom?: string;
   dateTo?: string;
   status: CashierRowStatus | 'all';
-}): Promise<import('@/data/booking-dto').CashierFilterFacets> {
+}): Promise<CashierFilterFacets> {
   // requireAuth() removed — shared (protected)/layout.tsx handles it
-  const EMPTY_FACETS: import('@/data/booking-dto').CashierFilterFacets = {
+  const EMPTY_FACETS: CashierFilterFacets = {
     channel: { online: 0, walkin: 0 },
     status: {
       CONFIRMED: 0,
