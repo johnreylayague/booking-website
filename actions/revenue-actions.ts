@@ -8,8 +8,9 @@ import {
   getRevenueBookings,
   getRevenueFilterFacets,
   getRevenueTotals,
+  type RevenueTotals,
 } from '@/services/cashier-revenue-service';
-import type { CashierFilterFacets, RevenueTotals } from '@/data/dto-types';
+import type { CashierFilterFacets } from '@/services/booking-service';
 import type { BookingStatus } from '@/prisma/generated/prisma/enums';
 import type { CashierBookingRowDTO } from '@/types/booking';
 
