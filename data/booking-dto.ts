@@ -541,6 +541,12 @@ export async function findExpiredConfirmedBookingsByUserId(
   // serializes a valid ISO-8601 DateTime that compares correctly against
   // the stored `endTime`.
   const nowTimeDate = parseISO(`1970-01-01T${nowPhtTime}Z`);
+  console.log('================');
+  console.log('todayYmd:', todayYmd);
+  console.log('nowPhtTime:', nowPhtTime);
+  console.log('todayDate:', todayDate);
+  console.log('nowTimeDate:', nowTimeDate);
+  console.log('================');
 
   const result = await prisma.booking.findMany({
     where: {
