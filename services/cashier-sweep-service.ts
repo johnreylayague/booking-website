@@ -1,11 +1,7 @@
 import 'server-only';
 import { prisma } from '@/lib/prisma';
 import { BookingStatus } from '@/prisma/generated/prisma/enums';
-import {
-  todayYmdPht,
-  phtMidnight,
-  nowHmsPht,
-} from '@/utils/date-format';
+import { todayYmdPht, phtMidnight, nowHmsPht } from '@/utils/date-format';
 
 /**
  * Statuses that the sweep can transition a booking INTO.
@@ -13,8 +9,7 @@ import {
  * `NO_SHOW` and `COMPLETED` are the terminal destinations.
  */
 type TerminalStatus =
-  | typeof BookingStatus.NO_SHOW
-  | typeof BookingStatus.COMPLETED;
+  typeof BookingStatus.NO_SHOW | typeof BookingStatus.COMPLETED;
 
 /**
  * Map a terminal status back to the source status it should only be
@@ -62,10 +57,7 @@ async function applyTerminalStatus(
  * triggers once the actual next-day midnight has rolled past — which Leg 1
  * (past-dated rows) already handles for the next-day case anyway.
  */
-function isPhtTimeBefore(
-  endTime: Date,
-  nowPhtTimeStr: string
-): boolean {
+function isPhtTimeBefore(endTime: Date, nowPhtTimeStr: string): boolean {
   const h = endTime.getUTCHours();
   const m = endTime.getUTCMinutes();
   const effectiveHour = h === 0 && m === 0 ? 24 : h;
@@ -94,61 +86,66 @@ export async function sweepExpiredBookingsToNoShow(): Promise<{
   sweptToNoShow: number;
   sweptToCompleted: number;
 }> {
-  const todayYmd = todayYmdPht();
-  const todayDate = phtMidnight(todayYmd);
-  const nowPhtTimeStr = nowHmsPht();
+  try {
+    const todayYmd = todayYmdPht();
+    const todayDate = phtMidnight(todayYmd);
+    const nowPhtTimeStr = nowHmsPht();
 
-  // ── Leg 1: past-dated active rows ───────────────────────────────────
-  const pastExpired = await prisma.booking.findMany({
-    where: {
-      date: { lt: todayDate },
-      status: { in: [BookingStatus.CONFIRMED, BookingStatus.CHECKED_IN] },
-    },
-    select: { id: true, status: true },
-  });
-  const pastCheckedInIds = pastExpired
-    .filter((b) => b.status === BookingStatus.CHECKED_IN)
-    .map((b) => b.id);
-  const pastConfirmedIds = pastExpired
-    .filter((b) => b.status === BookingStatus.CONFIRMED)
-    .map((b) => b.id);
+    // ── Leg 1: past-dated active rows ───────────────────────────────────
+    const pastExpired = await prisma.booking.findMany({
+      where: {
+        date: { lt: todayDate },
+        status: { in: [BookingStatus.CONFIRMED, BookingStatus.CHECKED_IN] },
+      },
+      select: { id: true, status: true },
+    });
+    const pastCheckedInIds = pastExpired
+      .filter((b) => b.status === BookingStatus.CHECKED_IN)
+      .map((b) => b.id);
+    const pastConfirmedIds = pastExpired
+      .filter((b) => b.status === BookingStatus.CONFIRMED)
+      .map((b) => b.id);
 
-  // ── Leg 2: today's active rows past endTime ─────────────────────────
-  const todayActiveRows = await prisma.$queryRaw<
-    { id: string; endTime: Date; status: BookingStatus }[]
-  >`
-    SELECT id, endTime, status
-    FROM booking
-    WHERE DATE_FORMAT(date, '%Y-%m-%d') = ${todayYmd}
-      AND status IN ('CONFIRMED', 'CHECKED_IN')`;
+    // ── Leg 2: today's active rows past endTime ─────────────────────────
+    const todayActiveRows = await prisma.$queryRaw<
+      { id: string; endTime: Date; status: BookingStatus }[]
+    >`
+      SELECT id, endTime, status
+      FROM booking
+      WHERE DATE_FORMAT(date, '%Y-%m-%d') = ${todayYmd}
+        AND status IN ('CONFIRMED', 'CHECKED_IN')`;
 
-  const todayExpiredCheckedInIds = todayActiveRows
-    .filter((b) => b.status === BookingStatus.CHECKED_IN)
-    .filter((b) => isPhtTimeBefore(b.endTime, nowPhtTimeStr))
-    .map((b) => b.id);
-  const todayExpiredConfirmedIds = todayActiveRows
-    .filter((b) => b.status === BookingStatus.CONFIRMED)
-    .filter((b) => isPhtTimeBefore(b.endTime, nowPhtTimeStr))
-    .map((b) => b.id);
+    const todayExpiredCheckedInIds = todayActiveRows
+      .filter((b) => b.status === BookingStatus.CHECKED_IN)
+      .filter((b) => isPhtTimeBefore(b.endTime, nowPhtTimeStr))
+      .map((b) => b.id);
+    const todayExpiredConfirmedIds = todayActiveRows
+      .filter((b) => b.status === BookingStatus.CONFIRMED)
+      .filter((b) => isPhtTimeBefore(b.endTime, nowPhtTimeStr))
+      .map((b) => b.id);
 
-  // ── Apply transitions in parallel ───────────────────────────────────
-  const [sweptToCompleted, sweptToNoShow] = await Promise.all([
-    applyTerminalStatus(
-      [...pastCheckedInIds, ...todayExpiredCheckedInIds],
-      BookingStatus.COMPLETED
-    ),
-    applyTerminalStatus(
-      [...pastConfirmedIds, ...todayExpiredConfirmedIds],
-      BookingStatus.NO_SHOW
-    ),
-  ]);
+    // ── Apply transitions in parallel ───────────────────────────────────
+    const [sweptToCompleted, sweptToNoShow] = await Promise.all([
+      applyTerminalStatus(
+        [...pastCheckedInIds, ...todayExpiredCheckedInIds],
+        BookingStatus.COMPLETED
+      ),
+      applyTerminalStatus(
+        [...pastConfirmedIds, ...todayExpiredConfirmedIds],
+        BookingStatus.NO_SHOW
+      ),
+    ]);
 
-  const total = sweptToCompleted + sweptToNoShow;
-  if (total > 0) {
-    console.info(
-      `[cashier.sweep] Marked ${sweptToNoShow} as NO_SHOW, ${sweptToCompleted} as COMPLETED`
-    );
+    const total = sweptToCompleted + sweptToNoShow;
+    if (total > 0) {
+      console.info(
+        `[cashier.sweep] Marked ${sweptToNoShow} as NO_SHOW, ${sweptToCompleted} as COMPLETED`
+      );
+    }
+
+    return { sweptToNoShow, sweptToCompleted };
+  } catch (error) {
+    console.error('[cashier.sweep] Sweep failed:', error);
+    return { sweptToNoShow: 0, sweptToCompleted: 0 };
   }
-
-  return { sweptToNoShow, sweptToCompleted };
 }
