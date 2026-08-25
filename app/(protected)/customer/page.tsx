@@ -22,6 +22,20 @@ export default async function CustomerDashboardPage() {
 
   // Per-case UI rendered inline (no throw, no error.tsx). See
   // docs/notes/error-ui-pattern.md for why we switch instead of throwing.
+  //
+  // ── SIMULATION MODE ──
+  // Uncomment ONE block below to force a specific return and check the UI.
+  // Leave all three commented to use the real `result.type` flow.
+
+  // [1] UNAUTHORIZED — session expired
+  // return <SessionExpired loginHref={CUSTOMER_LOGIN_HREF} />;
+
+  // [2] FORBIDDEN — access denied
+  // return <AccessDenied />;
+
+  // [3] UNEXPECTED — generic error with a custom message
+  return <UnexpectedError message="Simulated unexpected error from page.tsx" />;
+
   if (result.type === ActionResult.UNAUTHORIZED) {
     // Reachable only if the session expires between the layout's
     // requirePageAccess and this call. Layout normally redirects first.
@@ -41,7 +55,7 @@ export default async function CustomerDashboardPage() {
     firstCourt,
     firstName,
     userFullName,
-  } = result.data;
+  } = result.data as NonNullable<typeof result.data>;
 
   return (
     <div className="container space-y-8 py-8">
