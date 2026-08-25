@@ -581,6 +581,7 @@ export async function findExpiredConfirmedBookingsByUserId(
         'HH:mm:ss'
       );
       const baseDay = '1970-01-01T';
+
       return (
         parseISO(`${baseDay}${aHms}`).getTime() <
         parseISO(`${baseDay}${nowPhtTime}`).getTime()
