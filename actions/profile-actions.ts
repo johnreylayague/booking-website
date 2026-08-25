@@ -35,7 +35,6 @@ export async function saveProfile(
       message: perm.message,
     };
   }
-  const user = perm.data;
 
   const rawData = {
     fullName: formData.get('fullName'),
