@@ -20,38 +20,51 @@ export async function createReviewForUser(data: {
   rating: number;
   comment?: string;
 }): Promise<{ reviewId: string } | RequirePermissionResult> {
-  const result = await requirePermission(PERMISSIONS.REVIEWS_CREATE);
-  if (result.type !== ActionResult.SUCCESS) {
-    return result;
+  try {
+    const result = await requirePermission(PERMISSIONS.REVIEWS_CREATE);
+    if (result.type !== ActionResult.SUCCESS) {
+      return result;
+    }
+    const user = result.data;
+
+    const reviewId = await prisma.$transaction(async (tx) => {
+      // Create the review
+      const review = await tx.review.create({
+        data: {
+          courtId: data.courtId,
+          userId: user.id,
+          rating: data.rating,
+          comment: data.comment ?? '',
+        },
+      });
+
+      // Recompute court aggregate
+      const agg = await tx.review.aggregate({
+        where: { courtId: data.courtId },
+        _avg: { rating: true },
+        _count: { rating: true },
+      });
+
+      await tx.court.update({
+        where: { id: data.courtId },
+        data: {
+          rating: agg._avg.rating ?? 0,
+          reviewCount: agg._count.rating,
+        },
+      });
+
+      return review.uuid;
+    });
+
+    return { reviewId };
+  } catch (error) {
+    return {
+      type: ActionResult.UNEXPECTED,
+      data: null,
+      message:
+        error instanceof Error
+          ? `createReviewForUser: ${error.message}`
+          : 'An unexpected error occurred.',
+    };
   }
-  const user = result.data;
-
-  return prisma.$transaction(async (tx) => {
-    // Create the review
-    const review = await tx.review.create({
-      data: {
-        courtId: data.courtId,
-        userId: user.id,
-        rating: data.rating,
-        comment: data.comment ?? '',
-      },
-    });
-
-    // Recompute court aggregate
-    const agg = await tx.review.aggregate({
-      where: { courtId: data.courtId },
-      _avg: { rating: true },
-      _count: { rating: true },
-    });
-
-    await tx.court.update({
-      where: { id: data.courtId },
-      data: {
-        rating: agg._avg.rating ?? 0,
-        reviewCount: agg._count.rating,
-      },
-    });
-
-    return { reviewId: review.uuid };
-  });
 }

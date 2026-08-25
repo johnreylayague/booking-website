@@ -172,11 +172,22 @@ export async function getVisiblePagesForUser(userId: string | undefined) {
 export async function getAllPagesForAdmin(): Promise<
   PageDTO[] | RequirePermissionResult
 > {
-  const result = await requirePermission(PERMISSIONS.PAGES_ALL);
-  if (result.type !== ActionResult.SUCCESS) {
-    return result;
+  try {
+    const result = await requirePermission(PERMISSIONS.PAGES_ALL);
+    if (result.type !== ActionResult.SUCCESS) {
+      return result;
+    }
+    return findAllPages();
+  } catch (error) {
+    return {
+      type: ActionResult.UNEXPECTED,
+      data: null,
+      message:
+        error instanceof Error
+          ? `getAllPagesForAdmin: ${error.message}`
+          : 'An unexpected error occurred.',
+    };
   }
-  return findAllPages();
 }
 
 /**
@@ -187,18 +198,29 @@ export async function getPagesForAdminPage(params: {
   pageSize: number;
   search?: string;
 }): Promise<PaginatedResult<PageDTO> | RequirePermissionResult> {
-  const result = await requirePermission(PERMISSIONS.PAGES_ALL);
-  if (result.type !== ActionResult.SUCCESS) {
-    return result;
+  try {
+    const result = await requirePermission(PERMISSIONS.PAGES_ALL);
+    if (result.type !== ActionResult.SUCCESS) {
+      return result;
+    }
+    const { items, total } = await findPagesPaginated(params);
+    return {
+      items,
+      total,
+      page: params.page,
+      pageSize: params.pageSize,
+      totalPages: Math.max(1, Math.ceil(total / params.pageSize)),
+    };
+  } catch (error) {
+    return {
+      type: ActionResult.UNEXPECTED,
+      data: null,
+      message:
+        error instanceof Error
+          ? `getPagesForAdminPage: ${error.message}`
+          : 'An unexpected error occurred.',
+    };
   }
-  const { items, total } = await findPagesPaginated(params);
-  return {
-    items,
-    total,
-    page: params.page,
-    pageSize: params.pageSize,
-    totalPages: Math.max(1, Math.ceil(total / params.pageSize)),
-  };
 }
 
 /**
@@ -208,16 +230,27 @@ export async function getPagesForAdminPage(params: {
 export async function getPageRbacCapabilities(
   userId: string
 ): Promise<PageRbacCapabilities | RequirePermissionResult> {
-  const result = await requirePermission(PERMISSIONS.RBAC_ALL);
-  if (result.type !== ActionResult.SUCCESS) {
-    return result;
+  try {
+    const result = await requirePermission(PERMISSIONS.RBAC_ALL);
+    if (result.type !== ActionResult.SUCCESS) {
+      return result;
+    }
+    const [canCreate, canUpdate, canDelete] = await Promise.all([
+      can(userId, PERMISSIONS.RBAC_CREATE),
+      can(userId, PERMISSIONS.RBAC_UPDATE),
+      can(userId, PERMISSIONS.RBAC_DELETE),
+    ]);
+    return { canCreate, canUpdate, canDelete };
+  } catch (error) {
+    return {
+      type: ActionResult.UNEXPECTED,
+      data: null,
+      message:
+        error instanceof Error
+          ? `getPageRbacCapabilities: ${error.message}`
+          : 'An unexpected error occurred.',
+    };
   }
-  const [canCreate, canUpdate, canDelete] = await Promise.all([
-    can(userId, PERMISSIONS.RBAC_CREATE),
-    can(userId, PERMISSIONS.RBAC_UPDATE),
-    can(userId, PERMISSIONS.RBAC_DELETE),
-  ]);
-  return { canCreate, canUpdate, canDelete };
 }
 
 /**
