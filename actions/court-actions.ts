@@ -1,9 +1,9 @@
 'use server';
 
 import {
-  getSportTypeByUuidForAdmin as getSportTypeByUuid,
-  getVenueByUuidForAdmin as getVenueByUuid,
-  parseJsonStringArrayForAdmin as parseJsonStringArray,
+  getSportTypeByUuid,
+  getVenueByUuid,
+  parseJsonStringArray,
   createCourtForAdmin,
   updateCourtForAdmin,
   findCourtImagesForAdmin,

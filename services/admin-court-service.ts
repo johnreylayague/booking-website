@@ -63,45 +63,34 @@ export async function getAdminCourtsPageData(
   }
 }
 
-/**
- * Look up a sport type by its public UUID — used by `addCourt`/`updateCourt`
- * to validate the FK before writing.
- */
-export const getSportTypeByUuidForAdmin = getSportTypeByUuid;
+// ─────────────────────────────────────────────────────────────────────────────
+// Write-side helpers — option B (service functions) for actions to call
+// without reaching into prisma directly. Action layer wraps in try/catch and
+// returns its own result union.
+// ─────────────────────────────────────────────────────────────────────────────
 
-/**
- * Look up a venue by its public UUID — used by `addCourt`/`updateCourt`
- * to validate the FK before writing.
- */
-export const getVenueByUuidForAdmin = getVenueByUuid;
+export async function createCourtForAdmin(input: CreateCourtInput) {
+  return createCourtRecord(input);
+}
 
-/**
- * Parse a JSON-string column into a string array. The data layer applies this
- * to read paths; admin-court actions read raw `prisma.court.findUnique` rows
- * for image-cleanup work, so they need it directly. Re-exported here so the
- * action layer does not reach into `data/`.
- */
-export const parseJsonStringArrayForAdmin = parseJsonStringArray;
+export async function updateCourtForAdmin(
+  uuid: string,
+  input: UpdateCourtInput
+) {
+  return updateCourtRecord(uuid, input);
+}
 
-/**
- * Write a new court + operating-hours grid. Wraps `data/court-dto.createCourtRecord`
- * so the action layer doesn't touch prisma directly.
- */
-export const createCourtForAdmin = createCourtRecord;
+export async function findCourtImagesForAdmin(uuid: string) {
+  return findCourtImages(uuid);
+}
 
-/**
- * Update a court row by uuid. Wraps `data/court-dto.updateCourtRecord`.
- */
-export const updateCourtForAdmin = (uuid: string, input: UpdateCourtInput) =>
-  updateCourtRecord(uuid, input);
+export async function deleteCourtForAdmin(uuid: string) {
+  return deleteCourtRecord(uuid);
+}
 
-/**
- * Fetch the JSON-string image column for a court. Wraps
- * `data/court-dto.findCourtImages`.
- */
-export const findCourtImagesForAdmin = findCourtImages;
+// ─────────────────────────────────────────────────────────────────────────────
+// Read-side helpers — option A (plain re-export). No logic to add; the
+// action layer handles errors.
+// ─────────────────────────────────────────────────────────────────────────────
 
-/**
- * Delete a court row by uuid. Wraps `data/court-dto.deleteCourtRecord`.
- */
-export const deleteCourtForAdmin = deleteCourtRecord;
+export { getSportTypeByUuid, getVenueByUuid, parseJsonStringArray };
