@@ -2,7 +2,12 @@ import 'server-only';
 
 import { Prisma } from '@/prisma/generated/prisma/client';
 import { prisma } from '@/lib/prisma';
-import { getDayOfWeekPht } from '@/utils/operating-hours-pht';
+import {
+  getCurrentPhtHour,
+  getDayOfWeekPht,
+  isPastHour,
+} from '@/utils/operating-hours-pht';
+import { getYmdPht } from '@/utils/date-pht';
 import {
   ActionResult,
   SuccessResult,
@@ -638,11 +643,35 @@ export async function createBookingForUser(data: {
       };
     }
 
-    // ── Overlap detection ──────────────────────────────────────────────────────
+    // ── Parse booking time fields (PHT-verbatim) ──────────────────────────────
     const newStart = parseISO(`1970-01-01T${data.startTime}:00.000Z`);
     const newEnd = parseISO(`1970-01-01T${data.endTime}:00.000Z`);
     const date = parseISO(`${data.date}T00:00:00.000Z`);
 
+    // ── Past-time guard ───────────────────────────────────────────────────────
+    // Mirrors the UI rule in booking-panel-client.tsx: a slot is unbookable
+    // once its start hour has already passed today PHT. The server enforces
+    // this so a stale or modified client can't bypass the disabled buttons.
+    const todayYmdPht = getYmdPht();
+    if (data.date < todayYmdPht) {
+      return {
+        type: ActionResult.FORBIDDEN,
+        data: null,
+        message: 'Cannot book a date in the past.',
+      };
+    }
+    if (
+      data.date === todayYmdPht &&
+      isPastHour(newStart.getUTCHours(), getCurrentPhtHour())
+    ) {
+      return {
+        type: ActionResult.FORBIDDEN,
+        data: null,
+        message: `Cannot book a time slot that has already started (${data.startTime}). Please pick a future time.`,
+      };
+    }
+
+    // ── Overlap detection ──────────────────────────────────────────────────────
     const overlapping = await findOverlappingBookings({
       courtId: data.courtId,
       date,
