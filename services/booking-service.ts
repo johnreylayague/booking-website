@@ -7,7 +7,7 @@ import {
   getDayOfWeekPht,
   isPastHour,
 } from '@/utils/operating-hours-pht';
-import { getYmdPht } from '@/utils/date-pht';
+import { todayYmdPht } from '@/utils/date-format';
 import {
   ActionResult,
   SuccessResult,
@@ -652,8 +652,8 @@ export async function createBookingForUser(data: {
     // Mirrors the UI rule in booking-panel-client.tsx: a slot is unbookable
     // once its start hour has already passed today PHT. The server enforces
     // this so a stale or modified client can't bypass the disabled buttons.
-    const todayYmdPht = getYmdPht();
-    if (data.date < todayYmdPht) {
+    const todayYmd = todayYmdPht();
+    if (data.date < todayYmd) {
       return {
         type: ActionResult.FORBIDDEN,
         data: null,
@@ -661,7 +661,7 @@ export async function createBookingForUser(data: {
       };
     }
     if (
-      data.date === todayYmdPht &&
+      data.date === todayYmd &&
       isPastHour(newStart.getUTCHours(), getCurrentPhtHour())
     ) {
       return {
