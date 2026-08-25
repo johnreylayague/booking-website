@@ -722,6 +722,9 @@ export async function cancelBookingForUser(input: {
   if (perm.type === ActionResult.FORBIDDEN) {
     return { type: ActionResult.FORBIDDEN, data: null, message: perm.message };
   }
+  if (perm.type === ActionResult.UNEXPECTED) {
+    return { type: ActionResult.UNEXPECTED, data: null, message: perm.message };
+  }
 
   try {
     const userId = perm.data.id;
