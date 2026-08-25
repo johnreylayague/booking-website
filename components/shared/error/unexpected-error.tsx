@@ -1,5 +1,7 @@
-import Link from 'next/link';
-import { ShieldOffIcon } from 'lucide-react';
+'use client';
+
+import { useRouter } from 'next/navigation';
+import { AlertTriangleIcon, RefreshCwIcon } from 'lucide-react';
 
 import { Button } from '@/components/ui/button';
 import {
@@ -11,7 +13,13 @@ import {
   EmptyTitle,
 } from '@/components/ui/empty';
 
-export function AccessDeniedView() {
+interface UnexpectedErrorProps {
+  message: string;
+}
+
+export function UnexpectedError({ message }: UnexpectedErrorProps) {
+  const router = useRouter();
+
   return (
     <div className="container py-8">
       <div className="mx-auto max-w-md">
@@ -21,23 +29,20 @@ export function AccessDeniedView() {
               variant="icon"
               className="bg-destructive/10 text-destructive"
             >
-              <ShieldOffIcon />
+              <AlertTriangleIcon />
             </EmptyMedia>
-            <EmptyTitle className="text-base">Access denied</EmptyTitle>
-            <EmptyDescription>
-              You don&apos;t have permission to view this page.
-            </EmptyDescription>
+            <EmptyTitle className="text-base">Something went wrong</EmptyTitle>
+            <EmptyDescription>{message}</EmptyDescription>
           </EmptyHeader>
           <EmptyContent>
             <Button
-              variant="outline"
+              variant="default"
               size="sm"
               className="w-full"
-              nativeButton={false}
-              render={<Link href="/">Go home</Link>}
+              onClick={() => router.refresh()}
             >
-              <ShieldOffIcon className="size-4" />
-              Go home
+              <RefreshCwIcon className="size-4" />
+              Try again
             </Button>
           </EmptyContent>
         </Empty>

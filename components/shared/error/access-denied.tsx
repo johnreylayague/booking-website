@@ -1,5 +1,5 @@
 import Link from 'next/link';
-import { AlertTriangleIcon, LogInIcon } from 'lucide-react';
+import { ShieldOffIcon } from 'lucide-react';
 
 import { Button } from '@/components/ui/button';
 import {
@@ -11,11 +11,7 @@ import {
   EmptyTitle,
 } from '@/components/ui/empty';
 
-interface SessionExpiredViewProps {
-  loginHref: string;
-}
-
-export function SessionExpiredView({ loginHref }: SessionExpiredViewProps) {
+export function AccessDenied() {
   return (
     <div className="container py-8">
       <div className="mx-auto max-w-md">
@@ -25,23 +21,23 @@ export function SessionExpiredView({ loginHref }: SessionExpiredViewProps) {
               variant="icon"
               className="bg-destructive/10 text-destructive"
             >
-              <AlertTriangleIcon />
+              <ShieldOffIcon />
             </EmptyMedia>
-            <EmptyTitle className="text-base">Session expired</EmptyTitle>
+            <EmptyTitle className="text-base">Access denied</EmptyTitle>
             <EmptyDescription>
-              Your session has ended. Sign in again to continue.
+              You don&apos;t have permission to view this page.
             </EmptyDescription>
           </EmptyHeader>
           <EmptyContent>
             <Button
-              variant="default"
+              variant="outline"
               size="sm"
               className="w-full"
               nativeButton={false}
-              render={<Link href={loginHref}>Sign in again</Link>}
+              render={<Link href="/">Go home</Link>}
             >
-              <LogInIcon className="size-4" />
-              Sign in again
+              <ShieldOffIcon className="size-4" />
+              Go home
             </Button>
           </EmptyContent>
         </Empty>

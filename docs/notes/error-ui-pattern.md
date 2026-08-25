@@ -7,9 +7,9 @@ see `docs/notes/form-action-pattern.md` for those) that fetches data through
 a service returning a discriminated `ActionResult` union.
 
 Instead of throwing to an `error.tsx` boundary, the page **switches on
-`result.type`** and renders an inline view per case. The view components
-live in `components/shared/error-views/` and are reused across every
-protected role dashboard.
+`result.type`** and renders an inline component per case. The components
+live in `components/shared/error/` and are reused across every protected
+role dashboard.
 
 **Applies to:** every page under `app/(protected)/<role>/**/page.tsx` whose
 data comes from a service that returns `ActionResult`. The customer dashboard
@@ -39,10 +39,10 @@ union), survives prod serialization, and lets each case pick its own UI.
 [Server Component page]
   └─ service()                   returns ActionResult
        └─ switch (result.type)   inline switch, no throw
-            ├─ SUCCESS           render <DashboardView />
-            ├─ UNAUTHORIZED      render <SessionExpiredView loginHref={...} />
-            ├─ FORBIDDEN         render <AccessDeniedView />
-            └─ UNEXPECTED        render <UnexpectedErrorView message={...} />
+            ├─ SUCCESS           render <Dashboard />
+            ├─ UNAUTHORIZED      render <SessionExpired loginHref={...} />
+            ├─ FORBIDDEN         render <AccessDenied />
+            └─ UNEXPECTED        render <UnexpectedError message={...} />
 ```
 
 `UNAUTHORIZED` and `FORBIDDEN` are defensive branches — the protected
@@ -51,13 +51,13 @@ layout (`app/(protected)/layout.tsx`) already redirects on both via
 
 ---
 
-## 3. The three shared views
+## 3. The three shared components
 
-| Component             | File                                                      | Type   | Props                   | Behavior                                                             |
-| --------------------- | --------------------------------------------------------- | ------ | ----------------------- | -------------------------------------------------------------------- |
-| `SessionExpiredView`  | `components/shared/error-views/session-expired-view.tsx`  | Server | `{ loginHref: string }` | "Session expired" Empty + Link → `loginHref`.                        |
-| `AccessDeniedView`    | `components/shared/error-views/access-denied-view.tsx`    | Server | —                       | "Access denied" Empty + Link → `/`.                                  |
-| `UnexpectedErrorView` | `components/shared/error-views/unexpected-error-view.tsx` | Client | `{ message: string }`   | "Something went wrong" + message + "Try again" → `router.refresh()`. |
+| Component         | File                                           | Type   | Props                   | Behavior                                                             |
+| ----------------- | ---------------------------------------------- | ------ | ----------------------- | -------------------------------------------------------------------- |
+| `SessionExpired`  | `components/shared/error/session-expired.tsx`  | Server | `{ loginHref: string }` | "Session expired" Empty + Link → `loginHref`.                        |
+| `AccessDenied`    | `components/shared/error/access-denied.tsx`    | Server | —                       | "Access denied" Empty + Link → `/`.                                  |
+| `UnexpectedError` | `components/shared/error/unexpected-error.tsx` | Client | `{ message: string }`   | "Something went wrong" + message + "Try again" → `router.refresh()`. |
 
 **Why two server + one client:** the first two have no interactive state,
 so they stay server components (smaller client bundle). The third needs
@@ -76,11 +76,9 @@ it does NOT fix permission or validation errors.
 ## 4. Page implementation
 
 ```tsx
-import {
-  SessionExpiredView,
-  AccessDeniedView,
-  UnexpectedErrorView,
-} from '@/components/shared/error-views';
+import { SessionExpired } from '@/components/shared/error/session-expired';
+import { AccessDenied } from '@/components/shared/error/access-denied';
+import { UnexpectedError } from '@/components/shared/error/unexpected-error';
 import { LOGIN_ROUTES } from '@/constants/routes';
 import { ActionResult } from '@/utils/action-result';
 
@@ -90,17 +88,17 @@ export default async function MyPage() {
   const result = await getMyPageData();
 
   if (result.type === ActionResult.UNAUTHORIZED) {
-    return <SessionExpiredView loginHref={MY_LOGIN_HREF} />;
+    return <SessionExpired loginHref={MY_LOGIN_HREF} />;
   }
   if (result.type === ActionResult.FORBIDDEN) {
-    return <AccessDeniedView />;
+    return <AccessDenied />;
   }
   if (result.type === ActionResult.UNEXPECTED) {
-    return <UnexpectedErrorView message={result.message} />;
+    return <UnexpectedError message={result.message} />;
   }
 
   const data = result.data;
-  return <DashboardView {...data} />;
+  return <Dashboard {...data} />;
 }
 ```
 
@@ -128,8 +126,8 @@ When applying this pattern to a new role dashboard:
    `/auth/customer`).
 3. **Add other branches** if the service returns them — `NOT_FOUND`,
    `CONFLICT`, `VALIDATION`. The same switch handles them; each branch
-   renders its own view (extend `components/shared/error-views/` or
-   co-locate role-specific views under `_components/`).
+   renders its own component (extend `components/shared/error/` or
+   co-locate role-specific components under `_components/`).
 
 The customer dashboard at `app/(protected)/customer/page.tsx` is the
 reference — copy its structure.
@@ -146,7 +144,7 @@ reference — copy its structure.
   `app/(protected)/admin/error.tsx`. Don't copy.
 - **Keeping `error.tsx` "just in case"** — if nothing throws, it's dead
   weight. Delete it.
-- **Hard-coding login URLs in the shared view** — each role has its own
+- **Hard-coding login URLs in the shared component** — each role has its own
   login route. Always pass `loginHref` as a prop.
 - **Auto-redirect from the page on `UNAUTHORIZED`** — duplicate of what
   the layout already does. Render the view instead.
@@ -161,4 +159,3 @@ reference — copy its structure.
   narrowing rules.
 - `node_modules/next/dist/docs/01-app/01-getting-started/10-error-handling.md` —
   Next.js docs on expected vs uncaught exceptions.
-

@@ -1,7 +1,5 @@
-'use client';
-
-import { useRouter } from 'next/navigation';
-import { AlertTriangleIcon, RefreshCwIcon } from 'lucide-react';
+import Link from 'next/link';
+import { AlertTriangleIcon, LogInIcon } from 'lucide-react';
 
 import { Button } from '@/components/ui/button';
 import {
@@ -13,13 +11,11 @@ import {
   EmptyTitle,
 } from '@/components/ui/empty';
 
-interface UnexpectedErrorViewProps {
-  message: string;
+interface SessionExpiredProps {
+  loginHref: string;
 }
 
-export function UnexpectedErrorView({ message }: UnexpectedErrorViewProps) {
-  const router = useRouter();
-
+export function SessionExpired({ loginHref }: SessionExpiredProps) {
   return (
     <div className="container py-8">
       <div className="mx-auto max-w-md">
@@ -31,18 +27,21 @@ export function UnexpectedErrorView({ message }: UnexpectedErrorViewProps) {
             >
               <AlertTriangleIcon />
             </EmptyMedia>
-            <EmptyTitle className="text-base">Something went wrong</EmptyTitle>
-            <EmptyDescription>{message}</EmptyDescription>
+            <EmptyTitle className="text-base">Session expired</EmptyTitle>
+            <EmptyDescription>
+              Your session has ended. Sign in again to continue.
+            </EmptyDescription>
           </EmptyHeader>
           <EmptyContent>
             <Button
               variant="default"
               size="sm"
               className="w-full"
-              onClick={() => router.refresh()}
+              nativeButton={false}
+              render={<Link href={loginHref}>Sign in again</Link>}
             >
-              <RefreshCwIcon className="size-4" />
-              Try again
+              <LogInIcon className="size-4" />
+              Sign in again
             </Button>
           </EmptyContent>
         </Empty>

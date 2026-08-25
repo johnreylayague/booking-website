@@ -4,11 +4,9 @@ import { SearchIcon, UserIcon } from 'lucide-react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { LOGIN_ROUTES } from '@/constants/routes';
-import {
-  SessionExpiredView,
-  AccessDeniedView,
-  UnexpectedErrorView,
-} from '@/components/shared/error-views';
+import { SessionExpired } from '@/components/shared/error/session-expired';
+import { AccessDenied } from '@/components/shared/error/access-denied';
+import { UnexpectedError } from '@/components/shared/error/unexpected-error';
 import { getCustomerDashboardData } from '@/services/customer-dashboard-service';
 import { NextBookingCard } from './_components/next-booking-card';
 import { PendingReviewsCard } from './_components/pending-reviews-card';
@@ -27,14 +25,14 @@ export default async function CustomerDashboardPage() {
   if (result.type === ActionResult.UNAUTHORIZED) {
     // Reachable only if the session expires between the layout's
     // requirePageAccess and this call. Layout normally redirects first.
-    return <SessionExpiredView loginHref={CUSTOMER_LOGIN_HREF} />;
+    return <SessionExpired loginHref={CUSTOMER_LOGIN_HREF} />;
   }
   if (result.type === ActionResult.FORBIDDEN) {
     // Defensive — layout redirects on FORBIDDEN. Kept for contract drift.
-    return <AccessDeniedView />;
+    return <AccessDenied />;
   }
   if (result.type === ActionResult.UNEXPECTED) {
-    return <UnexpectedErrorView message={result.message} />;
+    return <UnexpectedError message={result.message} />;
   }
 
   const {
