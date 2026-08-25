@@ -5,7 +5,6 @@ import {
   type ProfileFormState,
 } from '@/app/(protected)/customer/profile/_schemas/profile-schema';
 import { getProfile, createProfile, updateProfile } from '@/data/profile';
-import { revalidatePath } from 'next/cache';
 import { z } from 'zod';
 import { ProfileStatus } from '@/prisma/generated/prisma/enums';
 import { requirePermission } from '@/services/permission-service';
@@ -70,8 +69,6 @@ export async function saveProfile(
     } else {
       await updateProfile(profile.uuid, data);
     }
- 
-    revalidatePath('/profile');
     return {
       type: ActionResult.SUCCESS,
       data: null,
