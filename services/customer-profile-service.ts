@@ -1,5 +1,6 @@
 import 'server-only';
 import { createProfile, getProfile, updateProfile } from '@/data/profile';
+import { setupCustomerProfile } from '@/data/auth';
 import { ActionResult } from '@/utils/action-result';
 import type {
   SuccessResult,
@@ -114,3 +115,10 @@ export async function createProfileForNewUser(input: {
     profileStatus: 'ACTIVE',
   });
 }
+
+/**
+ * Atomic signup-side setup: create profile + assign user to `customers` group,
+ * inside one Prisma transaction. Re-exported from the service layer so the
+ * signup action does not reach into `data/auth`.
+ */
+export const setupCustomerProfileForSignup = setupCustomerProfile;

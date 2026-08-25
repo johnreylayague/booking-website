@@ -21,7 +21,7 @@ import {
 } from '@/app/(public)/auth/_schemas/auth-schema';
 import { ActionResult } from '@/utils/action-result';
 import { isAPIError } from 'better-auth/api';
-import { setupCustomerProfile } from '@/data/auth';
+import { setupCustomerProfileForSignup as setupCustomerProfile } from '@/services/customer-profile-service';
 
 // SignupFormState — declared locally for visibility (mirrors LoginFormState pattern)
 type SignupFormState =
