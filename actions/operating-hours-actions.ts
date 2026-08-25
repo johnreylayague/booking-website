@@ -8,8 +8,8 @@ import {
 } from '@/app/(protected)/admin/operating-hours/_schemas/operating-hours-schema';
 import { requirePermission } from '@/services/permission-service';
 import {
-  findOperatingHoursWithCourtUuidForAdmin as findOperatingHoursWithCourtUuid,
-  replaceOperatingHoursSlotsForAdmin as replaceOperatingHoursSlots,
+  findOperatingHoursWithCourtUuid,
+  replaceOperatingHoursSlotsForAdmin,
 } from '@/services/admin-operating-hours-service';
 import { PERMISSIONS } from '@/constants/permissions';
 import { ActionResult } from '@/utils/action-result';
@@ -64,7 +64,7 @@ export async function updateOperatingHours(
   }
 
   try {
-    await replaceOperatingHoursSlots({
+    await replaceOperatingHoursSlotsForAdmin({
       operatingHoursId: oh.id,
       hours: data.hours,
       closed: data.closed,

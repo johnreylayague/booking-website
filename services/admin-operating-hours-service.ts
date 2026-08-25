@@ -46,9 +46,17 @@ export async function getAdminOperatingHoursPageData(
 }
 
 /**
- * Write helpers re-exported from the service layer so `actions/` does not
- * reach into `prisma` directly.
+ * Write-side — option B (service function). Action wraps in try/catch.
  */
-export const findOperatingHoursWithCourtUuidForAdmin =
-  findOperatingHoursWithCourtUuid;
-export const replaceOperatingHoursSlotsForAdmin = replaceOperatingHoursSlots;
+export async function replaceOperatingHoursSlotsForAdmin(input: {
+  operatingHoursId: number;
+  hours: number[];
+  closed: boolean;
+}) {
+  return replaceOperatingHoursSlots(input);
+}
+
+/**
+ * Read-side — option A (plain re-export).
+ */
+export { findOperatingHoursWithCourtUuid };
