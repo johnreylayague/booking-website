@@ -4,9 +4,8 @@ import {
   profileFormSchema,
   type ProfileFormState,
 } from '@/app/(protected)/customer/profile/_schemas/profile-schema';
-import { getProfile, createProfile, updateProfile } from '@/data/profile';
+import { getProfile, updateProfile } from '@/data/profile';
 import { z } from 'zod';
-import { ProfileStatus } from '@/prisma/generated/prisma/enums';
 import { requirePermission } from '@/services/permission-service';
 import { PERMISSIONS } from '@/constants/permissions';
 import { ActionResult } from '@/utils/action-result';
@@ -60,15 +59,15 @@ export async function saveProfile(
     const profile = await getProfile();
 
     if (!profile) {
-      await createProfile(user.id, {
-        fullName: data.fullName,
-        email: data.email,
-        phoneNumber: data.phoneNumber,
-        profileStatus: ProfileStatus.ACTIVE,
-      });
-    } else {
-      await updateProfile(profile.uuid, data);
+      return {
+        type: ActionResult.UNEXPECTED,
+        data: null,
+        message: 'Profile not found. Please contact support.',
+      };
     }
+
+    await updateProfile(profile.uuid, data);
+
     return {
       type: ActionResult.SUCCESS,
       data: null,
