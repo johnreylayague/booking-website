@@ -24,7 +24,7 @@ export async function createReviewForUser(data: {
   if (result.type !== ActionResult.SUCCESS) {
     return result;
   }
-  const user = result.user;
+  const user = result.data;
 
   return prisma.$transaction(async (tx) => {
     // Create the review

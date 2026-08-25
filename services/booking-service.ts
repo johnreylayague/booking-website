@@ -724,7 +724,7 @@ export async function cancelBookingForUser(input: {
   }
 
   try {
-    const userId = perm.user.id;
+    const userId = perm.data.id;
     const booking = await findCustomerBookingByRef(
       input.referenceNumber,
       userId
