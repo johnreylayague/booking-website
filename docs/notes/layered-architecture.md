@@ -3,13 +3,14 @@
 ## Layer Chain (Strict One-Way)
 
 ```
-page.tsx  →  services/  →  data/
-actions/  →  services/  →  data/
+page.tsx  →  services/  →  data/  →  prisma
+actions/  →  services/  →  data/  →  prisma
 ```
 
 - **Page files** call only `services/` — never `data/` directly.
 - **Action files** call only `services/` — never `data/` directly. Form actions parse input, call a service, and map the result union to the action response.
 - **Service files** call only `data/` — never another service's internals.
+- **`data/` files** are the only layer that imports `prisma` — DB queries and `$transaction` calls stay here.
 - **No cross-layer skipping.**
 
 ---
@@ -236,7 +237,8 @@ const { upcoming, checkedIn, completed, cancelled, noShow } = result.data;
 ## Why
 
 - **Consistency** — strict one-way chain, no skipping layers.
-- **Queries in data/** — Prisma queries live in `data/`, not scattered in services.
+- **`prisma` contained in `data/`** — only `data/` files import `prisma`; `services/` and `actions/` are pure business logic.
+- **Queries in data/** — Prisma queries and `$transaction` calls live in `data/`, not scattered in services.
 - **Logic visible in service** — filtering, arithmetic, and transformations are written inline where the service function is called.
 - **Honest narrowing** — each service declares the branches it actually returns; consumers narrow against a tight union, not a wider shared one.
 - **Typed result union** — `data` + `message` always accessible at page level, no abstraction hiding the shape.
