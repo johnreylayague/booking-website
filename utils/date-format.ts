@@ -57,6 +57,11 @@ export function todayYmdPht(): string {
   return format(TZDate.tz(TIME_ZONE), 'yyyy-MM-dd');
 }
 
+/** Format an arbitrary Date as yyyy-MM-dd in PHT. */
+export function formatYmdPht(d: Date): string {
+  return format(new TZDate(d.getTime(), TIME_ZONE), 'yyyy-MM-dd');
+}
+
 /** PHT midnight on the given yyyy-MM-dd. */
 export function phtMidnight(ymd: string): Date {
   return new TZDate(`${ymd}T00:00:00`, TIME_ZONE);

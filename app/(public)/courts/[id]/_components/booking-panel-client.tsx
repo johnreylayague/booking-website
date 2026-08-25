@@ -19,7 +19,7 @@ import { format, isToday } from 'date-fns';
 import { formatPeso } from '@/utils/date-format';
 import { getCurrentPhtHour, isPastHour } from '@/utils/operating-hours-pht';
 import { enUS } from 'date-fns/locale';
-import { getYmdPht } from '@/utils/date-pht';
+import { formatYmdPht } from '@/utils/date-format';
 import { Dialog, DialogContent } from '@/components/ui/dialog';
 import { CONVENIENCE_FEE_RATE } from '@/constants/booking';
 import { showErrorToast, showFormError } from '@/utils/toast-utils';
@@ -97,7 +97,7 @@ export function BookingPanelClient({ court }: { court: CourtWithId }) {
     setValue('slot', undefined, { shouldValidate: true });
     setSelectedSlots([]);
     if (date) {
-      const dateStr = getYmdPht(date);
+      const dateStr = formatYmdPht(date);
       const generatedSlots = await getAvailableSlots(court.courtId, dateStr);
       setSlots(generatedSlots);
     } else {

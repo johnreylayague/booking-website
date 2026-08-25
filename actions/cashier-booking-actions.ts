@@ -40,7 +40,7 @@ import {
   getDayOfWeekPht,
   parsePhtTimeOfDay,
 } from '@/utils/operating-hours-pht';
-import { getYmdPht } from '@/utils/date-pht';
+import { todayYmdPht } from '@/utils/date-format';
 import {
   getAvailableHoursForPhtDay,
   type CashierFilterFacets,
@@ -201,7 +201,7 @@ export async function createCashierBooking(
 
   try {
     // Enforce "today only" — cashier flow does not support future-day bookings
-    const todayStr = getYmdPht(new Date());
+    const todayStr = todayYmdPht();
     if (parsed.data.date !== todayStr) {
       return {
         type: ActionResult.VALIDATION,

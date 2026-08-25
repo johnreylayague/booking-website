@@ -6,7 +6,7 @@ import { Prisma as PrismaClient } from '@/prisma/generated/prisma/client';
 import { Decimal } from '@prisma/client/runtime/client';
 import { formatDate, formatTime } from './dto-helpers';
 import { getNextReferenceNumber } from '@/data/reference-sequence-dto';
-import { getYmdPht } from '@/utils/date-pht';
+import { formatYmdPht } from '@/utils/date-format';
 import { format, parseISO } from 'date-fns';
 import { TZDate } from '@date-fns/tz';
 import { TIME_ZONE } from '@/constants/timezone';
@@ -655,7 +655,7 @@ function toCashierRowDTO(b: {
   total: Decimalish;
   paymentMethod: PaymentMethod | null;
 }): CashierBookingRowDTO {
-  const dateYmd = getYmdPht(b.date);
+  const dateYmd = formatYmdPht(b.date);
   const startHHmm = formatTime(b.startTime);
   const endHHmm = formatTime(b.endTime);
   const startAt = buildStartAt(dateYmd, startHHmm);

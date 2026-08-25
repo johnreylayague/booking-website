@@ -5,13 +5,6 @@
  * across `lib/operating-hours.ts` or `data/dto-helpers.ts` for these.
  */
 
-import { TIME_ZONE, DATE_FORMAT_LOCALE } from '@/constants/timezone';
-
-/** Format a Date as "yyyy-MM-dd" in Asia/Manila (PHT). */
-export function getYmdPht(d: Date = new Date()): string {
-  return d.toLocaleDateString(DATE_FORMAT_LOCALE, { timeZone: TIME_ZONE });
-}
-
 /**
  * Format a Prisma `@db.Time` Date as "HH:mm".
  *

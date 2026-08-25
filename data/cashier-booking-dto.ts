@@ -1,7 +1,7 @@
 import 'server-only';
 import { prisma } from '@/lib/prisma';
 import { getDayOfWeekPht } from '@/utils/operating-hours-pht';
-import { getYmdPht } from '@/utils/date-pht';
+import { todayYmdPht } from '@/utils/date-format';
 
 export type CourtForClient = {
   id: number;
@@ -53,7 +53,7 @@ export type CashierTodaySnapshot = {
 
 export async function getCashierTodaySnapshot(): Promise<CashierTodaySnapshot> {
   const now = new Date();
-  const dateStr = getYmdPht(now);
+  const dateStr = todayYmdPht();
   const dayOfWeek = getDayOfWeekPht(now);
 
   const [courts, blockedSlots, existingBookings] = await Promise.all([

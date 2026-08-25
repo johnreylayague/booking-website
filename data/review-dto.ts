@@ -1,7 +1,8 @@
 import 'server-only';
 import { prisma } from '@/lib/prisma';
 import { BookingStatus } from '@/prisma/generated/prisma/enums';
-import { getYmdPht, formatTimeOfDay } from '@/utils/date-pht';
+import { formatYmdPht } from '@/utils/date-format';
+import { formatTimeOfDay } from '@/utils/date-pht';
 import { TZDate } from '@date-fns/tz';
 import { TIME_ZONE } from '@/constants/timezone';
 
@@ -85,7 +86,7 @@ export async function findUserPastBookingsForCourt(
   const pastBookings: { id: string; date: string; endTime: string }[] = [];
 
   for (const b of rows) {
-    const dateStr = getYmdPht(b.date);
+    const dateStr = formatYmdPht(b.date);
     const timeStr = formatTimeOfDay(b.endTime);
     const bookingEnd = new TZDate(`${dateStr}T${timeStr}`, TIME_ZONE);
     if (bookingEnd < now) {
