@@ -1,11 +1,10 @@
 import 'server-only';
-import { auth } from '@/lib/auth';
-import { headers } from 'next/headers';
+import { getCurrentSession } from '@/data/auth';
 import { prisma } from '@/lib/prisma';
 import { ProfileStatus } from '@/prisma/generated/prisma/enums';
 
 export async function getProfile() {
-  const session = await auth.api.getSession({ headers: await headers() });
+  const session = await getCurrentSession();
   if (!session?.user?.id) return null;
 
   return prisma.profile.findUnique({
