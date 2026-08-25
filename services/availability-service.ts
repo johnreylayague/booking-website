@@ -32,11 +32,22 @@ import type { CourtDTO, BlockedSlotDTO } from '@/types/availability';
 export async function getCourtsForAdmin(): Promise<
   CourtDTO[] | RequirePermissionResult
 > {
-  const result = await requirePermission(PERMISSIONS.AVAILABILITY_ALL);
-  if (result.type !== ActionResult.SUCCESS) {
-    return result;
+  try {
+    const result = await requirePermission(PERMISSIONS.AVAILABILITY_ALL);
+    if (result.type !== ActionResult.SUCCESS) {
+      return result;
+    }
+    return findAllCourts();
+  } catch (error) {
+    return {
+      type: ActionResult.UNEXPECTED,
+      data: null,
+      message:
+        error instanceof Error
+          ? error.message
+          : 'An unexpected error occurred.',
+    };
   }
-  return findAllCourts();
 }
 
 /** Admin: list blocked slots for a court on a specific date string. */
@@ -44,11 +55,22 @@ export async function getBlockedSlotsForAdmin(
   courtId: number,
   dateStr: string
 ): Promise<BlockedSlotDTO[] | RequirePermissionResult> {
-  const result = await requirePermission(PERMISSIONS.AVAILABILITY_ALL);
-  if (result.type !== ActionResult.SUCCESS) {
-    return result;
+  try {
+    const result = await requirePermission(PERMISSIONS.AVAILABILITY_ALL);
+    if (result.type !== ActionResult.SUCCESS) {
+      return result;
+    }
+    return findBlockedSlotsForCourtOnDate(courtId, dateStr);
+  } catch (error) {
+    return {
+      type: ActionResult.UNEXPECTED,
+      data: null,
+      message:
+        error instanceof Error
+          ? error.message
+          : 'An unexpected error occurred.',
+    };
   }
-  return findBlockedSlotsForCourtOnDate(courtId, dateStr);
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -61,15 +83,26 @@ export async function createBlockedSlot(
   dateStr: string,
   timeStr: string
 ): Promise<void | RequirePermissionResult> {
-  const result = await requirePermission(PERMISSIONS.AVAILABILITY_ALL);
-  if (result.type !== ActionResult.SUCCESS) {
-    return result;
+  try {
+    const result = await requirePermission(PERMISSIONS.AVAILABILITY_ALL);
+    if (result.type !== ActionResult.SUCCESS) {
+      return result;
+    }
+    await createBlockedSlotRecord({
+      courtId,
+      date: parseLocalDate(dateStr),
+      time: parseTimeOfDay(timeStr),
+    });
+  } catch (error) {
+    return {
+      type: ActionResult.UNEXPECTED,
+      data: null,
+      message:
+        error instanceof Error
+          ? error.message
+          : 'An unexpected error occurred.',
+    };
   }
-  await createBlockedSlotRecord({
-    courtId,
-    date: parseLocalDate(dateStr),
-    time: parseTimeOfDay(timeStr),
-  });
 }
 
 /** Admin: delete a blocked slot for a court on a specific date + time. */
@@ -78,13 +111,24 @@ export async function deleteBlockedSlot(
   dateStr: string,
   timeStr: string
 ): Promise<void | RequirePermissionResult> {
-  const result = await requirePermission(PERMISSIONS.AVAILABILITY_ALL);
-  if (result.type !== ActionResult.SUCCESS) {
-    return result;
+  try {
+    const result = await requirePermission(PERMISSIONS.AVAILABILITY_ALL);
+    if (result.type !== ActionResult.SUCCESS) {
+      return result;
+    }
+    await deleteBlockedSlotRecord({
+      courtId,
+      date: parseLocalDate(dateStr),
+      time: parseTimeOfDay(timeStr),
+    });
+  } catch (error) {
+    return {
+      type: ActionResult.UNEXPECTED,
+      data: null,
+      message:
+        error instanceof Error
+          ? error.message
+          : 'An unexpected error occurred.',
+    };
   }
-  await deleteBlockedSlotRecord({
-    courtId,
-    date: parseLocalDate(dateStr),
-    time: parseTimeOfDay(timeStr),
-  });
 }
