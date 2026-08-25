@@ -20,7 +20,7 @@ data comes from a service that returns `ActionResult`. The customer dashboard
 ## 1. Why inline, not throw-to-boundary
 
 Next.js's prod wire format for thrown errors is just `{ digest }` — see
-`node_modules/next/dist/compiled/react-server-dom-webpack/cjs/react-server-dom-webpack-server.node.production.js`. Custom Error fields and `error.name` get stripped. The `error.tsx` branch on `error.name === 'SessionExpiredError'` (current admin pattern at `app/(protected)/admin/error.tsx`) only works in dev.
+`node_modules/next/dist/compiled/react-server-dom-webpack/cjs/react-server-dom-webpack-server.node.production.js`. Custom Error fields and `error.name` get stripped. The `error.tsx` branch on `error.name === 'SessionExpiredError'` (the prior admin pattern, removed when pages were converted to inline views — see commit 4f92045) only works in dev.
 
 The Next.js docs explicitly recommend _not_ throwing expected errors —
 see `node_modules/next/dist/docs/01-app/01-getting-started/10-error-handling.md`:
@@ -158,8 +158,10 @@ the reference implementation.
   Even with `name: 'SessionExpiredError'`, the boundary sees a plain
   `Error` after the wire format drops everything except `digest`.
 - **Branching on `error.name` inside `error.tsx`** — works in dev, falls
-  through to the generic UI in prod. Currently in
-  `app/(protected)/admin/error.tsx`. Don't copy.
+  through to the generic UI in prod. Was previously in
+  `app/(protected)/admin/error.tsx` (deleted in commit 4f92045 when the admin
+  dashboard converted to inline views). The page-level throw + boundary branch
+  on `error.name` pattern is gone — don't reintroduce it elsewhere.
 - **Keeping `error.tsx` "just in case"** — if nothing throws, it's dead
   weight. Delete it.
 - **Hard-coding login URLs in the shared component** — each role has its own
