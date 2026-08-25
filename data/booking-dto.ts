@@ -536,7 +536,7 @@ export async function findExpiredConfirmedBookingsByUserId(
   // UTC DATE (matches the existing "today in PHT" for most of the day).
   const todayDate = parseISO(`${todayYmd}T00:00:00Z`);
 
-  return prisma.booking.findMany({
+  const result = await prisma.booking.findMany({
     where: {
       status: BookingStatus.CONFIRMED,
       profile: { userId },
@@ -544,6 +544,8 @@ export async function findExpiredConfirmedBookingsByUserId(
     },
     select: { id: true },
   });
+
+  return result;
 }
 
 export async function findCustomerBookingByRef(
