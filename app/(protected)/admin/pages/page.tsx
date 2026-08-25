@@ -1,4 +1,4 @@
-import { getSessionUserDTO } from '@/data/auth';
+import { getSessionUserDTO } from '@/services/page-service';
 import { getPageRbacCapabilities } from '@/services/page-service';
 import { PagesTab } from './_components/pages-tab';
 import { getAdminPageServiceData } from '@/services/admin-page-service';

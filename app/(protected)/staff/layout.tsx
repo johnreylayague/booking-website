@@ -1,5 +1,5 @@
 import { StaffSidebar } from '@/app/(protected)/staff/_components/staff-sidebar';
-import { getSessionUserDTO } from '@/data/auth';
+import { getSessionUserDTO } from '@/services/page-service';
 import { getVisiblePagesForUser } from '@/services/page-service';
 
 /**

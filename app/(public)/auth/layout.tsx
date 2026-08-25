@@ -1,6 +1,6 @@
 import { redirect } from 'next/navigation';
 import { headers } from 'next/headers';
-import { getSessionUserDTO } from '@/data/auth';
+import { getSessionUserDTO } from '@/services/page-service';
 import { getUserPermissions } from '@/data/permissions-dto';
 import { hasPermission } from '@/utils/permissions';
 import { AUTH_PERMISSIONS } from '@/constants/auth-permissions';

@@ -1,6 +1,7 @@
 import 'server-only';
 
 import { getSessionUserDTO, type SessionUserDTO } from '@/data/auth';
+export { getSessionUserDTO };
 import { getUserPermissions } from '@/data/permissions-dto';
 import { hasPermission } from '@/utils/permissions';
 import {
