@@ -1,12 +1,15 @@
 import 'server-only';
 
-import { prisma } from '@/lib/prisma';
 import {
   findCashierBookingsForDate,
   countCashierBookingsForDate,
   countCashierFilterFacets,
 } from '@/data/booking-dto';
-import { buildRevenueWhere } from '@/data/revenue-where';
+import {
+  buildRevenueWhere,
+  aggregateRevenueTotals,
+  type RevenueTotals,
+} from '@/data/revenue-where';
 import {
   buildRevenueWorkbook,
   revenueExportFilename,
@@ -18,12 +21,11 @@ import {
  */
 export {
   findCashierBookingsForDate,
-  type RevenueTotals,
   buildRevenueWorkbook,
   revenueExportFilename,
 };
 import type { BookingStatus } from '@/prisma/generated/prisma/enums';
-import type { CashierFilterFacets, RevenueTotals } from '@/data/dto-types';
+import type { CashierFilterFacets } from '@/data/dto-types';
 
 export interface RevenueBookingsArgs {
   from: string;
@@ -116,20 +118,7 @@ export async function getRevenueTotals(args: {
   courtIds?: number[];
 }): Promise<RevenueTotals> {
   try {
-    const where = buildRevenueWhere(args);
-    const [sum, count] = await Promise.all([
-      prisma.booking.aggregate({
-        where,
-        _sum: { subtotal: true, convenienceFee: true, total: true },
-      }),
-      prisma.booking.count({ where }),
-    ]);
-    return {
-      subtotal: Number(sum._sum.subtotal ?? 0),
-      convenienceFee: Number(sum._sum.convenienceFee ?? 0),
-      total: Number(sum._sum.total ?? 0),
-      count,
-    };
+    return await aggregateRevenueTotals(args);
   } catch {
     return { subtotal: 0, convenienceFee: 0, total: 0, count: 0 };
   }

@@ -1,7 +1,6 @@
 'use server';
 
 import { auth } from '@/lib/auth';
-import { prisma } from '@/lib/prisma';
 import { headers } from 'next/headers';
 import { revalidatePath } from 'next/cache';
 import { z } from 'zod';
@@ -22,6 +21,7 @@ import {
 import { ActionResult } from '@/utils/action-result';
 import { isAPIError } from 'better-auth/api';
 import { setupCustomerProfileForSignup as setupCustomerProfile } from '@/services/customer-profile-service';
+import { findUserById, deleteUserById } from '@/data/auth';
 
 // SignupFormState — declared locally for visibility (mirrors LoginFormState pattern)
 type SignupFormState =
@@ -75,10 +75,7 @@ export async function signup(data: SignupFormData): Promise<SignupFormState> {
 
   // better-auth returns a synthetic user (fake id, no DB row) when the email is
   // already taken — anti-enumeration. Surface it as a field error instead.
-  const realUser = await prisma.user.findUnique({
-    where: { id: userId },
-    select: { id: true },
-  });
+  const realUser = await findUserById(userId);
 
   if (!realUser) {
     return {
@@ -103,7 +100,7 @@ export async function signup(data: SignupFormData): Promise<SignupFormState> {
   if (profileFailed) {
     // Roll back the better-auth user; cascade removes its account row.
     try {
-      await prisma.user.delete({ where: { id: userId } });
+      await deleteUserById(userId);
     } catch {
       // Best-effort cleanup — never mask the original failure.
     }

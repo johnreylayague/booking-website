@@ -100,3 +100,41 @@ export async function findUserPastBookingsForCourt(
 
   return pastBookings;
 }
+
+/**
+ * Creates a review and recomputes the court's aggregate rating/count in one
+ * transaction.
+ */
+export async function createReviewWithCourtUpdate(data: {
+  courtId: number;
+  userId: string;
+  rating: number;
+  comment: string;
+}): Promise<{ reviewId: string }> {
+  return prisma.$transaction(async (tx) => {
+    const review = await tx.review.create({
+      data: {
+        courtId: data.courtId,
+        userId: data.userId,
+        rating: data.rating,
+        comment: data.comment,
+      },
+    });
+
+    const agg = await tx.review.aggregate({
+      where: { courtId: data.courtId },
+      _avg: { rating: true },
+      _count: { rating: true },
+    });
+
+    await tx.court.update({
+      where: { id: data.courtId },
+      data: {
+        rating: agg._avg.rating ?? 0,
+        reviewCount: agg._count.rating,
+      },
+    });
+
+    return { reviewId: review.uuid };
+  });
+}

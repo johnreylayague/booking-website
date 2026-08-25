@@ -64,6 +64,19 @@ export interface SessionUserDTO {
   name: string;
 }
 
+export async function findUserById(
+  userId: string
+): Promise<{ id: string } | null> {
+  return prisma.user.findUnique({
+    where: { id: userId },
+    select: { id: true },
+  });
+}
+
+export async function deleteUserById(userId: string): Promise<void> {
+  await prisma.user.delete({ where: { id: userId } });
+}
+
 export async function getSessionUserDTO(): Promise<SessionUserDTO | null> {
   const session = await getCurrentSession();
   if (!session?.user) return null;
