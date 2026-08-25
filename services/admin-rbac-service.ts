@@ -10,6 +10,9 @@ import {
   getRolesLookup,
   getGroupsLookup,
   getUsersLookup,
+  getRoleById,
+  getGroupById,
+  getUserDirectAccess,
 } from '@/data/permissions-dto';
 import type {
   PermissionOption,
@@ -140,3 +143,24 @@ export async function getAdminRbacPageData(params: {
     };
   }
 }
+
+/**
+ * Read a single role's permission IDs by role id — used by
+ * `fetchRoleDetailAction`. Re-exported so the action layer does not reach
+ * into `data/`.
+ */
+export const getRoleByIdForRbacRead = getRoleById;
+
+/**
+ * Read a single group's role IDs and user IDs — used by
+ * `fetchGroupDetailAction`. Re-exported so the action layer does not reach
+ * into `data/`.
+ */
+export const getGroupByIdForRbacRead = getGroupById;
+
+/**
+ * Read a user's direct group/role IDs — used by
+ * `fetchUserDirectAccessAction`. Re-exported so the action layer does not
+ * reach into `data/`.
+ */
+export const getUserDirectAccessForRbacRead = getUserDirectAccess;

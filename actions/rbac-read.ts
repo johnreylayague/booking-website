@@ -3,10 +3,10 @@
 import { requirePermission } from '@/services/permission-service';
 import { PERMISSIONS } from '@/constants/permissions';
 import {
-  getRoleById,
-  getGroupById,
-  getUserDirectAccess,
-} from '@/data/permissions-dto';
+  getRoleByIdForRbacRead as getRoleById,
+  getGroupByIdForRbacRead as getGroupById,
+  getUserDirectAccessForRbacRead as getUserDirectAccess,
+} from '@/services/admin-rbac-service';
 import { ActionResult } from '@/utils/action-result';
 
 /**
