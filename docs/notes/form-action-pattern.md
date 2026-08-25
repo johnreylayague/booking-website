@@ -20,7 +20,17 @@ app/(<route>)/<feature>/_components/
 (consumer)                            ← page.tsx / layout.tsx / server-component caller
 ```
 
-`actions/` is the **transport layer**; `services/` (if any business logic) calls `data/`. The form calls the action directly — never the service.
+`actions/` is the **transport layer** — its only jobs are parsing form input, calling a service, and mapping the result union to the action response. **Actions never call `data/` directly.** All DB work goes through `services/`. The form calls the action directly — never the service.
+
+**Layer chain (extended):**
+
+```
+form → actions/ → services/ → data/ → Prisma
+                ↑
+                └── (page.tsx also calls services/ for read paths)
+```
+
+This extends the page-side rule in `docs/notes/layered-architecture.md` to the action side — same one-way chain, no skipping layers.
 
 ### §1a. Where the `<schemas>/` folder lives
 
@@ -139,7 +149,7 @@ export async function <featureAction>(
 
   // # 2. Run the work. Catch expected errors; map to UNAUTHORIZED/UNEXPECTED.
   try {
-    // <do work, possibly calling services/<feature>-service.ts>
+    // <do work via services/<feature>-service.ts — never call data/ directly>
     return {
       type: ActionResult.SUCCESS,
       data: { /* payload */ },

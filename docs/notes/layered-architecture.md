@@ -4,9 +4,11 @@
 
 ```
 page.tsx  →  services/  →  data/
+actions/  →  services/  →  data/
 ```
 
 - **Page files** call only `services/` — never `data/` directly.
+- **Action files** call only `services/` — never `data/` directly. Form actions parse input, call a service, and map the result union to the action response.
 - **Service files** call only `data/` — never another service's internals.
 - **No cross-layer skipping.**
 
