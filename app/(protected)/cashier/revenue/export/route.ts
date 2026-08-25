@@ -9,7 +9,7 @@ import {
 import {
   buildRevenueWorkbook,
   revenueExportFilename,
-} from '@/data/revenue-export';
+} from '@/services/cashier-revenue-service';
 import { defaultFrom, defaultTo } from '../_lib/date-range';
 
 // GET /cashier/revenue/export?from=YYYY-MM-DD&to=YYYY-MM-DD[&channel=...&status=...&court=...]

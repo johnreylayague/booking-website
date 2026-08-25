@@ -7,12 +7,21 @@ import {
   countCashierFilterFacets,
 } from '@/data/booking-dto';
 import { buildRevenueWhere } from '@/data/revenue-where';
+import {
+  buildRevenueWorkbook,
+  revenueExportFilename,
+} from '@/data/revenue-export';
 
 /**
  * Re-export of `data/booking-dto.findCashierBookingsForDate` so the action
  * layer can fetch export-sized batches without reaching into `data/` directly.
  */
-export { findCashierBookingsForDate, type RevenueTotals };
+export {
+  findCashierBookingsForDate,
+  type RevenueTotals,
+  buildRevenueWorkbook,
+  revenueExportFilename,
+};
 import type { BookingStatus } from '@/prisma/generated/prisma/enums';
 import type { CashierFilterFacets, RevenueTotals } from '@/data/dto-types';
 
