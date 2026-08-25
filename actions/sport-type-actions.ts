@@ -11,10 +11,10 @@ import {
 } from '@/app/(protected)/admin/sport-types/_schemas/sport-type-schema';
 import { requirePermission } from '@/services/permission-service';
 import {
-  findSportTypeIdByUuidForAdmin as findSportTypeIdByUuid,
+  findSportTypeIdByUuid,
   createSportTypeForAdmin,
   updateSportTypeForAdmin,
-  courtExistsForSportTypeForAdmin as courtExistsForSportType,
+  courtExistsForSportType,
   deleteSportTypeForAdmin,
 } from '@/services/admin-sport-type-service';
 import { AUTH_PERMISSIONS } from '@/constants/auth-permissions';

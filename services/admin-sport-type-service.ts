@@ -10,6 +10,32 @@ import {
 } from '@/data/sport-type-dto';
 import { ActionResult } from '@/utils/action-result';
 
+/**
+ * Write-side helpers — option B. Action wraps in try/catch.
+ */
+export async function createSportTypeForAdmin(input: {
+  name: string;
+  description: string | null;
+}) {
+  return createSportTypeRecord(input);
+}
+
+export async function updateSportTypeForAdmin(
+  uuid: string,
+  input: { name: string; description: string | null }
+) {
+  return updateSportTypeRecord(uuid, input);
+}
+
+export async function deleteSportTypeForAdmin(uuid: string) {
+  return deleteSportTypeRecord(uuid);
+}
+
+/**
+ * Read-side — option A (plain re-export).
+ */
+export { findSportTypeIdByUuid, courtExistsForSportType };
+
 export interface AdminSportTypePageData {
   sportTypes: SportType[];
   total: number;
@@ -47,13 +73,3 @@ export async function getAdminSportTypePageData(params: {
     };
   }
 }
-
-/**
- * Write helpers re-exported from the service layer so `actions/` does not
- * reach into `prisma` directly.
- */
-export const findSportTypeIdByUuidForAdmin = findSportTypeIdByUuid;
-export const createSportTypeForAdmin = createSportTypeRecord;
-export const updateSportTypeForAdmin = updateSportTypeRecord;
-export const courtExistsForSportTypeForAdmin = courtExistsForSportType;
-export const deleteSportTypeForAdmin = deleteSportTypeRecord;
