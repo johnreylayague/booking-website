@@ -33,7 +33,7 @@ export default async function CustomerDashboardPage() {
   // ─── Simulate errors — uncomment one at a time to preview error.tsx ───
   // throw Object.assign(new Error('Session expired.'), { name: 'SessionExpiredError' });
   // throw Object.assign(new Error("You don't have access."), { name: 'ForbiddenPageError' });
-  throw new Error('An unexpected error occurred. Please try again.');
+  // throw new Error('An unexpected error occurred. Please try again.');
   // ──────────────────────────────────────────────────────────────────────
 
   const {
