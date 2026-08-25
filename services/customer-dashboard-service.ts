@@ -1,6 +1,5 @@
 // services/customer-dashboard-service.ts
 import 'server-only';
-import { getSessionUserDTO } from '@/data/auth';
 import {
   findCustomerNextBooking,
   findCustomerPendingReviewCourts,
@@ -15,6 +14,8 @@ import type {
   ForbiddenResult,
   UnexpectedResult,
 } from '@/utils/action-result';
+import { requirePermission } from '@/services/permission-service';
+import { PERMISSIONS } from '@/constants/permissions';
 
 export type GetCustomerDashboardResult =
   | SuccessResult<NextBookingData>
@@ -30,31 +31,26 @@ export type GetCustomerDashboardResult =
  * component that only renders JSX.
  */
 export async function getCustomerDashboardData(): Promise<GetCustomerDashboardResult> {
-  try {
-    const userResult = await getSessionUserDTO();
-    if (!userResult) {
-      return {
-        type: ActionResult.UNAUTHORIZED,
-        data: null,
-        message: 'Please log in to view your dashboard.',
-      };
-    }
+  const perm = await requirePermission(PERMISSIONS.BOOKINGS_VIEW);
+  if (perm.type !== ActionResult.SUCCESS) return perm;
+  const user = perm.data;
 
-    const expired = await findExpiredConfirmedBookingsByUserId(userResult.id);
+  try {
+    const expired = await findExpiredConfirmedBookingsByUserId(user.id);
     if (expired.length > 0) {
       await markBookingsNoShowByIds(expired.map((b) => b.id));
     }
 
     const [nextBooking, pendingReviewCourts] = await Promise.all([
-      findCustomerNextBooking(userResult.id),
-      findCustomerPendingReviewCourts(userResult.id, new Date()),
+      findCustomerNextBooking(user.id),
+      findCustomerPendingReviewCourts(user.id, new Date()),
     ]);
 
     const pendingReviewCount = pendingReviewCourts.length;
     const firstCourt = pendingReviewCourts[0] ?? null;
 
-    const firstName = userResult.name.split(' ')[0] ?? 'there';
-    const userFullName = userResult.name;
+    const firstName = user.name.split(' ')[0] ?? 'there';
+    const userFullName = user.name;
 
     return {
       type: ActionResult.SUCCESS,

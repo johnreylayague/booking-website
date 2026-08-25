@@ -46,9 +46,6 @@ import type { CashierFilterFacets } from '@/data/dto-types';
 import { getNextReferenceNumber } from '@/data/reference-sequence-dto';
 import { getAvailableHoursForPhtDay } from '@/data/availability-dto';
 import { requirePermission } from '@/services/permission-service';
-import { getSessionUserDTO } from '@/data/auth';
-import { getUserPermissions } from '@/data/permissions-dto';
-import { hasPermission } from '@/utils/permissions';
 import type {
   AdminBookingDetailDTO,
   CashierBookingRowDTO,
@@ -137,23 +134,8 @@ export type GetAdminDashboardResult =
 
 /** Admin dashboard — orchestrates 5 DTO queries and composes the result. */
 export async function getAdminDashboardData(): Promise<GetAdminDashboardResult> {
-  // Inline auth — services must not call other services. Use @/data/* directly.
-  const session = await getSessionUserDTO();
-  if (!session) {
-    return {
-      type: ActionResult.UNAUTHORIZED,
-      data: null,
-      message: 'Unauthorized',
-    };
-  }
-  const perms = await getUserPermissions(session.id);
-  if (!hasPermission(perms, AUTH_PERMISSIONS.ADMIN_ACCESS)) {
-    return {
-      type: ActionResult.FORBIDDEN,
-      data: null,
-      message: `Forbidden: missing permission "${AUTH_PERMISSIONS.ADMIN_ACCESS}"`,
-    };
-  }
+  const perm = await requirePermission(AUTH_PERMISSIONS.ADMIN_ACCESS);
+  if (perm.type !== ActionResult.SUCCESS) return perm;
 
   try {
     const today = new Date();
@@ -610,24 +592,18 @@ export async function createBookingForUser(data: {
   idempotencyKey: string;
 }): Promise<CreateBookingResult> {
   try {
-    // ── Inline auth: session check + permission check ──────────────────────────
-    const session = await getSessionUserDTO();
-    if (!session) {
-      return {
-        type: ActionResult.UNAUTHORIZED,
-        data: null,
-        message: 'Please log in to book a court.',
-      };
+    const perm = await requirePermission(data.permissionKey);
+    if (perm.type !== ActionResult.SUCCESS) {
+      if (perm.type === ActionResult.UNAUTHORIZED) {
+        return {
+          type: ActionResult.UNAUTHORIZED,
+          data: null,
+          message: 'Please log in to book a court.',
+        };
+      }
+      return perm;
     }
-    const perms = await getUserPermissions(session.id);
-    if (!hasPermission(perms, data.permissionKey)) {
-      return {
-        type: ActionResult.FORBIDDEN,
-        data: null,
-        message: `Forbidden: missing permission "${data.permissionKey}"`,
-      };
-    }
-    // ─────────────────────────────────────────────────────────────────────────
+    const session = perm.data;
 
     // Resolve profile id — null means the user record exists but has no
     // linked Profile row, which is a deterministic "no row" condition, not

@@ -4,8 +4,10 @@ import type {
   SuccessResult,
   UnexpectedResult,
   ForbiddenResult,
+  UnauthorizedResult,
 } from '@/utils/action-result';
-import { getSessionUserDTO } from '@/data/auth';
+import { requirePermission } from '@/services/permission-service';
+import { PERMISSIONS } from '@/constants/permissions';
 import {
   findCustomerBookings,
   findExpiredConfirmedBookingsByUserId,
@@ -16,19 +18,17 @@ import {
 export type CustomerBookingsPageData = CustomerBookingsByGroupDTO;
 
 export type GetCustomerBookingsPageResult =
-  SuccessResult<CustomerBookingsPageData> | ForbiddenResult | UnexpectedResult;
+  | SuccessResult<CustomerBookingsPageData>
+  | UnauthorizedResult
+  | ForbiddenResult
+  | UnexpectedResult;
 
 export async function getCustomerBookingsPageData(): Promise<GetCustomerBookingsPageResult> {
-  try {
-    const user = await getSessionUserDTO();
-    if (!user) {
-      return {
-        type: ActionResult.UNEXPECTED,
-        data: null,
-        message: 'You must be signed in to view your bookings.',
-      };
-    }
+  const perm = await requirePermission(PERMISSIONS.BOOKINGS_VIEW);
+  if (perm.type !== ActionResult.SUCCESS) return perm;
+  const user = perm.data;
 
+  try {
     const expired = await findExpiredConfirmedBookingsByUserId(user.id);
     if (expired.length > 0) {
       await markBookingsNoShowByIds(expired.map((b) => b.id));

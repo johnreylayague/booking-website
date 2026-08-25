@@ -8,10 +8,12 @@ import {
   updateVenueByUuid,
   venueHasBookings,
 } from '@/data/venue-dto';
-import { getSessionUserDTO } from '@/data/auth';
+import { requirePermission } from '@/services/permission-service';
+import { AUTH_PERMISSIONS } from '@/constants/auth-permissions';
 import {
   ActionResult,
   BusinessRuleViolationResult,
+  ForbiddenResult,
   NotFoundResult,
   SuccessResult,
   UnexpectedResult,
@@ -62,17 +64,12 @@ export async function getAdminVenuePageData(params: {
 export type AddVenueResult =
   | SuccessResult<{ venue: { uuid: string; name: string } }>
   | UnauthorizedResult
+  | ForbiddenResult
   | UnexpectedResult;
 
 export async function addVenue(input: VenueInput): Promise<AddVenueResult> {
-  const session = await getSessionUserDTO();
-  if (!session) {
-    return {
-      type: ActionResult.UNAUTHORIZED,
-      data: null,
-      message: 'Unauthorized',
-    };
-  }
+  const perm = await requirePermission(AUTH_PERMISSIONS.ADMIN_ACCESS);
+  if (perm.type !== ActionResult.SUCCESS) return perm;
 
   // Schema already validates JSON shape + range; inline parse is safe.
   const coordinates = input.coordinates ? input.coordinates : null;
@@ -107,14 +104,8 @@ export async function updateVenue(
   venueUuid: string,
   input: VenueInput
 ): Promise<UpdateVenueResult> {
-  const session = await getSessionUserDTO();
-  if (!session) {
-    return {
-      type: ActionResult.UNAUTHORIZED,
-      data: null,
-      message: 'Unauthorized',
-    };
-  }
+  const perm = await requirePermission(AUTH_PERMISSIONS.ADMIN_ACCESS);
+  if (perm.type !== ActionResult.SUCCESS) return perm;
 
   const coordinates = input.coordinates ? input.coordinates : null;
 
@@ -147,19 +138,14 @@ export type DeleteVenueResult =
   | NotFoundResult
   | BusinessRuleViolationResult
   | UnauthorizedResult
+  | ForbiddenResult
   | UnexpectedResult;
 
 export async function deleteVenue(
   venueUuid: string
 ): Promise<DeleteVenueResult> {
-  const session = await getSessionUserDTO();
-  if (!session) {
-    return {
-      type: ActionResult.UNAUTHORIZED,
-      data: null,
-      message: 'Unauthorized',
-    };
-  }
+  const perm = await requirePermission(AUTH_PERMISSIONS.ADMIN_ACCESS);
+  if (perm.type !== ActionResult.SUCCESS) return perm;
 
   try {
     // Pre-check: refuse if any bookings exist on courts under this venue.
