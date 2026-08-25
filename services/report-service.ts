@@ -1,6 +1,8 @@
 'server-only';
-
-import { requirePermission, type RequirePermissionResult } from './permission-service';
+import {
+  requirePermission,
+  type RequirePermissionResult,
+} from './permission-service';
 import { ActionResult } from '@/utils/action-result';
 import { PERMISSIONS } from '@/constants/permissions';
 import {
@@ -32,13 +34,19 @@ export async function getReportOverview(
   from: string,
   to: string
 ): Promise<ReportOverview | RequirePermissionResult> {
-  const result = await requirePermission(PERMISSIONS.REPORTS_VIEW);
-  if (result.type !== ActionResult.SUCCESS) {
-    return result;
-  }
+  try {
+    const result = await requirePermission(PERMISSIONS.REPORTS_VIEW);
+    if (result.type !== ActionResult.SUCCESS) {
+      return result;
+    }
 
-  const [revenue, onlineVsWalkin, paymentMethods, courtUtilization, dailySales] =
-    await Promise.all([
+    const [
+      revenue,
+      onlineVsWalkin,
+      paymentMethods,
+      courtUtilization,
+      dailySales,
+    ] = await Promise.all([
       aggregateRevenueByRange(from, to),
       aggregateOnlineVsWalkin(from, to),
       aggregateRevenueByPaymentMethod(from, to),
@@ -46,5 +54,21 @@ export async function getReportOverview(
       aggregateDailySales(from, to),
     ]);
 
-  return { revenue, onlineVsWalkin, paymentMethods, courtUtilization, dailySales };
+    return {
+      revenue,
+      onlineVsWalkin,
+      paymentMethods,
+      courtUtilization,
+      dailySales,
+    };
+  } catch (error) {
+    return {
+      type: ActionResult.UNEXPECTED,
+      data: null,
+      message:
+        error instanceof Error
+          ? error.message
+          : 'An unexpected error occurred.',
+    };
+  }
 }
