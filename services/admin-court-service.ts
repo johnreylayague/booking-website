@@ -3,7 +3,12 @@ import type { CourtDTO } from '@/data/court-dto';
 import type { PaginationParams } from '@/types/pagination';
 import type { VenueOption } from '@/data/venue-dto';
 import type { SportTypeOption } from '@/data/sport-type-dto';
-import { getCourts } from '@/data/court-dto';
+import {
+  getCourts,
+  getSportTypeByUuid,
+  getVenueByUuid,
+  parseJsonStringArray,
+} from '@/data/court-dto';
 import { getVenues } from '@/data/venue-dto';
 import { getSportTypes } from '@/data/sport-type-dto';
 import { ActionResult } from '@/utils/action-result';
@@ -51,3 +56,23 @@ export async function getAdminCourtsPageData(
     };
   }
 }
+
+/**
+ * Look up a sport type by its public UUID — used by `addCourt`/`updateCourt`
+ * to validate the FK before writing.
+ */
+export const getSportTypeByUuidForAdmin = getSportTypeByUuid;
+
+/**
+ * Look up a venue by its public UUID — used by `addCourt`/`updateCourt`
+ * to validate the FK before writing.
+ */
+export const getVenueByUuidForAdmin = getVenueByUuid;
+
+/**
+ * Parse a JSON-string column into a string array. The data layer applies this
+ * to read paths; admin-court actions read raw `prisma.court.findUnique` rows
+ * for image-cleanup work, so they need it directly. Re-exported here so the
+ * action layer does not reach into `data/`.
+ */
+export const parseJsonStringArrayForAdmin = parseJsonStringArray;

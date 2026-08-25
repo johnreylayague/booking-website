@@ -1,7 +1,10 @@
 'use server';
 
-import { getSportTypeByUuid, getVenueByUuid } from '@/data/court-dto';
-import { parseJsonStringArray } from '@/data/court-dto';
+import {
+  getSportTypeByUuidForAdmin as getSportTypeByUuid,
+  getVenueByUuidForAdmin as getVenueByUuid,
+  parseJsonStringArrayForAdmin as parseJsonStringArray,
+} from '@/services/admin-court-service';
 import { prisma } from '@/lib/prisma';
 import { revalidatePath } from 'next/cache';
 import { z } from 'zod';
