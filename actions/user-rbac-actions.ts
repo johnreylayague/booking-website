@@ -65,6 +65,9 @@ export async function setUserGroups(
   if (perm.type === ActionResult.FORBIDDEN) {
     return { type: ActionResult.FORBIDDEN, message: perm.message };
   }
+  if (perm.type === ActionResult.UNEXPECTED) {
+    return { type: ActionResult.UNEXPECTED, message: perm.message };
+  }
   const user = perm.data;
 
   const raw = {
@@ -130,6 +133,9 @@ export async function setUserRoles(formData: FormData): Promise<RbacFormState> {
   }
   if (perm.type === ActionResult.FORBIDDEN) {
     return { type: ActionResult.FORBIDDEN, message: perm.message };
+  }
+  if (perm.type === ActionResult.UNEXPECTED) {
+    return { type: ActionResult.UNEXPECTED, message: perm.message };
   }
   const user = perm.data;
 
