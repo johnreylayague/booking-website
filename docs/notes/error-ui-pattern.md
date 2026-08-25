@@ -1,4 +1,3 @@
-````markdown
 # Page-Level Error UI Pattern (Generic Template)
 
 ## Overview
@@ -162,4 +161,4 @@ reference — copy its structure.
   narrowing rules.
 - `node_modules/next/dist/docs/01-app/01-getting-started/10-error-handling.md` —
   Next.js docs on expected vs uncaught exceptions.
-````
+
