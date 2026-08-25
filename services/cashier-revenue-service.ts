@@ -29,32 +29,41 @@ export interface RevenueBookingsResult {
 export async function getRevenueBookings(
   args: RevenueBookingsArgs
 ): Promise<RevenueBookingsResult> {
-  const statuses = args.statuses ?? [];
-  const [items, total] = await Promise.all([
-    findCashierBookingsForDate({
-      date: args.from,
-      dateFrom: args.from,
-      dateTo: args.to,
-      statuses,
-      channel: args.channel,
-      courtIds: args.courtIds,
-      skip: (args.page - 1) * args.pageSize,
-      take: args.pageSize,
-    }),
-    countCashierBookingsForDate({
-      date: args.from,
-      dateFrom: args.from,
-      dateTo: args.to,
-      statuses,
-      channel: args.channel,
-      courtIds: args.courtIds,
-    }),
-  ]);
-  return {
-    items,
-    total,
-    totalPages: Math.max(1, Math.ceil(total / args.pageSize)),
-  };
+  try {
+    const statuses = args.statuses ?? [];
+    const [items, total] = await Promise.all([
+      findCashierBookingsForDate({
+        date: args.from,
+        dateFrom: args.from,
+        dateTo: args.to,
+        statuses,
+        channel: args.channel,
+        courtIds: args.courtIds,
+        skip: (args.page - 1) * args.pageSize,
+        take: args.pageSize,
+      }),
+      countCashierBookingsForDate({
+        date: args.from,
+        dateFrom: args.from,
+        dateTo: args.to,
+        statuses,
+        channel: args.channel,
+        courtIds: args.courtIds,
+      }),
+    ]);
+    return {
+      items,
+      total,
+      totalPages: Math.max(1, Math.ceil(total / args.pageSize)),
+    };
+  } catch (error) {
+    console.error('[revenue] getRevenueBookings failed:', error);
+    return {
+      items: [],
+      total: 0,
+      totalPages: 1,
+    };
+  }
 }
 
 export async function getRevenueFilterFacets(
