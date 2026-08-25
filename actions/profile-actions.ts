@@ -70,7 +70,7 @@ export async function saveProfile(
     } else {
       await updateProfile(profile.uuid, data);
     }
-
+ 
     revalidatePath('/profile');
     return {
       type: ActionResult.SUCCESS,
