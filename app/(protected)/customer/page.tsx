@@ -55,7 +55,7 @@ export default async function CustomerDashboardPage() {
     firstCourt,
     firstName,
     userFullName,
-  } = result.data as NonNullable<typeof result.data>;
+  } = result.data;
 
   return (
     <div className="container space-y-8 py-8">
