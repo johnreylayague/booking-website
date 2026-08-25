@@ -1,6 +1,5 @@
 'use server';
 
-import { prisma } from '@/lib/prisma';
 import { revalidatePath } from 'next/cache';
 import { z } from 'zod';
 import {
@@ -8,6 +7,10 @@ import {
   type OperatingHoursFormState,
 } from '@/app/(protected)/admin/operating-hours/_schemas/operating-hours-schema';
 import { requirePermission } from '@/services/permission-service';
+import {
+  findOperatingHoursWithCourtUuidForAdmin as findOperatingHoursWithCourtUuid,
+  replaceOperatingHoursSlotsForAdmin as replaceOperatingHoursSlots,
+} from '@/services/admin-operating-hours-service';
 import { PERMISSIONS } from '@/constants/permissions';
 import { ActionResult } from '@/utils/action-result';
 import { ROUTES } from '@/constants/routes-paths';
@@ -50,10 +53,7 @@ export async function updateOperatingHours(
 
   const data = parsed.data;
 
-  const oh = await prisma.operatingHours.findUnique({
-    where: { uuid },
-    select: { id: true, court: { select: { uuid: true } } },
-  });
+  const oh = await findOperatingHoursWithCourtUuid(uuid);
 
   if (!oh || oh.court.uuid !== data.courtUuid) {
     return {
@@ -64,29 +64,11 @@ export async function updateOperatingHours(
   }
 
   try {
-    await prisma.$transaction([
-      prisma.operatingHourSlot.deleteMany({
-        where: {
-          operatingHoursId: oh.id,
-          hour: { notIn: data.hours },
-        },
-      }),
-      ...(data.hours.length > 0
-        ? [
-            prisma.operatingHourSlot.createMany({
-              data: data.hours.map((hour) => ({
-                operatingHoursId: oh.id,
-                hour,
-              })),
-              skipDuplicates: true,
-            }),
-          ]
-        : []),
-      prisma.operatingHours.update({
-        where: { id: oh.id },
-        data: { closed: data.closed },
-      }),
-    ]);
+    await replaceOperatingHoursSlots({
+      operatingHoursId: oh.id,
+      hours: data.hours,
+      closed: data.closed,
+    });
   } catch (error) {
     console.error('updateOperatingHours failed:', error);
     return {

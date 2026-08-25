@@ -171,3 +171,44 @@ export async function getOperatingHoursGroupedByCourt(): Promise<
     a.courtName.localeCompare(b.courtName)
   );
 }
+
+// ─────────────────────────────────────────────────────────────────────────────
+// Write helpers — used by services so server actions don't reach into prisma.
+// ─────────────────────────────────────────────────────────────────────────────
+
+export async function findOperatingHoursWithCourtUuid(uuid: string) {
+  return prisma.operatingHours.findUnique({
+    where: { uuid },
+    select: { id: true, court: { select: { uuid: true } } },
+  });
+}
+
+export async function replaceOperatingHoursSlots(input: {
+  operatingHoursId: number;
+  hours: number[];
+  closed: boolean;
+}) {
+  return prisma.$transaction([
+    prisma.operatingHourSlot.deleteMany({
+      where: {
+        operatingHoursId: input.operatingHoursId,
+        hour: { notIn: input.hours },
+      },
+    }),
+    ...(input.hours.length > 0
+      ? [
+          prisma.operatingHourSlot.createMany({
+            data: input.hours.map((hour) => ({
+              operatingHoursId: input.operatingHoursId,
+              hour,
+            })),
+            skipDuplicates: true,
+          }),
+        ]
+      : []),
+    prisma.operatingHours.update({
+      where: { id: input.operatingHoursId },
+      data: { closed: input.closed },
+    }),
+  ]);
+}

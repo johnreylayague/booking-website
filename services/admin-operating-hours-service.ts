@@ -1,7 +1,11 @@
 import 'server-only';
 import { prisma } from '@/lib/prisma';
 import { ensureOperatingHoursInvariant } from '@/data/operating-hours-invariant';
-import { getOperatingHoursGroupedByCourt } from '@/data/availability-dto';
+import {
+  getOperatingHoursGroupedByCourt,
+  findOperatingHoursWithCourtUuid,
+  replaceOperatingHoursSlots,
+} from '@/data/availability-dto';
 import type { OperatingHoursByCourtDTO } from '@/data/availability-dto';
 import { ActionResult } from '@/utils/action-result';
 
@@ -11,7 +15,11 @@ export interface AdminOperatingHoursPageData {
 }
 
 export type GetAdminOperatingHoursPageDataResult =
-  | { type: typeof ActionResult.SUCCESS; data: AdminOperatingHoursPageData; message: string }
+  | {
+      type: typeof ActionResult.SUCCESS;
+      data: AdminOperatingHoursPageData;
+      message: string;
+    }
   | { type: typeof ActionResult.UNEXPECTED; message: string };
 
 export async function getAdminOperatingHoursPageData(
@@ -36,3 +44,11 @@ export async function getAdminOperatingHoursPageData(
     };
   }
 }
+
+/**
+ * Write helpers re-exported from the service layer so `actions/` does not
+ * reach into `prisma` directly.
+ */
+export const findOperatingHoursWithCourtUuidForAdmin =
+  findOperatingHoursWithCourtUuid;
+export const replaceOperatingHoursSlotsForAdmin = replaceOperatingHoursSlots;
