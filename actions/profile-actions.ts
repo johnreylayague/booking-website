@@ -30,6 +30,13 @@ export async function saveProfile(
       message: perm.message,
     };
   }
+  if (perm.type === ActionResult.UNEXPECTED) {
+    return {
+      type: ActionResult.UNEXPECTED,
+      data: null,
+      message: perm.message,
+    };
+  }
   const user = perm.data;
 
   const rawData = {
