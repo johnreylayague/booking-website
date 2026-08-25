@@ -1,10 +1,7 @@
 import 'server-only';
 
-import { getSessionUserDTO } from '@/data/auth';
+import { getSessionUserDTO, type SessionUserDTO } from '@/data/auth';
 import { getUserPermissions } from '@/data/permissions-dto';
-import { hasPermission } from '@/utils/permissions';
-import { AUTH_PERMISSIONS } from '@/constants/auth-permissions';
-import { AUTH_DASHBOARDS } from '@/constants/auth-dashboards';
 
 /**
  * Resolves the signed-in user's state, including which role-specific
@@ -22,26 +19,20 @@ import { AUTH_DASHBOARDS } from '@/constants/auth-dashboards';
  * from login forms to their own dashboard.
  */
 export type AuthState =
-  | { signedIn: false }
-  | { signedIn: true; dashboard: string };
+  { signedIn: false } | { signedIn: true; dashboard: string };
 
-export async function getAuthState(): Promise<AuthState> {
-  const user = await getSessionUserDTO();
-  if (!user) {
-    return { signedIn: false };
-  }
+/**
+ * Get the current session user for layout-level guards.
+ *
+ * Wraps `data/auth.getSessionUserDTO` so layout/page server components do
+ * not have to reach into `data/` directly.
+ */
+export const getSessionUserForLayout = getSessionUserDTO;
 
-  const perms = await getUserPermissions(user.id);
-
-  if (hasPermission(perms, AUTH_PERMISSIONS.ADMIN_ACCESS)) {
-    return { signedIn: true, dashboard: AUTH_DASHBOARDS.ADMIN };
-  }
-  if (hasPermission(perms, AUTH_PERMISSIONS.STAFF_ACCESS)) {
-    return { signedIn: true, dashboard: AUTH_DASHBOARDS.STAFF };
-  }
-  if (hasPermission(perms, AUTH_PERMISSIONS.CUSTOMER_ACCESS)) {
-    return { signedIn: true, dashboard: AUTH_DASHBOARDS.CUSTOMER };
-  }
-
-  return { signedIn: true, dashboard: AUTH_DASHBOARDS.CUSTOMER };
-}
+/**
+ * Get the current user's permissions for layout-level guards.
+ *
+ * Wraps `data/permissions-dto.getUserPermissions` so layout/page server
+ * components do not have to reach into `data/` directly.
+ */
+export const getUserPermissionsForLayout = getUserPermissions;
