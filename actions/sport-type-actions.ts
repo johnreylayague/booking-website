@@ -1,6 +1,5 @@
 'use server';
 
-import { prisma } from '@/lib/prisma';
 import { revalidatePath } from 'next/cache';
 import { z } from 'zod';
 import { ActionResult } from '@/utils/action-result';
@@ -11,6 +10,13 @@ import {
   type SportTypeDeleteState,
 } from '@/app/(protected)/admin/sport-types/_schemas/sport-type-schema';
 import { requirePermission } from '@/services/permission-service';
+import {
+  findSportTypeIdByUuidForAdmin as findSportTypeIdByUuid,
+  createSportTypeForAdmin,
+  updateSportTypeForAdmin,
+  courtExistsForSportTypeForAdmin as courtExistsForSportType,
+  deleteSportTypeForAdmin,
+} from '@/services/admin-sport-type-service';
 import { AUTH_PERMISSIONS } from '@/constants/auth-permissions';
 import { ROUTES } from '@/constants/routes-paths';
 
@@ -23,11 +29,6 @@ function isPrismaClientKnownRequestError(
     'code' in error &&
     'clientVersion' in error
   );
-}
-
-async function getSportTypeId(uuid: string): Promise<number | null> {
-  const sportType = await prisma.sportType.findUnique({ where: { uuid } });
-  return sportType?.id ?? null;
 }
 
 export async function addSportType(
@@ -59,11 +60,9 @@ export async function addSportType(
   }
 
   try {
-    const sportType = await prisma.sportType.create({
-      data: {
-        name: parsed.data.name,
-        description: parsed.data.description ?? null,
-      },
+    const sportType = await createSportTypeForAdmin({
+      name: parsed.data.name,
+      description: parsed.data.description ?? null,
     });
 
     revalidatePath(ROUTES.ADMIN_SPORT_TYPES);
@@ -121,12 +120,9 @@ export async function updateSportType(
   }
 
   try {
-    const sportType = await prisma.sportType.update({
-      where: { uuid: sportTypeUuid },
-      data: {
-        name: parsed.data.name,
-        description: parsed.data.description ?? null,
-      },
+    const sportType = await updateSportTypeForAdmin(sportTypeUuid, {
+      name: parsed.data.name,
+      description: parsed.data.description ?? null,
     });
 
     revalidatePath(ROUTES.ADMIN_SPORT_TYPES);
@@ -175,17 +171,15 @@ export async function deleteSportType(
 
   try {
     // Pre-check: refuse if any court references this sport type
-    const sportTypeId = await getSportTypeId(sportTypeUuid);
-    if (sportTypeId === null) {
+    const sportType = await findSportTypeIdByUuid(sportTypeUuid);
+    if (!sportType) {
       return {
         type: ActionResult.UNEXPECTED,
         data: null,
         message: 'Sport type not found',
       };
     }
-    const courtExists = await prisma.court.findFirst({
-      where: { sportTypeId },
-    });
+    const courtExists = await courtExistsForSportType(sportType.id);
 
     if (courtExists) {
       return {
@@ -199,9 +193,7 @@ export async function deleteSportType(
       };
     }
 
-    await prisma.sportType.delete({
-      where: { uuid: sportTypeUuid },
-    });
+    await deleteSportTypeForAdmin(sportTypeUuid);
 
     revalidatePath(ROUTES.ADMIN_SPORT_TYPES);
 

@@ -128,3 +128,47 @@ export async function getSportTypesPaginated(
     totalPages: Math.ceil(total / pageSize),
   };
 }
+
+// ─────────────────────────────────────────────────────────────────────────────
+// Write helpers — used by services so server actions don't reach into prisma.
+// ─────────────────────────────────────────────────────────────────────────────
+
+export async function findSportTypeIdByUuid(uuid: string) {
+  return prisma.sportType.findUnique({
+    where: { uuid },
+    select: { id: true },
+  });
+}
+
+export async function createSportTypeRecord(input: {
+  name: string;
+  description: string | null;
+}) {
+  return prisma.sportType.create({
+    data: {
+      name: input.name,
+      description: input.description,
+    },
+  });
+}
+
+export async function updateSportTypeRecord(
+  uuid: string,
+  input: { name: string; description: string | null }
+) {
+  return prisma.sportType.update({
+    where: { uuid },
+    data: {
+      name: input.name,
+      description: input.description,
+    },
+  });
+}
+
+export async function courtExistsForSportType(sportTypeId: number) {
+  return prisma.court.findFirst({ where: { sportTypeId } });
+}
+
+export async function deleteSportTypeRecord(uuid: string) {
+  return prisma.sportType.delete({ where: { uuid } });
+}

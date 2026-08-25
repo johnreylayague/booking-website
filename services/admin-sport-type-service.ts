@@ -1,6 +1,13 @@
 import 'server-only';
 import type { SportType } from '@/data/sport-type-dto';
-import { getSportTypesPaginated } from '@/data/sport-type-dto';
+import {
+  getSportTypesPaginated,
+  findSportTypeIdByUuid,
+  createSportTypeRecord,
+  updateSportTypeRecord,
+  courtExistsForSportType,
+  deleteSportTypeRecord,
+} from '@/data/sport-type-dto';
 import { ActionResult } from '@/utils/action-result';
 
 export interface AdminSportTypePageData {
@@ -10,7 +17,11 @@ export interface AdminSportTypePageData {
 }
 
 export type GetAdminSportTypePageDataResult =
-  | { type: typeof ActionResult.SUCCESS; data: AdminSportTypePageData; message: string }
+  | {
+      type: typeof ActionResult.SUCCESS;
+      data: AdminSportTypePageData;
+      message: string;
+    }
   | { type: typeof ActionResult.UNEXPECTED; message: string };
 
 export async function getAdminSportTypePageData(params: {
@@ -36,3 +47,13 @@ export async function getAdminSportTypePageData(params: {
     };
   }
 }
+
+/**
+ * Write helpers re-exported from the service layer so `actions/` does not
+ * reach into `prisma` directly.
+ */
+export const findSportTypeIdByUuidForAdmin = findSportTypeIdByUuid;
+export const createSportTypeForAdmin = createSportTypeRecord;
+export const updateSportTypeForAdmin = updateSportTypeRecord;
+export const courtExistsForSportTypeForAdmin = courtExistsForSportType;
+export const deleteSportTypeForAdmin = deleteSportTypeRecord;
