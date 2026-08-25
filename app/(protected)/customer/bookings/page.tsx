@@ -4,23 +4,23 @@ import { BookingCard } from './_components/booking-card';
 import { BookingsClient } from './_components/bookings-client';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Empty, EmptyTitle, EmptyDescription } from '@/components/ui/empty';
+import { AccessDenied } from '@/components/shared/error/access-denied';
+import { UnexpectedError } from '@/components/shared/error/unexpected-error';
 
 export default async function BookingsPage() {
   const result = await getCustomerBookingsPageData();
 
   // FORBIDDEN is unreachable here: the protected layout's `requirePageAccess`
   // already redirected unauthenticated/unauthorized users. The service returns
-  // only SUCCESS or UNEXPECTED. Defensive throw matches the admin dashboard
-  // pattern (`app/(protected)/admin/page.tsx:36-43`) so the page fails safely
-  // if the service contract ever changes to return FORBIDDEN.
+  // only SUCCESS or UNEXPECTED. Defensive render matches the customer dashboard
+  // pattern so the page fails safely if the service contract ever changes to
+  // return FORBIDDEN.
   if (result.type === ActionResult.FORBIDDEN) {
-    throw Object.assign(new Error(result.message), {
-      name: 'ForbiddenPageError',
-    });
+    return <AccessDenied />;
   }
 
   if (result.type === ActionResult.UNEXPECTED) {
-    throw new Error(result.message);
+    return <UnexpectedError message={result.message} />;
   }
 
   const { upcoming, checkedIn, completed, cancelled, noShow } = result.data;

@@ -117,20 +117,38 @@ export default async function MyPage() {
 
 ## 5. Per-role rollout
 
-When applying this pattern to a new role dashboard:
+The pattern is now applied to every protected page that fetches through an
+`ActionResult`-returning service:
 
-1. **Delete** `<role>/error.tsx` after switching the page (the page no
-   longer throws).
+- `app/(protected)/customer/page.tsx` (dashboard) — `LOGIN_ROUTES['/customer']`
+- `app/(protected)/customer/bookings/page.tsx` — customer role (no UNAUTH branch)
+- `app/(protected)/customer/profile/page.tsx` — customer role (UNEXPECTED only)
+- `app/(protected)/admin/page.tsx` (dashboard) — `LOGIN_ROUTES['/admin']`
+- `app/(protected)/admin/bookings/page.tsx` — admin role (UNEXPECTED only)
+- `app/(protected)/admin/courts/page.tsx` — admin role (UNEXPECTED only)
+- `app/(protected)/admin/operating-hours/page.tsx` — admin role (UNEXPECTED only)
+- `app/(protected)/admin/pages/page.tsx` — admin role (UNEXPECTED only)
+- `app/(protected)/admin/rbac/page.tsx` — admin role (full UNAUTH/FORBIDDEN/UNEXPECTED)
+- `app/(protected)/admin/sport-types/page.tsx` — admin role (UNEXPECTED only)
+- `app/(protected)/admin/venues/page.tsx` — admin role (UNEXPECTED only)
+- `app/(protected)/cashier/pos/page.tsx` — `LOGIN_ROUTES['/cashier']`
+
+When adding a new role-protected page:
+
+1. **Delete** `<role>/error.tsx` if it exists (the page no longer throws).
 2. **Pass the right `loginHref`** — use `LOGIN_ROUTES[PROTECTED_PREFIXES.<ROLE>]`
-   (e.g. `/auth/admin/login`, `/auth/staff/login`, `/auth/cashier/login`,
-   `/auth/customer`).
-3. **Add other branches** if the service returns them — `NOT_FOUND`,
+   (e.g. `/auth/staff/login` for a new staff dashboard; all four are in
+   `constants/routes.ts`).
+3. **Only add the branches the service actually returns** — most pages
+   only return `UNEXPECTED`. Adding `UNAUTH`/`FORBIDDEN` is defensive
+   (they don't reach the page because the layout redirects first).
+4. **Add other branches** if the service returns them — `NOT_FOUND`,
    `CONFLICT`, `VALIDATION`. The same switch handles them; each branch
    renders its own component (extend `components/shared/error/` or
    co-locate role-specific components under `_components/`).
 
-The customer dashboard at `app/(protected)/customer/page.tsx` is the
-reference — copy its structure.
+The customer dashboard at `app/(protected)/customer/page.tsx` remains
+the reference implementation.
 
 ---
 

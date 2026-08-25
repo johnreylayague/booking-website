@@ -1,15 +1,11 @@
-import {
-  Table,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from '@/components/ui/table';
+import { Table, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { AddVenueDialog } from './_components/add-venue-dialog';
 import { VenuesPaginationClient } from './_components/venues-pagination-client';
 import { VenuesSearch } from './_components/venues-search';
 import { VenuesTable } from './_components/venues-table';
 import { getAdminVenuePageData } from '@/services/admin-venue-service';
 import { ActionResult } from '@/utils/action-result';
+import { UnexpectedError } from '@/components/shared/error/unexpected-error';
 
 interface PageProps {
   searchParams: Promise<{
@@ -36,7 +32,7 @@ export default async function AdminVenuesPage({ searchParams }: PageProps) {
 
   const result = await getAdminVenuePageData({ page, pageSize, search });
   if (result.type === ActionResult.UNEXPECTED) {
-    throw new Error(result.message);
+    return <UnexpectedError message={result.message} />;
   }
   const { venues, total, totalPages } = result.data;
 

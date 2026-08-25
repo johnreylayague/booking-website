@@ -1,15 +1,11 @@
-import {
-  Table,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from '@/components/ui/table';
+import { Table, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { AddSportTypeDialog } from './_components/add-sport-type-dialog';
 import { SportTypesPaginationClient } from './_components/sport-types-pagination-client';
 import { SportTypesSearch } from './_components/sport-types-search';
 import { SportTypesTable } from './_components/sport-types-table';
 import { getAdminSportTypePageData } from '@/services/admin-sport-type-service';
 import { ActionResult } from '@/utils/action-result';
+import { UnexpectedError } from '@/components/shared/error/unexpected-error';
 
 interface PageProps {
   searchParams: Promise<{
@@ -36,7 +32,7 @@ export default async function AdminSportTypesPage({ searchParams }: PageProps) {
 
   const result = await getAdminSportTypePageData({ page, pageSize, search });
   if (result.type === ActionResult.UNEXPECTED) {
-    throw new Error(result.message);
+    return <UnexpectedError message={result.message} />;
   }
   const { sportTypes, total, totalPages } = result.data;
 

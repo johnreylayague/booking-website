@@ -1,15 +1,11 @@
-import {
-  Table,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from '@/components/ui/table';
+import { Table, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { AddCourtDialog } from './_components/add-court-dialog';
 import { DataTablePagination } from '@/app/(protected)/admin/_components/pagination/data-table-pagination';
 import { CourtsSearch } from './_components/courts-search';
 import { CourtsTable } from './_components/courts-table';
 import { getAdminCourtsPageData } from '@/services/admin-court-service';
 import { ActionResult } from '@/utils/action-result';
+import { UnexpectedError } from '@/components/shared/error/unexpected-error';
 
 interface PageProps {
   searchParams: Promise<{
@@ -36,7 +32,7 @@ export default async function AdminCourtsPage({ searchParams }: PageProps) {
 
   const result = await getAdminCourtsPageData({ page, pageSize, search });
   if (result.type === ActionResult.UNEXPECTED) {
-    throw new Error(result.message);
+    return <UnexpectedError message={result.message} />;
   }
   const { courts, total, totalPages, venues, sportTypes } = result.data;
 

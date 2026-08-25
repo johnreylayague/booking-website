@@ -2,6 +2,7 @@ import { OperatingHoursSearch } from './_components/operating-hours-search';
 import { OperatingHoursGrid } from './_components/operating-hours-grid';
 import { getAdminOperatingHoursPageData } from '@/services/admin-operating-hours-service';
 import { ActionResult } from '@/utils/action-result';
+import { UnexpectedError } from '@/components/shared/error/unexpected-error';
 
 interface PageProps {
   searchParams: Promise<{ search?: string }>;
@@ -18,7 +19,7 @@ export default async function AdminOperatingHoursPage({
 
   const result = await getAdminOperatingHoursPageData(search);
   if (result.type === ActionResult.UNEXPECTED) {
-    throw new Error(result.message);
+    return <UnexpectedError message={result.message} />;
   }
   const { grouped, filtered } = result.data;
 

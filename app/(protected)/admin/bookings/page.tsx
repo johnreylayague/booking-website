@@ -3,6 +3,7 @@ import { ActionResult } from '@/utils/action-result';
 import { BookingsTable } from './bookings-table';
 import { BookingsSearch } from './_components/bookings-search';
 import { DataTablePagination } from '@/app/(protected)/admin/_components/pagination/data-table-pagination';
+import { UnexpectedError } from '@/components/shared/error/unexpected-error';
 
 interface PageProps {
   searchParams: Promise<{
@@ -33,7 +34,7 @@ export default async function AdminBookingsPage({ searchParams }: PageProps) {
     search,
   });
   if (result.type === ActionResult.UNEXPECTED) {
-    throw new Error(result.message);
+    return <UnexpectedError message={result.message} />;
   }
   const {
     items: bookings,

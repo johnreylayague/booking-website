@@ -6,6 +6,7 @@ import { getPageRbacCapabilities } from '@/services/page-service';
 import { PagesTab } from './_components/pages-tab';
 import { getAdminPageServiceData } from '@/services/admin-page-service';
 import { ActionResult } from '@/utils/action-result';
+import { UnexpectedError } from '@/components/shared/error/unexpected-error';
 import type { PageRbacCapabilities } from '@/types/page';
 
 interface PageProps {
@@ -23,7 +24,9 @@ export default async function AdminPagesPage({ searchParams }: PageProps) {
   // via requirePageAccess('/admin/pages') which checks the Page table row.
   const user = await getSessionUserDTO();
   if (!user) {
-    // Parent layout already redirects, but guard for type narrowing.
+    // Parent layout already redirects, but guard for type narrowing. This
+    // throw is a defensive assertion for TS — it is never actually executed
+    // and is NOT part of the throw-to-boundary anti-pattern.
     throw new Error('Unreachable');
   }
 
@@ -37,7 +40,7 @@ export default async function AdminPagesPage({ searchParams }: PageProps) {
 
   const result = await getAdminPageServiceData({ page, pageSize, search });
   if (result.type === ActionResult.UNEXPECTED) {
-    throw new Error(result.message);
+    return <UnexpectedError message={result.message} />;
   }
   const { pages, total, totalPages, permissionsLookup } = result.data;
 

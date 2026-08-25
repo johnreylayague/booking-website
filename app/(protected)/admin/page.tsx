@@ -18,41 +18,35 @@ import {
 } from '@/components/ui/table';
 import { getAdminDashboardData } from '@/services/booking-service';
 import { ActionResult } from '@/utils/action-result';
+import { LOGIN_ROUTES } from '@/constants/routes';
+import { SessionExpired } from '@/components/shared/error/session-expired';
+import { AccessDenied } from '@/components/shared/error/access-denied';
+import { UnexpectedError } from '@/components/shared/error/unexpected-error';
 import { StatCard } from './_components/stat-card';
 import { getStatusBadgeVariant } from './_lib/status-badge';
+
+// Login route for the admin prefix — typed lookup of the existing constant.
+// Resolves to `/auth/admin/login` (constants/routes.ts:19). Kept inline to avoid
+// importing PROTECTED_PREFIXES just for this one access.
+const ADMIN_LOGIN_HREF = LOGIN_ROUTES['/admin'];
 
 export default async function AdminDashboardPage() {
   const result = await getAdminDashboardData();
 
-  // Discriminated union narrowing — mirrors layered-architecture.md pattern.
+  // Per-case UI rendered inline (no throw, no error.tsx). See
+  // docs/notes/error-ui-pattern.md for why we switch instead of throwing.
   if (result.type === ActionResult.UNAUTHORIZED) {
-    // Throw plain Error with name set so error.tsx can branch on error.name
-    // and render "Session expired" with a "Sign in again" link (no retry —
-    // would fail the same way).
-    throw Object.assign(new Error(result.message), {
-      name: 'SessionExpiredError',
-    });
+    // Reachable only if the session expires between the layout's
+    // requirePageAccess and this call. Layout normally redirects first.
+    return <SessionExpired loginHref={ADMIN_LOGIN_HREF} />;
   }
   if (result.type === ActionResult.FORBIDDEN) {
-    // Throw plain Error with name set so error.tsx can branch on error.name
-    // and render "Access denied" with a "Go home" link (no retry — permission
-    // won't change).
-    throw Object.assign(new Error(result.message), {
-      name: 'ForbiddenPageError',
-    });
+    // Defensive — layout redirects on FORBIDDEN. Kept for contract drift.
+    return <AccessDenied />;
   }
   if (result.type === ActionResult.UNEXPECTED) {
-    // Throw with result.message so error.tsx logs the real reason to the
-    // server console and shows "Try Again" for potentially-transient failures.
-    throw new Error(result.message);
+    return <UnexpectedError message={result.message} />;
   }
-
-  // ─── Simulate errors — uncomment to test error boundary UI ───
-  // throw Object.assign(new Error('Session expired.'), { name: 'SessionExpiredError' });
-  // throw Object.assign(new Error("You don't have access."), { name: 'ForbiddenPageError' });
-  // throw new Error('An unexpected error occurred. Please try again.');
-  // NOTE: test will fail while any of the above are uncommented.
-  // ─────────────────────────────────────────────────────────────
 
   const { data } = result;
 

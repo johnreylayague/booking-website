@@ -9,6 +9,15 @@ import { GroupsTab } from './_components/groups-tab';
 import { UsersTab } from './_components/users-tab';
 import { getAdminRbacPageData } from '@/services/admin-rbac-service';
 import { ActionResult } from '@/utils/action-result';
+import { LOGIN_ROUTES } from '@/constants/routes';
+import { SessionExpired } from '@/components/shared/error/session-expired';
+import { AccessDenied } from '@/components/shared/error/access-denied';
+import { UnexpectedError } from '@/components/shared/error/unexpected-error';
+
+// Login route for the admin prefix — typed lookup of the existing constant.
+// Resolves to `/auth/admin/login` (constants/routes.ts:19). Kept inline to avoid
+// importing PROTECTED_PREFIXES just for this one access.
+const ADMIN_LOGIN_HREF = LOGIN_ROUTES['/admin'];
 
 interface PageProps {
   searchParams: Promise<{
@@ -36,13 +45,13 @@ export default async function AdminRbacPage({ searchParams }: PageProps) {
 
   const result = await getAdminRbacPageData({ tab, page, pageSize, search });
   if (result.type === ActionResult.UNAUTHORIZED) {
-    throw new Error(result.message);
+    return <SessionExpired loginHref={ADMIN_LOGIN_HREF} />;
   }
   if (result.type === ActionResult.FORBIDDEN) {
-    throw new Error(result.message);
+    return <AccessDenied />;
   }
   if (result.type === ActionResult.UNEXPECTED) {
-    throw new Error(result.message);
+    return <UnexpectedError message={result.message} />;
   }
 
   const {
