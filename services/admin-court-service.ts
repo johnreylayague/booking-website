@@ -8,6 +8,12 @@ import {
   getSportTypeByUuid,
   getVenueByUuid,
   parseJsonStringArray,
+  createCourtRecord,
+  updateCourtRecord,
+  findCourtImages,
+  deleteCourtRecord,
+  type CreateCourtInput,
+  type UpdateCourtInput,
 } from '@/data/court-dto';
 import { getVenues } from '@/data/venue-dto';
 import { getSportTypes } from '@/data/sport-type-dto';
@@ -76,3 +82,26 @@ export const getVenueByUuidForAdmin = getVenueByUuid;
  * action layer does not reach into `data/`.
  */
 export const parseJsonStringArrayForAdmin = parseJsonStringArray;
+
+/**
+ * Write a new court + operating-hours grid. Wraps `data/court-dto.createCourtRecord`
+ * so the action layer doesn't touch prisma directly.
+ */
+export const createCourtForAdmin = createCourtRecord;
+
+/**
+ * Update a court row by uuid. Wraps `data/court-dto.updateCourtRecord`.
+ */
+export const updateCourtForAdmin = (uuid: string, input: UpdateCourtInput) =>
+  updateCourtRecord(uuid, input);
+
+/**
+ * Fetch the JSON-string image column for a court. Wraps
+ * `data/court-dto.findCourtImages`.
+ */
+export const findCourtImagesForAdmin = findCourtImages;
+
+/**
+ * Delete a court row by uuid. Wraps `data/court-dto.deleteCourtRecord`.
+ */
+export const deleteCourtForAdmin = deleteCourtRecord;

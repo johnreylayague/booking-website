@@ -4,8 +4,11 @@ import {
   getSportTypeByUuidForAdmin as getSportTypeByUuid,
   getVenueByUuidForAdmin as getVenueByUuid,
   parseJsonStringArrayForAdmin as parseJsonStringArray,
+  createCourtForAdmin,
+  updateCourtForAdmin,
+  findCourtImagesForAdmin,
+  deleteCourtForAdmin,
 } from '@/services/admin-court-service';
-import { prisma } from '@/lib/prisma';
 import { revalidatePath } from 'next/cache';
 import { z } from 'zod';
 import {
@@ -161,29 +164,17 @@ export async function addCourt(formData: FormData): Promise<CourtFormState> {
 
     const DEFAULT_HOURS = Array.from({ length: 17 }, (_, i) => i + 6); // 6..22
 
-    const court = await prisma.court.create({
-      data: {
-        name: data.name,
-        sportTypeId,
-        venueId,
-        description: data.description,
-        pricePerHour,
-        images: JSON.stringify(images),
-        amenities: JSON.stringify(amenities),
-        rules: JSON.stringify(rules),
-        location: data.location,
-        ...(coordinates ? { coordinates: JSON.stringify(coordinates) } : {}),
-        operatingHours: {
-          create: [0, 1, 2, 3, 4, 5, 6].map((dayOfWeek) => ({
-            dayOfWeek,
-            closed: false,
-            slots: {
-              create: DEFAULT_HOURS.map((hour) => ({ hour })),
-            },
-          })),
-        },
-      },
-      include: { operatingHours: { include: { slots: true } } },
+    const court = await createCourtForAdmin({
+      name: data.name,
+      sportTypeId,
+      venueId,
+      description: data.description,
+      pricePerHour,
+      images,
+      amenities,
+      rules,
+      location: data.location,
+      coordinates,
     });
 
     if (court.operatingHours.length !== 7) {
@@ -321,10 +312,7 @@ export async function updateCourt(
     const images = [...existingImages, ...parsedUrls, ...newUrls];
 
     // Delete removed images from Cloudinary
-    const current = await prisma.court.findUnique({
-      where: { uuid: courtUuid },
-      select: { images: true },
-    });
+    const current = await findCourtImagesForAdmin(courtUuid);
     const currentImages = parseJsonStringArray(current?.images).filter(
       (u: string) => !images.includes(u)
     );
@@ -347,20 +335,17 @@ export async function updateCourt(
     const rules = data.rules ? data.rules.split(',').map((s) => s.trim()) : [];
     const coordinates = parseCourtCoordinates(data);
 
-    const court = await prisma.court.update({
-      where: { uuid: courtUuid },
-      data: {
-        name: data.name,
-        sportTypeId,
-        venueId,
-        description: data.description,
-        pricePerHour,
-        images: JSON.stringify(images),
-        amenities: JSON.stringify(amenities),
-        rules: JSON.stringify(rules),
-        location: data.location,
-        ...(coordinates ? { coordinates: JSON.stringify(coordinates) } : {}),
-      },
+    const court = await updateCourtForAdmin(courtUuid, {
+      name: data.name,
+      sportTypeId,
+      venueId,
+      description: data.description,
+      pricePerHour,
+      images,
+      amenities,
+      rules,
+      location: data.location,
+      coordinates,
     });
 
     revalidatePath(ROUTES.ADMIN_COURTS);
@@ -401,17 +386,12 @@ export async function deleteCourt(
 
   try {
     // Fetch images before deleting the court so we can delete them from Cloudinary
-    const court = await prisma.court.findUnique({
-      where: { uuid: courtUuid },
-      select: { images: true },
-    });
+    const court = await findCourtImagesForAdmin(courtUuid);
 
     const urls = parseJsonStringArray(court?.images);
     await Promise.all(urls.map((u: string) => deleteFile(u).catch(() => {})));
 
-    await prisma.court.delete({
-      where: { uuid: courtUuid },
-    });
+    await deleteCourtForAdmin(courtUuid);
 
     revalidatePath(ROUTES.ADMIN_COURTS);
 

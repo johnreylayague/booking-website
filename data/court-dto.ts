@@ -320,3 +320,110 @@ export async function getCourtById(uuid: string): Promise<CourtDTO | null> {
       : undefined,
   };
 }
+
+// ─────────────────────────────────────────────────────────────────────────────
+// Write helpers — used by services (admin-court-service) so server actions
+// don't reach into prisma directly.
+// ─────────────────────────────────────────────────────────────────────────────
+
+/** Default operating-hours slot range: 6 AM .. 10 PM. */
+export const DEFAULT_OPERATING_HOURS = Array.from(
+  { length: 17 },
+  (_, i) => i + 6
+);
+
+export interface CreateCourtInput {
+  name: string;
+  sportTypeId: number;
+  venueId: number;
+  description: string;
+  pricePerHour: number;
+  images: string[];
+  amenities: string[];
+  rules: string[];
+  location: string;
+  coordinates?: { lat: number; lng: number };
+}
+
+/**
+ * Create a court + 7-day × 17-hour operating-hours grid.
+ * Returns the created court with operatingHours + slots included.
+ */
+export async function createCourtRecord(input: CreateCourtInput) {
+  return prisma.court.create({
+    data: {
+      name: input.name,
+      sportTypeId: input.sportTypeId,
+      venueId: input.venueId,
+      description: input.description,
+      pricePerHour: input.pricePerHour,
+      images: JSON.stringify(input.images),
+      amenities: JSON.stringify(input.amenities),
+      rules: JSON.stringify(input.rules),
+      location: input.location,
+      ...(input.coordinates
+        ? { coordinates: JSON.stringify(input.coordinates) }
+        : {}),
+      operatingHours: {
+        create: [0, 1, 2, 3, 4, 5, 6].map((dayOfWeek) => ({
+          dayOfWeek,
+          closed: false,
+          slots: {
+            create: DEFAULT_OPERATING_HOURS.map((hour) => ({ hour })),
+          },
+        })),
+      },
+    },
+    include: { operatingHours: { include: { slots: true } } },
+  });
+}
+
+export interface UpdateCourtInput {
+  name: string;
+  sportTypeId: number;
+  venueId: number;
+  description: string;
+  pricePerHour: number;
+  images: string[];
+  amenities: string[];
+  rules: string[];
+  location: string;
+  coordinates?: { lat: number; lng: number };
+}
+
+export async function updateCourtRecord(
+  courtUuid: string,
+  input: UpdateCourtInput
+) {
+  return prisma.court.update({
+    where: { uuid: courtUuid },
+    data: {
+      name: input.name,
+      sportTypeId: input.sportTypeId,
+      venueId: input.venueId,
+      description: input.description,
+      pricePerHour: input.pricePerHour,
+      images: JSON.stringify(input.images),
+      amenities: JSON.stringify(input.amenities),
+      rules: JSON.stringify(input.rules),
+      location: input.location,
+      ...(input.coordinates
+        ? { coordinates: JSON.stringify(input.coordinates) }
+        : {}),
+    },
+  });
+}
+
+/** Return just the image URLs JSON-string for a court (or null). */
+export async function findCourtImages(courtUuid: string) {
+  return prisma.court.findUnique({
+    where: { uuid: courtUuid },
+    select: { images: true },
+  });
+}
+
+export async function deleteCourtRecord(courtUuid: string) {
+  return prisma.court.delete({
+    where: { uuid: courtUuid },
+  });
+}
