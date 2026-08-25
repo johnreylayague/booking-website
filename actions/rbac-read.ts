@@ -1,8 +1,13 @@
 'use server';
 
-import { requireActionPermission } from '@/actions/auth-actions';
+import { requirePermission } from '@/services/permission-service';
 import { PERMISSIONS } from '@/constants/permissions';
-import { getRoleById, getGroupById, getUserDirectAccess } from '@/data/permissions-dto';
+import {
+  getRoleById,
+  getGroupById,
+  getUserDirectAccess,
+} from '@/data/permissions-dto';
+import { ActionResult } from '@/utils/action-result';
 
 /**
  * Thin server-action wrappers around read queries so client components
@@ -12,7 +17,8 @@ import { getRoleById, getGroupById, getUserDirectAccess } from '@/data/permissio
 export async function fetchRoleDetailAction(
   roleId: number
 ): Promise<{ permissionIds: number[] } | null> {
-  await requireActionPermission(PERMISSIONS.RBAC_VIEW);
+  const perm = await requirePermission(PERMISSIONS.RBAC_VIEW);
+  if (perm.type !== ActionResult.SUCCESS) return null;
   const detail = await getRoleById(roleId);
   if (!detail) return null;
   return { permissionIds: detail.permissionIds };
@@ -21,7 +27,8 @@ export async function fetchRoleDetailAction(
 export async function fetchGroupDetailAction(
   groupId: number
 ): Promise<{ roleIds: number[]; userIds: string[] } | null> {
-  await requireActionPermission(PERMISSIONS.RBAC_VIEW);
+  const perm = await requirePermission(PERMISSIONS.RBAC_VIEW);
+  if (perm.type !== ActionResult.SUCCESS) return null;
   const detail = await getGroupById(groupId);
   if (!detail) return null;
   return { roleIds: detail.roleIds, userIds: detail.userIds };
@@ -30,6 +37,7 @@ export async function fetchGroupDetailAction(
 export async function fetchUserDirectAccessAction(
   userId: string
 ): Promise<{ groupIds: number[]; roleIds: number[] } | null> {
-  await requireActionPermission(PERMISSIONS.RBAC_VIEW);
+  const perm = await requirePermission(PERMISSIONS.RBAC_VIEW);
+  if (perm.type !== ActionResult.SUCCESS) return null;
   return await getUserDirectAccess(userId);
 }

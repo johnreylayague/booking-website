@@ -2,7 +2,7 @@
 
 import { z } from 'zod';
 import { prisma } from '@/lib/prisma';
-import { requireActionPermission } from '@/actions/auth-actions';
+import { requirePermission } from '@/services/permission-service';
 import { PERMISSIONS } from '@/constants/permissions';
 import {
   assertCurrentUserRetainsManagement,
@@ -58,7 +58,14 @@ async function verifyRoleIdsExist(
 export async function setUserGroups(
   formData: FormData
 ): Promise<RbacFormState> {
-  const user = await requireActionPermission(PERMISSIONS.RBAC_UPDATE);
+  const perm = await requirePermission(PERMISSIONS.RBAC_UPDATE);
+  if (perm.type === ActionResult.UNAUTHORIZED) {
+    return { type: ActionResult.UNAUTHORIZED, message: perm.message };
+  }
+  if (perm.type === ActionResult.FORBIDDEN) {
+    return { type: ActionResult.FORBIDDEN, message: perm.message };
+  }
+  const user = perm.data;
 
   const raw = {
     userId: formData.get('userId'),
@@ -117,7 +124,14 @@ export async function setUserGroups(
 }
 
 export async function setUserRoles(formData: FormData): Promise<RbacFormState> {
-  const user = await requireActionPermission(PERMISSIONS.RBAC_UPDATE);
+  const perm = await requirePermission(PERMISSIONS.RBAC_UPDATE);
+  if (perm.type === ActionResult.UNAUTHORIZED) {
+    return { type: ActionResult.UNAUTHORIZED, message: perm.message };
+  }
+  if (perm.type === ActionResult.FORBIDDEN) {
+    return { type: ActionResult.FORBIDDEN, message: perm.message };
+  }
+  const user = perm.data;
 
   const raw = {
     userId: formData.get('userId'),
@@ -192,7 +206,13 @@ export async function setUserRoles(formData: FormData): Promise<RbacFormState> {
 export async function createUserAsAdmin(
   formData: FormData
 ): Promise<RbacFormState> {
-  await requireActionPermission(PERMISSIONS.RBAC_CREATE);
+  const perm = await requirePermission(PERMISSIONS.RBAC_CREATE);
+  if (perm.type === ActionResult.UNAUTHORIZED) {
+    return { type: ActionResult.UNAUTHORIZED, message: perm.message };
+  }
+  if (perm.type === ActionResult.FORBIDDEN) {
+    return { type: ActionResult.FORBIDDEN, message: perm.message };
+  }
 
   const raw = {
     email: formData.get('email'),

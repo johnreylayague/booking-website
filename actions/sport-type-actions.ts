@@ -10,7 +10,8 @@ import {
   type SportTypeFormState,
   type SportTypeDeleteState,
 } from '@/app/(protected)/admin/sport-types/_schemas/sport-type-schema';
-import { requireAuth } from '@/actions/auth-actions';
+import { requirePermission } from '@/services/permission-service';
+import { AUTH_PERMISSIONS } from '@/constants/auth-permissions';
 import { ROUTES } from '@/constants/routes-paths';
 
 function isPrismaClientKnownRequestError(
@@ -32,7 +33,21 @@ async function getSportTypeId(uuid: string): Promise<number | null> {
 export async function addSportType(
   data: SportTypeInput
 ): Promise<SportTypeFormState> {
-  await requireAuth();
+  const perm = await requirePermission(AUTH_PERMISSIONS.ADMIN_ACCESS);
+  if (perm.type === ActionResult.UNAUTHORIZED) {
+    return {
+      type: ActionResult.UNAUTHORIZED,
+      data: null,
+      message: perm.message,
+    };
+  }
+  if (perm.type === ActionResult.FORBIDDEN) {
+    return {
+      type: ActionResult.FORBIDDEN,
+      data: null,
+      message: perm.message,
+    };
+  }
 
   const parsed = sportTypeInputSchema.safeParse(data);
   if (!parsed.success) {
@@ -80,7 +95,21 @@ export async function updateSportType(
   sportTypeUuid: string,
   data: SportTypeInput
 ): Promise<SportTypeFormState> {
-  await requireAuth();
+  const perm = await requirePermission(AUTH_PERMISSIONS.ADMIN_ACCESS);
+  if (perm.type === ActionResult.UNAUTHORIZED) {
+    return {
+      type: ActionResult.UNAUTHORIZED,
+      data: null,
+      message: perm.message,
+    };
+  }
+  if (perm.type === ActionResult.FORBIDDEN) {
+    return {
+      type: ActionResult.FORBIDDEN,
+      data: null,
+      message: perm.message,
+    };
+  }
 
   const parsed = sportTypeInputSchema.safeParse(data);
   if (!parsed.success) {
@@ -128,7 +157,21 @@ export async function updateSportType(
 export async function deleteSportType(
   sportTypeUuid: string
 ): Promise<SportTypeDeleteState> {
-  await requireAuth();
+  const perm = await requirePermission(AUTH_PERMISSIONS.ADMIN_ACCESS);
+  if (perm.type === ActionResult.UNAUTHORIZED) {
+    return {
+      type: ActionResult.UNAUTHORIZED,
+      data: null,
+      message: perm.message,
+    };
+  }
+  if (perm.type === ActionResult.FORBIDDEN) {
+    return {
+      type: ActionResult.FORBIDDEN,
+      data: null,
+      message: perm.message,
+    };
+  }
 
   try {
     // Pre-check: refuse if any court references this sport type

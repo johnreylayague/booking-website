@@ -11,7 +11,8 @@ import {
   type CourtFormState,
   type CourtDeleteState,
 } from '@/app/(protected)/admin/courts/_schemas/court-schema';
-import { requireAuth } from '@/actions/auth-actions';
+import { requirePermission } from '@/services/permission-service';
+import { AUTH_PERMISSIONS } from '@/constants/auth-permissions';
 import { ActionResult } from '@/utils/action-result';
 import { saveFile, validateImage, deleteFile } from '@/services/upload';
 import { ROUTES } from '@/constants/routes-paths';
@@ -43,7 +44,21 @@ interface UpdateCourtData {
 }
 
 export async function addCourt(formData: FormData): Promise<CourtFormState> {
-  await requireAuth();
+  const perm = await requirePermission(AUTH_PERMISSIONS.ADMIN_ACCESS);
+  if (perm.type === ActionResult.UNAUTHORIZED) {
+    return {
+      type: ActionResult.UNAUTHORIZED,
+      data: null,
+      message: perm.message,
+    };
+  }
+  if (perm.type === ActionResult.FORBIDDEN) {
+    return {
+      type: ActionResult.FORBIDDEN,
+      data: null,
+      message: perm.message,
+    };
+  }
 
   const rawData = {
     name: formData.get('name'),
@@ -201,7 +216,21 @@ export async function updateCourt(
   courtUuid: string,
   formData: FormData
 ): Promise<CourtFormState> {
-  await requireAuth();
+  const perm = await requirePermission(AUTH_PERMISSIONS.ADMIN_ACCESS);
+  if (perm.type === ActionResult.UNAUTHORIZED) {
+    return {
+      type: ActionResult.UNAUTHORIZED,
+      data: null,
+      message: perm.message,
+    };
+  }
+  if (perm.type === ActionResult.FORBIDDEN) {
+    return {
+      type: ActionResult.FORBIDDEN,
+      data: null,
+      message: perm.message,
+    };
+  }
 
   const rawData = {
     name: formData.get('name'),
@@ -351,7 +380,21 @@ export async function updateCourt(
 export async function deleteCourt(
   courtUuid: string
 ): Promise<CourtDeleteState> {
-  await requireAuth();
+  const perm = await requirePermission(AUTH_PERMISSIONS.ADMIN_ACCESS);
+  if (perm.type === ActionResult.UNAUTHORIZED) {
+    return {
+      type: ActionResult.UNAUTHORIZED,
+      data: null,
+      message: perm.message,
+    };
+  }
+  if (perm.type === ActionResult.FORBIDDEN) {
+    return {
+      type: ActionResult.FORBIDDEN,
+      data: null,
+      message: perm.message,
+    };
+  }
 
   try {
     // Fetch images before deleting the court so we can delete them from Cloudinary

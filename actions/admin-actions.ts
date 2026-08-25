@@ -3,7 +3,6 @@
 
 import { getAdminDashboardData } from '@/services/booking-service';
 import { DashboardDataDTO } from '@/types/booking';
-import { requireAuth } from '@/actions/auth-actions';
 import { ActionResult } from '@/utils/action-result';
 
 /** Discriminated union result — mirrors the server-action-client-flow.md pattern. */
@@ -14,7 +13,6 @@ export type AdminDashboardFormState =
   | { type: typeof ActionResult.UNEXPECTED; message: string };
 
 export async function getAdminDashboardDataAction(): Promise<AdminDashboardFormState> {
-  await requireAuth();
   try {
     const result = await getAdminDashboardData();
     if (result.type === ActionResult.SUCCESS) {

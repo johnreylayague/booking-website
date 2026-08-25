@@ -1,14 +1,27 @@
-import { requireStaff } from '@/actions/auth-actions';
+import { redirect } from 'next/navigation';
+import { requirePermission } from '@/services/permission-service';
+import { AUTH_PERMISSIONS } from '@/constants/auth-permissions';
+import { FORBIDDEN_PATH } from '@/constants/routes';
+import { ROUTES } from '@/constants/routes-paths';
+import { ActionResult } from '@/utils/action-result';
 
 /**
  * Staff landing page.
  *
- * Guarded server-side via `requireStaff()` — redirects to `/auth/login`
- * (or `/forbidden`) on auth/permission failure. No data layer yet; this
- * is a minimal stub so the staff login redirect target exists.
+ * Guarded server-side via `requirePermission(STAFF_ACCESS)` — on deny we
+ * redirect (server components may use `redirect()`; only server actions
+ * are required to return objects). No data layer yet; this is a minimal
+ * stub so the staff login redirect target exists.
  */
 export default async function StaffHomePage() {
-  const user = await requireStaff();
+  const perm = await requirePermission(AUTH_PERMISSIONS.STAFF_ACCESS);
+  if (perm.type === ActionResult.UNAUTHORIZED) {
+    redirect(ROUTES.AUTH_LOGIN);
+  }
+  if (perm.type === ActionResult.FORBIDDEN) {
+    redirect(FORBIDDEN_PATH);
+  }
+  const user = perm.data;
 
   return (
     <div className="space-y-4">

@@ -8,13 +8,29 @@ import { getProfile, createProfile, updateProfile } from '@/data/profile';
 import { revalidatePath } from 'next/cache';
 import { z } from 'zod';
 import { ProfileStatus } from '@/prisma/generated/prisma/enums';
-import { requireAuth } from '@/actions/auth-actions';
+import { requirePermission } from '@/services/permission-service';
+import { PERMISSIONS } from '@/constants/permissions';
 import { ActionResult } from '@/utils/action-result';
 
 export async function saveProfile(
   formData: FormData
 ): Promise<ProfileFormState> {
-  const user = await requireAuth();
+  const perm = await requirePermission(PERMISSIONS.PROFILE_UPDATE);
+  if (perm.type === ActionResult.UNAUTHORIZED) {
+    return {
+      type: ActionResult.UNAUTHORIZED,
+      data: null,
+      message: perm.message,
+    };
+  }
+  if (perm.type === ActionResult.FORBIDDEN) {
+    return {
+      type: ActionResult.FORBIDDEN,
+      data: null,
+      message: perm.message,
+    };
+  }
+  const user = perm.data;
 
   const rawData = {
     fullName: formData.get('fullName'),

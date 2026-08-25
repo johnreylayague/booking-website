@@ -35,6 +35,12 @@ export default async function AdminRbacPage({ searchParams }: PageProps) {
   const search = params.search ?? '';
 
   const result = await getAdminRbacPageData({ tab, page, pageSize, search });
+  if (result.type === ActionResult.UNAUTHORIZED) {
+    throw new Error(result.message);
+  }
+  if (result.type === ActionResult.FORBIDDEN) {
+    throw new Error(result.message);
+  }
   if (result.type === ActionResult.UNEXPECTED) {
     throw new Error(result.message);
   }

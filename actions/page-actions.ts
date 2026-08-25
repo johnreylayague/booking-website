@@ -3,7 +3,7 @@
 import { z } from 'zod';
 import { prisma } from '@/lib/prisma';
 import { revalidatePath } from 'next/cache';
-import { requireActionPermission } from '@/actions/auth-actions';
+import { requirePermission } from '@/services/permission-service';
 import { PERMISSIONS } from '@/constants/permissions';
 import {
   pageFormSchema,
@@ -38,7 +38,13 @@ async function resolvePermissionId(
 }
 
 export async function addPage(formData: FormData): Promise<PageFormState> {
-  await requireActionPermission(PERMISSIONS.RBAC_CREATE);
+  const perm = await requirePermission(PERMISSIONS.RBAC_CREATE);
+  if (perm.type === ActionResult.UNAUTHORIZED) {
+    return { type: ActionResult.UNAUTHORIZED, message: perm.message };
+  }
+  if (perm.type === ActionResult.FORBIDDEN) {
+    return { type: ActionResult.FORBIDDEN, message: perm.message };
+  }
 
   const raw = {
     pathPattern: formData.get('pathPattern'),
@@ -95,7 +101,13 @@ export async function updatePage(
   pageId: number,
   formData: FormData
 ): Promise<PageFormState> {
-  await requireActionPermission(PERMISSIONS.RBAC_UPDATE);
+  const perm = await requirePermission(PERMISSIONS.RBAC_UPDATE);
+  if (perm.type === ActionResult.UNAUTHORIZED) {
+    return { type: ActionResult.UNAUTHORIZED, message: perm.message };
+  }
+  if (perm.type === ActionResult.FORBIDDEN) {
+    return { type: ActionResult.FORBIDDEN, message: perm.message };
+  }
 
   if (!pageId) {
     return {
@@ -157,7 +169,13 @@ export async function updatePage(
 }
 
 export async function deletePage(pageId: number): Promise<PageFormState> {
-  await requireActionPermission(PERMISSIONS.RBAC_DELETE);
+  const perm = await requirePermission(PERMISSIONS.RBAC_DELETE);
+  if (perm.type === ActionResult.UNAUTHORIZED) {
+    return { type: ActionResult.UNAUTHORIZED, message: perm.message };
+  }
+  if (perm.type === ActionResult.FORBIDDEN) {
+    return { type: ActionResult.FORBIDDEN, message: perm.message };
+  }
 
   if (!pageId) {
     return {

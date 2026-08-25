@@ -2,6 +2,8 @@ import { z } from 'zod';
 import {
   SuccessResult,
   ValidationResult,
+  UnauthorizedResult,
+  ForbiddenResult,
   UnexpectedResult,
 } from '@/utils/action-result';
 
@@ -30,4 +32,8 @@ export type ProfileFieldErrors = {
 // # 3. Discriminated union — declared locally, directly above the action, so the
 // # full set of outcomes is visible without opening another file.
 export type ProfileFormState =
-  SuccessResult<null> | ValidationResult<ProfileFieldErrors> | UnexpectedResult;
+  | SuccessResult<null>
+  | ValidationResult<ProfileFieldErrors>
+  | UnauthorizedResult
+  | ForbiddenResult
+  | UnexpectedResult;

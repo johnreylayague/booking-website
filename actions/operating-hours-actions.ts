@@ -7,7 +7,8 @@ import {
   operatingHoursInputSchema,
   type OperatingHoursFormState,
 } from '@/app/(protected)/admin/operating-hours/_schemas/operating-hours-schema';
-import { requireAuth } from '@/actions/auth-actions';
+import { requirePermission } from '@/services/permission-service';
+import { PERMISSIONS } from '@/constants/permissions';
 import { ActionResult } from '@/utils/action-result';
 import { ROUTES } from '@/constants/routes-paths';
 
@@ -15,7 +16,21 @@ export async function updateOperatingHours(
   uuid: string,
   formData: FormData
 ): Promise<OperatingHoursFormState> {
-  await requireAuth();
+  const perm = await requirePermission(PERMISSIONS.AVAILABILITY_UPDATE);
+  if (perm.type === ActionResult.UNAUTHORIZED) {
+    return {
+      type: ActionResult.UNAUTHORIZED,
+      data: null,
+      message: perm.message,
+    };
+  }
+  if (perm.type === ActionResult.FORBIDDEN) {
+    return {
+      type: ActionResult.FORBIDDEN,
+      data: null,
+      message: perm.message,
+    };
+  }
 
   const rawInput = {
     courtUuid: formData.get('courtUuid'),

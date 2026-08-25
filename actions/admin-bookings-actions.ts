@@ -3,7 +3,6 @@
 
 import { getAdminBookingsPage } from '@/services/booking-service';
 import type { AdminBookingDetailDTO } from '@/types/booking';
-import { requireAuth } from '@/actions/auth-actions';
 import { ActionResult } from '@/utils/action-result';
 
 export async function getAdminBookingsAction(params: {
@@ -15,7 +14,6 @@ export async function getAdminBookingsAction(params: {
   total: number;
   totalPages: number;
 }> {
-  await requireAuth();
   const result = await getAdminBookingsPage(params);
   if (result.type === ActionResult.SUCCESS) {
     return result.data;

@@ -8,7 +8,6 @@ import {
   deleteBlockedSlot,
 } from '@/services/availability-service';
 import type { CourtDTO, BlockedSlotDTO } from '@/types/availability';
-import { requireAuth } from '@/actions/auth-actions';
 import {
   ActionResult,
   type SuccessResult,
@@ -32,7 +31,6 @@ type ReadBlockedSlotsResult =
 
 export async function getCourtsAction(): Promise<ReadCourtsResult> {
   try {
-    await requireAuth();
     const courts = await getCourtsForAdmin();
     if ('type' in courts) {
       // Service returned a non-SUCCESS branch — map each to its canonical branch.
@@ -77,7 +75,6 @@ export async function getBlockedSlotsAction(
   courtId: number,
   dateStr: string
 ): Promise<ReadBlockedSlotsResult> {
-  await requireAuth();
   try {
     const result = await getBlockedSlotsForAdmin(courtId, dateStr);
     if ('type' in result) {
@@ -127,7 +124,6 @@ export async function toggleBlockedSlotAction(
   SuccessResult<null> | ForbiddenResult | UnauthorizedResult | UnexpectedResult
 > {
   try {
-    await requireAuth();
     if (isBlocked) {
       await createBlockedSlot(courtId, dateStr, timeStr);
     } else {

@@ -1,7 +1,6 @@
 import 'server-only';
 import { PERMISSIONS } from '@/constants/permissions';
-import { can } from '@/services/permission-service';
-import { requireActionPermission } from '@/actions/auth-actions';
+import { can, requirePermission } from '@/services/permission-service';
 import {
   getPermissions,
   getRoles,
@@ -25,7 +24,13 @@ import type {
   GroupListDTO,
   UserAssignmentsDTO,
 } from '@/types/rbac';
-import { ActionResult } from '@/utils/action-result';
+import {
+  ActionResult,
+  type SuccessResult,
+  type UnauthorizedResult,
+  type ForbiddenResult,
+  type UnexpectedResult,
+} from '@/utils/action-result';
 
 type RbacTab = 'roles' | 'permissions' | 'groups' | 'users';
 
@@ -59,12 +64,10 @@ export interface AdminRbacPageData extends RbacLookups {
 }
 
 export type GetAdminRbacPageDataResult =
-  | {
-      type: typeof ActionResult.SUCCESS;
-      data: AdminRbacPageData;
-      message: string;
-    }
-  | { type: typeof ActionResult.UNEXPECTED; message: string };
+  | SuccessResult<AdminRbacPageData>
+  | UnauthorizedResult
+  | ForbiddenResult
+  | UnexpectedResult;
 
 export async function getAdminRbacPageData(params: {
   tab: RbacTab;
@@ -75,7 +78,15 @@ export async function getAdminRbacPageData(params: {
   const { tab, page, pageSize, search } = params;
 
   // Auth + capabilities
-  const user = await requireActionPermission(PERMISSIONS.RBAC_VIEW);
+  const perm = await requirePermission(PERMISSIONS.RBAC_VIEW);
+  if (perm.type !== ActionResult.SUCCESS) {
+    return {
+      type: perm.type,
+      data: null,
+      message: perm.message,
+    };
+  }
+  const user = perm.data;
   const [canCreate, canUpdate, canDelete] = await Promise.all([
     can(user.id, PERMISSIONS.RBAC_CREATE),
     can(user.id, PERMISSIONS.RBAC_UPDATE),
@@ -124,6 +135,7 @@ export async function getAdminRbacPageData(params: {
   } catch (error) {
     return {
       type: ActionResult.UNEXPECTED,
+      data: null,
       message: `getAdminRbacPageData failed: ${error instanceof Error ? error.message : String(error)}`,
     };
   }

@@ -3,7 +3,7 @@
 import { z } from 'zod';
 import { prisma } from '@/lib/prisma';
 import { revalidatePath } from 'next/cache';
-import { requireActionPermission } from '@/actions/auth-actions';
+import { requirePermission } from '@/services/permission-service';
 import { PERMISSIONS } from '@/constants/permissions';
 import {
   assertNotSystemPermission,
@@ -25,7 +25,13 @@ import { ROUTES } from '@/constants/routes-paths';
 export async function addPermission(
   formData: FormData
 ): Promise<RbacFormState> {
-  await requireActionPermission(PERMISSIONS.RBAC_CREATE);
+  const perm = await requirePermission(PERMISSIONS.RBAC_CREATE);
+  if (perm.type === ActionResult.UNAUTHORIZED) {
+    return { type: ActionResult.UNAUTHORIZED, message: perm.message };
+  }
+  if (perm.type === ActionResult.FORBIDDEN) {
+    return { type: ActionResult.FORBIDDEN, message: perm.message };
+  }
 
   const raw = {
     resource: formData.get('resource'),
@@ -71,7 +77,13 @@ export async function updatePermission(
   permissionId: number,
   formData: FormData
 ): Promise<RbacFormState> {
-  await requireActionPermission(PERMISSIONS.RBAC_UPDATE);
+  const perm = await requirePermission(PERMISSIONS.RBAC_UPDATE);
+  if (perm.type === ActionResult.UNAUTHORIZED) {
+    return { type: ActionResult.UNAUTHORIZED, message: perm.message };
+  }
+  if (perm.type === ActionResult.FORBIDDEN) {
+    return { type: ActionResult.FORBIDDEN, message: perm.message };
+  }
 
   if (!permissionId) {
     return {
@@ -125,7 +137,13 @@ export async function updatePermission(
 export async function deletePermission(
   permissionId: number
 ): Promise<RbacFormState> {
-  await requireActionPermission(PERMISSIONS.RBAC_DELETE);
+  const perm = await requirePermission(PERMISSIONS.RBAC_DELETE);
+  if (perm.type === ActionResult.UNAUTHORIZED) {
+    return { type: ActionResult.UNAUTHORIZED, message: perm.message };
+  }
+  if (perm.type === ActionResult.FORBIDDEN) {
+    return { type: ActionResult.FORBIDDEN, message: perm.message };
+  }
 
   if (!permissionId) {
     return {

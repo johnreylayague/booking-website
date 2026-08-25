@@ -3,7 +3,7 @@
 import { z } from 'zod';
 import { prisma } from '@/lib/prisma';
 import { revalidatePath } from 'next/cache';
-import { requireActionPermission } from '@/actions/auth-actions';
+import { requirePermission } from '@/services/permission-service';
 import { PERMISSIONS } from '@/constants/permissions';
 import {
   assertCurrentUserRetainsManagement,
@@ -28,7 +28,13 @@ import {
 import { ActionResult } from '@/utils/action-result';
 
 export async function addGroup(formData: FormData): Promise<RbacFormState> {
-  await requireActionPermission(PERMISSIONS.RBAC_CREATE);
+  const perm = await requirePermission(PERMISSIONS.RBAC_CREATE);
+  if (perm.type === ActionResult.UNAUTHORIZED) {
+    return { type: ActionResult.UNAUTHORIZED, message: perm.message };
+  }
+  if (perm.type === ActionResult.FORBIDDEN) {
+    return { type: ActionResult.FORBIDDEN, message: perm.message };
+  }
 
   const raw = {
     slug: formData.get('slug'),
@@ -62,7 +68,13 @@ export async function updateGroup(
   groupId: number,
   formData: FormData
 ): Promise<RbacFormState> {
-  await requireActionPermission(PERMISSIONS.RBAC_UPDATE);
+  const perm = await requirePermission(PERMISSIONS.RBAC_UPDATE);
+  if (perm.type === ActionResult.UNAUTHORIZED) {
+    return { type: ActionResult.UNAUTHORIZED, message: perm.message };
+  }
+  if (perm.type === ActionResult.FORBIDDEN) {
+    return { type: ActionResult.FORBIDDEN, message: perm.message };
+  }
 
   if (!groupId) {
     return {
@@ -110,7 +122,13 @@ export async function updateGroup(
 }
 
 export async function deleteGroup(groupId: number): Promise<RbacFormState> {
-  await requireActionPermission(PERMISSIONS.RBAC_DELETE);
+  const perm = await requirePermission(PERMISSIONS.RBAC_DELETE);
+  if (perm.type === ActionResult.UNAUTHORIZED) {
+    return { type: ActionResult.UNAUTHORIZED, message: perm.message };
+  }
+  if (perm.type === ActionResult.FORBIDDEN) {
+    return { type: ActionResult.FORBIDDEN, message: perm.message };
+  }
 
   if (!groupId) {
     return {
@@ -160,7 +178,13 @@ export async function deleteGroup(groupId: number): Promise<RbacFormState> {
 export async function setGroupRoles(
   formData: FormData
 ): Promise<RbacFormState> {
-  await requireActionPermission(PERMISSIONS.RBAC_UPDATE);
+  const perm = await requirePermission(PERMISSIONS.RBAC_UPDATE);
+  if (perm.type === ActionResult.UNAUTHORIZED) {
+    return { type: ActionResult.UNAUTHORIZED, message: perm.message };
+  }
+  if (perm.type === ActionResult.FORBIDDEN) {
+    return { type: ActionResult.FORBIDDEN, message: perm.message };
+  }
 
   const raw = {
     groupId: formData.get('groupId'),
@@ -232,7 +256,14 @@ export async function setGroupRoles(
 export async function setGroupMembers(
   formData: FormData
 ): Promise<RbacFormState> {
-  const user = await requireActionPermission(PERMISSIONS.RBAC_UPDATE);
+  const perm = await requirePermission(PERMISSIONS.RBAC_UPDATE);
+  if (perm.type === ActionResult.UNAUTHORIZED) {
+    return { type: ActionResult.UNAUTHORIZED, message: perm.message };
+  }
+  if (perm.type === ActionResult.FORBIDDEN) {
+    return { type: ActionResult.FORBIDDEN, message: perm.message };
+  }
+  const user = perm.data;
 
   const raw = {
     groupId: formData.get('groupId'),
