@@ -15,8 +15,9 @@ import { Card, CardContent, CardHeader } from '@/components/ui/card';
 import { Calendar } from '@/components/ui/calendar';
 import { Button } from '@/components/ui/button';
 import { Separator } from '@/components/ui/separator';
-import { format } from 'date-fns';
+import { format, isToday } from 'date-fns';
 import { formatPeso } from '@/utils/date-format';
+import { getCurrentPhtHour, isPastHour } from '@/utils/operating-hours-pht';
 import { enUS } from 'date-fns/locale';
 import { getYmdPht } from '@/utils/date-pht';
 import { Dialog, DialogContent } from '@/components/ui/dialog';
@@ -76,6 +77,7 @@ export function BookingPanelClient({ court }: { court: CourtWithId }) {
   } = methods;
 
   const selectedDate = watch('date');
+  const nowPhtHour = getCurrentPhtHour();
   const paymentMethod = watch('paymentMethod');
 
   const selectedSlotTimes = new Set(selectedSlots.map((s) => s.time));
@@ -107,6 +109,14 @@ export function BookingPanelClient({ court }: { court: CourtWithId }) {
     if (!slot.available) {
       return;
     }
+    const slotHour = Number(slot.time.split(':')[0]);
+    if (
+      selectedDate &&
+      isToday(selectedDate) &&
+      isPastHour(slotHour, nowPhtHour)
+    ) {
+      return;
+    }
 
     setSelectedSlots((prev) => {
       const times = prev.map((s) => s.time);
@@ -122,7 +132,6 @@ export function BookingPanelClient({ court }: { court: CourtWithId }) {
 
       const min = Math.min(...prev.map((s) => Number(s.time.split(':')[0])));
       const max = Math.max(...prev.map((s) => Number(s.time.split(':')[0])));
-      const slotHour = Number(slot.time.split(':')[0]);
 
       if (slotHour === min - 1) {
         return [...prev, slot].sort((a, b) => a.time.localeCompare(b.time));
@@ -270,6 +279,12 @@ export function BookingPanelClient({ court }: { court: CourtWithId }) {
               <h4 className="text-sm font-medium">Available Time Slots</h4>
               <div className="grid grid-cols-3 gap-2">
                 {slots.map((slot) => {
+                  const slotHour = Number(slot.time.split(':')[0]);
+                  const isPast =
+                    !!selectedDate &&
+                    isToday(selectedDate) &&
+                    isPastHour(slotHour, nowPhtHour);
+                  const isDisabled = !slot.available || isPast;
                   return (
                     <Button
                       key={slot.time}
@@ -277,11 +292,13 @@ export function BookingPanelClient({ court }: { court: CourtWithId }) {
                         selectedSlotTimes.has(slot.time) ? 'default' : 'outline'
                       }
                       size="sm"
-                      disabled={!slot.available}
+                      disabled={isDisabled}
                       className={
                         !slot.available
                           ? 'border-border/50 bg-muted/50 text-muted-foreground line-through cursor-not-allowed'
-                          : ''
+                          : isPast
+                            ? 'border-border/50 bg-muted/30 text-muted-foreground/70 cursor-not-allowed'
+                            : ''
                       }
                       onClick={handleSlotToggle.bind(null, slot)}
                     >
