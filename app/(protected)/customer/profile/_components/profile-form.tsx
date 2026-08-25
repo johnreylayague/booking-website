@@ -76,6 +76,16 @@ export function ProfileForm({ initialData }: ProfileFormProps) {
         return;
       }
 
+      if (result.type === ActionResult.UNAUTHORIZED) {
+        showErrorToast(result.message);
+        return;
+      }
+
+      if (result.type === ActionResult.FORBIDDEN) {
+        showErrorToast(result.message);
+        return;
+      }
+
       if (result.type === ActionResult.UNEXPECTED) {
         showErrorToast(result.message);
         return;
