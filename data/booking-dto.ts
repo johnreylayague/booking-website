@@ -7,7 +7,7 @@ import { Decimal } from '@prisma/client/runtime/client';
 import { formatDate, formatTime } from './dto-helpers';
 import { getNextReferenceNumber } from '@/data/reference-sequence-dto';
 import { getYmdPht } from '@/utils/date-pht';
-import { format } from 'date-fns';
+import { format, parseISO } from 'date-fns';
 import { TZDate } from '@date-fns/tz';
 import { TIME_ZONE } from '@/constants/timezone';
 import type {
@@ -534,7 +534,7 @@ export async function findExpiredConfirmedBookingsByUserId(
   const todayYmd = format(TZDate.tz(TIME_ZONE), 'yyyy-MM-dd');
   // Pass a JS Date at UTC midnight of today so Prisma truncates to today's
   // UTC DATE (matches the existing "today in PHT" for most of the day).
-  const todayDate = new Date(`${todayYmd}T00:00:00Z`);
+  const todayDate = parseISO(`${todayYmd}T00:00:00Z`);
 
   return prisma.booking.findMany({
     where: {
