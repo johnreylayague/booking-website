@@ -3,38 +3,39 @@ import { SearchIcon, UserIcon } from 'lucide-react';
 
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
+import { LOGIN_ROUTES } from '@/constants/routes';
+import {
+  SessionExpiredView,
+  AccessDeniedView,
+  UnexpectedErrorView,
+} from '@/components/shared/error-views';
 import { getCustomerDashboardData } from '@/services/customer-dashboard-service';
 import { NextBookingCard } from './_components/next-booking-card';
 import { PendingReviewsCard } from './_components/pending-reviews-card';
 import { ActionResult } from '@/utils/action-result';
 
+// Login route for the customer prefix — typed lookup of the existing constant.
+// Resolves to `/auth/customer` (constants/routes.ts:22). Kept inline to avoid
+// importing PROTECTED_PREFIXES just for this one access.
+const CUSTOMER_LOGIN_HREF = LOGIN_ROUTES['/customer'];
+
 export default async function CustomerDashboardPage() {
   const result = await getCustomerDashboardData();
 
+  // Per-case UI rendered inline (no throw, no error.tsx). See
+  // docs/notes/error-ui-pattern.md for why we switch instead of throwing.
   if (result.type === ActionResult.UNAUTHORIZED) {
-    throw new Error(result.message);
+    // Reachable only if the session expires between the layout's
+    // requirePageAccess and this call. Layout normally redirects first.
+    return <SessionExpiredView loginHref={CUSTOMER_LOGIN_HREF} />;
   }
-
-  // FORBIDDEN is unreachable here: the protected layout's `requirePageAccess`
-  // already redirected unauthenticated/unauthorized users. The service returns
-  // only SUCCESS, UNAUTHORIZED, or UNEXPECTED. Defensive throw matches the
-  // admin dashboard pattern (`app/(protected)/admin/page.tsx:36-43`) so the
-  // page fails safely if the service contract ever changes to return FORBIDDEN.
   if (result.type === ActionResult.FORBIDDEN) {
-    throw Object.assign(new Error(result.message), {
-      name: 'ForbiddenPageError',
-    });
+    // Defensive — layout redirects on FORBIDDEN. Kept for contract drift.
+    return <AccessDeniedView />;
   }
-
   if (result.type === ActionResult.UNEXPECTED) {
-    throw new Error(result.message);
+    return <UnexpectedErrorView message={result.message} />;
   }
-
-  // ─── Simulate errors — uncomment one at a time to preview error.tsx ───
-  // throw Object.assign(new Error('Session expired.'), { name: 'SessionExpiredError' });
-  // throw Object.assign(new Error("You don't have access."), { name: 'ForbiddenPageError' });
-  // throw new Error('An unexpected error occurred. Please try again.');
-  // ──────────────────────────────────────────────────────────────────────
 
   const {
     nextBooking,
@@ -112,7 +113,9 @@ export default async function CustomerDashboardPage() {
           <Button
             nativeButton={false}
             render={<Link href="/">Browse courts</Link>}
-          />
+          >
+            Browse courts
+          </Button>
         </CardContent>
       </Card>
     </div>
