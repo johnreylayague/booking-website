@@ -532,16 +532,12 @@ export async function findExpiredConfirmedBookingsByUserId(
 ): Promise<{ id: string }[]> {
   // Inline PHT helpers — local so this function is self-contained.
   const todayYmd = format(TZDate.tz(TIME_ZONE), 'yyyy-MM-dd');
-  const nowPhtTime = format(TZDate.tz(TIME_ZONE), 'HH:mm:ss');
 
   return prisma.booking.findMany({
     where: {
       status: BookingStatus.CONFIRMED,
       profile: { userId },
-      OR: [
-        { date: { lt: todayYmd } },
-        { AND: [{ date: todayYmd }, { endTime: { lt: nowPhtTime } }] },
-      ],
+      date: { lt: todayYmd },
     },
     select: { id: true },
   });
