@@ -7,7 +7,7 @@ import { Decimal } from '@prisma/client/runtime/client';
 import { formatDate, formatTime } from './dto-helpers';
 import { getNextReferenceNumber } from '@/data/reference-sequence-dto';
 import { getYmdPht } from '@/utils/date-pht';
-import { format, addDays, parseISO } from 'date-fns';
+import { format } from 'date-fns';
 import { TZDate } from '@date-fns/tz';
 import { TIME_ZONE } from '@/constants/timezone';
 import type {
@@ -520,76 +520,31 @@ export async function findCustomerPendingReviewCourts(
 
 /**
  * Find CONFIRMED bookings whose play window has already ended (past date, or
- * today's date with endTime <= now). Uses PHT for all date/time comparisons.
+ * today's date with endTime < now). Uses PHT for all date/time comparisons.
  * Used by the bookings page to auto-flip expired bookings to NO_SHOW.
  *
- * Split into two Prisma legs to avoid Prisma's TIME-column string compare
- * limitation (it rejects raw "HH:mm:ss" strings). The sweep file uses the
- * same two-leg pattern.
+ * Single-pass: Prisma combines "past date" OR "today with endTime before
+ * now" into one query. Strings (not TZDate) keep Prisma from truncating
+ * them to UTC DATE — which was the bug in the prior two-leg version.
  */
 export async function findExpiredConfirmedBookingsByUserId(
   userId: string
 ): Promise<{ id: string }[]> {
   // Inline PHT helpers — local so this function is self-contained.
   const todayYmd = format(TZDate.tz(TIME_ZONE), 'yyyy-MM-dd');
-  const todayPhtMidnight = new TZDate(`${todayYmd}T00:00:00`, TIME_ZONE);
   const nowPhtTime = format(TZDate.tz(TIME_ZONE), 'HH:mm:ss');
 
-  // UTC midnight of today — @db.Date has no timezone, so Prisma truncates
-  // the JS Date to UTC DATE. PHT midnight (16:00Z of previous day) would
-  // shift the boundary into yesterday.
-  const todayDate = new TZDate(todayYmd, 'UTC');
-
-  // Leg 1: past-dated rows — Prisma handles DATE comparison directly
-  const pastRows = await prisma.booking.findMany({
+  return prisma.booking.findMany({
     where: {
       status: BookingStatus.CONFIRMED,
       profile: { userId },
-      date: { lt: todayDate },
+      OR: [
+        { date: { lt: todayYmd } },
+        { AND: [{ date: todayYmd }, { endTime: { lt: nowPhtTime } }] },
+      ],
     },
     select: { id: true },
   });
-
-  // THIS IS NOT DONE YET CALL OUT YET
-  // console.log(`
-  //     ----------------
-  //     ${JSON.stringify(pastRows)}
-  //    new Date: ${new Date('2026-08-19T00:00:00Z')}
-  //    todayDate: ${todayDate}
-  //    todayYmd:${todayYmd}
-  //    todayPhtMidnight:${todayPhtMidnight}
-  //     ----------------
-  //     `);
-  // Leg 2: today's rows past endTime — 24h window handles both UTC-midnight
-  // and PHT-midnight writes within the same PHT calendar day. endTime filter
-  // in JS because Prisma rejects TIME-column compare with raw "HH:mm:ss".
-  const todayEnd = addDays(todayPhtMidnight, 1);
-
-  const todayRows = await prisma.booking.findMany({
-    where: {
-      status: BookingStatus.CONFIRMED,
-      profile: { userId },
-      date: { gte: todayPhtMidnight, lt: todayEnd },
-    },
-    select: { id: true, endTime: true },
-  });
-
-  const todayExpired = todayRows
-    .filter((b) => {
-      const aHms = format(
-        new TZDate(b.endTime.getTime(), TIME_ZONE),
-        'HH:mm:ss'
-      );
-      const baseDay = '1970-01-01T';
-
-      return (
-        parseISO(`${baseDay}${aHms}`).getTime() <
-        parseISO(`${baseDay}${nowPhtTime}`).getTime()
-      );
-    })
-    .map((b) => b.id);
-
-  return [...pastRows, ...todayExpired.map((id) => ({ id }))];
 }
 
 export async function findCustomerBookingByRef(
