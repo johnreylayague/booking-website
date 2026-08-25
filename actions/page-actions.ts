@@ -1,7 +1,6 @@
 'use server';
 
 import { z } from 'zod';
-import { prisma } from '@/lib/prisma';
 import { revalidatePath } from 'next/cache';
 import { requirePermission } from '@/services/permission-service';
 import { PERMISSIONS } from '@/constants/permissions';
@@ -15,6 +14,12 @@ import {
   buildValidationError,
   mapErrorToFormState,
 } from '@/utils/action-utils';
+import {
+  findPermissionIdByKeyForAdmin,
+  createPageForAdmin,
+  updatePageForAdmin,
+  deletePageForAdmin,
+} from '@/services/admin-page-service';
 import { ActionResult } from '@/utils/action-result';
 import { ROUTES } from '@/constants/routes-paths';
 
@@ -30,10 +35,7 @@ async function resolvePermissionId(
   if (!key) return null;
   const trimmed = key.trim();
   if (trimmed.length === 0) return null;
-  const row = await prisma.permission.findUnique({
-    where: { key: trimmed },
-    select: { id: true },
-  });
+  const row = await findPermissionIdByKeyForAdmin(trimmed);
   return row?.id ?? null;
 }
 
@@ -78,18 +80,16 @@ export async function addPage(formData: FormData): Promise<PageFormState> {
   }
 
   try {
-    await prisma.page.create({
-      data: {
-        pathPattern: data.pathPattern,
-        displayName: data.displayName,
-        description: data.description?.trim() ? data.description : null,
-        requiredPermissionId,
-        routeType: data.routeType,
-        parentId: data.parentId ?? null,
-        sortOrder: data.sortOrder,
-        isActive: data.isActive,
-        icon: data.icon?.trim() ? data.icon : null,
-      },
+    await createPageForAdmin({
+      pathPattern: data.pathPattern,
+      displayName: data.displayName,
+      description: data.description?.trim() ? data.description : null,
+      requiredPermissionId,
+      routeType: data.routeType,
+      parentId: data.parentId ?? null,
+      sortOrder: data.sortOrder,
+      isActive: data.isActive,
+      icon: data.icon?.trim() ? data.icon : null,
     });
     return buildSuccess();
   } catch (err) {
@@ -148,18 +148,15 @@ export async function updatePage(
   }
 
   try {
-    await prisma.page.update({
-      where: { id: pageId },
-      data: {
-        displayName: data.displayName,
-        description: data.description?.trim() ? data.description : null,
-        requiredPermissionId,
-        routeType: data.routeType,
-        parentId: data.parentId ?? null,
-        sortOrder: data.sortOrder,
-        isActive: data.isActive,
-        icon: data.icon?.trim() ? data.icon : null,
-      },
+    await updatePageForAdmin(pageId, {
+      displayName: data.displayName,
+      description: data.description?.trim() ? data.description : null,
+      requiredPermissionId,
+      routeType: data.routeType,
+      parentId: data.parentId ?? null,
+      sortOrder: data.sortOrder,
+      isActive: data.isActive,
+      icon: data.icon?.trim() ? data.icon : null,
     });
     revalidatePath(ROUTES.ADMIN_PAGES);
     return buildSuccess();
@@ -186,7 +183,7 @@ export async function deletePage(pageId: number): Promise<PageFormState> {
   }
 
   try {
-    await prisma.page.delete({ where: { id: pageId } });
+    await deletePageForAdmin(pageId);
     revalidatePath(ROUTES.ADMIN_PAGES);
     return buildSuccess();
   } catch (err) {

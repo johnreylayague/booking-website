@@ -1,4 +1,5 @@
 import 'server-only';
+import type { PageRouteType } from '@/prisma/generated/prisma/enums';
 import { cache } from 'react';
 import { prisma } from '@/lib/prisma';
 import type { PageDTO, PageNavDTO, PageRouteTypeDTO } from '@/types/page';
@@ -241,4 +242,74 @@ export async function findPageById(id: number): Promise<PageDTO | null> {
         updatedAt: row.updatedAt.toISOString(),
       }
     : null;
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// Write helpers — used by services so server actions don't reach into prisma.
+// ─────────────────────────────────────────────────────────────────────────────
+
+export async function findPermissionIdByKey(key: string) {
+  return prisma.permission.findUnique({
+    where: { key },
+    select: { id: true },
+  });
+}
+
+export interface CreatePageInput {
+  pathPattern: string;
+  displayName: string;
+  description: string | null;
+  requiredPermissionId: number | null;
+  routeType: PageRouteType;
+  parentId: number | null;
+  sortOrder: number;
+  isActive: boolean;
+  icon: string | null;
+}
+
+export async function createPageRecord(input: CreatePageInput) {
+  return prisma.page.create({
+    data: {
+      pathPattern: input.pathPattern,
+      displayName: input.displayName,
+      description: input.description,
+      requiredPermissionId: input.requiredPermissionId,
+      routeType: input.routeType,
+      parentId: input.parentId,
+      sortOrder: input.sortOrder,
+      isActive: input.isActive,
+      icon: input.icon,
+    },
+  });
+}
+
+export interface UpdatePageInput {
+  displayName: string;
+  description: string | null;
+  requiredPermissionId: number | null;
+  routeType: PageRouteType;
+  parentId: number | null;
+  sortOrder: number;
+  isActive: boolean;
+  icon: string | null;
+}
+
+export async function updatePageRecord(id: number, input: UpdatePageInput) {
+  return prisma.page.update({
+    where: { id },
+    data: {
+      displayName: input.displayName,
+      description: input.description,
+      requiredPermissionId: input.requiredPermissionId,
+      routeType: input.routeType,
+      parentId: input.parentId,
+      sortOrder: input.sortOrder,
+      isActive: input.isActive,
+      icon: input.icon,
+    },
+  });
+}
+
+export async function deletePageRecord(id: number) {
+  return prisma.page.delete({ where: { id } });
 }

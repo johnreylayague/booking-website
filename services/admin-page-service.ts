@@ -3,6 +3,12 @@ import type { PageDTO } from '@/types/page';
 import type { PermissionOption } from '@/types/rbac';
 import { getPagesForAdminPage } from '@/services/page-service';
 import { getPermissionsLookup } from '@/data/permissions-dto';
+import {
+  findPermissionIdByKey,
+  createPageRecord,
+  updatePageRecord,
+  deletePageRecord,
+} from '@/data/page-dto';
 import { ActionResult } from '@/utils/action-result';
 
 export interface AdminPageServiceData {
@@ -80,3 +86,12 @@ export async function getAdminPageServiceData(params: {
     };
   }
 }
+
+/**
+ * Write helpers re-exported from the service layer so `actions/` does not
+ * reach into `prisma` directly.
+ */
+export const findPermissionIdByKeyForAdmin = findPermissionIdByKey;
+export const createPageForAdmin = createPageRecord;
+export const updatePageForAdmin = updatePageRecord;
+export const deletePageForAdmin = deletePageRecord;
