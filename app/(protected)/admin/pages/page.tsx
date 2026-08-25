@@ -1,4 +1,4 @@
-import { getSessionUserForLayout } from '@/services/auth-service';
+import { getSessionUserDTO } from '@/services/auth-service';
 import { getPageRbacCapabilities } from '@/services/page-service';
 import { PagesTab } from './_components/pages-tab';
 import { getAdminPageServiceData } from '@/services/admin-page-service';
@@ -19,7 +19,7 @@ const DEFAULT_PAGE_SIZE = 10;
 export default async function AdminPagesPage({ searchParams }: PageProps) {
   // Page access is gated by the parent layout (app/(protected)/layout.tsx)
   // via requirePageAccess('/admin/pages') which checks the Page table row.
-  const user = await getSessionUserForLayout();
+  const user = await getSessionUserDTO();
   if (!user) {
     // Parent layout already redirects, but guard for type narrowing. This
     // throw is a defensive assertion for TS — it is never actually executed

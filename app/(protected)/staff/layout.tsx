@@ -1,5 +1,5 @@
 import { StaffSidebar } from '@/app/(protected)/staff/_components/staff-sidebar';
-import { getSessionUserForLayout } from '@/services/auth-service';
+import { getSessionUserDTO } from '@/services/auth-service';
 import { getVisiblePagesForUser } from '@/services/page-service';
 
 /**
@@ -11,7 +11,7 @@ export default async function StaffLayout({
 }: {
   children: React.ReactNode;
 }) {
-  const user = await getSessionUserForLayout();
+  const user = await getSessionUserDTO();
   const allPages = user ? await getVisiblePagesForUser(user.id) : [];
 
   // Filter to only /staff/** entries (exact /staff or anything nested under it).

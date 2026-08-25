@@ -1,9 +1,6 @@
 import { redirect } from 'next/navigation';
 import { headers } from 'next/headers';
-import {
-  getSessionUserForLayout,
-  getUserPermissionsForLayout,
-} from '@/services/auth-service';
+import { getSessionUserDTO, getUserPermissions } from '@/services/auth-service';
 import { hasPermission } from '@/utils/permissions';
 import { AUTH_PERMISSIONS } from '@/constants/auth-permissions';
 import { AUTH_DASHBOARDS } from '@/constants/auth-dashboards';
@@ -32,13 +29,13 @@ export default async function AuthLayout({
 }: {
   children: React.ReactNode;
 }) {
-  const user = await getSessionUserForLayout();
+  const user = await getSessionUserDTO();
   if (!user) return <>{children}</>;
 
   const headersList = await headers();
   const pathname = headersList.get('x-pathname') ?? '';
 
-  const perms = await getUserPermissionsForLayout(user.id);
+  const perms = await getUserPermissions(user.id);
 
   if (
     pathname.startsWith(`/auth${PROTECTED_PREFIXES.ADMIN}`) &&

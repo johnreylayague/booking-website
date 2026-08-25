@@ -1,5 +1,5 @@
 import { CashierSidebar } from '@/app/(protected)/cashier/_components/cashier-sidebar';
-import { getSessionUserForLayout } from '@/services/auth-service';
+import { getSessionUserDTO } from '@/services/auth-service';
 import { getVisiblePagesForUser } from '@/services/page-service';
 
 /**
@@ -11,7 +11,7 @@ export default async function CashierLayout({
 }: {
   children: React.ReactNode;
 }) {
-  const user = await getSessionUserForLayout();
+  const user = await getSessionUserDTO();
   const visiblePages = user ? await getVisiblePagesForUser(user.id) : [];
   const cashierPages = visiblePages.filter((p) =>
     p.pathPattern.startsWith('/cashier')

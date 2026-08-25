@@ -1,5 +1,5 @@
 import { AdminSidebar } from '@/app/(protected)/admin/_components/admin-sidebar';
-import { getSessionUserForLayout } from '@/services/auth-service';
+import { getSessionUserDTO } from '@/services/auth-service';
 import { getVisiblePagesForUser } from '@/services/page-service';
 
 /**
@@ -11,7 +11,7 @@ export default async function AdminLayout({
 }: {
   children: React.ReactNode;
 }) {
-  const user = await getSessionUserForLayout();
+  const user = await getSessionUserDTO();
   const visiblePages = user ? await getVisiblePagesForUser(user.id) : [];
   const visibleHrefs = Array.from(
     new Set(visiblePages.map((p) => p.pathPattern))
