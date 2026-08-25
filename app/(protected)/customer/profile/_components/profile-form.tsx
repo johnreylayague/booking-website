@@ -48,7 +48,7 @@ export function ProfileForm({ initialData }: ProfileFormProps) {
     formData.set('fullName', data.fullName);
     formData.set('email', data.email);
     formData.set('phoneNumber', data.phoneNumber);
- 
+
     try {
       const result = await saveProfile(formData);
 
