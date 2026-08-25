@@ -8,6 +8,8 @@ import {
   createPageRecord,
   updatePageRecord,
   deletePageRecord,
+  type CreatePageInput,
+  type UpdatePageInput,
 } from '@/data/page-dto';
 import { ActionResult } from '@/utils/action-result';
 
@@ -88,10 +90,21 @@ export async function getAdminPageServiceData(params: {
 }
 
 /**
- * Write helpers re-exported from the service layer so `actions/` does not
- * reach into `prisma` directly.
+ * Write-side helpers — option B (service functions). Action wraps in try/catch.
  */
-export const findPermissionIdByKeyForAdmin = findPermissionIdByKey;
-export const createPageForAdmin = createPageRecord;
-export const updatePageForAdmin = updatePageRecord;
-export const deletePageForAdmin = deletePageRecord;
+export async function createPageForAdmin(input: CreatePageInput) {
+  return createPageRecord(input);
+}
+
+export async function updatePageForAdmin(id: number, input: UpdatePageInput) {
+  return updatePageRecord(id, input);
+}
+
+export async function deletePageForAdmin(id: number) {
+  return deletePageRecord(id);
+}
+
+/**
+ * Read-side — option A (plain re-export). No logic to add.
+ */
+export { findPermissionIdByKey };

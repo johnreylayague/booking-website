@@ -15,7 +15,7 @@ import {
   mapErrorToFormState,
 } from '@/utils/action-utils';
 import {
-  findPermissionIdByKeyForAdmin,
+  findPermissionIdByKey,
   createPageForAdmin,
   updatePageForAdmin,
   deletePageForAdmin,
@@ -35,7 +35,7 @@ async function resolvePermissionId(
   if (!key) return null;
   const trimmed = key.trim();
   if (trimmed.length === 0) return null;
-  const row = await findPermissionIdByKeyForAdmin(trimmed);
+  const row = await findPermissionIdByKey(trimmed);
   return row?.id ?? null;
 }
 
