@@ -1,4 +1,6 @@
 // Day-of-week labels for operating-hours display
+import { BookingStatus } from '@/prisma/generated/prisma/enums';
+
 export const DAYS = [
   'Sunday',
   'Monday',
@@ -11,8 +13,6 @@ export const DAYS = [
 
 // Booking fee structure (5%)
 export const CONVENIENCE_FEE_RATE = 0.05;
-
-import { BookingStatus } from '@/prisma/generated/prisma/enums';
 
 /**
  * Display labels for booking statuses. Keys mirror the Prisma enum verbatim
