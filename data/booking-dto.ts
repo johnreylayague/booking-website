@@ -555,7 +555,7 @@ export async function findExpiredConfirmedBookingsByUserId(
     },
     select: { id: true },
   });
-
+  console.log(result);
   return result;
 }
 
