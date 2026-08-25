@@ -6,10 +6,13 @@ import { UnexpectedError } from '@/components/shared/error/unexpected-error';
 
 export default async function ProfilePage() {
   const result = await getCustomerProfileData();
+
   if (result.type === ActionResult.UNEXPECTED) {
     return <UnexpectedError message={result.message} />;
   }
+
   const { profile } = result.data;
+
   const isActive = profile?.profileStatus === ProfileStatus.ACTIVE;
 
   return (
