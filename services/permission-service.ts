@@ -8,6 +8,7 @@ import {
   type SuccessResult,
   type UnauthorizedResult,
   type ForbiddenResult,
+  type UnexpectedResult,
 } from '@/utils/action-result';
 
 /**
@@ -17,39 +18,54 @@ import {
  * - SUCCESS:     session valid and permission granted; `data` is the user.
  * - UNAUTHORIZED: no session.
  * - FORBIDDEN:   session valid but lacks the permission key.
+ * - UNEXPECTED:  unhandled error during session/permission lookup.
  */
 export type RequirePermissionResult =
-  SuccessResult<SessionUserDTO> | UnauthorizedResult | ForbiddenResult;
+  | SuccessResult<SessionUserDTO>
+  | UnauthorizedResult
+  | ForbiddenResult
+  | UnexpectedResult;
 
 /**
- * Check the current session user for the given permission key. Does NOT throw.
- * Returns the discriminated union above; callers narrow on `type` and pass
- * `data` (the user) or `message` through to their own branches.
+ * Check the current session user for the given permission key. Returns the
+ * discriminated union above; callers narrow on `type` and pass `data` (the
+ * user) or `message` through to their own branches.
  */
 export async function requirePermission(
   key: string
 ): Promise<RequirePermissionResult> {
-  const session = await getSessionUserDTO();
-  if (!session) {
+  try {
+    const session = await getSessionUserDTO();
+    if (!session) {
+      return {
+        type: ActionResult.UNAUTHORIZED,
+        data: null,
+        message: 'Unauthorized',
+      };
+    }
+    const perms = await getUserPermissions(session.id);
+    if (!hasPermission(perms, key)) {
+      return {
+        type: ActionResult.FORBIDDEN,
+        data: null,
+        message: `Forbidden: missing permission "${key}"`,
+      };
+    }
     return {
-      type: ActionResult.UNAUTHORIZED,
+      type: ActionResult.SUCCESS,
+      data: session,
+      message: 'Authorized.',
+    };
+  } catch (error) {
+    return {
+      type: ActionResult.UNEXPECTED,
       data: null,
-      message: 'Unauthorized',
+      message:
+        error instanceof Error
+          ? error.message
+          : 'An unexpected error occurred.',
     };
   }
-  const perms = await getUserPermissions(session.id);
-  if (!hasPermission(perms, key)) {
-    return {
-      type: ActionResult.FORBIDDEN,
-      data: null,
-      message: `Forbidden: missing permission "${key}"`,
-    };
-  }
-  return {
-    type: ActionResult.SUCCESS,
-    data: session,
-    message: 'Authorized.',
-  };
 }
 
 /**
@@ -57,6 +73,10 @@ export async function requirePermission(
  * user has the key (or a matching wildcard parent).
  */
 export async function can(userId: string, perm: string): Promise<boolean> {
-  const userPerms = await getUserPermissions(userId);
-  return hasPermission(userPerms, perm);
+  try {
+    const userPerms = await getUserPermissions(userId);
+    return hasPermission(userPerms, perm);
+  } catch {
+    return false;
+  }
 }
