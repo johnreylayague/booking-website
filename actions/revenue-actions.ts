@@ -85,7 +85,6 @@ export async function getRevenueFilterFacetsAction(args: {
  * range") and the Excel export's footer row. Decimals → numbers so the
  * client doesn't need to handle Prisma's `Decimal` type.
  */
-export { type RevenueTotals };
 
 export async function getRevenueTotalsAction(
   args: Pick<

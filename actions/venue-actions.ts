@@ -8,7 +8,7 @@ import {
   type VenueInput,
   type VenueFormState,
   type VenueDeleteState,
-} from '@/app/(protected)/admin/venues/_schemas/venue-schema';
+} from '@/lib/schemas/venue-schema';
 import { ROUTES } from '@/constants/routes-paths';
 import {
   addVenue as addVenueService,
