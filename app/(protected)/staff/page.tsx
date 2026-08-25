@@ -21,6 +21,9 @@ export default async function StaffHomePage() {
   if (perm.type === ActionResult.FORBIDDEN) {
     redirect(FORBIDDEN_PATH);
   }
+  if (perm.type === ActionResult.UNEXPECTED) {
+    redirect(FORBIDDEN_PATH);
+  }
   const user = perm.data;
 
   return (
