@@ -34,7 +34,7 @@ export default async function CustomerDashboardPage() {
   // return <AccessDenied />;
 
   // [3] UNEXPECTED — generic error with a custom message
-  return <UnexpectedError message="Simulated unexpected error from page.tsx" />;
+  // return <UnexpectedError message="Simulated unexpected error from page.tsx" />;
 
   if (result.type === ActionResult.UNAUTHORIZED) {
     // Reachable only if the session expires between the layout's
