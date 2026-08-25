@@ -1,6 +1,6 @@
 import Link from 'next/link';
 import { format } from 'date-fns';
-import { formatPeso } from '@/utils/date-format';
+import { formatPeso, phtMidnight } from '@/utils/date-format';
 import { CalendarIcon, ClockIcon, MapPinIcon } from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -57,7 +57,7 @@ export function BookingCard({
       <div className="mt-4 grid grid-cols-2 gap-4 text-sm">
         <div className="flex items-center gap-2">
           <CalendarIcon className="size-4 text-muted-foreground" />
-          <span>{format(new Date(booking.date), 'MMM d, yyyy')}</span>
+          <span>{format(phtMidnight(booking.date), 'MMM d, yyyy')}</span>
         </div>
         <div className="flex items-center gap-2">
           <ClockIcon className="size-4 text-muted-foreground" />
