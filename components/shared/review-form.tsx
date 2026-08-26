@@ -6,9 +6,16 @@ import { Star } from 'lucide-react';
 import Link from 'next/link';
 import { useState } from 'react';
 import { submitReview } from '@/actions/review-actions';
-import { reviewFormSchema } from '@/components/shared/_schemas/review-schema';
+import {
+  reviewFormSchema,
+  type ReviewFormData,
+} from '@/components/shared/_schemas/review-schema';
 import { authClient } from '@/lib/auth-client';
-import { showErrorToast, showSuccessToast } from '@/utils/toast-utils';
+import {
+  showErrorToast,
+  showFormError,
+  showSuccessToast,
+} from '@/utils/toast-utils';
 import { ActionResult } from '@/utils/action-result';
 import { Button } from '@/components/ui/button';
 import { Textarea } from '@/components/ui/textarea';
@@ -58,11 +65,7 @@ export function ReviewForm({ courtId, onSubmitted }: ReviewFormProps) {
     );
   }
 
-  async function onSubmit(data: {
-    courtId: number;
-    rating: number;
-    comment?: string;
-  }) {
+  async function onSubmit(data: ReviewFormData) {
     if (data.rating < 1) {
       setError('rating', {
         message: 'Please select a star rating before submitting.',
@@ -79,13 +82,16 @@ export function ReviewForm({ courtId, onSubmitted }: ReviewFormProps) {
       });
 
       if (result.type === ActionResult.VALIDATION) {
-        for (const [field, messages] of Object.entries(result.errors)) {
+        Object.entries(result.errors).forEach(([field, messages]) => {
           if (field === 'rating' || field === 'comment') {
-            setError(field, { message: messages.join(' '), type: 'server' });
+            setError(field as keyof ReviewFormData, {
+              message: messages.join(' '),
+              type: 'server',
+            });
           } else {
-            showErrorToast(`${field}: ${messages.join(' ')}`);
+            showFormError(`${field}: ${messages.join(' ')}`);
           }
-        }
+        });
         return;
       }
       if (
