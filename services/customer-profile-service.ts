@@ -16,7 +16,10 @@ export interface CustomerProfileData {
 }
 
 export type GetCustomerProfileDataResult =
-  SuccessResult<CustomerProfileData> | UnexpectedResult;
+  | SuccessResult<CustomerProfileData>
+  | UnexpectedResult
+  | UnauthorizedResult
+  | ForbiddenResult;
 
 /**
  * Customer profile page — fetches the profile for the authenticated user.
@@ -24,11 +27,7 @@ export type GetCustomerProfileDataResult =
 export async function getCustomerProfileData(): Promise<GetCustomerProfileDataResult> {
   const perm = await requirePermission(PERMISSIONS.PROFILE_UPDATE);
   if (perm.type !== ActionResult.SUCCESS) {
-    return {
-      type: ActionResult.UNEXPECTED,
-      data: null,
-      message: 'Unauthorized.',
-    };
+    return perm;
   }
   try {
     const profile = await getProfile();
