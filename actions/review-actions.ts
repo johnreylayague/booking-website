@@ -1,14 +1,12 @@
 'use server';
 
 import { createReviewForUser } from '@/services/review-service';
-import { revalidatePath } from 'next/cache';
 import { z } from 'zod';
 import {
   reviewCreateSchema,
   type ReviewFormState,
 } from '@/components/shared/_schemas/review-schema';
 import { ActionResult } from '@/utils/action-result';
-import { ROUTES } from '@/constants/routes-paths';
 
 export async function submitReview(data: {
   courtId: number;
@@ -31,8 +29,6 @@ export async function submitReview(data: {
       return result;
     }
 
-    revalidatePath('/courts', 'page');
-    revalidatePath(ROUTES.CUSTOMER_BOOKINGS);
     return {
       type: ActionResult.SUCCESS,
       data: result.data,
