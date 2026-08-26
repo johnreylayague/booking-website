@@ -3,6 +3,7 @@
 import { useState } from 'react';
 import { useRouter } from 'next/navigation';
 import type { CustomerBookingDTO } from '@/data/booking-dto';
+import { BookingStatus } from '@/prisma/generated/prisma/enums';
 import { BookingCard } from './booking-card';
 import { ReviewDialog } from '@/components/shared/review-dialog';
 
@@ -33,9 +34,7 @@ export function BookingsClient({ allBookings }: BookingsClientProps) {
     router.refresh();
   }
 
-  const past = allBookings.filter(
-    (b) => b.status.toString().toUpperCase() === 'COMPLETED'
-  );
+  const past = allBookings.filter((b) => b.status === BookingStatus.COMPLETED);
 
   return (
     <>
