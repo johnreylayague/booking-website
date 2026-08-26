@@ -13,6 +13,7 @@ export const reviewFormSchema = z.object({
   rating: z
     .number()
     .int()
+    .min(1, { message: 'Please select a star rating before submitting.' })
     .max(5, { message: 'Rating must be between 1 and 5' }),
   comment: z
     .string()

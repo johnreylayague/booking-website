@@ -68,14 +68,6 @@ export function ReviewForm({ courtId, onSubmitted }: ReviewFormProps) {
   }
 
   const onSubmit = handleSubmit(async (data: ReviewFormData) => {
-    if (data.rating < 1) {
-      setError('rating', {
-        message: 'Please select a star rating before submitting.',
-        type: 'required',
-      });
-      return;
-    }
-
     try {
       const result = await submitReview({
         courtId: data.courtId,
