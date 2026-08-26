@@ -722,19 +722,7 @@ export async function cancelBookingForUser(input: {
   referenceNumber: string;
 }): Promise<CancelBookingResult> {
   const perm = await requirePermission(PERMISSIONS.BOOKINGS_UPDATE);
-  if (perm.type === ActionResult.UNAUTHORIZED) {
-    return {
-      type: ActionResult.UNAUTHORIZED,
-      data: null,
-      message: perm.message,
-    };
-  }
-  if (perm.type === ActionResult.FORBIDDEN) {
-    return { type: ActionResult.FORBIDDEN, data: null, message: perm.message };
-  }
-  if (perm.type === ActionResult.UNEXPECTED) {
-    return { type: ActionResult.UNEXPECTED, data: null, message: perm.message };
-  }
+  if (perm.type !== ActionResult.SUCCESS) return perm;
 
   try {
     const userId = perm.data.id;
