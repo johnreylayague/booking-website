@@ -16,8 +16,14 @@ import {
   parseStatuses,
 } from './_lib/query-parsers';
 import { fetchTabRows } from './_lib/tab-fetcher';
+import { ActionResult } from '@/utils/action-result';
+import { SessionExpired } from '@/components/shared/error/session-expired';
+import { AccessDenied } from '@/components/shared/error/access-denied';
+import { UnexpectedError } from '@/components/shared/error/unexpected-error';
+import { LOGIN_ROUTES } from '@/constants/routes';
 
 const DEFAULT_PAGE_SIZE = 10;
+const CASHIER_LOGIN_HREF = LOGIN_ROUTES['/cashier'];
 
 interface PageProps {
   searchParams: Promise<{
@@ -107,21 +113,16 @@ export default async function CashierBookingsPage({ searchParams }: PageProps) {
           date: today,
           status: 'all',
         });
-  const filterFacets: CashierFilterFacets =
-    facetsResult.type === 'success'
-      ? facetsResult.data
-      : {
-          channel: { online: 0, walkin: 0 },
-          status: {
-            CONFIRMED: 0,
-            CANCELLED: 0,
-            COMPLETED: 0,
-            REFUNDED: 0,
-            CHECKED_IN: 0,
-            NO_SHOW: 0,
-          },
-          courts: [],
-        };
+  if (facetsResult.type === ActionResult.UNAUTHORIZED) {
+    return <SessionExpired loginHref={CASHIER_LOGIN_HREF} />;
+  }
+  if (facetsResult.type === ActionResult.FORBIDDEN) {
+    return <AccessDenied />;
+  }
+  if (facetsResult.type === ActionResult.UNEXPECTED) {
+    return <UnexpectedError message={facetsResult.message} />;
+  }
+  const filterFacets: CashierFilterFacets = facetsResult.data;
 
   // Out-of-range count — only meaningful for the Upcoming tab. Drives the
   // "N bookings just outside this range" banner so a cashier who just
@@ -133,7 +134,16 @@ export default async function CashierBookingsPage({ searchParams }: PageProps) {
       dateFrom: range.dateFrom,
       dateTo: range.dateTo,
     });
-    outOfRangeCount = res.type === 'success' ? res.data : 0;
+    if (res.type === ActionResult.UNAUTHORIZED) {
+      return <SessionExpired loginHref={CASHIER_LOGIN_HREF} />;
+    }
+    if (res.type === ActionResult.FORBIDDEN) {
+      return <AccessDenied />;
+    }
+    if (res.type === ActionResult.UNEXPECTED) {
+      return <UnexpectedError message={res.message} />;
+    }
+    outOfRangeCount = res.data;
   }
 
   return (

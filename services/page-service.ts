@@ -228,9 +228,12 @@ export async function getPagesForAdminPage(params: {
  * Capabilities for managing the Pages tab (admin/RBAC).
  * Returns the user's ability to create / update / delete Page rows.
  */
+export type GetPageRbacCapabilitiesResult =
+  SuccessResult<PageRbacCapabilities> | RequirePermissionResult;
+
 export async function getPageRbacCapabilities(
   userId: string
-): Promise<PageRbacCapabilities | RequirePermissionResult> {
+): Promise<GetPageRbacCapabilitiesResult> {
   try {
     const result = await requirePermission(PERMISSIONS.RBAC_ALL);
     if (result.type !== ActionResult.SUCCESS) {
@@ -241,7 +244,11 @@ export async function getPageRbacCapabilities(
       can(userId, PERMISSIONS.RBAC_UPDATE),
       can(userId, PERMISSIONS.RBAC_DELETE),
     ]);
-    return { canCreate, canUpdate, canDelete };
+    return {
+      type: ActionResult.SUCCESS,
+      data: { canCreate, canUpdate, canDelete },
+      message: 'Capabilities loaded.',
+    };
   } catch (error) {
     return {
       type: ActionResult.UNEXPECTED,

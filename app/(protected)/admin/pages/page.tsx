@@ -4,7 +4,11 @@ import { PagesTab } from './_components/pages-tab';
 import { getAdminPageServiceData } from '@/services/admin-page-service';
 import { ActionResult } from '@/utils/action-result';
 import { UnexpectedError } from '@/components/shared/error/unexpected-error';
-import type { PageRbacCapabilities } from '@/types/page';
+import { SessionExpired } from '@/components/shared/error/session-expired';
+import { AccessDenied } from '@/components/shared/error/access-denied';
+import { LOGIN_ROUTES } from '@/constants/routes';
+
+const ADMIN_LOGIN_HREF = LOGIN_ROUTES['/admin'];
 
 interface PageProps {
   searchParams: Promise<{
@@ -20,11 +24,9 @@ export default async function AdminPagesPage({ searchParams }: PageProps) {
   // Page access is gated by the parent layout (app/(protected)/layout.tsx)
   // via requirePageAccess('/admin/pages') which checks the Page table row.
   const user = await getSessionUserDTO();
+  // Parent layout already redirects, but assert for type narrowing.
   if (!user) {
-    // Parent layout already redirects, but guard for type narrowing. This
-    // throw is a defensive assertion for TS — it is never actually executed
-    // and is NOT part of the throw-to-boundary anti-pattern.
-    throw new Error('Unreachable');
+    return <SessionExpired loginHref={ADMIN_LOGIN_HREF} />;
   }
 
   const params = await searchParams;
@@ -41,18 +43,24 @@ export default async function AdminPagesPage({ searchParams }: PageProps) {
   }
   const { pages, total, totalPages, permissionsLookup } = result.data;
 
-  // getPageRbacCapabilities returns either PageRbacCapabilities (plain object,
-  // no `type` field) OR a RequirePermissionResult (discriminated by `type`).
-  // Discriminate via `'type' in` so TS narrows without an `as` cast.
-  // UNAUTHORIZED/FORBIDDEN fall back to "no edit permissions"; the user
-  // can still view the page list.
+  // getPageRbacCapabilities returns SuccessResult<PageRbacCapabilities> |
+  // RequirePermissionResult. Guards follow the standard error-ui-pattern.
   const capabilitiesResult = await getPageRbacCapabilities(user.id);
-  let capabilities: PageRbacCapabilities;
-  if ('type' in capabilitiesResult) {
-    capabilities = { canCreate: false, canUpdate: false, canDelete: false };
-  } else {
-    capabilities = capabilitiesResult;
+  if (capabilitiesResult.type === ActionResult.UNAUTHORIZED) {
+    return <SessionExpired loginHref={ADMIN_LOGIN_HREF} />;
   }
+  if (capabilitiesResult.type === ActionResult.FORBIDDEN) {
+    return <AccessDenied />;
+  }
+  if (capabilitiesResult.type === ActionResult.UNEXPECTED) {
+    return <UnexpectedError message={capabilitiesResult.message} />;
+  }
+  // RequirePermissionResult includes SuccessResult<SessionUserDTO> and
+  // SuccessResult<PageRbacCapabilities> — both have type: SUCCESS.
+  // After the guards, access .data with a type assertion.
+  const capabilities = (
+    capabilitiesResult as { data: import('@/types/page').PageRbacCapabilities }
+  ).data;
 
   return (
     <div className="space-y-6">
