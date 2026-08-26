@@ -6,7 +6,7 @@ import { ActionResult } from '@/utils/action-result';
 import { createReviewWithCourtUpdate } from '@/data/review-dto';
 import {
   findProfileIdByUserId,
-  findCustomerBookingByRef,
+  findCustomerBookingById,
 } from '@/data/booking-dto';
 import { type ReviewFormState } from '@/components/shared/_schemas/review-schema';
 
@@ -56,7 +56,7 @@ export async function createReviewForUser(data: {
       };
     }
 
-    const booking = await findCustomerBookingByRef(data.bookingId, user.id);
+    const booking = await findCustomerBookingById(data.bookingId, user.id);
     if (!booking) {
       return {
         type: ActionResult.FORBIDDEN,

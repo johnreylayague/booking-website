@@ -644,6 +644,44 @@ export async function findCustomerBookingByRef(
   };
 }
 
+/** Look up a booking by its Prisma id (not referenceNumber). Used by review-service. */
+export async function findCustomerBookingById(
+  bookingId: string,
+  userId: string
+): Promise<CustomerBookingDTO | null> {
+  const row = await prisma.booking.findUnique({
+    where: { id: bookingId },
+    include: {
+      court: { select: { id: true, uuid: true, name: true, location: true } },
+      profile: { select: { userId: true } },
+    },
+  });
+  if (!row || row.profile?.userId !== userId) return null;
+
+  const hasReviewed = !!(await prisma.review.findFirst({
+    where: { bookingId: row.id },
+    select: { id: true },
+  }));
+
+  return {
+    uuid: row.id,
+    referenceNumber: row.referenceNumber,
+    courtId: row.court.id,
+    courtUuid: row.court.uuid,
+    courtName: row.court.name,
+    venue: row.court.location,
+    date: formatDate(row.date),
+    startTime: formatTime(row.startTime),
+    endTime: formatTime(row.endTime),
+    subtotal: Number(row.subtotal),
+    convenienceFee: Number(row.convenienceFee),
+    total: Number(row.total),
+    status: row.status,
+    createdAt: row.createdAt.toISOString(),
+    hasReviewed,
+  };
+}
+
 export async function updateBookingStatus(
   referenceNumber: string,
   userId: string,
