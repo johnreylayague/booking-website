@@ -1,6 +1,6 @@
 ﻿'use client';
 
-import { useForm } from 'react-hook-form';
+import { Controller, useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { Star } from 'lucide-react';
 import Link from 'next/link';
@@ -29,12 +29,11 @@ interface ReviewFormProps {
 export function ReviewForm({ courtId, onSubmitted }: ReviewFormProps) {
   const { data: session } = authClient.useSession();
   const [hoveredStar, setHoveredStar] = useState(0);
-  const [selectedStar, setSelectedStar] = useState(0);
 
   const {
     register,
     handleSubmit,
-    setValue,
+    control,
     setError,
     watch,
     formState: { errors, isSubmitting },
@@ -115,39 +114,40 @@ export function ReviewForm({ courtId, onSubmitted }: ReviewFormProps) {
     <form onSubmit={handleSubmit(onSubmit)} className="space-y-4">
       <input type="hidden" {...register('courtId')} />
 
-      <div>
-        <Label>Rating</Label>
-        <div className="mt-2 flex gap-1">
-          {[1, 2, 3, 4, 5].map((star) => {
-            return (
-              <button
-                key={star}
-                type="button"
-                onClick={() => {
-                  setSelectedStar(star);
-                  setValue('rating', star, { shouldValidate: true });
-                }}
-                onMouseEnter={() => setHoveredStar(star)}
-                onMouseLeave={() => setHoveredStar(0)}
-                className="rounded p-0.5 transition-colors hover:bg-muted"
-              >
-                <Star
-                  className={`size-6 transition-colors ${
-                    star <= (hoveredStar || selectedStar)
-                      ? 'fill-current text-amber-500'
-                      : 'text-muted-foreground/30'
-                  }`}
-                />
-              </button>
-            );
-          })}
-        </div>
-        {errors.rating && (
-          <p className="mt-1 text-xs text-destructive">
-            {errors.rating.message}
-          </p>
+      <Controller
+        name="rating"
+        control={control}
+        render={({ field, fieldState }) => (
+          <div>
+            <Label>Rating</Label>
+            <div className="mt-2 flex gap-1">
+              {[1, 2, 3, 4, 5].map((star) => (
+                <button
+                  key={star}
+                  type="button"
+                  onClick={() => field.onChange(star)}
+                  onMouseEnter={() => setHoveredStar(star)}
+                  onMouseLeave={() => setHoveredStar(0)}
+                  className="rounded p-0.5 transition-colors hover:bg-muted"
+                >
+                  <Star
+                    className={`size-6 transition-colors ${
+                      star <= (hoveredStar || field.value)
+                        ? 'fill-current text-amber-500'
+                        : 'text-muted-foreground/30'
+                    }`}
+                  />
+                </button>
+              ))}
+            </div>
+            {fieldState.invalid && (
+              <p className="mt-1 text-xs text-destructive">
+                {fieldState.error?.message}
+              </p>
+            )}
+          </div>
         )}
-      </div>
+      />
 
       <div>
         <Label htmlFor="comment">Comment (optional)</Label>
