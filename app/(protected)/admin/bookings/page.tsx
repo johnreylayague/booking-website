@@ -4,6 +4,11 @@ import { BookingsTable } from './bookings-table';
 import { BookingsSearch } from './_components/bookings-search';
 import { DataTablePagination } from '@/app/(protected)/admin/_components/pagination/data-table-pagination';
 import { UnexpectedError } from '@/components/shared/error/unexpected-error';
+import { SessionExpired } from '@/components/shared/error/session-expired';
+import { AccessDenied } from '@/components/shared/error/access-denied';
+import { LOGIN_ROUTES } from '@/constants/routes';
+
+const ADMIN_LOGIN_HREF = LOGIN_ROUTES['/admin'];
 
 interface PageProps {
   searchParams: Promise<{
@@ -35,6 +40,12 @@ export default async function AdminBookingsPage({ searchParams }: PageProps) {
   });
   if (result.type === ActionResult.UNEXPECTED) {
     return <UnexpectedError message={result.message} />;
+  }
+  if (result.type === ActionResult.UNAUTHORIZED) {
+    return <SessionExpired loginHref={ADMIN_LOGIN_HREF} />;
+  }
+  if (result.type === ActionResult.FORBIDDEN) {
+    return <AccessDenied />;
   }
   const {
     items: bookings,
