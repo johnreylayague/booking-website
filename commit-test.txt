@@ -1,3 +1,0 @@
-Commit test file
-
-Created for testing commit workflow on the refactor-customer worktree.
