@@ -23,19 +23,7 @@ export const ActionResult = {
 
 export type ActionResultType = (typeof ActionResult)[keyof typeof ActionResult];
 
-/**
- * Generic discriminated result; prefer composing narrow unions from the per-branch
- * types above (`SuccessResult<T>`, `ValidationResult<T>`, etc.) for new code.
- * `BaseActionResult<TValidation>` remains for legacy callers.
- * NOTE: `NO_MATCHING_PAGE` is intentionally excluded — page-access only.
- */
-export type BaseActionResult<TValidation extends object = object> =
-  | { type: typeof ActionResult.SUCCESS }
-  | ValidationResult<TValidation>
-  | { type: typeof ActionResult.UNAUTHORIZED; message: string }
-  | { type: typeof ActionResult.FORBIDDEN; message: string }
-  | ConflictResult<TValidation>
-  | { type: typeof ActionResult.UNEXPECTED; message: string };
+// Shared per-branch result shapes
 
 // Shared per-branch result shapes — compose these into service-specific
 // discriminated unions. Each service declares the exact branches it returns,

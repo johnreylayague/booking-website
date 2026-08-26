@@ -161,7 +161,7 @@ Each service returns a **narrow union of per-branch result types** composed from
 | `NoMatchingPageResult<T>` | `T` | Page-access flow (e.g. `page-service.ts` → `layout.tsx` role redirect). Carries a typed payload (e.g. `perms`) so consumers can route. |
 | `NotFoundResult` | `null` | Generic resource missing (e.g. `court-detail-service.ts` → `notFound()`). Use when the failure is "no row" — not page-access. |
 | `UnexpectedResult` | `null` | Thrown/unhandled — wraps the `try/catch` body. |
-| `VALIDATION` / `CONFLICT` / `OUT_OF_HOURS` | (action-layer) | Server-action results only; see `BaseActionResult`. |
+| `VALIDATION` / `CONFLICT` / `OUT_OF_HOURS` | (action-layer) | Server-action results — see `ValidationResult<T>` and `ConflictResult<T>` above. |
 
 ### Composing a service result
 
