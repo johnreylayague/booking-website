@@ -110,46 +110,68 @@ Same pattern for `getOutOfRangeUpcomingCount` result.
 
 ---
 
-## 4. `admin/pages/page.tsx` — line 27, 51
+## 4. `services/page-service.ts` — `getPageRbacCapabilities`
 
-Uses `'type' in` on secondary result from `getPageRbacCapabilities`.
+Root cause: service returns `PageRbacCapabilities | RequirePermissionResult` (plain object union). This forces the page to use `'type' in` discrimination — a page-level workaround for a service-layer design problem.
 
-**BEFORE (line ~27):**
+**Fix at the service level so pages get a consistent `SuccessResult<T> | ErrorResult` union.**
 
-```tsx
-throw new Error('Unreachable');
-```
+**BEFORE (`services/page-service.ts`):**
 
-**AFTER:**
-
-```tsx
-// Remove throw — replace with proper guard or assertion
-```
-
-**BEFORE (line ~51):**
-
-```tsx
-if ('type' in capabilitiesResult) {
-  capabilities = { canCreate: false, canUpdate: false, canDelete: false };
-} else {
-  capabilities = capabilitiesResult;
+```ts
+export async function getPageRbacCapabilities(
+  userId: string
+): Promise<PageRbacCapabilities | RequirePermissionResult> {
+  const perm = await requirePermission(PERMISSIONS.RBAC_MANAGE);
+  if (perm.type !== ActionResult.SUCCESS) {
+    return perm;
+  }
+  // ...
+  return capabilities; // plain object, no type tag
 }
 ```
 
-**AFTER:**
+**AFTER (`services/page-service.ts`):**
 
-```tsx
-// getPageRbacCapabilities returns PageRbacCapabilities | RequirePermissionResult
-// Guard on the RequirePermissionResult side
-if ('type' in capabilitiesResult) {
-  // It's an error result — set safe defaults
-  capabilities = { canCreate: false, canUpdate: false, canDelete: false };
-} else {
-  capabilities = capabilitiesResult;
+```ts
+export type GetPageRbacCapabilitiesResult =
+  SuccessResult<PageRbacCapabilities> | RequirePermissionResult;
+
+export async function getPageRbacCapabilities(
+  userId: string
+): Promise<GetPageRbacCapabilitiesResult> {
+  const perm = await requirePermission(PERMISSIONS.RBAC_MANAGE);
+  if (perm.type !== ActionResult.SUCCESS) {
+    return perm;
+  }
+  // ...
+  return {
+    type: ActionResult.SUCCESS,
+    data: capabilities,
+    message: 'Capabilities loaded.',
+  };
 }
 ```
 
-Note: `'type' in` is the only viable discriminator here since `PageRbacCapabilities` has no `type` field and `RequirePermissionResult` does. Cannot use `ActionResult.X` constants without refactoring the return type of `getPageRbacCapabilities` to wrap success in `SuccessResult<PageRbacCapabilities>`.
+**`admin/pages/page.tsx` — AFTER (clean `=== ActionResult.X` guards, no `'type' in`):**
+
+```tsx
+const capabilitiesResult = await getPageRbacCapabilities(user.id);
+if (capabilitiesResult.type === ActionResult.UNAUTHORIZED) {
+  return <SessionExpired loginHref={ADMIN_LOGIN_HREF} />;
+}
+if (capabilitiesResult.type === ActionResult.FORBIDDEN) {
+  return <AccessDenied />;
+}
+if (capabilitiesResult.type === ActionResult.UNEXPECTED) {
+  return <UnexpectedError message={capabilitiesResult.message} />;
+}
+const capabilities = capabilitiesResult.data;
+```
+
+Also remove `throw new Error('Unreachable')` on line ~27 — no longer reachable once guards are in place.
+
+Rule: discrimination logic belongs in the service layer. Pages should receive a consistent `SuccessResult<T> | ErrorResult` union.
 
 ---
 
