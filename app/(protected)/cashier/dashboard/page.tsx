@@ -1,5 +1,8 @@
 import { redirect } from 'next/navigation';
-import { getReportOverview } from '@/services/report-service';
+import {
+  getReportOverview,
+  type ReportOverviewResult,
+} from '@/services/report-service';
 import { ActionResult } from '@/utils/action-result';
 import { defaultFrom, defaultTo } from './_lib/date-range';
 import { ReportsContent } from './_components/reports-content';
@@ -24,26 +27,33 @@ export default async function CashierReportsPage({ searchParams }: PageProps) {
 
   const result = await getReportOverview(from, to);
 
-  if ('type' in result) {
-    if (result.type === ActionResult.UNAUTHORIZED) {
-      return <SessionExpired loginHref={CASHIER_LOGIN_HREF} />;
-    }
-    const message =
-      result.type === ActionResult.FORBIDDEN
-        ? 'You do not have permission to view reports.'
-        : 'Reports could not be loaded.';
-    return <ReportsError message={message} />;
+  if (result.type === ActionResult.UNAUTHORIZED) {
+    return <SessionExpired loginHref={CASHIER_LOGIN_HREF} />;
   }
+  if (result.type === ActionResult.FORBIDDEN) {
+    return (
+      <ReportsError message="You do not have permission to view reports." />
+    );
+  }
+  if (result.type === ActionResult.UNEXPECTED) {
+    return <ReportsError message={result.message} />;
+  }
+
+  // At this point TypeScript can't narrow further: both
+  // RequirePermissionResult and ReportOverviewResult have
+  // type === ActionResult.SUCCESS with { data, message }.
+  // After the guards above, result is the success case.
+  const data = (result as ReportOverviewResult).data;
 
   return (
     <ReportsContent
       from={from}
       to={to}
-      revenue={result.revenue}
-      onlineVsWalkin={result.onlineVsWalkin}
-      paymentMethods={result.paymentMethods}
-      courtUtilization={result.courtUtilization}
-      dailySales={result.dailySales}
+      revenue={data.revenue}
+      onlineVsWalkin={data.onlineVsWalkin}
+      paymentMethods={data.paymentMethods}
+      courtUtilization={data.courtUtilization}
+      dailySales={data.dailySales}
     />
   );
 }

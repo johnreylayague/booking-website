@@ -3,7 +3,7 @@ import {
   requirePermission,
   type RequirePermissionResult,
 } from './permission-service';
-import { ActionResult } from '@/utils/action-result';
+import { ActionResult, type SuccessResult } from '@/utils/action-result';
 import { PERMISSIONS } from '@/constants/permissions';
 import {
   aggregateRevenueByRange,
@@ -26,6 +26,8 @@ export interface ReportOverview {
   dailySales: DailySalesRow[];
 }
 
+export type ReportOverviewResult = SuccessResult<ReportOverview>;
+
 /**
  * Fetch all report data for a date range.
  * Requires reports.view permission.
@@ -33,7 +35,7 @@ export interface ReportOverview {
 export async function getReportOverview(
   from: string,
   to: string
-): Promise<ReportOverview | RequirePermissionResult> {
+): Promise<ReportOverviewResult | RequirePermissionResult> {
   try {
     const result = await requirePermission(PERMISSIONS.REPORTS_VIEW);
     if (result.type !== ActionResult.SUCCESS) {
@@ -55,11 +57,15 @@ export async function getReportOverview(
     ]);
 
     return {
-      revenue,
-      onlineVsWalkin,
-      paymentMethods,
-      courtUtilization,
-      dailySales,
+      type: ActionResult.SUCCESS,
+      data: {
+        revenue,
+        onlineVsWalkin,
+        paymentMethods,
+        courtUtilization,
+        dailySales,
+      },
+      message: 'Report overview loaded.',
     };
   } catch (error) {
     return {

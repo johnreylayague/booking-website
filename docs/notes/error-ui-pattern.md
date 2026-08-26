@@ -132,6 +132,7 @@ The pattern is now applied to every protected page that fetches through an
 - `app/(protected)/admin/sport-types/page.tsx` — admin role (UNEXPECTED only)
 - `app/(protected)/admin/venues/page.tsx` — admin role (UNEXPECTED only)
 - `app/(protected)/cashier/pos/page.tsx` — `LOGIN_ROUTES['/cashier']`
+- `app/(protected)/cashier/dashboard/page.tsx` — `LOGIN_ROUTES['/cashier']`
 
 When adding a new role-protected page:
 
