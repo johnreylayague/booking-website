@@ -10,6 +10,7 @@ import { ActionResult } from '@/utils/action-result';
 
 export async function submitReview(data: {
   courtId: number;
+  bookingId: string;
   rating: number;
   comment?: string;
 }): Promise<ReviewFormState> {

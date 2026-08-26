@@ -12,7 +12,11 @@ import { formatBookingStatus } from '@/utils/booking-status-format';
 interface BookingCardProps {
   booking: CustomerBookingDTO;
   canReview?: boolean;
-  onReviewClick?: (courtId: number, courtName: string) => void;
+  onReviewClick?: (
+    courtId: number,
+    courtName: string,
+    bookingId: string
+  ) => void;
 }
 
 export function BookingCard({
@@ -21,7 +25,7 @@ export function BookingCard({
   onReviewClick,
 }: BookingCardProps) {
   const handleLeaveReviewClick = () => {
-    onReviewClick?.(booking.courtId, booking.courtName);
+    onReviewClick?.(booking.courtId, booking.courtName, booking.uuid);
   };
 
   const canCancel = booking.status === BookingStatus.CONFIRMED;

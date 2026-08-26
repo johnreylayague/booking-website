@@ -4,6 +4,10 @@ import { requirePermission } from '@/services/permission-service';
 import { PERMISSIONS } from '@/constants/permissions';
 import { ActionResult } from '@/utils/action-result';
 import { createReviewWithCourtUpdate } from '@/data/review-dto';
+import {
+  findProfileIdByUserId,
+  findCustomerBookingByRef,
+} from '@/data/booking-dto';
 import { type ReviewFormState } from '@/components/shared/_schemas/review-schema';
 
 /**
@@ -14,6 +18,7 @@ import { type ReviewFormState } from '@/components/shared/_schemas/review-schema
  */
 export async function createReviewForUser(data: {
   courtId: number;
+  bookingId: string;
   rating: number;
   comment?: string;
 }): Promise<ReviewFormState> {
@@ -42,9 +47,28 @@ export async function createReviewForUser(data: {
     }
     const user = result.data;
 
+    const profileId = await findProfileIdByUserId(user.id);
+    if (profileId === null) {
+      return {
+        type: ActionResult.UNEXPECTED,
+        data: null,
+        message: 'No profile linked to your account.',
+      };
+    }
+
+    const booking = await findCustomerBookingByRef(data.bookingId, user.id);
+    if (!booking) {
+      return {
+        type: ActionResult.FORBIDDEN,
+        data: null,
+        message: 'Booking not found.',
+      };
+    }
+
     const { reviewId } = await createReviewWithCourtUpdate({
       courtId: data.courtId,
-      userId: user.id,
+      bookingId: data.bookingId,
+      profileId,
       rating: data.rating,
       comment: data.comment ?? '',
     });

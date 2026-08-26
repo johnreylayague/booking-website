@@ -18,10 +18,15 @@ export function BookingsClient({ allBookings }: BookingsClientProps) {
   const [courtContext, setCourtContext] = useState<{
     courtId: number;
     courtName: string;
+    bookingId: string;
   } | null>(null);
 
-  function handleReviewClick(courtId: number, courtName: string) {
-    setCourtContext({ courtId, courtName });
+  function handleReviewClick(
+    courtId: number,
+    courtName: string,
+    bookingId: string
+  ) {
+    setCourtContext({ courtId, courtName, bookingId });
     setDialogOpen(true);
   }
 
@@ -36,7 +41,7 @@ export function BookingsClient({ allBookings }: BookingsClientProps) {
   return (
     <>
       {past.map((booking) => {
-        const canReview = pastEndTime(booking);
+        const canReview = pastEndTime(booking) && !booking.hasReviewed;
         return (
           <BookingCard
             key={booking.uuid}
@@ -52,6 +57,7 @@ export function BookingsClient({ allBookings }: BookingsClientProps) {
           onOpenChange={setDialogOpen}
           courtId={courtContext.courtId}
           courtName={courtContext.courtName}
+          bookingId={courtContext.bookingId}
           onSubmitted={handleSubmitted}
         />
       )}

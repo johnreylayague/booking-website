@@ -26,10 +26,15 @@ import { Label } from '@/components/ui/label';
 
 interface ReviewFormProps {
   courtId: number;
+  bookingId: string;
   onSubmitted: () => void;
 }
 
-export function ReviewForm({ courtId, onSubmitted }: ReviewFormProps) {
+export function ReviewForm({
+  courtId,
+  bookingId,
+  onSubmitted,
+}: ReviewFormProps) {
   const { data: session } = authClient.useSession();
   const router = useRouter();
   const [hoveredStar, setHoveredStar] = useState(0);
@@ -71,6 +76,7 @@ export function ReviewForm({ courtId, onSubmitted }: ReviewFormProps) {
     try {
       const result = await submitReview({
         courtId: data.courtId,
+        bookingId,
         rating: data.rating,
         comment: data.comment,
       });

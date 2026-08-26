@@ -12,7 +12,8 @@ import { TIME_ZONE } from '@/constants/timezone';
  */
 export interface ReviewDTO {
   uuid: string;
-  userId: string;
+  bookingId: string | null;
+  profileId: number | null;
   userName: string;
   rating: number;
   comment: string | null;
@@ -22,14 +23,15 @@ export interface ReviewDTO {
 export async function getReviewsDTO(courtId: number) {
   const reviews = await prisma.review.findMany({
     where: { courtId },
-    include: { user: true },
+    include: { profile: { include: { user: true } } },
     orderBy: { createdAt: 'desc' },
   });
 
   return reviews.map((r) => ({
     uuid: r.uuid,
-    userId: r.userId,
-    userName: r.user.name,
+    bookingId: r.bookingId,
+    profileId: r.profileId,
+    userName: r.profile?.user?.name ?? 'Unknown',
     rating: Number(r.rating),
     comment: r.comment,
     createdAt: r.createdAt.toISOString(),
@@ -41,21 +43,24 @@ export async function getReviewsDTO(courtId: number) {
  */
 export interface CreateReviewRecordInput {
   courtId: number;
-  userId: string;
+  profileId: number;
+  bookingId: string;
   rating: number;
   comment: string;
 }
 
 export async function createReviewRecord(data: {
   courtId: number;
-  userId: string;
+  profileId: number;
+  bookingId: string;
   rating: number;
   comment: string;
 }): Promise<{ reviewId: string }> {
   const review = await prisma.review.create({
     data: {
       courtId: data.courtId,
-      userId: data.userId,
+      profileId: data.profileId,
+      bookingId: data.bookingId,
       rating: data.rating,
       comment: data.comment,
     },
@@ -74,6 +79,7 @@ export async function findUserPastBookingsForCourt(
       courtId,
       profile: { userId },
       status: BookingStatus.COMPLETED,
+      review: null,
       AND: [{ date: { lt: now } }],
     },
     select: {
@@ -107,7 +113,8 @@ export async function findUserPastBookingsForCourt(
  */
 export async function createReviewWithCourtUpdate(data: {
   courtId: number;
-  userId: string;
+  profileId: number;
+  bookingId: string;
   rating: number;
   comment: string;
 }): Promise<{ reviewId: string }> {
@@ -115,7 +122,8 @@ export async function createReviewWithCourtUpdate(data: {
     const review = await tx.review.create({
       data: {
         courtId: data.courtId,
-        userId: data.userId,
+        profileId: data.profileId,
+        bookingId: data.bookingId,
         rating: data.rating,
         comment: data.comment,
       },

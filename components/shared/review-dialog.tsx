@@ -14,6 +14,7 @@ interface ReviewDialogProps {
   onOpenChange: (open: boolean) => void;
   courtId: number;
   courtName: string;
+  bookingId?: string;
   onSubmitted: () => void;
   onDismiss?: () => void;
 }
@@ -23,6 +24,7 @@ export function ReviewDialog({
   onOpenChange,
   courtId,
   courtName,
+  bookingId,
   onSubmitted,
   onDismiss,
 }: ReviewDialogProps) {
@@ -32,7 +34,17 @@ export function ReviewDialog({
         <DialogHeader>
           <DialogTitle>Write a review for {courtName}</DialogTitle>
         </DialogHeader>
-        <ReviewForm courtId={courtId} onSubmitted={onSubmitted} />
+        {bookingId ? (
+          <ReviewForm
+            courtId={courtId}
+            bookingId={bookingId}
+            onSubmitted={onSubmitted}
+          />
+        ) : (
+          <p className="text-sm text-muted-foreground">
+            No booking found for this court.
+          </p>
+        )}
         <div className="flex justify-center pt-2">
           <Button variant="ghost" size="sm" onClick={onDismiss}>
             Maybe later

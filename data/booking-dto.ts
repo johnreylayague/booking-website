@@ -376,6 +376,7 @@ export interface CustomerBookingDTO {
   total: number;
   status: BookingStatus;
   createdAt: string;
+  hasReviewed: boolean;
 }
 
 /**
@@ -405,6 +406,23 @@ export async function findCustomerBookings(
       profile: { select: { userId: true } },
     },
   });
+  // Batch-query reviews by bookingId to avoid N+1
+  const completedRows = rows.filter(
+    (b) => b.status === BookingStatus.COMPLETED
+  );
+
+  const reviewedBookingIds = new Set<string>();
+  if (completedRows.length > 0) {
+    const bookingIds = completedRows.map((b) => b.id);
+    const reviews = await prisma.review.findMany({
+      where: { bookingId: { in: bookingIds } },
+      select: { bookingId: true },
+    });
+    for (const r of reviews) {
+      if (r.bookingId) reviewedBookingIds.add(r.bookingId);
+    }
+  }
+
   const bookings = rows.map((b) => ({
     uuid: b.id,
     referenceNumber: b.referenceNumber,
@@ -420,6 +438,7 @@ export async function findCustomerBookings(
     total: Number(b.total),
     status: b.status,
     createdAt: b.createdAt.toISOString(),
+    hasReviewed: reviewedBookingIds.has(b.id),
   }));
   const upcoming: CustomerBookingDTO[] = [];
   const checkedIn: CustomerBookingDTO[] = [];
@@ -462,6 +481,12 @@ export async function findCustomerNextBooking(
     },
   });
   if (!row) return null;
+
+  const hasReviewed = !!(await prisma.review.findFirst({
+    where: { bookingId: row.id },
+    select: { id: true },
+  }));
+
   return {
     uuid: row.id,
     referenceNumber: row.referenceNumber,
@@ -477,6 +502,7 @@ export async function findCustomerNextBooking(
     total: Number(row.total),
     status: row.status,
     createdAt: row.createdAt.toISOString(),
+    hasReviewed,
   };
 }
 
@@ -498,20 +524,35 @@ export async function findCustomerPendingReviewCourts(
   userId: string,
   now: Date
 ): Promise<PendingReviewCourtDTO[]> {
+  const profile = await prisma.profile.findUnique({
+    where: { userId },
+    select: { id: true },
+  });
+  if (!profile) return [];
+
   const rows = await prisma.booking.findMany({
     where: { profile: { userId }, status: BookingStatus.COMPLETED },
     orderBy: [{ date: 'asc' }, { startTime: 'asc' }],
     select: {
+      id: true,
       date: true,
       endTime: true,
       court: { select: { id: true, name: true } },
+      review: { select: { id: true } },
     },
   });
+
+  // Build set of already-reviewed bookingIds for this user
+  const reviewedBookingIds = new Set(
+    rows.filter((b) => b.review != null).map((b) => b.id)
+  );
+
   const seen = new Map<number, { courtId: number; courtName: string }>();
   for (const b of rows) {
     const endAt = new Date(b.date + 'T' + b.endTime);
     if (Number.isNaN(endAt.getTime()) || endAt >= now) continue;
-    if (!seen.has(b.court.id)) {
+    // Court qualifies if at least one of its bookings is unreviewed
+    if (!seen.has(b.court.id) && !reviewedBookingIds.has(b.id)) {
       seen.set(b.court.id, { courtId: b.court.id, courtName: b.court.name });
     }
   }
@@ -571,6 +612,12 @@ export async function findCustomerBookingByRef(
     },
   });
   if (!row || row.profile?.userId !== userId) return null;
+
+  const hasReviewed = !!(await prisma.review.findFirst({
+    where: { bookingId: row.id },
+    select: { id: true },
+  }));
+
   return {
     uuid: row.id,
     referenceNumber: row.referenceNumber,
@@ -586,6 +633,7 @@ export async function findCustomerBookingByRef(
     total: Number(row.total),
     status: row.status,
     createdAt: row.createdAt.toISOString(),
+    hasReviewed,
   };
 }
 

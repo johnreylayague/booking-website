@@ -29,6 +29,7 @@ export type ReviewFieldErrorEntries = [keyof ReviewFormData, string[]][];
 /** Schema for validating submitReview action input. */
 export const reviewCreateSchema = z.object({
   courtId: z.number({ message: 'Invalid court' }),
+  bookingId: z.string({ message: 'Booking ID is required' }),
   rating: z
     .number()
     .int()
