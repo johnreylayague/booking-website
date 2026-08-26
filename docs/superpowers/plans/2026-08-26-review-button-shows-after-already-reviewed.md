@@ -4,11 +4,12 @@
 
 **Goal:** Hide the "Leave review" button on each completed booking after the customer has already submitted a review for that specific booking.
 
-**Architecture:** Three-part fix:
+**Architecture:** Four-part fix:
 
-1. Add `bookingId` column to `Review` table — links each review to the specific `Booking` it belongs to, enabling per-booking review tracking.
-2. Add `hasReviewed: boolean` to `CustomerBookingDTO` — populated by checking if a review exists for each `bookingId`.
-3. Update `canReview` guard to `pastEndTime(booking) && !booking.hasReviewed`.
+1. Migrate `Review.userId` (→ `User.id`, String) to `Review.profileId` (→ `Profile.id`, Int) — matches how `Booking` links to users.
+2. Add `bookingId` column to `Review` table — links each review to the specific `Booking` it belongs to.
+3. Add `hasReviewed: boolean` to `CustomerBookingDTO` — keyed on `bookingId`.
+4. Update `canReview` guard to `pastEndTime(booking) && !booking.hasReviewed`.
 
 **Review → Booking relationship:** Each review belongs to one booking. A booking can only have one review (one-to-one via `bookingId`). The button on Booking #3 only disappears after Booking #3 specifically is reviewed — reviewing Booking #1 does not affect Booking #3.
 
@@ -16,12 +17,12 @@
 
 ---
 
-## Schema: Add `bookingId` to `Review`
+## Schema: `Review` — `userId` → `profileId` + `bookingId`
 
 **⚠️ Run migration before any code changes.**
 
 ```bash
-npx prisma migrate dev --name add_bookingId_to_review
+npx prisma migrate dev --name review_use_profileid_and_add_bookingid
 ```
 
 **`prisma/schema.prisma` changes:**
@@ -31,33 +32,40 @@ npx prisma migrate dev --name add_bookingId_to_review
    id        Int      @id @default(autoincrement())
    uuid      String   @unique @default(uuid())
    courtId   Int
++  profileId Int?
 +  bookingId String?  @unique
    rating    Decimal  @db.Decimal(2, 1)
    comment   String   @db.Text
    createdAt DateTime @default(now())
    court     Court    @relation(fields: [courtId], references: [id], onDelete: Cascade)
+-  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
++  profile   Profile?  @relation(fields: [profileId], references: [id], onDelete: Cascade)
 +  booking   Booking? @relation(fields: [bookingId], references: [id], onDelete: Cascade)
 
    @@index([courtId])
+-  @@index([userId])
++  @@index([profileId])
 +  @@index([bookingId])
    @@map("review")
  }
 ```
 
-> `bookingId` is nullable + unique — seed reviews have no booking (legacy), and each booking can only have one review.
+> `profileId` is nullable — legacy seed reviews may not have a profile. `bookingId` is nullable + unique — seed reviews have no booking, and each booking can only have one review.
 
 ---
 
 ## File Map
 
-| File                                                                | Responsibility                                        |
-| ------------------------------------------------------------------- | ----------------------------------------------------- |
-| `prisma/schema.prisma`                                              | Add `bookingId` column                                |
-| `data/review-dto.ts`                                                | Add `bookingId` to review creation/input, update DTOs |
-| `services/review-service.ts`                                        | Pass `bookingId` when creating review                 |
-| `data/booking-dto.ts`                                               | `hasReviewed` keyed on `bookingId`, update functions  |
-| `prisma/court-seed.ts`                                              | Seed reviews stay without `bookingId` (legacy)        |
-| `app/(protected)/customer/bookings/_components/bookings-client.tsx` | `canReview` guard                                     |
+| File                                                                | Responsibility                                                          |
+| ------------------------------------------------------------------- | ----------------------------------------------------------------------- |
+| `prisma/schema.prisma`                                              | Add `profileId` and `bookingId` columns                                 |
+| `data/review-dto.ts`                                                | Update all `userId` → `profileId`, add `bookingId` to review creation   |
+| `services/review-service.ts`                                        | Resolve `user.id` → `profileId`, pass `bookingId` when creating         |
+| `data/booking-dto.ts`                                               | `hasReviewed` keyed on `bookingId`, update functions                    |
+| `prisma/court-seed.ts`                                              | Pass `profileId` (not `userId`) to seed reviews, `bookingId` stays null |
+| `app/(protected)/customer/bookings/_components/bookings-client.tsx` | `canReview` guard, pass `bookingId` to dialog                           |
+| `components/shared/review-dialog.tsx`                               | Receive and pass `bookingId`                                            |
+| `components/shared/_schemas/review-schema.ts`                       | Add `bookingId` to schema                                               |
 
 ---
 
@@ -74,14 +82,19 @@ npx prisma migrate dev --name add_bookingId_to_review
    id        Int      @id @default(autoincrement())
    uuid      String   @unique @default(uuid())
    courtId   Int
++  profileId Int?
 +  bookingId String?  @unique
    rating    Decimal  @db.Decimal(2, 1)
    comment   String   @db.Text
    createdAt DateTime @default(now())
    court     Court    @relation(fields: [courtId], references: [id], onDelete: Cascade)
+-  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
++  profile   Profile?  @relation(fields: [profileId], references: [id], onDelete: Cascade)
 +  booking   Booking? @relation(fields: [bookingId], references: [id], onDelete: Cascade)
 
    @@index([courtId])
+-  @@index([userId])
++  @@index([profileId])
 +  @@index([bookingId])
    @@map("review")
  }
@@ -89,7 +102,7 @@ npx prisma migrate dev --name add_bookingId_to_review
 
 - [ ] **Step 2: Run Prisma migrate**
 
-Run: `npx prisma migrate dev --name add_bookingId_to_review`
+Run: `npx prisma migrate dev --name review_use_profileid_and_add_bookingid`
 Expected: Migration file created, database updated
 
 ---
@@ -102,15 +115,16 @@ Expected: Migration file created, database updated
 
 **Interfaces:**
 
-- Consumes: `CreateReviewRecordInput { courtId, bookingId, rating, comment }`
-- Produces: `ReviewDTO { uuid, bookingId, userName, rating, comment, createdAt }`
+- Consumes: `CreateReviewRecordInput { courtId, profileId, bookingId, rating, comment }`
+- Produces: `ReviewDTO { uuid, bookingId, profileId, userName, rating, comment, createdAt }`
 
-- [ ] **Step 1: Update `ReviewDTO` — add `bookingId` field**
+- [ ] **Step 1: Update `ReviewDTO` — replace `userId` with `profileId`, add `bookingId`**
 
 ```diff
  export interface ReviewDTO {
    uuid: string;
 +  bookingId: string | null;
++  profileId: number | null;
    userName: string;
    rating: number;
    comment: string | null;
@@ -118,7 +132,7 @@ Expected: Migration file created, database updated
  }
 ```
 
-- [ ] **Step 2: Update `getReviewsDTO` — include `profile` for userName, select `bookingId`**
+- [ ] **Step 2: Update `getReviewsDTO` — include `profile` instead of `user`**
 
 ```diff
  export async function getReviewsDTO(courtId: number) {
@@ -132,6 +146,7 @@ Expected: Migration file created, database updated
    return reviews.map((r) => ({
      uuid: r.uuid,
 +    bookingId: r.bookingId,
++    profileId: r.profileId,
 -    userId: r.userId,
 -    userName: r.user.name,
 +    userName: r.profile?.user?.name ?? 'Unknown',
@@ -142,22 +157,24 @@ Expected: Migration file created, database updated
  }
 ```
 
-- [ ] **Step 3: Update `CreateReviewRecordInput` — add `bookingId`**
+- [ ] **Step 3: Update `CreateReviewRecordInput` — `userId` → `profileId`, add `bookingId`**
 
 ```diff
  export interface CreateReviewRecordInput {
    courtId: number;
++  profileId: number;
 +  bookingId: string;
    rating: number;
    comment: string;
  }
 ```
 
-- [ ] **Step 4: Update `createReviewRecord` — include `bookingId` in create**
+- [ ] **Step 4: Update `createReviewRecord` — `userId` → `profileId`, add `bookingId`**
 
 ```diff
  export async function createReviewRecord(data: {
    courtId: number;
++  profileId: number;
 +  bookingId: string;
    rating: number;
    comment: string;
@@ -165,6 +182,7 @@ Expected: Migration file created, database updated
    const review = await prisma.review.create({
      data: {
        courtId: data.courtId,
++      profileId: data.profileId,
 +      bookingId: data.bookingId,
        rating: data.rating,
        comment: data.comment,
@@ -174,11 +192,12 @@ Expected: Migration file created, database updated
  }
 ```
 
-- [ ] **Step 5: Update `createReviewWithCourtUpdate` — add `bookingId`**
+- [ ] **Step 5: Update `createReviewWithCourtUpdate` — `userId` → `profileId`, add `bookingId`**
 
 ```diff
  export async function createReviewWithCourtUpdate(data: {
    courtId: number;
++  profileId: number;
 +  bookingId: string;
    rating: number;
    comment: string;
@@ -187,6 +206,7 @@ Expected: Migration file created, database updated
      const review = await tx.review.create({
        data: {
          courtId: data.courtId,
++        profileId: data.profileId,
 +        bookingId: data.bookingId,
          rating: data.rating,
          comment: data.comment,
@@ -197,9 +217,7 @@ Expected: Migration file created, database updated
  }
 ```
 
-- [ ] **Step 6: Update `findUserPastBookingsForCourt` — filter out already-reviewed bookings**
-
-This function returns past bookings for a court that can still be reviewed. Since reviews are now per-booking, exclude bookings that already have a review:
+- [ ] **Step 6: Update `findUserPastBookingsForCourt` — filter out already-reviewed bookings by `bookingId`**
 
 ```diff
  export async function findUserPastBookingsForCourt(
@@ -213,7 +231,7 @@ This function returns past bookings for a court that can still be reviewed. Sinc
        courtId,
        profile: { userId },
        status: BookingStatus.COMPLETED,
-+      review: null,  // ← exclude bookings already reviewed
++      review: null,  // ← exclude bookings already reviewed (per-booking)
        AND: [{ date: { lt: now } }],
      },
      select: {
@@ -234,20 +252,16 @@ This function returns past bookings for a court that can still be reviewed. Sinc
 
 - Modify: `services/review-service.ts`
 
-The service creates reviews on behalf of a logged-in customer. The `bookingId` must come from the customer's session — the `requirePermission` call returns a `user` with their `profileId` (via `findProfileIdByUserId`).
-
 - [ ] **Step 1: Import `findProfileIdByUserId` and `findCustomerBookingByRef`**
 
-Add to existing imports from `@/data/booking-dto`:
+Add to imports from `@/data/booking-dto`:
 
 ```typescript
   findProfileIdByUserId,
   findCustomerBookingByRef,
 ```
 
-- [ ] **Step 2: Update `createReviewForUser` — resolve `profileId` and accept `bookingId` from caller**
-
-The service needs to know _which_ booking is being reviewed. Update the function signature to accept `bookingId`:
+- [ ] **Step 2: Update `createReviewForUser` signature — add `bookingId` parameter**
 
 ```diff
  export async function createReviewForUser(data: {
@@ -258,7 +272,7 @@ The service needs to know _which_ booking is being reviewed. Update the function
  }): Promise<ReviewFormState> {
 ```
 
-- [ ] **Step 3: Resolve `profileId` and verify booking belongs to user**
+- [ ] **Step 3: Resolve `profileId` from `user.id`, verify booking belongs to user**
 
 ```diff
    const user = result.data;
@@ -272,7 +286,7 @@ The service needs to know _which_ booking is being reviewed. Update the function
 +    };
 +  }
 +
-+  // Verify the booking belongs to this user and is reviewable
++  // Verify the booking belongs to this user
 +  const booking = await findCustomerBookingByRef(data.bookingId, user.id);
 +  if (!booking) {
 +    return {
@@ -281,18 +295,25 @@ The service needs to know _which_ booking is being reviewed. Update the function
 +      message: 'Booking not found.',
 +    };
 +  }
-+
+
    const { reviewId } = await createReviewWithCourtUpdate({
      courtId: data.courtId,
 +    bookingId: data.bookingId,
++    profileId,
      rating: data.rating,
      comment: data.comment ?? '',
    });
 ```
 
-- [ ] **Step 4: Check `submitReview` action — pass `bookingId` to service**
+---
 
-Check `actions/review-actions.ts` — the `submitReview` action calls `createReviewForUser`. It needs to receive and forward `bookingId`.
+## Task 4: Update `actions/review-actions.ts`
+
+**Files:**
+
+- Modify: `actions/review-actions.ts`
+
+- [ ] **Step 1: Add `bookingId` to `submitReview` and pass to service**
 
 ```diff
  export async function submitReview(data: {
@@ -305,11 +326,13 @@ Check `actions/review-actions.ts` — the `submitReview` action calls `createRev
    const result = await createReviewForUser(parsed.data);
 ```
 
-And in the `reviewCreateSchema` used for validation, add `bookingId`.
+- [ ] **Step 2: Update `reviewCreateSchema` import — `bookingId` is added there instead**
+
+No change here — the schema update is in Task 6.
 
 ---
 
-## Task 4: Update `data/booking-dto.ts`
+## Task 5: Update `data/booking-dto.ts`
 
 **Files:**
 
@@ -326,7 +349,7 @@ And in the `reviewCreateSchema` used for validation, add `bookingId`.
 
 - [ ] **Step 2: Update `findCustomerBookings` — batch query reviews by `bookingId`**
 
-In `findCustomerBookings`, after the `findMany` call (before the `map`), add a batch review lookup keyed on `bookingId`:
+After the `findMany` call (before the `map`), add:
 
 ```typescript
 // Batch-query reviews by bookingId to avoid N+1
@@ -345,7 +368,7 @@ if (completedRows.length > 0) {
 }
 ```
 
-Then in the `map` callback, add `hasReviewed`:
+Then in the `map` callback:
 
 ```diff
      status: b.status,
@@ -371,11 +394,9 @@ Then in the `map` callback, add `hasReviewed`:
 
 - [ ] **Step 4: Update `findCustomerNextBooking` — add review lookup + `hasReviewed`**
 
-Same pattern as `findCustomerBookingByRef` above.
+Same pattern as `findCustomerBookingByRef`.
 
-- [ ] **Step 5: Update `findCustomerPendingReviewCourts` — per-booking logic**
-
-This function returns courts with at least one COMPLETED booking that can still be reviewed. Since reviews are now per-booking, a court qualifies if _any_ of its completed bookings can be reviewed (no review exists for that specific booking yet):
+- [ ] **Step 5: Update `findCustomerPendingReviewCourts` — per-booking review check**
 
 ```diff
  export async function findCustomerPendingReviewCourts(
@@ -400,11 +421,9 @@ This function returns courts with at least one COMPLETED booking that can still 
      },
    });
 
-+  // Get all reviewed bookingIds for this user
++  // Build set of already-reviewed bookingIds for this user
 +  const reviewedBookingIds = new Set(
-+    rows
-+      .filter((b) => b.review != null)
-+      .map((b) => b.id)
++    rows.filter((b) => b.review != null).map((b) => b.id)
 +  );
 
    const seen = new Map<number, { courtId: number; courtName: string }>();
@@ -423,39 +442,20 @@ This function returns courts with at least one COMPLETED booking that can still 
 
 ---
 
-## Task 5: Update `BookingsClient` — `canReview` guard + pass `bookingId` to dialog
+## Task 6: Update `bookings-client.tsx`
 
 **Files:**
 
 - Modify: `app/(protected)/customer/bookings/_components/bookings-client.tsx`
 
-- [ ] **Step 1: Update `canReview` to check `!booking.hasReviewed`**
+- [ ] **Step 1: Update `canReview` — add `!booking.hasReviewed`**
 
 ```diff
 -        const canReview = pastEndTime(booking);
 +        const canReview = pastEndTime(booking) && !booking.hasReviewed;
 ```
 
-- [ ] **Step 2: Pass `bookingId` to the review dialog**
-
-```diff
--        <BookingCard
--          key={booking.uuid}
--          booking={booking}
--          canReview={canReview}
--          onReviewClick={handleReviewClick}
--        />
-+        <BookingCard
-+          key={booking.uuid}
-+          booking={booking}
-+          canReview={canReview}
-+          onReviewClick={(courtId, courtName) =>
-+            handleReviewClick(courtId, courtName, booking.uuid)
-+          }
-+        />
-```
-
-- [ ] **Step 3: Update state and handler to store `bookingId`**
+- [ ] **Step 2: Update `CourtContext` type — add `bookingId`**
 
 ```diff
  interface CourtContext {
@@ -463,12 +463,28 @@ This function returns courts with at least one COMPLETED booking that can still 
    courtName: string;
 +  bookingId: string;
  }
+```
 
- function handleReviewClick(courtId: number, courtName: string, bookingId: string) {
--  setCourtContext({ courtId, courtName });
-+  setCourtContext({ courtId, courtName, bookingId });
-   setDialogOpen(true);
- }
+- [ ] **Step 3: Update `handleReviewClick` — pass `bookingId`**
+
+```diff
+-        onReviewClick={handleReviewClick}
++        onReviewClick={(courtId, courtName, bookingId) =>
++          handleReviewClick(courtId, courtName, bookingId)
++        }
+```
+
+```diff
+-  function handleReviewClick(courtId: number, courtName: string) {
+-    setCourtContext({ courtId, courtName });
++  function handleReviewClick(
++    courtId: number,
++    courtName: string,
++    bookingId: string
++  ) {
++    setCourtContext({ courtId, courtName, bookingId });
+     setDialogOpen(true);
+   }
 ```
 
 - [ ] **Step 4: Pass `bookingId` to `ReviewDialog`**
@@ -486,13 +502,13 @@ This function returns courts with at least one COMPLETED booking that can still 
 
 ---
 
-## Task 6: Update `ReviewDialog` to accept and pass `bookingId`
+## Task 7: Update `ReviewDialog`
 
 **Files:**
 
 - Modify: `components/shared/review-dialog.tsx`
 
-- [ ] **Step 1: Add `bookingId` prop**
+- [ ] **Step 1: Add `bookingId` prop to `ReviewDialogProps`**
 
 ```diff
  interface ReviewDialogProps {
@@ -505,14 +521,16 @@ This function returns courts with at least one COMPLETED booking that can still 
  }
 ```
 
-- [ ] **Step 2: Pass `bookingId` in the `submitReview` call**
+- [ ] **Step 2: Destructure `bookingId` from props** — in the component function signature.
+
+- [ ] **Step 3: Pass `bookingId` to `submitReview` in `handleSubmit`**
 
 ```diff
    async function handleSubmit(e: React.FormEvent) {
      e.preventDefault();
      const result = await submitReview({
        courtId,
-       bookingId,  // ← new
+       bookingId,
        rating,
        comment,
      });
@@ -520,7 +538,7 @@ This function returns courts with at least one COMPLETED booking that can still 
 
 ---
 
-## Task 7: Update `review-schema.ts` — add `bookingId` validation
+## Task 8: Update `review-schema.ts`
 
 **Files:**
 
@@ -539,21 +557,41 @@ This function returns courts with at least one COMPLETED booking that can still 
 
 ---
 
-## Task 8: Update `prisma/court-seed.ts`
+## Task 9: Update `prisma/court-seed.ts`
 
 **Files:**
 
 - Modify: `prisma/court-seed.ts`
 
-Seed reviews are for demo data and don't correspond to real bookings. Leave `bookingId` as null (nullable per schema):
+Seed reviews are demo data without real bookings — `bookingId` stays null. But `userId` → `profileId`.
 
-- [ ] **Step 1: Update `upsertReview` call — `bookingId` stays unset for seed reviews**
+- [ ] **Step 1: Update `upsertReview` — `userId` → `profileId`, `bookingId` stays unset**
 
-No changes needed — `upsertReview` creates reviews without `bookingId` for seed data (legacy). The `bookingId` column is nullable so this is fine.
+```diff
+-async function upsertReview(tx: Prisma.TransactionClient, def: ReviewDef, courtId: number, userId: string) {
+-  const existing = await tx.review.findFirst({ where: { courtId, userId, comment: def.comment } });
++async function upsertReview(tx: Prisma.TransactionClient, def: ReviewDef, courtId: number, profileId: number) {
++  const existing = await tx.review.findFirst({ where: { courtId, profileId, comment: def.comment } });
+   if (existing) {
+     return tx.review.update({ where: { id: existing.id }, data: { rating: def.rating } });
+   }
+-  return tx.review.create({ data: { courtId, userId, rating: def.rating, comment: def.comment } });
++  return tx.review.create({ data: { courtId, profileId, rating: def.rating, comment: def.comment } });
+}
+```
+
+- [ ] **Step 2: Update call site — pass `testUser.profile.id` instead of `testUser.id`**
+
+```diff
+-      await upsertReview(tx, def, courtId, testUser.id);
++      await upsertReview(tx, def, courtId, testUser.profile.id);
+```
+
+> **Note:** `ensureTestUser(tx)` creates a `User` and a linked `Profile`. Verify it returns the `Profile` record. If not, update it to select and return `profile.id`.
 
 ---
 
-## Task 9: TypeScript check
+## Task 10: TypeScript check
 
 - [ ] **Step 1: Run `npx prisma generate && npx tsc --noEmit`**
 
@@ -561,31 +599,30 @@ Expected: No errors.
 
 ---
 
-## Task 10: Manual test
+## Task 11: Manual test
 
 - [ ] **Step 1: Start dev server** — `npm run dev`
 
-- [ ] **Step 2: Navigate to completed bookings tab**
+- [ ] **Step 2: Submit a review for a completed booking** — button should disappear for that booking only after submission
 
-Visit `/customer/bookings`, click "Completed" tab.
+- [ ] **Step 3: Per-booking behavior** — book the same court 3 times, review booking #1 — button disappears for #1 but stays for #2 and #3
 
-- [ ] **Step 3: Verify per-booking behavior**
-
-Book Court A 3 times (3 separate completed bookings). Leave a review for Booking #1 — button should disappear for Booking #1 but remain for Bookings #2 and #3.
-
-- [ ] **Step 4: Verify dashboard CTA** — after reviewing Booking #1, if Bookings #2 and #3 still have no reviews, the court should still appear in the pending review list.
+- [ ] **Step 4: Verify dashboard** — pending review count decreases correctly based on per-booking review status
 
 ---
 
 ## Self-Review Checklist
 
-- [ ] `Review.bookingId` added as nullable unique column with `@@index([bookingId])`
-- [ ] `Review.booking` relation added pointing to `Booking`
-- [ ] `CreateReviewRecordInput`, `createReviewRecord`, `createReviewWithCourtUpdate` all include `bookingId`
-- [ ] `submitReview` action and `reviewCreateSchema` include `bookingId`
-- [ ] `ReviewDialog` receives and passes `bookingId`
-- [ ] `BookingsClient` stores `bookingId` in state and passes to `ReviewDialog`
-- [ ] `CustomerBookingDTO.hasReviewed` is keyed on `bookingId` (not `courtId`)
-- [ ] `findUserPastBookingsForCourt` filters out bookings that already have a review
-- [ ] `findCustomerPendingReviewCourts` uses per-booking review check
+- [ ] Schema: `profileId Int?` and `bookingId String? @unique` added to `Review`
+- [ ] `Review.profile` relation points to `Profile`, `Review.booking` relation points to `Booking`
+- [ ] `review-dto.ts` — all functions use `profileId` (not `userId`), `createReviewRecord`/`createReviewWithCourtUpdate` include `bookingId`
+- [ ] `findUserPastBookingsForCourt` filters out already-reviewed bookings via `review: null`
+- [ ] `services/review-service.ts` — resolves `user.id` → `profileId`, verifies booking ownership, passes `bookingId`
+- [ ] `actions/review-actions.ts` — passes `bookingId` to service
+- [ ] `review-schema.ts` — `bookingId` in `reviewCreateSchema`
+- [ ] `ReviewDialog` — receives and passes `bookingId`
+- [ ] `BookingsClient` — stores `bookingId` in state, passes to `ReviewDialog`
+- [ ] `CustomerBookingDTO.hasReviewed` is keyed on `bookingId`
+- [ ] `findCustomerPendingReviewCourts` — per-booking review check
+- [ ] `court-seed.ts` — uses `profileId`, `bookingId` null for seed reviews
 - [ ] `npx prisma generate && npx tsc --noEmit` passes with no errors
