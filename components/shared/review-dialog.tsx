@@ -14,7 +14,7 @@ interface ReviewDialogProps {
   onOpenChange: (open: boolean) => void;
   courtId: number;
   courtName: string;
-  onSubmitted?: () => void;
+  onSubmitted: () => void;
   onDismiss?: () => void;
 }
 
@@ -32,10 +32,7 @@ export function ReviewDialog({
         <DialogHeader>
           <DialogTitle>Write a review for {courtName}</DialogTitle>
         </DialogHeader>
-        <ReviewForm
-          courtId={courtId}
-          onSubmitted={onSubmitted ?? (() => onOpenChange(false))}
-        />
+        <ReviewForm courtId={courtId} onSubmitted={onSubmitted} />
         <div className="flex justify-center pt-2">
           <Button variant="ghost" size="sm" onClick={onDismiss}>
             Maybe later
