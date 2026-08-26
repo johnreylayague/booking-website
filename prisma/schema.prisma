@@ -107,15 +107,18 @@ model Review {
   id        Int      @id @default(autoincrement())
   uuid      String   @unique @default(uuid())
   courtId   Int
-  userId    String
+  profileId Int?
+  bookingId String?  @unique
   rating    Decimal  @db.Decimal(2, 1)
   comment   String   @db.Text
   createdAt DateTime @default(now())
   court     Court    @relation(fields: [courtId], references: [id], onDelete: Cascade)
-  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  profile   Profile?  @relation(fields: [profileId], references: [id], onDelete: Cascade)
+  booking   Booking? @relation(fields: [bookingId], references: [id], onDelete: Cascade)
 
   @@index([courtId])
-  @@index([userId])
+  @@index([profileId])
+  @@index([bookingId])
   @@map("review")
 }
 
@@ -137,6 +140,7 @@ model Profile {
   user     User?     @relation(fields: [userId], references: [id], onDelete: Cascade)
   group    Group?    @relation(fields: [groupId], references: [id], onDelete: SetNull)
   bookings Booking[]
+  reviews  Review[]
 
   @@map("profile")
 }
@@ -151,7 +155,6 @@ model User {
   updatedAt     DateTime  @updatedAt
   accounts      Account[]
   profile       Profile?
-  reviews       Review[]
 
   // RBAC
   userGroups UserGroup[]
@@ -335,6 +338,7 @@ model Booking {
 
   court   Court   @relation(fields: [courtId], references: [id])
   profile Profile @relation(fields: [profileId], references: [id], onDelete: Restrict)
+  review  Review?
   @@index([courtId, date])
   @@index([profileId])
   @@map("booking")
