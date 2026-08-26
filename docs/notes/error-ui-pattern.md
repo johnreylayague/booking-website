@@ -122,7 +122,7 @@ The pattern is now applied to every protected page that fetches through an
 
 - `app/(protected)/customer/page.tsx` (dashboard) — `LOGIN_ROUTES['/customer']`
 - `app/(protected)/customer/bookings/page.tsx` — customer role (no UNAUTH branch)
-- `app/(protected)/customer/profile/page.tsx` — customer role (UNEXPECTED only)
+- `app/(protected)/customer/profile/page.tsx` — customer role (UNAUTHORIZED/FORBIDDEN/UNEXPECTED)
 - `app/(protected)/admin/page.tsx` (dashboard) — `LOGIN_ROUTES['/admin']`
 - `app/(protected)/admin/bookings/page.tsx` — admin role (UNEXPECTED only)
 - `app/(protected)/admin/courts/page.tsx` — admin role (UNEXPECTED only)
