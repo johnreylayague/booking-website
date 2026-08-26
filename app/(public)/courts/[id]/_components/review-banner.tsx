@@ -11,7 +11,11 @@ interface ReviewBannerProps {
   renderWriteReviewButton?: () => React.ReactNode;
 }
 
-export function ReviewBanner({ courtName, onOpenChange }: ReviewBannerProps) {
+export function ReviewBanner({
+  courtName,
+  onOpenChange,
+  renderWriteReviewButton,
+}: ReviewBannerProps) {
   return (
     <div className="relative overflow-hidden rounded-xl border-2 border-amber-400 bg-linear-to-r from-amber-50 to-orange-50 p-5 dark:from-amber-950/30 dark:to-orange-950/30">
       {/* Decorative star row — top right, subtle */}
@@ -57,14 +61,18 @@ export function ReviewBanner({ courtName, onOpenChange }: ReviewBannerProps) {
         </div>
 
         {/* CTA */}
-        <Button
-          onClick={() => onOpenChange(true)}
-          className="shrink-0 bg-amber-500 hover:bg-amber-600 text-white font-semibold shadow-md transition-all hover:shadow-lg hover:scale-105"
-          size="lg"
-        >
-          <StarIcon className="size-4 mr-1.5 fill-current" />
-          Write a review
-        </Button>
+        {renderWriteReviewButton ? (
+          renderWriteReviewButton()
+        ) : (
+          <Button
+            onClick={() => onOpenChange?.(true)}
+            className="shrink-0 bg-amber-500 hover:bg-amber-600 text-white font-semibold shadow-md transition-all hover:shadow-lg hover:scale-105"
+            size="lg"
+          >
+            <StarIcon className="size-4 mr-1.5 fill-current" />
+            Write a review
+          </Button>
+        )}
       </div>
     </div>
   );
