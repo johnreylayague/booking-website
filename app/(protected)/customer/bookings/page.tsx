@@ -23,6 +23,10 @@ export default async function BookingsPage() {
     return <UnexpectedError message={result.message} />;
   }
 
+  if (result.type === ActionResult.UNAUTHORIZED) {
+    return <AccessDenied />;
+  }
+
   const { upcoming, checkedIn, completed, cancelled, noShow } = result.data;
 
   return (
