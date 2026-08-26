@@ -35,7 +35,6 @@ export function ReviewForm({ courtId, onSubmitted }: ReviewFormProps) {
   const [hoveredStar, setHoveredStar] = useState(0);
 
   const {
-    register,
     handleSubmit,
     control,
     setError,
@@ -117,7 +116,11 @@ export function ReviewForm({ courtId, onSubmitted }: ReviewFormProps) {
 
   return (
     <form onSubmit={onSubmit} className="space-y-4">
-      <input type="hidden" {...register('courtId')} />
+      <Controller
+        name="courtId"
+        control={control}
+        render={({ field }) => <input type="hidden" {...field} />}
+      />
 
       <Controller
         name="rating"
@@ -154,26 +157,32 @@ export function ReviewForm({ courtId, onSubmitted }: ReviewFormProps) {
         )}
       />
 
-      <div>
-        <Label htmlFor="comment">Comment (optional)</Label>
-        <Textarea
-          id="comment"
-          {...register('comment')}
-          maxLength={ROUTES.REVIEW_COMMENT_MAX_LENGTH}
-          rows={4}
-          className="mt-1"
-        />
-        <div className="mt-1 flex justify-end">
-          <span className="text-xs text-muted-foreground">
-            {comment.length}/{ROUTES.REVIEW_COMMENT_MAX_LENGTH}
-          </span>
-        </div>
-        {errors.comment && (
-          <p className="mt-1 text-xs text-destructive">
-            {errors.comment.message}
-          </p>
+      <Controller
+        name="comment"
+        control={control}
+        render={({ field }) => (
+          <div>
+            <Label htmlFor="comment">Comment (optional)</Label>
+            <Textarea
+              id="comment"
+              {...field}
+              maxLength={ROUTES.REVIEW_COMMENT_MAX_LENGTH}
+              rows={4}
+              className="mt-1"
+            />
+            <div className="mt-1 flex justify-end">
+              <span className="text-xs text-muted-foreground">
+                {comment.length}/{ROUTES.REVIEW_COMMENT_MAX_LENGTH}
+              </span>
+            </div>
+            {errors.comment && (
+              <p className="mt-1 text-xs text-destructive">
+                {errors.comment.message}
+              </p>
+            )}
+          </div>
         )}
-      </div>
+      />
 
       <Button type="submit" disabled={isSubmitting} className="w-full">
         {isSubmitting ? 'Submitting...' : 'Submit review'}
