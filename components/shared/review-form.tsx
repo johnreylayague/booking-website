@@ -16,15 +16,10 @@ import { Label } from '@/components/ui/label';
 
 interface ReviewFormProps {
   courtId: number;
-  courtName: string;
   onSubmitted: () => void;
 }
 
-export function ReviewForm({
-  courtId,
-  courtName,
-  onSubmitted,
-}: ReviewFormProps) {
+export function ReviewForm({ courtId, onSubmitted }: ReviewFormProps) {
   const { data: session } = authClient.useSession();
   const [hoveredStar, setHoveredStar] = useState(0);
   const [selectedStar, setSelectedStar] = useState(0);

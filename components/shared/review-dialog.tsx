@@ -34,7 +34,6 @@ export function ReviewDialog({
         </DialogHeader>
         <ReviewForm
           courtId={courtId}
-          courtName={courtName}
           onSubmitted={onSubmitted ?? (() => onOpenChange(false))}
         />
         <div className="flex justify-center pt-2">
