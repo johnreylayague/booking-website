@@ -5,7 +5,11 @@ import { BookingsClient } from './_components/bookings-client';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Empty, EmptyTitle, EmptyDescription } from '@/components/ui/empty';
 import { AccessDenied } from '@/components/shared/error/access-denied';
+import { SessionExpired } from '@/components/shared/error/session-expired';
 import { UnexpectedError } from '@/components/shared/error/unexpected-error';
+import { LOGIN_ROUTES } from '@/constants/routes';
+
+const CUSTOMER_LOGIN_HREF = LOGIN_ROUTES['/customer'];
 
 export default async function BookingsPage() {
   const result = await getCustomerBookingsPageData();
@@ -24,7 +28,7 @@ export default async function BookingsPage() {
   }
 
   if (result.type === ActionResult.UNAUTHORIZED) {
-    return <AccessDenied />;
+    return <SessionExpired loginHref={CUSTOMER_LOGIN_HREF} />;
   }
 
   const { upcoming, checkedIn, completed, cancelled, noShow } = result.data;
