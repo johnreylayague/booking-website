@@ -6,13 +6,10 @@ import type { CustomerBookingDTO } from '@/data/booking-dto';
 import { BookingStatus } from '@/prisma/generated/prisma/enums';
 import { BookingCard } from './booking-card';
 import { ReviewDialog } from '@/components/shared/review-dialog';
+import { pastEndTime } from '../_lib/past-end-time';
 
 interface BookingsClientProps {
   allBookings: CustomerBookingDTO[];
-}
-
-function pastEndTime(b: CustomerBookingDTO): boolean {
-  return new Date(`${b.date}T${b.endTime}`) < new Date();
 }
 
 export function BookingsClient({ allBookings }: BookingsClientProps) {
