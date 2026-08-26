@@ -1,3 +1,4 @@
+import type { PageRbacCapabilities } from '@/types/page';
 import { getSessionUserDTO } from '@/services/page-service';
 import { getPageRbacCapabilities } from '@/services/page-service';
 import { PagesTab } from './_components/pages-tab';
@@ -58,9 +59,8 @@ export default async function AdminPagesPage({ searchParams }: PageProps) {
   // RequirePermissionResult includes SuccessResult<SessionUserDTO> and
   // SuccessResult<PageRbacCapabilities> — both have type: SUCCESS.
   // After the guards, access .data with a type assertion.
-  const capabilities = (
-    capabilitiesResult as { data: import('@/types/page').PageRbacCapabilities }
-  ).data;
+  const capabilities = (capabilitiesResult as { data: PageRbacCapabilities })
+    .data;
 
   return (
     <div className="space-y-6">
