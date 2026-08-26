@@ -1,12 +1,10 @@
 import 'server-only';
 
-import {
-  requirePermission,
-  type RequirePermissionResult,
-} from '@/services/permission-service';
+import { requirePermission } from '@/services/permission-service';
 import { PERMISSIONS } from '@/constants/permissions';
 import { ActionResult } from '@/utils/action-result';
 import { createReviewWithCourtUpdate } from '@/data/review-dto';
+import { type ReviewFormState } from '@/components/shared/_schemas/review-schema';
 
 /**
  * Review service — auth + orchestration layer.
@@ -18,11 +16,29 @@ export async function createReviewForUser(data: {
   courtId: number;
   rating: number;
   comment?: string;
-}): Promise<{ reviewId: string } | RequirePermissionResult> {
+}): Promise<ReviewFormState> {
   try {
     const result = await requirePermission(PERMISSIONS.REVIEWS_CREATE);
-    if (result.type !== ActionResult.SUCCESS) {
-      return result;
+    if (result.type === ActionResult.UNAUTHORIZED) {
+      return {
+        type: ActionResult.UNAUTHORIZED,
+        data: null,
+        message: 'Please log in to continue',
+      };
+    }
+    if (result.type === ActionResult.FORBIDDEN) {
+      return {
+        type: ActionResult.FORBIDDEN,
+        data: null,
+        message: result.message,
+      };
+    }
+    if (!result.data) {
+      return {
+        type: ActionResult.UNEXPECTED,
+        data: null,
+        message: 'An unexpected error occurred.',
+      };
     }
     const user = result.data;
 
@@ -33,7 +49,11 @@ export async function createReviewForUser(data: {
       comment: data.comment ?? '',
     });
 
-    return { reviewId };
+    return {
+      type: ActionResult.SUCCESS,
+      data: { reviewId },
+      message: 'Review submitted.',
+    };
   } catch (error) {
     return {
       type: ActionResult.UNEXPECTED,
