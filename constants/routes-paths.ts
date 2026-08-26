@@ -29,4 +29,7 @@ export const ROUTES = {
 
   // Errors
   FORBIDDEN: '/forbidden',
+
+  // Reviews
+  REVIEW_COMMENT_MAX_LENGTH: 1000,
 } as const;

@@ -4,7 +4,10 @@ import { Controller, useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { Star } from 'lucide-react';
 import Link from 'next/link';
+import { useRouter } from 'next/navigation';
 import { useState } from 'react';
+import { LOGIN_ROUTES, PROTECTED_PREFIXES } from '@/constants/routes';
+import { ROUTES } from '@/constants/routes-paths';
 import { submitReview } from '@/actions/review-actions';
 import {
   reviewFormSchema,
@@ -28,6 +31,7 @@ interface ReviewFormProps {
 
 export function ReviewForm({ courtId, onSubmitted }: ReviewFormProps) {
   const { data: session } = authClient.useSession();
+  const router = useRouter();
   const [hoveredStar, setHoveredStar] = useState(0);
 
   const {
@@ -55,7 +59,7 @@ export function ReviewForm({ courtId, onSubmitted }: ReviewFormProps) {
           Log in to write a review
         </p>
         <Link
-          href="/auth/customer?tab=login"
+          href={LOGIN_ROUTES[PROTECTED_PREFIXES.CUSTOMER]}
           className="inline-flex shrink-0 items-center justify-center rounded-lg border border-transparent bg-clip-padding text-sm font-medium whitespace-nowrap transition-all outline-none select-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 active:not-aria-[haspopup]:translate-y-px disabled:pointer-events-none disabled:opacity-50 aria-invalid:border-destructive aria-invalid:ring-3 aria-invalid:ring-destructive/20 dark:aria-invalid:border-destructive/50 dark:aria-invalid:ring-destructive/40 bg-primary text-primary-foreground hover:bg-primary/80 h-8 gap-1.5 px-2.5"
         >
           Log in
@@ -64,7 +68,7 @@ export function ReviewForm({ courtId, onSubmitted }: ReviewFormProps) {
     );
   }
 
-  async function onSubmit(data: ReviewFormData) {
+  const onSubmit = handleSubmit(async (data: ReviewFormData) => {
     if (data.rating < 1) {
       setError('rating', {
         message: 'Please select a star rating before submitting.',
@@ -103,15 +107,16 @@ export function ReviewForm({ courtId, onSubmitted }: ReviewFormProps) {
       }
       showSuccessToast('Review submitted successfully!');
       onSubmitted();
+      router.refresh();
     } catch (error) {
       showErrorToast(
         (error as Error)?.message ?? 'Action failed. Please try again.'
       );
     }
-  }
+  });
 
   return (
-    <form onSubmit={handleSubmit(onSubmit)} className="space-y-4">
+    <form onSubmit={onSubmit} className="space-y-4">
       <input type="hidden" {...register('courtId')} />
 
       <Controller
@@ -154,13 +159,13 @@ export function ReviewForm({ courtId, onSubmitted }: ReviewFormProps) {
         <Textarea
           id="comment"
           {...register('comment')}
-          maxLength={1000}
+          maxLength={ROUTES.REVIEW_COMMENT_MAX_LENGTH}
           rows={4}
           className="mt-1"
         />
         <div className="mt-1 flex justify-end">
           <span className="text-xs text-muted-foreground">
-            {comment.length}/1000
+            {comment.length}/{ROUTES.REVIEW_COMMENT_MAX_LENGTH}
           </span>
         </div>
         {errors.comment && (
