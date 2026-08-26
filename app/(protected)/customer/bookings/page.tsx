@@ -32,7 +32,7 @@ export default async function BookingsPage() {
   }
 
   const { upcoming, checkedIn, completed, cancelled, noShow } = result.data;
-  console.log(result.data);
+
   return (
     <div className="container py-8">
       <h1 className="font-heading text-2xl font-bold">My Bookings</h1>
