@@ -22,6 +22,14 @@ export type GetCustomerProfileDataResult =
  * Customer profile page — fetches the profile for the authenticated user.
  */
 export async function getCustomerProfileData(): Promise<GetCustomerProfileDataResult> {
+  const perm = await requirePermission(PERMISSIONS.PROFILE_UPDATE);
+  if (perm.type !== ActionResult.SUCCESS) {
+    return {
+      type: ActionResult.UNEXPECTED,
+      data: null,
+      message: 'Unauthorized.',
+    };
+  }
   try {
     const profile = await getProfile();
     return {
