@@ -5,8 +5,10 @@ import { StarIcon } from 'lucide-react';
 
 interface ReviewBannerProps {
   courtName: string;
-  open: boolean;
-  onOpenChange: (open: boolean) => void;
+  open?: boolean;
+  onOpenChange?: (open: boolean) => void;
+  /** Optional slot for the CTA button — allows parent to override behavior (e.g. link to bookings page). */
+  renderWriteReviewButton?: () => React.ReactNode;
 }
 
 export function ReviewBanner({ courtName, onOpenChange }: ReviewBannerProps) {

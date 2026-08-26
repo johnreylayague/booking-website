@@ -547,13 +547,20 @@ export async function findCustomerPendingReviewCourts(
     rows.filter((b) => b.review != null).map((b) => b.id)
   );
 
-  const seen = new Map<number, { courtId: number; courtName: string }>();
+  const seen = new Map<
+    number,
+    { courtId: number; courtName: string; bookingId: string }
+  >();
   for (const b of rows) {
     const endAt = new Date(b.date + 'T' + b.endTime);
     if (Number.isNaN(endAt.getTime()) || endAt >= now) continue;
     // Court qualifies if at least one of its bookings is unreviewed
     if (!seen.has(b.court.id) && !reviewedBookingIds.has(b.id)) {
-      seen.set(b.court.id, { courtId: b.court.id, courtName: b.court.name });
+      seen.set(b.court.id, {
+        courtId: b.court.id,
+        courtName: b.court.name,
+        bookingId: b.id,
+      });
     }
   }
   return Array.from(seen.values());

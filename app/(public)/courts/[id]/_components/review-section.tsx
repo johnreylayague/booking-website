@@ -1,9 +1,8 @@
 'use client';
 
-import { useState } from 'react';
-import { useRouter } from 'next/navigation';
+import Link from 'next/link';
+import { ROUTES } from '@/constants/routes-paths';
 import { ReviewBanner } from './review-banner';
-import { ReviewDialog } from '@/components/shared/review-dialog';
 
 interface ReviewSectionProps {
   courtId: number;
@@ -11,36 +10,19 @@ interface ReviewSectionProps {
 }
 
 export function ReviewSection({ courtId, courtName }: ReviewSectionProps) {
-  const [open, setOpen] = useState(true);
-  const router = useRouter();
-
-  function handleSubmitted() {
-    setOpen(false);
-    router.refresh();
-  }
-
-  function handleDismiss() {
-    setOpen(false);
-  }
-
   return (
-    <>
-      {open ? (
-        <ReviewDialog
-          open={open}
-          onOpenChange={setOpen}
-          courtId={courtId}
-          courtName={courtName}
-          onSubmitted={handleSubmitted}
-          onDismiss={handleDismiss}
-        />
-      ) : (
-        <ReviewBanner
-          courtName={courtName}
-          open={open}
-          onOpenChange={setOpen}
-        />
+    <ReviewBanner
+      courtName={courtName}
+      renderWriteReviewButton={() => (
+        <Link href={ROUTES.CUSTOMER_BOOKINGS}>
+          <button
+            type="button"
+            className="shrink-0 bg-amber-500 hover:bg-amber-600 text-white font-semibold shadow-md transition-all hover:shadow-lg hover:scale-105 inline-flex items-center justify-center rounded-lg h-10 px-5 text-sm"
+          >
+            Write a review
+          </button>
+        </Link>
       )}
-    </>
+    />
   );
 }

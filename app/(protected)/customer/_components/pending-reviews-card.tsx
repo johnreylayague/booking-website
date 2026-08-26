@@ -11,7 +11,7 @@ interface PendingReviewsCardProps {
   /** Total count of distinct courts awaiting a review (past-completed bookings with no review yet). */
   count: number;
   /** The soonest court to review — drives the dialog's initial target. */
-  firstCourt?: { courtId: number; courtName: string } | null;
+  firstCourt?: { courtId: number; courtName: string; bookingId: string } | null;
   /** Path to navigate to after the review dialog reports success. */
   onReviewed?: () => void;
 }
@@ -80,6 +80,7 @@ export function PendingReviewsCard({
             onOpenChange={setOpen}
             courtId={firstCourt.courtId}
             courtName={firstCourt.courtName}
+            bookingId={firstCourt.bookingId}
             onSubmitted={handleReviewed}
           />
         )}

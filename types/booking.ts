@@ -99,6 +99,8 @@ export type CashierChannel = 'online' | 'walkin';
 export interface PendingReviewCourtDTO {
   courtId: number;
   courtName: string;
+  /** The bookingId of the first unreviewed booking at this court — used to link the review dialog. */
+  bookingId: string;
 }
 
 /**
