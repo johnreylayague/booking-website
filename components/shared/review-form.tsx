@@ -71,32 +71,38 @@ export function ReviewForm({ courtId, onSubmitted }: ReviewFormProps) {
       return;
     }
 
-    const result = await submitReview({
-      courtId: data.courtId,
-      rating: data.rating,
-      comment: data.comment,
-    });
+    try {
+      const result = await submitReview({
+        courtId: data.courtId,
+        rating: data.rating,
+        comment: data.comment,
+      });
 
-    if (result.type === ActionResult.VALIDATION) {
-      for (const [field, messages] of Object.entries(result.errors)) {
-        if (field === 'rating' || field === 'comment') {
-          setError(field, { message: messages.join(' '), type: 'server' });
-        } else {
-          showErrorToast(`${field}: ${messages.join(' ')}`);
+      if (result.type === ActionResult.VALIDATION) {
+        for (const [field, messages] of Object.entries(result.errors)) {
+          if (field === 'rating' || field === 'comment') {
+            setError(field, { message: messages.join(' '), type: 'server' });
+          } else {
+            showErrorToast(`${field}: ${messages.join(' ')}`);
+          }
         }
+        return;
       }
-      return;
+      if (
+        result.type === ActionResult.UNEXPECTED ||
+        result.type === ActionResult.UNAUTHORIZED ||
+        result.type === ActionResult.FORBIDDEN
+      ) {
+        showErrorToast(result.message);
+        return;
+      }
+      showSuccessToast('Review submitted successfully!');
+      onSubmitted();
+    } catch (error) {
+      showErrorToast(
+        (error as Error)?.message ?? 'Action failed. Please try again.'
+      );
     }
-    if (
-      result.type === ActionResult.UNEXPECTED ||
-      result.type === ActionResult.UNAUTHORIZED ||
-      result.type === ActionResult.FORBIDDEN
-    ) {
-      showErrorToast(result.message);
-      return;
-    }
-    showSuccessToast('Review submitted successfully!');
-    onSubmitted();
   }
 
   return (
