@@ -516,7 +516,8 @@ async function main() {
         {
           pathPattern: '/cashier/dashboard',
           displayName: 'Dashboard',
-          requiredPermissionId: permissionIdByKey.get('reports.view') ?? null,
+          requiredPermissionId:
+            permissionIdByKey.get('pages.cashier.dashboard') ?? null,
           routeType: 'UI',
           sortOrder: 71,
           icon: 'bar-chart',
@@ -524,7 +525,8 @@ async function main() {
         {
           pathPattern: '/cashier/pos',
           displayName: 'POS',
-          requiredPermissionId: permissionIdByKey.get('cashier.access') ?? null,
+          requiredPermissionId:
+            permissionIdByKey.get('pages.cashier.pos') ?? null,
           routeType: 'UI',
           sortOrder: 72,
           icon: 'plus-circle',
@@ -532,7 +534,8 @@ async function main() {
         {
           pathPattern: '/cashier/bookings',
           displayName: 'Bookings',
-          requiredPermissionId: permissionIdByKey.get('cashier.access') ?? null,
+          requiredPermissionId:
+            permissionIdByKey.get('pages.cashier.bookings') ?? null,
           routeType: 'UI',
           sortOrder: 73,
           icon: 'list-ordered',
@@ -540,7 +543,8 @@ async function main() {
         {
           pathPattern: '/cashier/revenue',
           displayName: 'Revenue',
-          requiredPermissionId: permissionIdByKey.get('cashier.access') ?? null,
+          requiredPermissionId:
+            permissionIdByKey.get('pages.cashier.revenue') ?? null,
           routeType: 'UI',
           sortOrder: 74,
           icon: 'credit-card',
