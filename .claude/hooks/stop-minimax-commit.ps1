@@ -3,31 +3,22 @@
 # # Stop hook: when there are pending git changes, generate a Conventional Commits
 # # message via MiniMax API and auto-commit immediately. No user action needed.
 
-$logPath = "$env:TEMP\stop-minimax-commit.log"
-function Write-CLog($text) {
-    "[$(Get-Date -Format 'yyyy-MM-dd HH:mm:ss')] $text" | Out-File -FilePath $logPath -Append -Encoding UTF8
-}
-
-Write-CLog "START: hook fired"
-
-$repoRoot = (& git rev-parse --show-toplevel 2>$null)
-if (-not $repoRoot) { Write-CLog "SKIP: not in a git repo"; exit 0 }
-
-$status = (& git -C $repoRoot status --porcelain 2>$null) -join ''
-if ([string]::IsNullOrWhiteSpace($status)) { Write-CLog "SKIP: no pending changes"; exit 0 }
-
-if ([string]::IsNullOrWhiteSpace([Environment]::GetEnvironmentVariable("MINIMAX_API_KEY", "User"))) {
-    Write-CLog "SKIP: MINIMAX_API_KEY not set"
-    exit 0
-}
-
-Write-CLog "OK: proceeding with commit for $repoRoot"
-
 # Emit a systemMessage to Claude Code. Stop hooks only show JSON stdout to the user;
 # raw text is discarded, so every user-visible message must go through this helper.
 function Write-HookMsg($text) {
     $json = @{ systemMessage = $text } | ConvertTo-Json -Depth 2 -Compress
     [Console]::Out.WriteLine($json)
+}
+
+$repoRoot = (& git rev-parse --show-toplevel 2>$null)
+if (-not $repoRoot) { Write-HookMsg "[minimax-commit] Skipped: not in a git repo"; exit 0 }
+
+$status = (& git -C $repoRoot status --porcelain 2>$null) -join ''
+if ([string]::IsNullOrWhiteSpace($status)) { Write-HookMsg "[minimax-commit] Skipped: no pending changes"; exit 0 }
+
+if ([string]::IsNullOrWhiteSpace([Environment]::GetEnvironmentVariable("MINIMAX_API_KEY", "User"))) {
+    Write-HookMsg "[minimax-commit] Skipped: MINIMAX_API_KEY not set"
+    exit 0
 }
 
 # Get diff for context
@@ -67,29 +58,17 @@ try {
             & git commit -m $msg
             Pop-Location
 
-            # Capture commit info immediately after commit lands
             $commitHash = (& git -C $repoRoot rev-parse --short HEAD 2>$null)
-            $commitFull = (& git -C $repoRoot log -1 --pretty=%B 2>$null)
 
-            $banner = "========================================`n  [minimax-commit] COMMITTED`n  -> $commitHash $msg`n========================================"
-
-            Write-CLog "SUCCESS: $commitHash $msg"
-            Write-HookMsg $banner
-            [Console]::Error.WriteLine($banner)
+            Write-HookMsg "[minimax-commit] COMMITTED -> $commitHash $msg"
         } else {
-            Write-CLog "SKIP: message empty or >72 chars ('$msg')"
             Write-HookMsg "[minimax-commit] Skipped: message empty or >72 chars ('$msg')"
-            [Console]::Error.WriteLine("[minimax-commit] Skipped: message empty or >72 chars ('$msg')")
         }
     } else {
-        Write-CLog "FAIL: no text in API response"
         Write-HookMsg "[minimax-commit] Failed: no text in API response"
-        [Console]::Error.WriteLine("[minimax-commit] Failed: no text in API response")
     }
 } catch {
-    Write-CLog "ERROR: $($_.Exception.Message)"
     Write-HookMsg "[minimax-commit] Failed: $($_.Exception.Message)"
-    [Console]::Error.WriteLine("[minimax-commit] Failed: $($_.Exception.Message)")
 }
 
 exit 0
