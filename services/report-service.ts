@@ -1,9 +1,12 @@
 'server-only';
+import { requirePermission } from './permission-service';
 import {
-  requirePermission,
-  type RequirePermissionResult,
-} from './permission-service';
-import { ActionResult, type SuccessResult } from '@/utils/action-result';
+  ActionResult,
+  type SuccessResult,
+  type UnauthorizedResult,
+  type ForbiddenResult,
+  type UnexpectedResult,
+} from '@/utils/action-result';
 import { PERMISSIONS } from '@/constants/permissions';
 import {
   aggregateRevenueByRange,
@@ -26,7 +29,16 @@ export interface ReportOverview {
   dailySales: DailySalesRow[];
 }
 
-export type ReportOverviewResult = SuccessResult<ReportOverview>;
+/**
+ * Result union returned by `getReportOverview`. Single SUCCESS branch so
+ * consumers narrow on `type === ActionResult.SUCCESS` and read `data`
+ * without casts.
+ */
+export type ReportOverviewResult =
+  | SuccessResult<ReportOverview>
+  | UnauthorizedResult
+  | ForbiddenResult
+  | UnexpectedResult;
 
 /**
  * Fetch all report data for a date range.
@@ -35,13 +47,13 @@ export type ReportOverviewResult = SuccessResult<ReportOverview>;
 export async function getReportOverview(
   from: string,
   to: string
-): Promise<ReportOverviewResult | RequirePermissionResult> {
-  try {
-    const result = await requirePermission(PERMISSIONS.REPORTS_VIEW);
-    if (result.type !== ActionResult.SUCCESS) {
-      return result;
-    }
+): Promise<ReportOverviewResult> {
+  const perm = await requirePermission(PERMISSIONS.REPORTS_VIEW);
+  if (perm.type !== ActionResult.SUCCESS) {
+    return perm;
+  }
 
+  try {
     const [
       revenue,
       onlineVsWalkin,

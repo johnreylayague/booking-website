@@ -1,8 +1,5 @@
 import { redirect } from 'next/navigation';
-import {
-  getReportOverview,
-  type ReportOverviewResult,
-} from '@/services/report-service';
+import { getReportOverview } from '@/services/report-service';
 import { ActionResult } from '@/utils/action-result';
 import { defaultFrom, defaultTo } from './_lib/date-range';
 import { ReportsContent } from './_components/reports-content';
@@ -41,11 +38,7 @@ export default async function CashierReportsPage({ searchParams }: PageProps) {
     return <ReportsError message={result.message} />;
   }
 
-  // At this point TypeScript can't narrow further: both
-  // RequirePermissionResult and ReportOverviewResult have
-  // type === ActionResult.SUCCESS with { data, message }.
-  // After the guards above, result is the success case.
-  const data = (result as ReportOverviewResult).data;
+  const { data } = result;
 
   return (
     <ReportsContent
