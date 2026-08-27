@@ -2,30 +2,25 @@
 # #
 # # Stop hook: when there are pending git changes, generate a Conventional Commits
 # # message via MiniMax API and auto-commit immediately. No user action needed.
+#
+# Note: Claude Code does NOT display Stop hook stdout to the user.
+# To verify a commit happened, run `git log -1` in your shell.
+# All non-essential stdout is captured to keep the script quiet.
 
-# Stop hooks: stdout JSON with decision=block surfaces the reason in the UI.
-# This is the ONLY way to display a message from a Stop hook in Claude Code.
-function Write-HookMsg($text) {
-    $json = @{ decision = "block"; reason = $text } | ConvertTo-Json -Depth 2 -Compress
-    [Console]::Out.WriteLine($json)
-    [Console]::Out.Flush()
-    exit 0
-}
+$repoRoot = (& git rev-parse --show-toplevel 2>&1 | Out-String).Trim()
+if ([string]::IsNullOrWhiteSpace($repoRoot) -or $repoRoot -like "fatal:*") { exit 0 }
 
-$repoRoot = (& git rev-parse --show-toplevel 2>$null)
-if (-not $repoRoot) { Write-HookMsg "[minimax-commit] Skipped: not in a git repo" }
-
-$status = (& git -C $repoRoot status --porcelain 2>$null) -join ''
+$status = (& git -C $repoRoot status --porcelain 2>&1 | Out-String)
 if ([string]::IsNullOrWhiteSpace($status)) { exit 0 }
 
 if ([string]::IsNullOrWhiteSpace([Environment]::GetEnvironmentVariable("MINIMAX_API_KEY", "User"))) {
-    Write-HookMsg "[minimax-commit] Skipped: MINIMAX_API_KEY not set"
+    exit 0
 }
 
-# Get diff for context
-$diffUnstaged = & git -C $repoRoot diff 2>$null
-$diffStaged = & git -C $repoRoot diff --cached 2>$null
-$diffAll = if ($diffStaged) { "STAGED:`n$diffStaged`n`nUNSTAGED:`n$diffUnstaged" } else { "UNSTAGED:`n$diffUnstaged" }
+# Get diff for context (captured, never echoed)
+$diffUnstaged = (& git -C $repoRoot diff 2>&1 | Out-String)
+$diffStaged = (& git -C $repoRoot diff --cached 2>&1 | Out-String)
+$diffAll = if ($diffStaged.Trim()) { "STAGED:`n$diffStaged`n`nUNSTAGED:`n$diffUnstaged" } else { "UNSTAGED:`n$diffUnstaged" }
 
 [Net.ServicePointManager]::SecurityProtocol = [Net.SecurityProtocolType]::Tls12
 
@@ -55,19 +50,13 @@ try {
 
         if (-not [string]::IsNullOrWhiteSpace($msg) -and $msg.Length -le 72) {
             Push-Location $repoRoot
-            & git add -A
-            & git commit -m $msg
+            $null = (& git add -A 2>&1)
+            $null = (& git commit -m $msg 2>&1)
             Pop-Location
-
-            $commitHash = (& git -C $repoRoot rev-parse --short HEAD 2>$null)
-
-            Write-HookMsg "[minimax-commit] COMMITTED -> $commitHash $msg"
-        } else {
-            Write-HookMsg "[minimax-commit] Skipped: message empty or >72 chars ('$msg')"
         }
-    } else {
-        Write-HookMsg "[minimax-commit] Failed: no text in API response"
     }
 } catch {
-    Write-HookMsg "[minimax-commit] Failed: $($_.Exception.Message)"
+    # swallow errors silently
 }
+
+exit 0
