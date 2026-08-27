@@ -185,6 +185,35 @@ export async function getVisiblePagesForUser(userId: string | undefined) {
 }
 
 /**
+ * Sidebar helper (permission-namespace scoped): returns active pages
+ * whose `requiredPermissionKey` starts with the given prefix, further
+ * filtered by what the user can access.
+ *
+ * Use this instead of `getSidebarPagesForUser(userId, pathPrefix)` when
+ * the role layout wants the sidebar scope signal to be permission-based
+ * rather than URL-based.
+ *
+ * Mirrors the original `getSidebarPagesForUser` filter chain — pages
+ * with no `requiredPermissionKey` are hidden from all sidebars.
+ */
+export async function getSidebarPagesForUserByPermission(
+  userId: string | undefined,
+  permissionKeyPrefix: string
+): Promise<PageNavDTO[]> {
+  if (!userId) return [];
+
+  const [perms, pages] = await Promise.all([
+    getUserPermissions(userId),
+    findActivePagesByPermissionKeyPrefix(permissionKeyPrefix),
+  ]);
+
+  return pages.filter((p) => {
+    if (!p.requiredPermissionKey) return false;
+    return hasPermission(perms, p.requiredPermissionKey);
+  });
+}
+
+/**
  * Admin: full list of pages (for the Pages tab). Gated by `pages.*`.
  */
 export async function getAllPagesForAdmin(): Promise<
