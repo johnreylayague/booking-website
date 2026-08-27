@@ -18,6 +18,7 @@ export default async function CashierLayout({
   const cashierPages = user
     ? await getSidebarPagesForUser(user.id, '/cashier')
     : [];
+  console.log('cashierPages:', cashierPages);
   console.log('========================================');
   console.log('CashierLayout done');
   console.log('========================================');
