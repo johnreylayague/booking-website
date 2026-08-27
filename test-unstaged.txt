@@ -1,0 +1,2 @@
+# Test file for hook verification
+This file is intentionally unstaged.
