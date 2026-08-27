@@ -52,10 +52,7 @@ export function CashierSidebar({
 
       <nav className="flex flex-col gap-1 flex-1">
         {entries.map(({ href, label, Icon }) => {
-          const isActive =
-            href === '/cashier'
-              ? pathname === '/cashier'
-              : pathname.startsWith(href);
+          const isActive = pathname === href;
 
           return (
             <Link
