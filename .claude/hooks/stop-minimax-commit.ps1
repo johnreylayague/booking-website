@@ -73,25 +73,7 @@ message: $msg
 $commitFull
 "@ | Set-Content -Path $statusFile -Encoding utf8
 
-            # Try Windows toast (BurntToast) -> fall back to msg.exe
-            $toasted = $false
-            try {
-                if (Get-Module -ListAvailable -Name BurntToast) {
-                    $toastSplat = @{
-                        Text = @("$msg", "Commit $commitHash")
-                    }
-                    try {
-                        New-BurntToastNotification @toastSplat -ErrorAction Stop | Out-Null
-                        $toasted = $true
-                    } catch {}
-                }
-            } catch {}
-
-            if (-not $toasted) {
-                try {
-                    & msg.exe * /TIME:5 "minimax-commit: $commitHash $msg" 2>$null | Out-Null
-                } catch {}
-            }
+            # (Toast notifications removed — output below is shown in the Claude Code hook channel)
         } else {
             [Console]::Out.WriteLine("[minimax-commit] Skipped: message empty or >72 chars ('$msg')")
             [Console]::Error.WriteLine("[minimax-commit] Skipped: message empty or >72 chars ('$msg')")
