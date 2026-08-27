@@ -29,7 +29,7 @@ export const PERMISSIONS = {
   BOOKINGS_UPDATE: 'bookings.update',
   BOOKINGS_DELETE: 'bookings.delete',
   BOOKINGS_ALL: 'bookings.*',
-  
+
   AVAILABILITY_VIEW: 'availability.view',
   AVAILABILITY_UPDATE: 'availability.update',
   AVAILABILITY_ALL: 'availability.*',
@@ -78,6 +78,10 @@ export const PERMISSIONS = {
   PAGES_CUSTOMER_BOOKINGS: 'pages.customer.bookings',
   PAGES_CUSTOMER_CHECKOUT: 'pages.customer.checkout',
   PAGES_STAFF: 'pages.staff',
+  PAGES_CASHIER_DASHBOARD: 'pages.cashier.dashboard',
+  PAGES_CASHIER_POS: 'pages.cashier.pos',
+  PAGES_CASHIER_BOOKINGS: 'pages.cashier.bookings',
+  PAGES_CASHIER_REVENUE: 'pages.cashier.revenue',
 } as const;
 
 export type PermissionConstant = (typeof PERMISSIONS)[keyof typeof PERMISSIONS];
