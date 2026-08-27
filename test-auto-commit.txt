@@ -1,0 +1,2 @@
+# Test file for auto-commit hook verification
+This file is used to test if the commit hook runs correctly.
