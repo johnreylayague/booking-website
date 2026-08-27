@@ -90,6 +90,23 @@ const PERMISSION_DEFINITIONS = [
     key: 'pages.customer.checkout',
   },
   { resource: 'pages', action: 'staff', key: 'pages.staff' },
+  // pages — cashier section (per-page access for cashier role)
+  {
+    resource: 'pages',
+    action: 'cashier.dashboard',
+    key: 'pages.cashier.dashboard',
+  },
+  { resource: 'pages', action: 'cashier.pos', key: 'pages.cashier.pos' },
+  {
+    resource: 'pages',
+    action: 'cashier.bookings',
+    key: 'pages.cashier.bookings',
+  },
+  {
+    resource: 'pages',
+    action: 'cashier.revenue',
+    key: 'pages.cashier.revenue',
+  },
 ] as const;
 
 /**
