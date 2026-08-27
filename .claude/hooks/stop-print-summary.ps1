@@ -4,16 +4,23 @@
 # and prints a systemMessage with a short human-style summary as it stops.
 
 $rawInput = [Console]::In.ReadToEnd()
-if ([string]::IsNullOrWhiteSpace($rawInput)) { exit 0 }
+if ([string]::IsNullOrWhiteSpace($rawInput)) {
+    "[$(Get-Date -Format 'yyyy-MM-dd HH:mm:ss')] SKIP: empty input" | Out-File -FilePath "$env:TEMP\stop-print-summary-error.log" -Append -Encoding UTF8
+    exit 0
+}
 
 try {
     $hookInput = $rawInput | ConvertFrom-Json -ErrorAction Stop
     $transcriptPath = $hookInput.transcript_path
 } catch {
+    "[$(Get-Date -Format 'yyyy-MM-dd HH:mm:ss')] SKIP: failed to parse JSON" | Out-File -FilePath "$env:TEMP\stop-print-summary-error.log" -Append -Encoding UTF8
     exit 0
 }
 
-if (-not $transcriptPath -or -not (Test-Path -LiteralPath $transcriptPath)) { exit 0 }
+if (-not $transcriptPath -or -not (Test-Path -LiteralPath $transcriptPath)) {
+    "[$(Get-Date -Format 'yyyy-MM-dd HH:mm:ss')] SKIP: transcript path missing or file not found: $transcriptPath" | Out-File -FilePath "$env:TEMP\stop-print-summary-error.log" -Append -Encoding UTF8
+    exit 0
+}
 
 # Collect every assistant text block from this session
 $assistantTexts = @()
@@ -32,14 +39,23 @@ foreach ($line in Get-Content -LiteralPath $transcriptPath -ErrorAction Silently
     }
 }
 
-if ($assistantTexts.Count -eq 0) { exit 0 }
+if ($assistantTexts.Count -eq 0) {
+    "[$(Get-Date -Format 'yyyy-MM-dd HH:mm:ss')] SKIP: no assistant texts found in transcript" | Out-File -FilePath "$env:TEMP\stop-print-summary-error.log" -Append -Encoding UTF8
+    exit 0
+}
 
 $combined = ($assistantTexts -join "`n`n")
 
-if ([string]::IsNullOrWhiteSpace($combined)) { exit 0 }
+if ([string]::IsNullOrWhiteSpace($combined)) {
+    "[$(Get-Date -Format 'yyyy-MM-dd HH:mm:ss')] SKIP: combined text is empty" | Out-File -FilePath "$env:TEMP\stop-print-summary-error.log" -Append -Encoding UTF8
+    exit 0
+}
 
 $apiKey = [Environment]::GetEnvironmentVariable("MINIMAX_API_KEY", "User")
-if ([string]::IsNullOrWhiteSpace($apiKey)) { exit 0 }
+if ([string]::IsNullOrWhiteSpace($apiKey)) {
+    "[$(Get-Date -Format 'yyyy-MM-dd HH:mm:ss')] SKIP: MINIMAX_API_KEY not set" | Out-File -FilePath "$env:TEMP\stop-print-summary-error.log" -Append -Encoding UTF8
+    exit 0
+}
 
 # Stop hooks only show JSON stdout to the user; raw text is discarded.
 function Write-HookMsg($text) {
@@ -74,11 +90,14 @@ try {
     if ($textObj -and $textObj.text) {
         $summary = $textObj.text.ToString().Trim()
         if ($summary) {
+            "[$(Get-Date -Format 'yyyy-MM-dd HH:mm:ss')] SUCCESS: $summary" | Out-File -FilePath "$env:TEMP\stop-print-summary-error.log" -Append -Encoding UTF8
             Write-HookMsg $summary
         } else {
+            "[$(Get-Date -Format 'yyyy-MM-dd HH:mm:ss')] SKIP: summary text was empty" | Out-File -FilePath "$env:TEMP\stop-print-summary-error.log" -Append -Encoding UTF8
             exit 0
         }
     } else {
+        "[$(Get-Date -Format 'yyyy-MM-dd HH:mm:ss')] SKIP: no text object in response" | Out-File -FilePath "$env:TEMP\stop-print-summary-error.log" -Append -Encoding UTF8
         exit 0
     }
 } catch {
