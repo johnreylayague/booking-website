@@ -13,6 +13,13 @@ if ([string]::IsNullOrWhiteSpace([Environment]::GetEnvironmentVariable("MINIMAX_
     exit 0
 }
 
+# Emit a systemMessage to Claude Code. Stop hooks only show JSON stdout to the user;
+# raw text is discarded, so every user-visible message must go through this helper.
+function Write-HookMsg($text) {
+    $json = @{ systemMessage = $text } | ConvertTo-Json -Depth 2 -Compress
+    [Console]::Out.WriteLine($json)
+}
+
 # Get diff for context
 $diffUnstaged = & git -C $repoRoot diff 2>$null
 $diffStaged = & git -C $repoRoot diff --cached 2>$null
@@ -56,7 +63,7 @@ try {
 
             $banner = "========================================`n  [minimax-commit] COMMITTED`n  -> $commitHash $msg`n========================================"
 
-            [Console]::Out.WriteLine($banner)
+            Write-HookMsg $banner
             [Console]::Error.WriteLine($banner)
 
             # Persist last-commit status file so user can `cat` anytime
@@ -75,15 +82,15 @@ $commitFull
 
             # (Toast notifications removed — output below is shown in the Claude Code hook channel)
         } else {
-            [Console]::Out.WriteLine("[minimax-commit] Skipped: message empty or >72 chars ('$msg')")
+            Write-HookMsg "[minimax-commit] Skipped: message empty or >72 chars ('$msg')"
             [Console]::Error.WriteLine("[minimax-commit] Skipped: message empty or >72 chars ('$msg')")
         }
     } else {
-        [Console]::Out.WriteLine("[minimax-commit] Failed: no text in API response")
+        Write-HookMsg "[minimax-commit] Failed: no text in API response"
         [Console]::Error.WriteLine("[minimax-commit] Failed: no text in API response")
     }
 } catch {
-    [Console]::Out.WriteLine("[minimax-commit] Failed: $($_.Exception.Message)")
+    Write-HookMsg "[minimax-commit] Failed: $($_.Exception.Message)"
     [Console]::Error.WriteLine("[minimax-commit] Failed: $($_.Exception.Message)")
 }
 
