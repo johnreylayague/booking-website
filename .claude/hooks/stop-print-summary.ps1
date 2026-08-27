@@ -1,8 +1,8 @@
 # .claude/hooks/stop-print-summary.ps1
 #
-# Stop hook: inject a session-summary prompt into Claude's context — but only
-# when the LAST assistant message included a tool call. Plain chat replies
-# never trigger, so the recap doesn't loop.
+# Stop hook: reads the transcript, extracts what was done this session,
+# and prints a systemMessage so Claude shows a brief summary to the user
+# as it stops.
 
 $rawInput = [Console]::In.ReadToEnd()
 if ([string]::IsNullOrWhiteSpace($rawInput)) { exit 0 }
@@ -16,9 +16,8 @@ try {
 
 if (-not $transcriptPath -or -not (Test-Path -LiteralPath $transcriptPath)) { exit 0 }
 
-# Walk the transcript once and remember only the LAST assistant entry.
-# Earlier turns are irrelevant — we only care whether *this turn* used tools.
-$lastAssistant = $null
+# Collect all assistant messages from this session (the current stop event's transcript)
+$assistantMessages = @()
 foreach ($line in Get-Content -LiteralPath $transcriptPath -ErrorAction SilentlyContinue) {
     $line = $line.Trim()
     if ([string]::IsNullOrEmpty($line)) { continue }
@@ -26,30 +25,45 @@ foreach ($line in Get-Content -LiteralPath $transcriptPath -ErrorAction Silently
         $entry = $line | ConvertFrom-Json -ErrorAction Stop
     } catch { continue }
     if ($entry.type -eq 'assistant' -and $entry.message -and $entry.message.content) {
-        $lastAssistant = $entry
+        $assistantMessages += $entry
     }
 }
 
-if (-not $lastAssistant) { exit 0 }
+if ($assistantMessages.Count -eq 0) { exit 0 }
 
-$hasToolUse = $lastAssistant.message.content | Where-Object { $_.type -eq 'tool_use' }
-if (-not $hasToolUse) { exit 0 }
+# Use the last assistant message as the basis for the summary
+$lastAssistant = $assistantMessages[-1]
 
-$prompt = @"
-Quick session summary. Write 3-6 short bullets covering:
-- What was created, changed, or removed this session
-- Key decisions made (tooling, approach, scope)
-- Anything still pending or worth following up
+# Build a concise description of what was done
+$summaryParts = @()
 
-Keep it brief and grounded in what actually happened in this conversation. Don't speculate or reference prior sessions. Output just the bullets, no preamble or headings.
-"@
+# Tool uses
+$toolUses = $lastAssistant.message.content | Where-Object { $_.type -eq 'tool_use' } | Select-Object -First 10
+if ($toolUses) {
+    $tools = $toolUses | ForEach-Object { $_.name } | Sort-Object -Unique
+    $summaryParts += "Tools used: $($tools -join ', ')"
+}
+
+# Text content (assistant's actual response)
+$textParts = $lastAssistant.message.content | Where-Object { $_.type -eq 'text' } | Select-Object -First 1
+if ($textParts -and $textParts.text) {
+    $text = $textParts.text.ToString().Trim()
+    if ($text.Length -gt 300) {
+        $text = $text.Substring(0, 297) + "..."
+    }
+    if ($text) {
+        $summaryParts += "Last response: $text"
+    }
+}
+
+if ($summaryParts.Count -eq 0) { exit 0 }
+
+$summary = $summaryParts -join "`n"
 
 $response = @{
-    continue           = $true
-    hookSpecificOutput = @{
-        hookEventName     = 'Stop'
-        additionalContext = $prompt
-    }
-}
-[Console]::Out.WriteLine(($response | ConvertTo-Json -Depth 5 -Compress))
+    systemMessage = $summary
+    continue      = $false
+} | ConvertTo-Json -Depth 5 -Compress
+
+[Console]::Out.WriteLine($response)
 exit 0
