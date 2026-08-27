@@ -67,6 +67,9 @@ export default async function ProtectedLayout({
     }
   } else if (result.type === ActionResult.FORBIDDEN) {
     denyRedirect = FORBIDDEN_PATH;
+  } else {
+    // Unexpected result — fail closed: don't render children on an unknown outcome.
+    denyRedirect = FORBIDDEN_PATH;
   }
 
   if (denyRedirect) {
