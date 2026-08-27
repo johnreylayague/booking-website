@@ -75,8 +75,19 @@ const PERMISSION_DEFINITIONS = [
   },
   { resource: 'pages', action: 'admin.bookings', key: 'pages.admin.bookings' },
   { resource: 'pages', action: 'admin.courts', key: 'pages.admin.courts' },
+  {
+    resource: 'pages',
+    action: 'admin.operating-hours',
+    key: 'pages.admin.operating-hours',
+  },
   { resource: 'pages', action: 'admin.pages', key: 'pages.admin.pages' },
   { resource: 'pages', action: 'admin.rbac', key: 'pages.admin.rbac' },
+  {
+    resource: 'pages',
+    action: 'admin.sport-types',
+    key: 'pages.admin.sport-types',
+  },
+  { resource: 'pages', action: 'admin.venues', key: 'pages.admin.venues' },
   { resource: 'pages', action: 'customer', key: 'pages.customer' },
   { resource: 'pages', action: 'customer.*', key: 'pages.customer.*' },
   {
@@ -89,7 +100,22 @@ const PERMISSION_DEFINITIONS = [
     action: 'customer.checkout',
     key: 'pages.customer.checkout',
   },
+  {
+    resource: 'pages',
+    action: 'customer.dashboard',
+    key: 'pages.customer.dashboard',
+  },
+  {
+    resource: 'pages',
+    action: 'customer.profile',
+    key: 'pages.customer.profile',
+  },
   { resource: 'pages', action: 'staff', key: 'pages.staff' },
+  {
+    resource: 'pages',
+    action: 'staff.dashboard',
+    key: 'pages.staff.dashboard',
+  },
   // pages — cashier section (per-page access for cashier role)
   {
     resource: 'pages',
@@ -145,8 +171,9 @@ const ROLE_PERMISSION_KEYS = {
     'rbac.*',
     'pages.admin.*',
     'pages.staff',
-    'pages.venues',
-    'pages.sport-types',
+    'pages.staff.dashboard',
+    'pages.customer.dashboard',
+    'pages.customer.profile',
     'availability.*',
   ],
   staff: [
@@ -157,6 +184,7 @@ const ROLE_PERMISSION_KEYS = {
     'profile.update',
     'staff.access',
     'pages.staff',
+    'pages.staff.dashboard',
   ],
   cashier: [
     'cashier.access',
@@ -423,11 +451,27 @@ async function main() {
           sortOrder: 1,
           icon: 'log-in',
         },
+        {
+          pathPattern: '/auth/admin/login',
+          displayName: 'Admin Login',
+          requiredPermissionId: permissionIdByKey.get('pages.admin') ?? null,
+          routeType: 'UI',
+          sortOrder: 5,
+          icon: 'log-in',
+        },
+        {
+          pathPattern: '/auth/staff/login',
+          displayName: 'Staff Login',
+          requiredPermissionId: permissionIdByKey.get('pages.staff') ?? null,
+          routeType: 'UI',
+          sortOrder: 7,
+          icon: 'log-in',
+        },
         // Admin
         {
           pathPattern: '/admin',
           displayName: 'Dashboard',
-          requiredPermissionId: permissionIdByKey.get('admin.access') ?? null,
+          requiredPermissionId: permissionIdByKey.get('pages.admin.*') ?? null,
           routeType: 'UI',
           sortOrder: 10,
           icon: 'dashboard',
@@ -435,7 +479,8 @@ async function main() {
         {
           pathPattern: '/admin/courts',
           displayName: 'Manage Courts',
-          requiredPermissionId: permissionIdByKey.get('pages.courts') ?? null,
+          requiredPermissionId:
+            permissionIdByKey.get('pages.admin.courts') ?? null,
           routeType: 'UI',
           sortOrder: 20,
           icon: 'settings',
@@ -443,7 +488,8 @@ async function main() {
         {
           pathPattern: '/admin/courts/*',
           displayName: 'Court Detail',
-          requiredPermissionId: permissionIdByKey.get('pages.courts') ?? null,
+          requiredPermissionId:
+            permissionIdByKey.get('pages.admin.courts') ?? null,
           routeType: 'UI',
           sortOrder: 21,
           icon: 'settings',
@@ -451,7 +497,8 @@ async function main() {
         {
           pathPattern: '/admin/venues',
           displayName: 'Manage Venues',
-          requiredPermissionId: permissionIdByKey.get('pages.venues') ?? null,
+          requiredPermissionId:
+            permissionIdByKey.get('pages.admin.venues') ?? null,
           routeType: 'UI',
           sortOrder: 22,
           icon: 'map-pin',
@@ -460,7 +507,7 @@ async function main() {
           pathPattern: '/admin/sport-types',
           displayName: 'Manage Sport Types',
           requiredPermissionId:
-            permissionIdByKey.get('pages.sport-types') ?? null,
+            permissionIdByKey.get('pages.admin.sport-types') ?? null,
           routeType: 'UI',
           sortOrder: 23,
           icon: 'tag',
@@ -469,7 +516,7 @@ async function main() {
           pathPattern: '/admin/availability',
           displayName: 'Availability',
           requiredPermissionId:
-            permissionIdByKey.get('pages.availability') ?? null,
+            permissionIdByKey.get('pages.admin.availability') ?? null,
           routeType: 'UI',
           sortOrder: 30,
           icon: 'calendar',
@@ -478,7 +525,7 @@ async function main() {
           pathPattern: '/admin/operating-hours',
           displayName: 'Operating Hours',
           requiredPermissionId:
-            permissionIdByKey.get('pages.availability') ?? null,
+            permissionIdByKey.get('pages.admin.operating-hours') ?? null,
           routeType: 'UI',
           sortOrder: 31,
           icon: 'clock',
@@ -486,7 +533,8 @@ async function main() {
         {
           pathPattern: '/admin/bookings',
           displayName: 'Bookings',
-          requiredPermissionId: permissionIdByKey.get('pages.bookings') ?? null,
+          requiredPermissionId:
+            permissionIdByKey.get('pages.admin.bookings') ?? null,
           routeType: 'UI',
           sortOrder: 40,
           icon: 'list-ordered',
@@ -494,7 +542,8 @@ async function main() {
         {
           pathPattern: '/admin/rbac',
           displayName: 'Roles & Permissions',
-          requiredPermissionId: permissionIdByKey.get('pages.rbac') ?? null,
+          requiredPermissionId:
+            permissionIdByKey.get('pages.admin.rbac') ?? null,
           routeType: 'UI',
           sortOrder: 50,
           icon: 'shield',
@@ -502,16 +551,26 @@ async function main() {
         {
           pathPattern: '/admin/pages',
           displayName: 'Pages',
-          requiredPermissionId: permissionIdByKey.get('pages.rbac') ?? null,
+          requiredPermissionId:
+            permissionIdByKey.get('pages.admin.pages') ?? null,
           routeType: 'UI',
           sortOrder: 60,
           icon: 'file-text',
+        },
+        {
+          pathPattern: '/admin/*',
+          displayName: 'Admin Catch-all',
+          requiredPermissionId: permissionIdByKey.get('pages.admin.*') ?? null,
+          routeType: 'UI',
+          sortOrder: 65,
+          icon: 'shield',
         },
         // Staff
         {
           pathPattern: '/staff',
           displayName: 'Staff Home',
-          requiredPermissionId: permissionIdByKey.get('staff.access') ?? null,
+          requiredPermissionId:
+            permissionIdByKey.get('pages.staff.dashboard') ?? null,
           routeType: 'UI',
           sortOrder: 70,
           icon: 'briefcase',
@@ -558,7 +617,7 @@ async function main() {
           pathPattern: '/customer',
           displayName: 'Account',
           requiredPermissionId:
-            permissionIdByKey.get('customers.access') ?? null,
+            permissionIdByKey.get('pages.customer.dashboard') ?? null,
           routeType: 'UI',
           sortOrder: 80,
           icon: 'user',
@@ -567,7 +626,7 @@ async function main() {
           pathPattern: '/customer/bookings',
           displayName: 'My Bookings',
           requiredPermissionId:
-            permissionIdByKey.get('customers.access') ?? null,
+            permissionIdByKey.get('pages.customer.bookings') ?? null,
           routeType: 'UI',
           sortOrder: 81,
           icon: 'calendar',
@@ -575,10 +634,28 @@ async function main() {
         {
           pathPattern: '/customer/profile',
           displayName: 'Profile',
-          requiredPermissionId: permissionIdByKey.get('profile.update') ?? null,
+          requiredPermissionId:
+            permissionIdByKey.get('pages.customer.profile') ?? null,
           routeType: 'UI',
           sortOrder: 82,
           icon: 'user',
+        },
+        // Public
+        {
+          pathPattern: '/courts/*',
+          displayName: 'Court Detail',
+          requiredPermissionId: permissionIdByKey.get('pages.courts') ?? null,
+          routeType: 'UI',
+          sortOrder: 90,
+          icon: 'building',
+        },
+        {
+          pathPattern: '/forbidden',
+          displayName: 'Forbidden',
+          requiredPermissionId: null,
+          routeType: 'UI',
+          sortOrder: 100,
+          icon: 'ban',
         },
         // API (excluded from the gate; better-auth handles its own auth)
         {

@@ -1,12 +1,18 @@
 import { type SessionUserDTO } from '@/data/auth';
-import { requirePageAccess } from '@/services/page-service';
+import {
+  requirePageAccess,
+  getSidebarPagesForUserByPermission,
+} from '@/services/page-service';
 import { ActionResult } from '@/utils/action-result';
 import { PROTECTED_PREFIXES } from '@/constants/routes';
+import { PERMISSIONS } from '@/constants/permissions';
 import { GuestNavbar } from './guest-navbar';
 import { AuthedNavbar } from './authed-navbar';
+import type { PageNavDTO } from '@/types/page';
 
 export async function Navbar() {
   let user: SessionUserDTO | null = null;
+  let pages: PageNavDTO[] = [];
   let isGuest = false;
 
   // Same gate the protected layout runs, so the navbar can never advertise
@@ -28,5 +34,15 @@ export async function Navbar() {
 
   if (isGuest || !user) return <GuestNavbar />;
 
-  return <AuthedNavbar user={user} />;
+  // Sidebar scope is keyed off the `pages.customer.*` permission namespace
+  // (see `getSidebarPagesForUserByPermission`), so renaming/moving a customer
+  // route does not silently drop its navbar entry.
+  const sidebar = await getSidebarPagesForUserByPermission(
+    PERMISSIONS.PAGES_CUSTOMER_NAMESPACE
+  );
+  if (sidebar.type === ActionResult.SUCCESS) {
+    pages = sidebar.data.pages;
+  }
+
+  return <AuthedNavbar user={user} pages={pages} />;
 }
