@@ -76,22 +76,6 @@ try {
             Write-CLog "SUCCESS: $commitHash $msg"
             Write-HookMsg $banner
             [Console]::Error.WriteLine($banner)
-
-            # Persist last-commit status file so user can `cat` anytime
-            $statusDir = Join-Path $repoRoot ".claude"
-            if (-not (Test-Path $statusDir)) { New-Item -ItemType Directory -Path $statusDir -Force | Out-Null }
-            $statusFile = Join-Path $statusDir ".last-commit.txt"
-            $timestamp = (Get-Date).ToString("yyyy-MM-dd HH:mm:ss")
-            @"
-# Last commit (auto-written by stop-minimax-commit hook)
-# $timestamp
-hash:    $commitHash
-message: $msg
-
-$commitFull
-"@ | Set-Content -Path $statusFile -Encoding utf8
-
-            # (Toast notifications removed — output below is shown in the Claude Code hook channel)
         } else {
             Write-CLog "SKIP: message empty or >72 chars ('$msg')"
             Write-HookMsg "[minimax-commit] Skipped: message empty or >72 chars ('$msg')"
