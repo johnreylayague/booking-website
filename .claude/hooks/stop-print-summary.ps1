@@ -81,7 +81,11 @@ $body = @{
 try {
     $raw = Invoke-WebRequest -Uri "https://api.minimax.io/anthropic/v1/messages" `
         -Method Post `
-        -Headers @{ "x-api-key" = $apiKey; "Content-Type" = "application/json" } `
+        -Headers @{
+            "x-api-key"         = $apiKey
+            "Content-Type"      = "application/json"
+            "anthropic-version" = "2023-06-01"
+        } `
         -Body $body `
         -TimeoutSec 30 `
         -UseBasicParsing
@@ -105,7 +109,14 @@ try {
 } catch {
     $errMsg = $_.Exception.Message
     $logPath = "$env:TEMP\stop-print-summary-error.log"
-    "[$(Get-Date -Format 'yyyy-MM-dd HH:mm:ss')] ERROR: $errMsg" | Out-File -FilePath $logPath -Append -Encoding UTF8
+    $respBody = ""
+    try {
+        $respStream = $_.Exception.Response.GetResponseStream()
+        $reader = New-Object System.IO.StreamReader($respStream)
+        $respBody = $reader.ReadToEnd()
+        $reader.Close()
+    } catch {}
+    "[$(Get-Date -Format 'yyyy-MM-dd HH:mm:ss')] ERROR: $errMsg | body: $respBody" | Out-File -FilePath $logPath -Append -Encoding UTF8
     Write-HookMsg "[stop-summary] Failed: $errMsg"
     exit 0
 }
