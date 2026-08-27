@@ -82,6 +82,9 @@ try {
         exit 0
     }
 } catch {
+    $errMsg = $_.Exception.Message
+    $logPath = "$env:TEMP\stop-print-summary-error.log"
+    "[$(Get-Date -Format 'yyyy-MM-dd HH:mm:ss')] ERROR: $errMsg" | Out-File -FilePath $logPath -Append -Encoding UTF8
     exit 0
 }
 
