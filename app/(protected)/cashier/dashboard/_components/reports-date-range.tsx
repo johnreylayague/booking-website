@@ -15,12 +15,8 @@ import {
 import { Separator } from '@/components/ui/separator';
 import { cn } from '@/lib/utils';
 
-import {
-  parseISODate,
-  toISODate,
-  startOfToday,
-  daysAgo,
-} from '../_lib/reports-range-helpers';
+import { startOfToday, daysAgo } from '../_lib/reports-range-helpers';
+import { phtMidnight, formatYmdPht } from '@/utils/date-format';
 
 const PRESETS = [
   {
@@ -60,8 +56,8 @@ export function ReportsDateRange({ from, to }: { from: string; to: string }) {
   const searchParams = useSearchParams();
 
   const selected: DateRange = {
-    from: parseISODate(from),
-    to: parseISODate(to),
+    from: phtMidnight(from),
+    to: phtMidnight(to),
   };
 
   const [open, setOpen] = useState(false);
@@ -70,8 +66,8 @@ export function ReportsDateRange({ from, to }: { from: string; to: string }) {
   function applyRange(range: DateRange) {
     if (!range.from || !range.to) return;
     const params = new URLSearchParams(searchParams.toString());
-    params.set('from', toISODate(range.from));
-    params.set('to', toISODate(range.to));
+    params.set('from', formatYmdPht(range.from));
+    params.set('to', formatYmdPht(range.to));
     setOpen(false);
     router.push(`${pathname}?${params.toString()}`);
   }
@@ -87,7 +83,7 @@ export function ReportsDateRange({ from, to }: { from: string; to: string }) {
 
   const activePreset = PRESETS.find((p) => {
     const r = p.range();
-    return toISODate(r.from) === from && toISODate(r.to) === to;
+    return formatYmdPht(r.from) === from && formatYmdPht(r.to) === to;
   })?.label;
 
   const handleOpenChange = (next: boolean) => {
