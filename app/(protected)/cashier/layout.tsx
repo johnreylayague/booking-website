@@ -1,10 +1,14 @@
 import { CashierSidebar } from '@/app/(protected)/cashier/_components/cashier-sidebar';
 import { getSessionUserDTO } from '@/services/page-service';
-import { getSidebarPagesForUser } from '@/services/page-service';
+import { getSidebarPagesForUserByPermission } from '@/services/page-service';
 
 /**
  * Cashier chrome. The shared parent layout (app/(protected)/layout.tsx) has
  * already run `requirePageAccess(pathname)` — this layout only renders UI.
+ *
+ * Sidebar scope is keyed off the `pages.cashier.*` permission namespace
+ * (see `getSidebarPagesForUserByPermission`), not the `/cashier` URL prefix,
+ * so renaming/moving a cashier route does not silently drop its sidebar entry.
  */
 export default async function CashierLayout({
   children,
@@ -16,7 +20,7 @@ export default async function CashierLayout({
   console.log('========================================');
   const user = await getSessionUserDTO();
   const cashierPages = user
-    ? await getSidebarPagesForUser(user.id, '/cashier')
+    ? await getSidebarPagesForUserByPermission(user.id, 'pages.cashier.')
     : [];
   console.log('cashierPages:', cashierPages);
   console.log('========================================');
