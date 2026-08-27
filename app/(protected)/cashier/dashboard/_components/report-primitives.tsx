@@ -2,10 +2,6 @@
 
 import { cn } from '@/lib/utils';
 
-import { money, moneyShort } from '../_lib/report-formatters';
-
-export { money, moneyShort };
-
 export function Figure({
   children,
   className,

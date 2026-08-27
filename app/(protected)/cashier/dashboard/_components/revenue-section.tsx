@@ -2,7 +2,8 @@
 
 import { Card, CardContent } from '@/components/ui/card';
 import type { RevenueSummary } from '@/data/report-dto';
-import { Eyebrow, Figure, money } from './report-primitives';
+import { Eyebrow, Figure } from './report-primitives';
+import { money } from '../_lib/report-formatters';
 
 // Color appears ONLY on the figure values and the share bars that
 // measure them. Tile chrome (borders, eyebrows, background) stays

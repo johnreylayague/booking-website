@@ -26,7 +26,8 @@ import {
 } from '@/components/ui/table';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import type { DailySalesRow } from '@/data/report-dto';
-import { EmptyNote, Figure, money, moneyShort } from './report-primitives';
+import { EmptyNote, Figure } from './report-primitives';
+import { money, moneyShort } from '../_lib/report-formatters';
 
 // Color appears ONLY on the bar fill (amber→blue gradient) and the
 // best-day figure (oxblood). Card chrome and table styling stay neutral.

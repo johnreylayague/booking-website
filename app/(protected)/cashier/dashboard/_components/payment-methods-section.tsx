@@ -15,7 +15,8 @@ import {
   type ChartConfig,
 } from '@/components/ui/chart';
 import type { PaymentMethodRow } from '@/data/report-dto';
-import { EmptyNote, Figure, Swatch, money } from './report-primitives';
+import { EmptyNote, Figure, Swatch } from './report-primitives';
+import { money } from '../_lib/report-formatters';
 
 // Cash → chalk-amber (the warm counter money). GCash → scoreboard-blue
 // (the brand-evocative digital register). Maya → maya-teal. Card →

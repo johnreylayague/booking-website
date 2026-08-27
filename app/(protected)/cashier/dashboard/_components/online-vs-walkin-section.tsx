@@ -8,7 +8,8 @@ import {
   CardTitle,
 } from '@/components/ui/card';
 import type { OnlineVsWalkinRow } from '@/data/report-dto';
-import { EmptyNote, Figure, Swatch, money } from './report-primitives';
+import { EmptyNote, Figure, Swatch } from './report-primitives';
+import { money } from '../_lib/report-formatters';
 
 const CHANNEL = {
   // Online → scoreboard-blue (digital/remote). Walk-in → court-grass
