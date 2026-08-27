@@ -1,6 +1,6 @@
 import { AdminSidebar } from '@/app/(protected)/admin/_components/admin-sidebar';
 import { getSessionUserDTO } from '@/services/page-service';
-import { getVisiblePagesForUser } from '@/services/page-service';
+import { getSidebarPagesForUser } from '@/services/page-service';
 
 /**
  * Admin chrome. The shared parent layout (app/(protected)/layout.tsx) has
@@ -12,15 +12,12 @@ export default async function AdminLayout({
   children: React.ReactNode;
 }) {
   const user = await getSessionUserDTO();
-  const visiblePages = user ? await getVisiblePagesForUser(user.id) : [];
-  const visibleHrefs = Array.from(
-    new Set(visiblePages.map((p) => p.pathPattern))
-  );
+  const adminPages = await getSidebarPagesForUser(user?.id);
+
   return (
     <div className="flex min-h-screen">
       <AdminSidebar
-        visibleHrefs={visibleHrefs}
-        pages={visiblePages}
+        pages={adminPages}
         userName={user?.name}
         userEmail={user?.email}
       />
