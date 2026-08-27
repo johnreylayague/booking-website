@@ -3,23 +3,21 @@
 # # Stop hook: when there are pending git changes, generate a Conventional Commits
 # # message via MiniMax API and auto-commit immediately. No user action needed.
 
-# Emit a systemMessage to Claude Code. Stop hooks only show JSON stdout to the user;
-# raw text is discarded, so every user-visible message must go through this helper.
+# Stop hooks: exit 0 keeps Claude running. stdout JSON is not displayed unless we block.
+# Write to stderr (Console.Error) so the message reaches the terminal transcript without halting Claude.
 function Write-HookMsg($text) {
-    $json = @{ systemMessage = $text } | ConvertTo-Json -Depth 2 -Compress
-    [Console]::Out.WriteLine($json)
-    [Console]::Out.Flush()
+    [Console]::Error.WriteLine("[minimax-commit] $text")
+    [Console]::Error.Flush()
 }
 
 $repoRoot = (& git rev-parse --show-toplevel 2>$null)
-if (-not $repoRoot) { Write-HookMsg "[minimax-commit] Skipped: not in a git repo"; exit 0 }
+if (-not $repoRoot) { Write-HookMsg "[minimax-commit] Skipped: not in a git repo" }
 
 $status = (& git -C $repoRoot status --porcelain 2>$null) -join ''
-if ([string]::IsNullOrWhiteSpace($status)) { Write-HookMsg "[minimax-commit] Skipped: no pending changes"; exit 0 }
+if ([string]::IsNullOrWhiteSpace($status)) { exit 0 }
 
 if ([string]::IsNullOrWhiteSpace([Environment]::GetEnvironmentVariable("MINIMAX_API_KEY", "User"))) {
     Write-HookMsg "[minimax-commit] Skipped: MINIMAX_API_KEY not set"
-    exit 0
 }
 
 # Get diff for context
@@ -71,5 +69,3 @@ try {
 } catch {
     Write-HookMsg "[minimax-commit] Failed: $($_.Exception.Message)"
 }
-
-exit 0
