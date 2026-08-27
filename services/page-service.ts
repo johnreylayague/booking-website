@@ -227,23 +227,47 @@ export async function getVisiblePagesForUser(userId: string | undefined) {
  * Mirrors the original `getSidebarPagesForUser` filter chain — pages
  * with no `requiredPermissionKey` are hidden from all sidebars.
  */
+type SidebarResult =
+  | SuccessResult<{ user: SessionUserDTO; pages: PageNavDTO[] }>
+  | UnexpectedResult;
+
 export async function getSidebarPagesForUserByPermission(
   permissionKeyPrefix: string
-): Promise<{ user: SessionUserDTO | null; pages: PageNavDTO[] }> {
-  const user = await getSessionUserDTO();
-  if (!user) return { user: null, pages: [] };
+): Promise<SidebarResult> {
+  try {
+    const user = await getSessionUserDTO();
+    if (!user) {
+      return {
+        type: ActionResult.UNEXPECTED,
+        data: null,
+        message:
+          'No session in sidebar helper (parent layout should have gated).',
+      };
+    }
 
-  const [perms, pages] = await Promise.all([
-    getUserPermissions(user.id),
-    findActivePagesByPermissionKeyPrefix(permissionKeyPrefix),
-  ]);
+    const [perms, pages] = await Promise.all([
+      getUserPermissions(user.id),
+      findActivePagesByPermissionKeyPrefix(permissionKeyPrefix),
+    ]);
 
-  const visible = pages.filter((p) => {
-    if (!p.requiredPermissionKey) return false;
-    return hasPermission(perms, p.requiredPermissionKey);
-  });
+    const visible = pages.filter((p) => {
+      if (!p.requiredPermissionKey) return false;
+      return hasPermission(perms, p.requiredPermissionKey);
+    });
 
-  return { user, pages: visible };
+    return {
+      type: ActionResult.SUCCESS,
+      data: { user, pages: visible },
+      message: 'Sidebar loaded.',
+    };
+  } catch (error) {
+    return {
+      type: ActionResult.UNEXPECTED,
+      data: null,
+      message:
+        error instanceof Error ? error.message : 'Failed to load sidebar.',
+    };
+  }
 }
 
 /**

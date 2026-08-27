@@ -1,6 +1,8 @@
 import { CashierSidebar } from '@/app/(protected)/cashier/_components/cashier-sidebar';
+import { CashierSidebarError } from '@/app/(protected)/cashier/_components/cashier-sidebar-error';
 import { PERMISSIONS } from '@/constants/permissions';
 import { getSidebarPagesForUserByPermission } from '@/services/page-service';
+import { ActionResult } from '@/utils/action-result';
 
 /**
  * Cashier chrome. The shared parent layout (app/(protected)/layout.tsx) has
@@ -15,18 +17,21 @@ export default async function CashierLayout({
 }: {
   children: React.ReactNode;
 }) {
-  const { user, pages: cashierPages } =
-    await getSidebarPagesForUserByPermission(
-      PERMISSIONS.PAGES_CASHIER_NAMESPACE
-    );
+  const result = await getSidebarPagesForUserByPermission(
+    PERMISSIONS.PAGES_CASHIER_NAMESPACE
+  );
 
   return (
     <div className="flex min-h-screen">
-      <CashierSidebar
-        pages={cashierPages}
-        userName={user?.name}
-        userEmail={user?.email}
-      />
+      {result.type === ActionResult.SUCCESS ? (
+        <CashierSidebar
+          pages={result.data.pages}
+          userName={result.data.user.name}
+          userEmail={result.data.user.email}
+        />
+      ) : (
+        <CashierSidebarError message={result.message} />
+      )}
       <div className="flex-1 p-8 overflow-auto">{children}</div>
     </div>
   );
