@@ -30,11 +30,13 @@ export default async function CashierReportsPage({ searchParams }: PageProps) {
   if (result.type === ActionResult.UNAUTHORIZED) {
     return <SessionExpired loginHref={CASHIER_LOGIN_HREF} />;
   }
+
   if (result.type === ActionResult.FORBIDDEN) {
     return (
       <ReportsError message="You do not have permission to view reports." />
     );
   }
+
   if (result.type === ActionResult.UNEXPECTED) {
     return <ReportsError message={result.message} />;
   }
