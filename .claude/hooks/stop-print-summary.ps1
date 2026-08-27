@@ -34,11 +34,7 @@ foreach ($line in Get-Content -LiteralPath $transcriptPath -ErrorAction Silently
 
 if ($assistantTexts.Count -eq 0) { exit 0 }
 
-# Cap input to avoid blowing token limits
 $combined = ($assistantTexts -join "`n`n")
-if ($combined.Length -gt 12000) {
-    $combined = $combined.Substring(0, 12000) + "`n...[truncated]"
-}
 
 if ([string]::IsNullOrWhiteSpace($combined)) { exit 0 }
 
