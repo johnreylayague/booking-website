@@ -4,6 +4,7 @@ import { useState } from 'react';
 import { useRouter, usePathname, useSearchParams } from 'next/navigation';
 import type { DateRange } from 'react-day-picker';
 import { format, differenceInCalendarDays } from 'date-fns';
+import { TZDate } from '@date-fns/tz';
 import { CalendarIcon } from 'lucide-react';
 import { Button, buttonVariants } from '@/components/ui/button';
 import { Calendar } from '@/components/ui/calendar';
@@ -17,6 +18,7 @@ import { cn } from '@/lib/utils';
 
 import { startOfToday, daysAgo } from '../_lib/reports-range-helpers';
 import { phtMidnight, formatYmdPht } from '@/utils/date-format';
+import { TIME_ZONE } from '@/constants/timezone';
 
 const PRESETS = [
   {
@@ -35,7 +37,10 @@ const PRESETS = [
     label: 'This month',
     range: () => {
       const now = startOfToday();
-      return { from: new Date(now.getFullYear(), now.getMonth(), 1), to: now };
+      return {
+        from: new TZDate(now.getFullYear(), now.getMonth(), 1, TIME_ZONE),
+        to: now,
+      };
     },
   },
   {
@@ -43,8 +48,8 @@ const PRESETS = [
     range: () => {
       const now = startOfToday();
       return {
-        from: new Date(now.getFullYear(), now.getMonth() - 1, 1),
-        to: new Date(now.getFullYear(), now.getMonth(), 0),
+        from: new TZDate(now.getFullYear(), now.getMonth() - 1, 1, TIME_ZONE),
+        to: new TZDate(now.getFullYear(), now.getMonth(), 0, TIME_ZONE),
       };
     },
   },
