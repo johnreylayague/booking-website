@@ -63,3 +63,4 @@ prisma/generated
 # Cursor local tooling scratch (e.g. mysql-mcp-request.json)
 /.cursor/
 .claude/worktrees/
+.claude/.last-commit.txt
