@@ -11,6 +11,7 @@ import {
 } from '@/services/permission-service';
 import {
   findActivePageByPath,
+  findActivePagesByPrefix,
   findAllActivePages,
   findAllPages,
   findPagesPaginated,
@@ -144,27 +145,42 @@ export async function requirePageAccess(
 // ─────────────────────────────────────────────────────────────────────────────
 
 /**
- * Sidebar helper: returns the active pages visible to the given user.
- * Used by the admin sidebar to render the nav.
+ * Sidebar helper: returns active pages visible to the given user, optionally
+ * scoped to a single path prefix (e.g. `/cashier`).
  *
- * Shares the same predicate as the gate (permission) so the sidebar
- * cannot drift from what the gate actually allows.
+ * Combines two filters:
+ *   1. Permission — same rule as the previous `getVisiblePagesForUser`:
+ *      a page appears iff the user has its required permission. Pages with
+ *      no `requiredPermissionKey` are hidden from all sidebars.
+ *   2. Prefix — when provided, restricts to pages whose `pathPattern` equals
+ *      the prefix or starts with `prefix + '/'`.
+ *
+ * Pass `prefix = undefined` for a global list (admin's case).
  */
-export async function getVisiblePagesForUser(userId: string | undefined) {
-  const pages = await findAllActivePages();
-
-  // Strict sidebar semantics: a page appears in the sidebar iff the user
-  // has its required permission. Pages with no `requiredPermissionKey`
-  // (null) are NOT shown to anyone — they remain reachable by direct URL
-  // through `requirePageAccess`, but the sidebar stops advertising them.
+export async function getSidebarPagesForUser(
+  userId: string | undefined,
+  prefix?: string
+): Promise<PageNavDTO[]> {
   if (!userId) return [];
 
-  const perms = await getUserPermissions(userId);
+  const [perms, pages] = await Promise.all([
+    getUserPermissions(userId),
+    prefix ? findActivePagesByPrefix(prefix) : findAllActivePages(),
+  ]);
 
   return pages.filter((p) => {
     if (!p.requiredPermissionKey) return false;
     return hasPermission(perms, p.requiredPermissionKey);
   });
+}
+
+/**
+ * Back-compat wrapper. Same as `getSidebarPagesForUser(id)` without prefix.
+ * Kept so existing callers (actions, admin Pages tab, anything we missed)
+ * don't break.
+ */
+export async function getVisiblePagesForUser(userId: string | undefined) {
+  return getSidebarPagesForUser(userId);
 }
 
 /**
