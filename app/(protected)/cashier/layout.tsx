@@ -11,6 +11,10 @@ import { ActionResult } from '@/utils/action-result';
  * Sidebar scope is keyed off the `pages.cashier.*` permission namespace
  * (see `getSidebarPagesForUserByPermission`), not the `/cashier` URL prefix,
  * so renaming/moving a cashier route does not silently drop its sidebar entry.
+ *
+ * Defensive `if` chain per `docs/notes/error-ui-pattern.md` — UNAUTHORIZED
+ * and FORBIDDEN don't reach here normally (layout redirects first) but catch
+ * contract drift.
  */
 export default async function CashierLayout({
   children,
@@ -21,17 +25,38 @@ export default async function CashierLayout({
     PERMISSIONS.PAGES_CASHIER_NAMESPACE
   );
 
+  if (result.type === ActionResult.UNAUTHORIZED) {
+    return (
+      <div className="flex min-h-screen">
+        <CashierSidebarError message={result.message} />
+        <div className="flex-1 p-8 overflow-auto">{children}</div>
+      </div>
+    );
+  }
+  if (result.type === ActionResult.FORBIDDEN) {
+    return (
+      <div className="flex min-h-screen">
+        <CashierSidebarError message={result.message} />
+        <div className="flex-1 p-8 overflow-auto">{children}</div>
+      </div>
+    );
+  }
+  if (result.type === ActionResult.UNEXPECTED) {
+    return (
+      <div className="flex min-h-screen">
+        <CashierSidebarError message={result.message} />
+        <div className="flex-1 p-8 overflow-auto">{children}</div>
+      </div>
+    );
+  }
+
   return (
     <div className="flex min-h-screen">
-      {result.type === ActionResult.SUCCESS ? (
-        <CashierSidebar
-          pages={result.data.pages}
-          userName={result.data.user.name}
-          userEmail={result.data.user.email}
-        />
-      ) : (
-        <CashierSidebarError message={result.message} />
-      )}
+      <CashierSidebar
+        pages={result.data.pages}
+        userName={result.data.user.name}
+        userEmail={result.data.user.email}
+      />
       <div className="flex-1 p-8 overflow-auto">{children}</div>
     </div>
   );

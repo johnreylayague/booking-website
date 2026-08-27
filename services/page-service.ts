@@ -229,6 +229,8 @@ export async function getVisiblePagesForUser(userId: string | undefined) {
  */
 type SidebarResult =
   | SuccessResult<{ user: SessionUserDTO; pages: PageNavDTO[] }>
+  | UnauthorizedResult
+  | ForbiddenResult
   | UnexpectedResult;
 
 export async function getSidebarPagesForUserByPermission(
@@ -237,11 +239,12 @@ export async function getSidebarPagesForUserByPermission(
   try {
     const user = await getSessionUserDTO();
     if (!user) {
+      // Defensive — parent layout should have gated this. Reachable only on
+      // contract drift (session expires between layout and sidebar fetch).
       return {
-        type: ActionResult.UNEXPECTED,
+        type: ActionResult.UNAUTHORIZED,
         data: null,
-        message:
-          'No session in sidebar helper (parent layout should have gated).',
+        message: 'Session expired before sidebar could load.',
       };
     }
 
