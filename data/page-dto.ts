@@ -52,6 +52,52 @@ export const findAllActivePages = cache(async (): Promise<PageNavDTO[]> => {
 });
 
 /**
+ * Active pages whose `pathPattern` equals the prefix or starts with
+ * `prefix + '/'`. Order matches `findAllActivePages`.
+ *
+ * Use from role layouts to scope sidebars server-side. Keep
+ * `findAllActivePages` for callers that want everything (the parent gate,
+ * admin Pages tab, etc.).
+ *
+ * The `OR` keeps exact-prefix (`/cashier`) and nested (`/cashier/...`)
+ * matches while excluding accidentally-similar paths (`/cashier-room`).
+ */
+export const findActivePagesByPrefix = cache(
+  async (prefix: string): Promise<PageNavDTO[]> => {
+    const rows = await prisma.page.findMany({
+      where: {
+        isActive: true,
+        OR: [
+          { pathPattern: prefix },
+          { pathPattern: { startsWith: `${prefix}/` } },
+        ],
+      },
+      select: {
+        id: true,
+        pathPattern: true,
+        displayName: true,
+        routeType: true,
+        sortOrder: true,
+        icon: true,
+        requiredPermissionId: true,
+        requiredPerm: { select: { key: true } },
+      },
+      orderBy: [{ sortOrder: 'asc' }, { displayName: 'asc' }],
+    });
+    return rows.map((row) => ({
+      id: row.id,
+      pathPattern: row.pathPattern,
+      displayName: row.displayName,
+      requiredPermissionId: row.requiredPermissionId,
+      requiredPermissionKey: row.requiredPerm?.key ?? null,
+      routeType: row.routeType as PageRouteTypeDTO,
+      sortOrder: row.sortOrder,
+      icon: row.icon,
+    }));
+  }
+);
+
+/**
  * Full DTO list for the admin Pages tab.
  */
 export const findAllPages = cache(async (): Promise<PageDTO[]> => {
