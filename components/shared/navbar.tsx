@@ -20,16 +20,17 @@ export async function Navbar() {
     user = access.data.user;
   } else if (
     access.type === ActionResult.UNAUTHORIZED ||
-    access.type === ActionResult.FORBIDDEN
+    access.type === ActionResult.FORBIDDEN ||
+    access.type === ActionResult.NO_MATCHING_PAGE
   ) {
-    // No session, or signed in without customers.access — both render the
-    // guest navbar. Non-customers (admin, staff) are treated as visitors on
-    // the customer-facing chrome.
+    // No session, signed in without customers.access, or the /customer Page
+    // row missing/deactivated — all three render the guest navbar. Non-
+    // customers (admin, staff) are treated as visitors on customer chrome.
+    // The protected layout already handles NO_MATCHING_PAGE by rendering
+    // NotFoundOrDashboard, so the navbar just needs to not crash here.
     isGuest = true;
   } else {
-    // NO_MATCHING_PAGE (config error — page row missing or deactivated) or
-    // UNEXPECTED — propagate so misconfiguration fails loudly rather than
-    // silently hiding links.
+    // UNEXPECTED — propagate real runtime errors loudly.
     throw new Error(access.message);
   }
 
