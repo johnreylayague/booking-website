@@ -86,12 +86,37 @@ export type RequirePageAccessResult =
 export async function requirePageAccess(
   pathname: string
 ): Promise<RequirePageAccessResult> {
-  // SIMULATION: force UNAUTHORIZED for UI verification — remove when done.
-  return {
-    type: ActionResult.UNAUTHORIZED,
-    data: null,
-    message: 'Please log in.',
-  };
+  // ─── SIMULATION ──────────────────────────────────────────────────────────
+  // Uncomment ONE block below to force that result type, then comment it back
+  // out when done. Real logic lives in the `try` block further down.
+  //
+  // return {
+  //   type: ActionResult.SUCCESS,
+  //   data: { page: null as any, user: null as any, perms: [] },
+  //   message: 'simulated',
+  // };
+  // return {
+  //   type: ActionResult.UNAUTHORIZED,
+  //   data: null,
+  //   message: 'Simulated: please log in.',
+  // };
+  // return {
+  //   type: ActionResult.NO_MATCHING_PAGE,
+  //   data: { perms: [] },
+  //   message: 'Simulated: no active page matches this path.',
+  // };
+  // return {
+  //   type: ActionResult.FORBIDDEN,
+  //   data: null,
+  //   message: 'Simulated: missing permission.',
+  // };
+  // return {
+  //   type: ActionResult.UNEXPECTED,
+  //   data: null,
+  //   message: 'Simulated: unexpected error.',
+  // };
+  // ──────────────────────────────────────────────────────────────────────────
+
   try {
     // 1. Session check.
     const user = await getSessionUserDTO();
