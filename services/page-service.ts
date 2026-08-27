@@ -100,11 +100,11 @@ export async function requirePageAccess(
   //   data: null,
   //   message: 'Simulated: please log in.',
   // };
-  return {
-    type: ActionResult.NO_MATCHING_PAGE,
-    data: { perms: [] },
-    message: 'Simulated: no active page matches this path.',
-  };
+  // return {
+  //   type: ActionResult.NO_MATCHING_PAGE,
+  //   data: { perms: [] },
+  //   message: 'Simulated: no active page matches this path.',
+  // };
   // return {
   //   type: ActionResult.FORBIDDEN,
   //   data: null,
