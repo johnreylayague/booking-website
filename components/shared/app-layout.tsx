@@ -1,16 +1,16 @@
 import { Footer } from '@/components/shared/footer';
 import { Navbar } from '@/components/shared/navbar';
 
-interface SiteShellProps {
+interface AppLayoutProps {
   children: React.ReactNode;
 }
 
 /**
- * Standard site shell — wraps a node with the public-facing chrome
+ * Standard public-facing app layout — wraps a node with the site chrome
  * (Navbar + main + Footer). Used by `app/(protected)/layout.tsx` to render
  * access-denied messages inside the same chrome a normal page would have.
  */
-export function SiteShell({ children }: SiteShellProps) {
+export function AppLayout({ children }: AppLayoutProps) {
   return (
     <>
       <Navbar />

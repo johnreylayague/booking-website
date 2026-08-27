@@ -3,7 +3,7 @@ import { AccessDenied } from '@/components/shared/error/access-denied';
 import { NotFoundOrDashboard } from '@/components/shared/error/not-found-or-dashboard';
 import { SessionExpired } from '@/components/shared/error/session-expired';
 import { UnexpectedError } from '@/components/shared/error/unexpected-error';
-import { SiteShell } from '@/components/shared/site-shell';
+import { AppLayout } from '@/components/shared/app-layout';
 import { FORBIDDEN_PATH, loginRouteFor } from '@/constants/routes';
 import { requirePageAccess } from '@/services/page-service';
 import { ActionResult } from '@/utils/action-result';
@@ -43,34 +43,34 @@ export default async function ProtectedLayout({
       const login = loginRouteFor(pathname) ?? FORBIDDEN_PATH;
       const loginHref = `${login}?callbackUrl=${encodeURIComponent(pathname)}`;
       return (
-        <SiteShell>
+        <AppLayout>
           <SessionExpired loginHref={loginHref} />
-        </SiteShell>
+        </AppLayout>
       );
     }
 
     case ActionResult.NO_MATCHING_PAGE:
       return (
-        <SiteShell>
+        <AppLayout>
           <NotFoundOrDashboard
             pathname={pathname}
             userPerms={result.data.perms}
           />
-        </SiteShell>
+        </AppLayout>
       );
 
     case ActionResult.FORBIDDEN:
       return (
-        <SiteShell>
+        <AppLayout>
           <AccessDenied />
-        </SiteShell>
+        </AppLayout>
       );
 
     default:
       return (
-        <SiteShell>
+        <AppLayout>
           <UnexpectedError message="Access check returned an unexpected result." />
-        </SiteShell>
+        </AppLayout>
       );
   }
 }
