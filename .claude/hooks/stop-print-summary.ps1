@@ -109,14 +109,27 @@ try {
 } catch {
     $errMsg = $_.Exception.Message
     $logPath = "$env:TEMP\stop-print-summary-error.log"
+    $statusCode = ""
+    $contentType = ""
+    $contentLength = ""
+    $rawHeaders = ""
     $respBody = ""
     try {
-        $respStream = $_.Exception.Response.GetResponseStream()
-        $reader = New-Object System.IO.StreamReader($respStream)
-        $respBody = $reader.ReadToEnd()
-        $reader.Close()
+        $httpResp = $_.Exception.Response
+        if ($httpResp) {
+            $statusCode = [int]$httpResp.StatusCode
+            $contentType = $httpResp.ContentType
+            $contentLength = $httpResp.ContentLength
+            $rawHeaders = ($httpResp.Headers | ForEach-Object { "$($_.Name): $($_.Value)" }) -join "; "
+            try {
+                $respStream = $httpResp.GetResponseStream()
+                $reader = New-Object System.IO.StreamReader($respStream)
+                $respBody = $reader.ReadToEnd()
+                $reader.Close()
+            } catch {}
+        }
     } catch {}
-    "[$(Get-Date -Format 'yyyy-MM-dd HH:mm:ss')] ERROR: $errMsg | body: $respBody" | Out-File -FilePath $logPath -Append -Encoding UTF8
+    "[$(Get-Date -Format 'yyyy-MM-dd HH:mm:ss')] ERROR: $errMsg | status=$statusCode ct=$contentType len=$contentLength headers=$rawHeaders body=$respBody" | Out-File -FilePath $logPath -Append -Encoding UTF8
     Write-HookMsg "[stop-summary] Failed: $errMsg"
     exit 0
 }
