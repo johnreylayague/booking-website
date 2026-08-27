@@ -12,13 +12,9 @@ import { getPageIcon } from '@/utils/page-icons';
 
 interface StaffSidebarProps {
   /**
-   * Server-computed list of staff hrefs the user can access.
-   * If omitted, no entries are shown.
-   */
-  visibleHrefs?: string[];
-  /**
    * Server-computed list of staff pages with display labels and icon keys.
-   * Used to render labels and resolve icons from the database (Page table).
+   * Used to render links, labels, and resolve icons from the database
+   * (Page table).
    */
   pages?: Array<{
     pathPattern: string;
@@ -36,21 +32,17 @@ interface StaffSidebarProps {
 }
 
 export function StaffSidebar({
-  visibleHrefs,
   pages,
   userName,
   userEmail,
 }: StaffSidebarProps) {
   const pathname = usePathname();
 
-  const entries = (visibleHrefs ?? [])
-    .map((href) => {
-      const dbPage = pages?.find((p) => p.pathPattern === href);
-      if (!dbPage) return null;
-      const Icon = getPageIcon(dbPage.icon);
-      return { href, label: dbPage.displayName, Icon };
-    })
-    .filter((e): e is NonNullable<typeof e> => e !== null);
+  const entries = (pages ?? []).map((p) => ({
+    href: p.pathPattern,
+    label: p.displayName,
+    Icon: getPageIcon(p.icon),
+  }));
 
   return (
     <aside className="w-64 border-r bg-card min-h-screen p-4 flex flex-col">

@@ -1,6 +1,6 @@
 import { StaffSidebar } from '@/app/(protected)/staff/_components/staff-sidebar';
 import { getSessionUserDTO } from '@/services/page-service';
-import { getVisiblePagesForUser } from '@/services/page-service';
+import { getSidebarPagesForUser } from '@/services/page-service';
 
 /**
  * Staff chrome. The shared parent layout (app/(protected)/layout.tsx) has
@@ -12,20 +12,13 @@ export default async function StaffLayout({
   children: React.ReactNode;
 }) {
   const user = await getSessionUserDTO();
-  const allPages = user ? await getVisiblePagesForUser(user.id) : [];
-
-  // Filter to only /staff/** entries (exact /staff or anything nested under it).
-  const staffPages = allPages.filter(
-    (p) => p.pathPattern === '/staff' || p.pathPattern.startsWith('/staff/')
-  );
-  const visibleHrefs = Array.from(
-    new Set(staffPages.map((p) => p.pathPattern))
-  );
+  const staffPages = user
+    ? await getSidebarPagesForUser(user.id, '/staff')
+    : [];
 
   return (
     <div className="flex min-h-screen">
       <StaffSidebar
-        visibleHrefs={visibleHrefs}
         pages={staffPages}
         userName={user?.name}
         userEmail={user?.email}
