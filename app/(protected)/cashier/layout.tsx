@@ -11,12 +11,22 @@ export default async function CashierLayout({
 }: {
   children: React.ReactNode;
 }) {
+  console.log(
+    '================================= TOP ================================='
+  );
   const user = await getSessionUserDTO();
+  console.log({ user });
   const visiblePages = user ? await getVisiblePagesForUser(user.id) : [];
+  console.log({ visiblePages });
   const cashierPages = visiblePages.filter((p) =>
     p.pathPattern.startsWith('/cashier')
   );
+  console.log({ cashierPages });
   const visibleHrefs = cashierPages.map((p) => p.pathPattern);
+  console.log({ visibleHrefs });
+  console.log(
+    '================================= BOTTOM ================================'
+  );
 
   return (
     <div className="flex min-h-screen">
