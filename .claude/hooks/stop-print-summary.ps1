@@ -54,6 +54,7 @@ if ([string]::IsNullOrWhiteSpace($combined)) {
 $apiKey = [Environment]::GetEnvironmentVariable("MINIMAX_API_KEY", "User")
 if ([string]::IsNullOrWhiteSpace($apiKey)) {
     "[$(Get-Date -Format 'yyyy-MM-dd HH:mm:ss')] SKIP: MINIMAX_API_KEY not set" | Out-File -FilePath "$env:TEMP\stop-print-summary-error.log" -Append -Encoding UTF8
+    Write-HookMsg "[stop-summary] Skipped: MINIMAX_API_KEY not set"
     exit 0
 }
 
@@ -61,6 +62,7 @@ if ([string]::IsNullOrWhiteSpace($apiKey)) {
 function Write-HookMsg($text) {
     $json = @{ systemMessage = $text } | ConvertTo-Json -Depth 2 -Compress
     [Console]::Out.WriteLine($json)
+    [Console]::Out.Flush()
 }
 
 [Net.ServicePointManager]::SecurityProtocol = [Net.SecurityProtocolType]::Tls12
@@ -104,6 +106,7 @@ try {
     $errMsg = $_.Exception.Message
     $logPath = "$env:TEMP\stop-print-summary-error.log"
     "[$(Get-Date -Format 'yyyy-MM-dd HH:mm:ss')] ERROR: $errMsg" | Out-File -FilePath $logPath -Append -Encoding UTF8
+    Write-HookMsg "[stop-summary] Failed: $errMsg"
     exit 0
 }
 
