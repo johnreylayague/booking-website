@@ -1,6 +1,6 @@
 import { CashierSidebar } from '@/app/(protected)/cashier/_components/cashier-sidebar';
 import { getSessionUserDTO } from '@/services/page-service';
-import { getVisiblePagesForUser } from '@/services/page-service';
+import { getSidebarPagesForUser } from '@/services/page-service';
 
 /**
  * Cashier chrome. The shared parent layout (app/(protected)/layout.tsx) has
@@ -11,27 +11,14 @@ export default async function CashierLayout({
 }: {
   children: React.ReactNode;
 }) {
-  console.log(
-    '================================= TOP ================================='
-  );
   const user = await getSessionUserDTO();
-  console.log({ user });
-  const visiblePages = user ? await getVisiblePagesForUser(user.id) : [];
-  console.log({ visiblePages });
-  const cashierPages = visiblePages.filter((p) =>
-    p.pathPattern.startsWith('/cashier')
-  );
-  console.log({ cashierPages });
-  const visibleHrefs = cashierPages.map((p) => p.pathPattern);
-  console.log({ visibleHrefs });
-  console.log(
-    '================================= BOTTOM ================================'
-  );
+  const cashierPages = user
+    ? await getSidebarPagesForUser(user.id, '/cashier')
+    : [];
 
   return (
     <div className="flex min-h-screen">
       <CashierSidebar
-        visibleHrefs={visibleHrefs}
         pages={cashierPages}
         userName={user?.name}
         userEmail={user?.email}
