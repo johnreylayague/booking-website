@@ -2,10 +2,25 @@
 #
 # Stop hook: reads the transcript, sends all assistant text to MiniMax,
 # and prints a systemMessage with a short human-style summary as it stops.
+#
+# Surface success/fail in the TUI via `systemMessage` JSON — that's the only
+# Stop hook output channel Claude Code shows to the user without blocking.
+
+function Write-HookMsg($text) {
+    $json = @{ systemMessage = $text } | ConvertTo-Json -Depth 2 -Compress
+    [Console]::Out.WriteLine($json)
+    [Console]::Out.Flush()
+}
+
+function Write-HookLog($level, $text) {
+    $line = "[$(Get-Date -Format 'yyyy-MM-dd HH:mm:ss')] [$level] $text"
+    $logPath = "$env:TEMP\stop-print-summary.log"
+    try { Out-File -FilePath $logPath -Append -Encoding UTF8 -InputObject $line -ErrorAction Stop } catch {}
+}
 
 $rawInput = [Console]::In.ReadToEnd()
 if ([string]::IsNullOrWhiteSpace($rawInput)) {
-    "[$(Get-Date -Format 'yyyy-MM-dd HH:mm:ss')] SKIP: empty input" | Out-File -FilePath "$env:TEMP\stop-print-summary-error.log" -Append -Encoding UTF8
+    Write-HookLog "SKIP" "empty input"
     exit 0
 }
 
@@ -13,12 +28,12 @@ try {
     $hookInput = $rawInput | ConvertFrom-Json -ErrorAction Stop
     $transcriptPath = $hookInput.transcript_path
 } catch {
-    "[$(Get-Date -Format 'yyyy-MM-dd HH:mm:ss')] SKIP: failed to parse JSON" | Out-File -FilePath "$env:TEMP\stop-print-summary-error.log" -Append -Encoding UTF8
+    Write-HookLog "SKIP" "failed to parse JSON"
     exit 0
 }
 
 if (-not $transcriptPath -or -not (Test-Path -LiteralPath $transcriptPath)) {
-    "[$(Get-Date -Format 'yyyy-MM-dd HH:mm:ss')] SKIP: transcript path missing or file not found: $transcriptPath" | Out-File -FilePath "$env:TEMP\stop-print-summary-error.log" -Append -Encoding UTF8
+    Write-HookLog "SKIP" "transcript path missing or file not found: $transcriptPath"
     exit 0
 }
 
@@ -40,29 +55,22 @@ foreach ($line in Get-Content -LiteralPath $transcriptPath -ErrorAction Silently
 }
 
 if ($assistantTexts.Count -eq 0) {
-    "[$(Get-Date -Format 'yyyy-MM-dd HH:mm:ss')] SKIP: no assistant texts found in transcript" | Out-File -FilePath "$env:TEMP\stop-print-summary-error.log" -Append -Encoding UTF8
+    Write-HookLog "SKIP" "no assistant texts found in transcript"
     exit 0
 }
 
 $combined = ($assistantTexts -join "`n`n")
-
 if ([string]::IsNullOrWhiteSpace($combined)) {
-    "[$(Get-Date -Format 'yyyy-MM-dd HH:mm:ss')] SKIP: combined text is empty" | Out-File -FilePath "$env:TEMP\stop-print-summary-error.log" -Append -Encoding UTF8
+    Write-HookLog "SKIP" "combined text is empty"
     exit 0
 }
 
 $apiKey = [Environment]::GetEnvironmentVariable("MINIMAX_API_KEY", "User")
 if ([string]::IsNullOrWhiteSpace($apiKey)) {
-    "[$(Get-Date -Format 'yyyy-MM-dd HH:mm:ss')] SKIP: MINIMAX_API_KEY not set" | Out-File -FilePath "$env:TEMP\stop-print-summary-error.log" -Append -Encoding UTF8
-    Write-HookMsg "[stop-summary] Skipped: MINIMAX_API_KEY not set"
+    $skipText = "[stop-summary] Skipped: MINIMAX_API_KEY not set"
+    Write-HookLog "SKIP" $skipText
+    Write-HookMsg $skipText
     exit 0
-}
-
-# Stop hooks only show JSON stdout to the user; raw text is discarded.
-function Write-HookMsg($text) {
-    $json = @{ systemMessage = $text } | ConvertTo-Json -Depth 2 -Compress
-    [Console]::Out.WriteLine($json)
-    [Console]::Out.Flush()
 }
 
 [Net.ServicePointManager]::SecurityProtocol = [Net.SecurityProtocolType]::Tls12
@@ -96,42 +104,24 @@ try {
     if ($textObj -and $textObj.text) {
         $summary = $textObj.text.ToString().Trim()
         if ($summary) {
-            "[$(Get-Date -Format 'yyyy-MM-dd HH:mm:ss')] SUCCESS: $summary" | Out-File -FilePath "$env:TEMP\stop-print-summary-error.log" -Append -Encoding UTF8
-            Write-HookMsg $summary
+            $successText = "[stop-summary] $summary"
+            Write-HookLog "SUCCESS" $summary
+            Write-HookMsg $successText
         } else {
-            "[$(Get-Date -Format 'yyyy-MM-dd HH:mm:ss')] SKIP: summary text was empty" | Out-File -FilePath "$env:TEMP\stop-print-summary-error.log" -Append -Encoding UTF8
-            exit 0
+            $failText = "[stop-summary] Failed: summary text was empty"
+            Write-HookLog "FAIL" $failText
+            Write-HookMsg $failText
         }
     } else {
-        "[$(Get-Date -Format 'yyyy-MM-dd HH:mm:ss')] SKIP: no text object in response" | Out-File -FilePath "$env:TEMP\stop-print-summary-error.log" -Append -Encoding UTF8
-        exit 0
+        $failText = "[stop-summary] Failed: no text object in response"
+        Write-HookLog "FAIL" $failText
+        Write-HookMsg $failText
     }
 } catch {
     $errMsg = $_.Exception.Message
-    $logPath = "$env:TEMP\stop-print-summary-error.log"
-    $statusCode = ""
-    $contentType = ""
-    $contentLength = ""
-    $rawHeaders = ""
-    $respBody = ""
-    try {
-        $httpResp = $_.Exception.Response
-        if ($httpResp) {
-            $statusCode = [int]$httpResp.StatusCode
-            $contentType = $httpResp.ContentType
-            $contentLength = $httpResp.ContentLength
-            $rawHeaders = ($httpResp.Headers | ForEach-Object { "$($_.Name): $($_.Value)" }) -join "; "
-            try {
-                $respStream = $httpResp.GetResponseStream()
-                $reader = New-Object System.IO.StreamReader($respStream)
-                $respBody = $reader.ReadToEnd()
-                $reader.Close()
-            } catch {}
-        }
-    } catch {}
-    "[$(Get-Date -Format 'yyyy-MM-dd HH:mm:ss')] ERROR: $errMsg | status=$statusCode ct=$contentType len=$contentLength headers=$rawHeaders body=$respBody" | Out-File -FilePath $logPath -Append -Encoding UTF8
-    Write-HookMsg "[stop-summary] Failed: $errMsg"
-    exit 0
+    $failText = "[stop-summary] Failed: $errMsg"
+    Write-HookLog "ERROR" $failText
+    Write-HookMsg $failText
 }
 
 exit 0
