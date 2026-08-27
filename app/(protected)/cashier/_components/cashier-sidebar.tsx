@@ -42,7 +42,7 @@ export function CashierSidebar({
     label: p.displayName,
     Icon: getPageIcon(p.icon),
   }));
-
+  console.log(entries);
   return (
     <aside className="w-64 border-r bg-card min-h-screen p-4 flex flex-col">
       <div className="flex items-center gap-2 mb-8">
