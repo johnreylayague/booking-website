@@ -1,7 +1,5 @@
 'use client';
 
-import dynamic from 'next/dynamic';
-import { Skeleton } from '@/components/ui/skeleton';
 import type {
   RevenueSummary,
   OnlineVsWalkinRow,
@@ -9,40 +7,14 @@ import type {
   CourtUtilizationRow,
   DailySalesRow,
 } from '@/data/report-dto';
+import { RevenueSection } from './revenue-section';
+import { OnlineVsWalkinSection } from './online-vs-walkin-section';
+import { PaymentMethodsSection } from './payment-methods-section';
+import { CourtUtilizationSection } from './court-utilization-section';
+import { DailySalesSection } from './daily-monthly-sales-section';
 import { ReportsDateRange } from './reports-date-range';
 import { Eyebrow, Figure, money } from './report-primitives';
 import { format, parseISO } from 'date-fns';
-
-function PanelSkeleton() {
-  return <Skeleton className="h-64 w-full rounded-xl" />;
-}
-
-const RevenueSection = dynamic(
-  () => import('./revenue-section').then((m) => m.RevenueSection),
-  { ssr: false, loading: () => <Skeleton className="h-32 w-full rounded-xl" /> }
-);
-const OnlineVsWalkinSection = dynamic(
-  () =>
-    import('./online-vs-walkin-section').then((m) => m.OnlineVsWalkinSection),
-  { ssr: false, loading: () => <PanelSkeleton /> }
-);
-const PaymentMethodsSection = dynamic(
-  () =>
-    import('./payment-methods-section').then((m) => m.PaymentMethodsSection),
-  { ssr: false, loading: () => <PanelSkeleton /> }
-);
-const CourtUtilizationSection = dynamic(
-  () =>
-    import('./court-utilization-section').then(
-      (m) => m.CourtUtilizationSection
-    ),
-  { ssr: false, loading: () => <PanelSkeleton /> }
-);
-const DailySalesSection = dynamic(
-  () =>
-    import('./daily-monthly-sales-section').then((m) => m.DailySalesSection),
-  { ssr: false, loading: () => <PanelSkeleton /> }
-);
 
 interface ReportsContentProps {
   from: string;
