@@ -1,8 +1,7 @@
 # .claude/hooks/stop-print-summary.ps1
 #
-# Stop hook: reads the transcript, extracts what was done this session,
-# and prints a systemMessage so Claude shows a brief summary to the user
-# as it stops.
+# Stop hook: reads the transcript, sends all assistant text to MiniMax,
+# and prints a systemMessage with a short human-style summary as it stops.
 
 $rawInput = [Console]::In.ReadToEnd()
 if ([string]::IsNullOrWhiteSpace($rawInput)) { exit 0 }
@@ -16,8 +15,8 @@ try {
 
 if (-not $transcriptPath -or -not (Test-Path -LiteralPath $transcriptPath)) { exit 0 }
 
-# Collect all assistant messages from this session (the current stop event's transcript)
-$assistantMessages = @()
+# Collect every assistant text block from this session
+$assistantTexts = @()
 foreach ($line in Get-Content -LiteralPath $transcriptPath -ErrorAction SilentlyContinue) {
     $line = $line.Trim()
     if ([string]::IsNullOrEmpty($line)) { continue }
@@ -25,45 +24,69 @@ foreach ($line in Get-Content -LiteralPath $transcriptPath -ErrorAction Silently
         $entry = $line | ConvertFrom-Json -ErrorAction Stop
     } catch { continue }
     if ($entry.type -eq 'assistant' -and $entry.message -and $entry.message.content) {
-        $assistantMessages += $entry
+        $texts = $entry.message.content | Where-Object { $_.type -eq 'text' -and $_.text }
+        foreach ($t in $texts) {
+            $txt = $t.text.ToString().Trim()
+            if ($txt) { $assistantTexts += $txt }
+        }
     }
 }
 
-if ($assistantMessages.Count -eq 0) { exit 0 }
+if ($assistantTexts.Count -eq 0) { exit 0 }
 
-# Use the last assistant message as the basis for the summary
-$lastAssistant = $assistantMessages[-1]
-
-# Build a concise description of what was done
-$summaryParts = @()
-
-# Tool uses
-$toolUses = $lastAssistant.message.content | Where-Object { $_.type -eq 'tool_use' } | Select-Object -First 10
-if ($toolUses) {
-    $tools = $toolUses | ForEach-Object { $_.name } | Sort-Object -Unique
-    $summaryParts += "Tools used: $($tools -join ', ')"
+# Cap input to avoid blowing token limits
+$combined = ($assistantTexts -join "`n`n")
+if ($combined.Length -gt 12000) {
+    $combined = $combined.Substring(0, 12000) + "`n...[truncated]"
 }
 
-# Text content (assistant's actual response)
-$textParts = $lastAssistant.message.content | Where-Object { $_.type -eq 'text' } | Select-Object -First 1
-if ($textParts -and $textParts.text) {
-    $text = $textParts.text.ToString().Trim()
-    if ($text.Length -gt 300) {
-        $text = $text.Substring(0, 297) + "..."
-    }
-    if ($text) {
-        $summaryParts += "Last response: $text"
-    }
+if ([string]::IsNullOrWhiteSpace($combined)) { exit 0 }
+
+$apiKey = [Environment]::GetEnvironmentVariable("MINIMAX_API_KEY", "User")
+if ([string]::IsNullOrWhiteSpace($apiKey)) { exit 0 }
+
+# Stop hooks only show JSON stdout to the user; raw text is discarded.
+function Write-HookMsg($text) {
+    $json = @{ systemMessage = $text } | ConvertTo-Json -Depth 2 -Compress
+    [Console]::Out.WriteLine($json)
 }
 
-if ($summaryParts.Count -eq 0) { exit 0 }
+[Net.ServicePointManager]::SecurityProtocol = [Net.SecurityProtocolType]::Tls12
 
-$summary = $summaryParts -join "`n"
+$prompt = "Summarize the following assistant responses from a coding session in 2-4 short bullet points. Sound like a normal human, not an AI. Plain words. No filler. No preamble. Just the bullets.`n`n$combined"
 
-$response = @{
-    systemMessage = $summary
-    continue      = $false
+$body = @{
+    model      = "MiniMax-M2.1"
+    messages   = @(@{
+        role    = "user"
+        content = $prompt
+    })
+    max_tokens = 300
 } | ConvertTo-Json -Depth 5 -Compress
 
-[Console]::Out.WriteLine($response)
+try {
+    $raw = Invoke-WebRequest -Uri "https://api.minimax.io/anthropic/v1/messages" `
+        -Method Post `
+        -Headers @{ "x-api-key" = $apiKey; "Content-Type" = "application/json" } `
+        -Body $body `
+        -TimeoutSec 30 `
+        -UseBasicParsing
+
+    $resp = $raw.Content | ConvertFrom-Json
+    $textObj = $resp.content | Where-Object { $_.type -eq 'text' } | Select-Object -First 1
+
+    if ($textObj -and $textObj.text) {
+        $summary = $textObj.text.ToString().Trim()
+        if ($summary) {
+            Write-HookMsg $summary
+        } else {
+            exit 0
+        }
+    } else {
+        exit 0
+    }
+} catch {
+    exit 0
+}
+
 exit 0
