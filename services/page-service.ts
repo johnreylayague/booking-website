@@ -86,6 +86,12 @@ export type RequirePageAccessResult =
 export async function requirePageAccess(
   pathname: string
 ): Promise<RequirePageAccessResult> {
+  // SIMULATION: force UNAUTHORIZED for UI verification — remove when done.
+  return {
+    type: ActionResult.UNAUTHORIZED,
+    data: null,
+    message: 'Please log in.',
+  };
   try {
     // 1. Session check.
     const user = await getSessionUserDTO();
