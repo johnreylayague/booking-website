@@ -1,6 +1,5 @@
 import { CashierSidebar } from '@/app/(protected)/cashier/_components/cashier-sidebar';
 import { PERMISSIONS } from '@/constants/permissions';
-import { getSessionUserDTO } from '@/services/page-service';
 import { getSidebarPagesForUserByPermission } from '@/services/page-service';
 
 /**
@@ -16,11 +15,10 @@ export default async function CashierLayout({
 }: {
   children: React.ReactNode;
 }) {
-  const user = await getSessionUserDTO();
-  const cashierPages = await getSidebarPagesForUserByPermission(
-    user?.id,
-    PERMISSIONS.PAGES_CASHIER_NAMESPACE
-  );
+  const { user, pages: cashierPages } =
+    await getSidebarPagesForUserByPermission(
+      PERMISSIONS.PAGES_CASHIER_NAMESPACE
+    );
 
   return (
     <div className="flex min-h-screen">

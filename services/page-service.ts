@@ -197,20 +197,22 @@ export async function getVisiblePagesForUser(userId: string | undefined) {
  * with no `requiredPermissionKey` are hidden from all sidebars.
  */
 export async function getSidebarPagesForUserByPermission(
-  userId: string | undefined,
   permissionKeyPrefix: string
-): Promise<PageNavDTO[]> {
-  if (!userId) return [];
+): Promise<{ user: SessionUserDTO | null; pages: PageNavDTO[] }> {
+  const user = await getSessionUserDTO();
+  if (!user) return { user: null, pages: [] };
 
   const [perms, pages] = await Promise.all([
-    getUserPermissions(userId),
+    getUserPermissions(user.id),
     findActivePagesByPermissionKeyPrefix(permissionKeyPrefix),
   ]);
 
-  return pages.filter((p) => {
+  const visible = pages.filter((p) => {
     if (!p.requiredPermissionKey) return false;
     return hasPermission(perms, p.requiredPermissionKey);
   });
+
+  return { user, pages: visible };
 }
 
 /**
