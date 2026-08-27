@@ -165,6 +165,10 @@ const ROLE_PERMISSION_KEYS = {
     'bookings.update',
     'profile.view',
     'profile.update',
+    'pages.cashier.dashboard',
+    'pages.cashier.pos',
+    'pages.cashier.bookings',
+    'pages.cashier.revenue',
   ],
   customer: [
     'profile.view',
