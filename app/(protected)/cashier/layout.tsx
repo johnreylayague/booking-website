@@ -1,4 +1,5 @@
 import { CashierSidebar } from '@/app/(protected)/cashier/_components/cashier-sidebar';
+import { PERMISSIONS } from '@/constants/permissions';
 import { getSessionUserDTO } from '@/services/page-service';
 import { getSidebarPagesForUserByPermission } from '@/services/page-service';
 
@@ -20,7 +21,10 @@ export default async function CashierLayout({
   console.log('========================================');
   const user = await getSessionUserDTO();
   const cashierPages = user
-    ? await getSidebarPagesForUserByPermission(user.id, 'pages.cashier.')
+    ? await getSidebarPagesForUserByPermission(
+        user.id,
+        PERMISSIONS.PAGES_CASHIER_NAMESPACE
+      )
     : [];
   console.log('cashierPages:', cashierPages);
   console.log('========================================');

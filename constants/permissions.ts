@@ -78,6 +78,7 @@ export const PERMISSIONS = {
   PAGES_CUSTOMER_BOOKINGS: 'pages.customer.bookings',
   PAGES_CUSTOMER_CHECKOUT: 'pages.customer.checkout',
   PAGES_STAFF: 'pages.staff',
+  PAGES_CASHIER_NAMESPACE: 'pages.cashier.',
   PAGES_CASHIER_DASHBOARD: 'pages.cashier.dashboard',
   PAGES_CASHIER_POS: 'pages.cashier.pos',
   PAGES_CASHIER_BOOKINGS: 'pages.cashier.bookings',
