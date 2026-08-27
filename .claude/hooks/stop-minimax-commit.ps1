@@ -8,6 +8,7 @@
 function Write-HookMsg($text) {
     $json = @{ systemMessage = $text } | ConvertTo-Json -Depth 2 -Compress
     [Console]::Out.WriteLine($json)
+    [Console]::Out.Flush()
 }
 
 $repoRoot = (& git rev-parse --show-toplevel 2>$null)
