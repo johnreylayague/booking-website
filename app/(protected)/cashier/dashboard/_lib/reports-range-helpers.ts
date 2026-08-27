@@ -1,21 +1,18 @@
-import { format } from 'date-fns';
+import { TZDate } from '@date-fns/tz';
+import { todayYmdPht } from '@/utils/date-format';
 
-// yyyy-MM-dd → local Date (avoids the UTC shift of `new Date('2026-08-14')`).
-export function parseISODate(value: string): Date {
-  const [y, m, d] = value.split('-').map(Number);
-  return new Date(y, m - 1, d);
-}
-
-export function toISODate(date: Date): string {
-  return format(date, 'yyyy-MM-dd');
-}
-
+/**
+ * PHT midnight on the current PHT day. Matches the server's
+ * `todayYmdPht()` so client and server agree on what "today" is.
+ */
 export function startOfToday(): Date {
-  const d = new Date();
-  d.setHours(0, 0, 0, 0);
-  return d;
+  return new TZDate(`${todayYmdPht()}T00:00:00`, 'Asia/Manila');
 }
 
+/**
+ * `days` calendar days before PHT today. Mutates a TZ-anchored Date so
+ * DST-like boundary cases (rare in PHT) still land on PHT midnight.
+ */
 export function daysAgo(days: number): Date {
   const d = startOfToday();
   d.setDate(d.getDate() - days);
