@@ -16,9 +16,6 @@ export default async function CashierLayout({
 }: {
   children: React.ReactNode;
 }) {
-  console.log('========================================');
-  console.log('CashierLayout rendering');
-  console.log('========================================');
   const user = await getSessionUserDTO();
   const cashierPages = user
     ? await getSidebarPagesForUserByPermission(
@@ -26,10 +23,6 @@ export default async function CashierLayout({
         PERMISSIONS.PAGES_CASHIER_NAMESPACE
       )
     : [];
-  console.log('cashierPages:', cashierPages);
-  console.log('========================================');
-  console.log('CashierLayout done');
-  console.log('========================================');
 
   return (
     <div className="flex min-h-screen">
