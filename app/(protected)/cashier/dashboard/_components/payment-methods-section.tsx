@@ -32,7 +32,10 @@ const FALLBACK = { label: 'Other', color: 'var(--oxblood)' };
 const chartConfig = {
   revenue: { label: 'Revenue' },
   ...Object.fromEntries(
-    Object.entries(METHODS).map(([k, v]) => [k, { label: v.label, color: v.color }])
+    Object.entries(METHODS).map(([k, v]) => [
+      k,
+      { label: v.label, color: v.color },
+    ])
   ),
 } satisfies ChartConfig;
 
@@ -51,7 +54,10 @@ export function PaymentMethodsSection({ rows }: { rows: PaymentMethodRow[] }) {
           <EmptyNote>No payments in this range.</EmptyNote>
         ) : (
           <div className="grid items-center gap-6 sm:grid-cols-[minmax(0,180px)_1fr]">
-            <ChartContainer config={chartConfig} className="mx-auto aspect-square w-full max-w-[180px]">
+            <ChartContainer
+              config={chartConfig}
+              className="mx-auto aspect-square w-full max-w-[180px]"
+            >
               <PieChart>
                 <ChartTooltip
                   cursor={false}
@@ -72,10 +78,8 @@ export function PaymentMethodsSection({ rows }: { rows: PaymentMethodRow[] }) {
                   strokeWidth={0}
                 >
                   {rows.map((r) => {
-  return (
-                    <Cell key={r.method} fill={meta(r.method).color} />
-                  );
-})}
+                    return <Cell key={r.method} fill={meta(r.method).color} />;
+                  })}
                   <Label
                     content={({ viewBox }) => {
                       if (!viewBox || !('cx' in viewBox)) return null;
@@ -105,24 +109,31 @@ export function PaymentMethodsSection({ rows }: { rows: PaymentMethodRow[] }) {
 
             <ul className="divide-y">
               {rows.map((r) => {
-  return (
-                <li key={r.method} className="flex items-baseline gap-3 py-2.5 first:pt-0 last:pb-0">
-                  <Swatch color={meta(r.method).color} />
-                  <div className="min-w-0 flex-1">
-                    <p className="text-sm font-medium">{meta(r.method).label}</p>
-                    <p className="text-xs text-muted-foreground">
-                      {r.count} transaction{r.count === 1 ? '' : 's'}
-                    </p>
-                  </div>
-                  <div className="text-right">
-                    <Figure className="text-sm font-medium">{money(r.revenue)}</Figure>
-                    <p className="text-xs text-muted-foreground">
-                      {((r.revenue / total) * 100).toFixed(1)}%
-                    </p>
-                  </div>
-                </li>
-              );
-})}
+                return (
+                  <li
+                    key={r.method}
+                    className="flex items-baseline gap-3 py-2.5 first:pt-0 last:pb-0"
+                  >
+                    <Swatch color={meta(r.method).color} />
+                    <div className="min-w-0 flex-1">
+                      <p className="text-sm font-medium">
+                        {meta(r.method).label}
+                      </p>
+                      <p className="text-xs text-muted-foreground">
+                        {r.count} transaction{r.count === 1 ? '' : 's'}
+                      </p>
+                    </div>
+                    <div className="text-right">
+                      <Figure className="text-sm font-medium">
+                        {money(r.revenue)}
+                      </Figure>
+                      <p className="text-xs text-muted-foreground">
+                        {((r.revenue / total) * 100).toFixed(1)}%
+                      </p>
+                    </div>
+                  </li>
+                );
+              })}
             </ul>
           </div>
         )}

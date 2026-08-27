@@ -22,19 +22,25 @@ const RevenueSection = dynamic(
   { ssr: false, loading: () => <Skeleton className="h-32 w-full rounded-xl" /> }
 );
 const OnlineVsWalkinSection = dynamic(
-  () => import('./online-vs-walkin-section').then((m) => m.OnlineVsWalkinSection),
+  () =>
+    import('./online-vs-walkin-section').then((m) => m.OnlineVsWalkinSection),
   { ssr: false, loading: () => <PanelSkeleton /> }
 );
 const PaymentMethodsSection = dynamic(
-  () => import('./payment-methods-section').then((m) => m.PaymentMethodsSection),
+  () =>
+    import('./payment-methods-section').then((m) => m.PaymentMethodsSection),
   { ssr: false, loading: () => <PanelSkeleton /> }
 );
 const CourtUtilizationSection = dynamic(
-  () => import('./court-utilization-section').then((m) => m.CourtUtilizationSection),
+  () =>
+    import('./court-utilization-section').then(
+      (m) => m.CourtUtilizationSection
+    ),
   { ssr: false, loading: () => <PanelSkeleton /> }
 );
 const DailySalesSection = dynamic(
-  () => import('./daily-monthly-sales-section').then((m) => m.DailySalesSection),
+  () =>
+    import('./daily-monthly-sales-section').then((m) => m.DailySalesSection),
   { ssr: false, loading: () => <PanelSkeleton /> }
 );
 
