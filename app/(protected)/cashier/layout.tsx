@@ -33,14 +33,6 @@ export default async function CashierLayout({
       </div>
     );
   }
-  if (result.type === ActionResult.FORBIDDEN) {
-    return (
-      <div className="flex min-h-screen">
-        <CashierSidebarError message={result.message} />
-        <div className="flex-1 p-8 overflow-auto">{children}</div>
-      </div>
-    );
-  }
   if (result.type === ActionResult.UNEXPECTED) {
     return (
       <div className="flex min-h-screen">

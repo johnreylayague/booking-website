@@ -230,7 +230,6 @@ export async function getVisiblePagesForUser(userId: string | undefined) {
 type SidebarResult =
   | SuccessResult<{ user: SessionUserDTO; pages: PageNavDTO[] }>
   | UnauthorizedResult
-  | ForbiddenResult
   | UnexpectedResult;
 
 export async function getSidebarPagesForUserByPermission(
