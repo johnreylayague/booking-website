@@ -11,6 +11,7 @@ import {
 } from '@/services/permission-service';
 import {
   findActivePageByPath,
+  findActivePagesByPermissionKeyPrefix,
   findActivePagesByPrefix,
   findAllActivePages,
   findAllPages,

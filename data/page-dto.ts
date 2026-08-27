@@ -98,6 +98,49 @@ export const findActivePagesByPrefix = cache(
 );
 
 /**
+ * Active pages whose `requiredPerm.key` starts with the given prefix.
+ * Mirrors `findActivePagesByPrefix` (path-based) but scopes by permission
+ * namespace instead of URL — used by role layouts that want the sidebar
+ * scope signal tied to permission semantics.
+ *
+ * Caller is responsible for passing a prefix that ends in `.` (or other
+ * delimiter) if they want exact-namespace matching, e.g. `'pages.cashier.'`.
+ * Without the trailing dot, `pages.cashier` would also match `pages.cashier-room`.
+ */
+export const findActivePagesByPermissionKeyPrefix = cache(
+  async (prefix: string): Promise<PageNavDTO[]> => {
+    const rows = await prisma.page.findMany({
+      where: {
+        isActive: true,
+        requiredPermissionId: { not: null },
+        requiredPerm: { key: { startsWith: prefix } },
+      },
+      select: {
+        id: true,
+        pathPattern: true,
+        displayName: true,
+        routeType: true,
+        sortOrder: true,
+        icon: true,
+        requiredPermissionId: true,
+        requiredPerm: { select: { key: true } },
+      },
+      orderBy: [{ sortOrder: 'asc' }, { displayName: 'asc' }],
+    });
+    return rows.map((row) => ({
+      id: row.id,
+      pathPattern: row.pathPattern,
+      displayName: row.displayName,
+      requiredPermissionId: row.requiredPermissionId,
+      requiredPermissionKey: row.requiredPerm?.key ?? null,
+      routeType: row.routeType as PageRouteTypeDTO,
+      sortOrder: row.sortOrder,
+      icon: row.icon,
+    }));
+  }
+);
+
+/**
  * Full DTO list for the admin Pages tab.
  */
 export const findAllPages = cache(async (): Promise<PageDTO[]> => {
