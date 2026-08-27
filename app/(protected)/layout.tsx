@@ -3,6 +3,8 @@ import { AccessDenied } from '@/components/shared/error/access-denied';
 import { NotFoundOrDashboard } from '@/components/shared/error/not-found-or-dashboard';
 import { SessionExpired } from '@/components/shared/error/session-expired';
 import { UnexpectedError } from '@/components/shared/error/unexpected-error';
+import { Footer } from '@/components/shared/footer';
+import { Navbar } from '@/components/shared/navbar';
 import { FORBIDDEN_PATH, loginRouteFor } from '@/constants/routes';
 import { requirePageAccess } from '@/services/page-service';
 import { ActionResult } from '@/utils/action-result';
@@ -34,6 +36,14 @@ export default async function ProtectedLayout({
   const pathname = h.get('x-pathname')!;
   const result = await requirePageAccess(pathname);
 
+  const wrap = (node: React.ReactNode) => (
+    <>
+      <Navbar />
+      <main className="flex-1">{node}</main>
+      <Footer />
+    </>
+  );
+
   switch (result.type) {
     case ActionResult.SUCCESS:
       return <>{children}</>;
@@ -41,11 +51,11 @@ export default async function ProtectedLayout({
     case ActionResult.UNAUTHORIZED: {
       const login = loginRouteFor(pathname) ?? FORBIDDEN_PATH;
       const loginHref = `${login}?callbackUrl=${encodeURIComponent(pathname)}`;
-      return <SessionExpired loginHref={loginHref} />;
+      return wrap(<SessionExpired loginHref={loginHref} />);
     }
 
     case ActionResult.NO_MATCHING_PAGE:
-      return (
+      return wrap(
         <NotFoundOrDashboard
           pathname={pathname}
           userPerms={result.data.perms}
@@ -53,10 +63,10 @@ export default async function ProtectedLayout({
       );
 
     case ActionResult.FORBIDDEN:
-      return <AccessDenied />;
+      return wrap(<AccessDenied />);
 
     default:
-      return (
+      return wrap(
         <UnexpectedError message="Access check returned an unexpected result." />
       );
   }
