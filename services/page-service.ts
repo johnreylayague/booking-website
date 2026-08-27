@@ -235,6 +235,27 @@ type SidebarResult =
 export async function getSidebarPagesForUserByPermission(
   permissionKeyPrefix: string
 ): Promise<SidebarResult> {
+  // ─── SIMULATION ──────────────────────────────────────────────────────────
+  // Uncomment ONE block below to force that result type, then comment it back
+  // out when done. Real logic lives in the `try` block further down.
+  //
+  // return {
+  //   type: ActionResult.SUCCESS,
+  //   data: { user: null as any, pages: [] },
+  //   message: 'simulated',
+  // };
+  // return {
+  //   type: ActionResult.UNAUTHORIZED,
+  //   data: null,
+  //   message: 'Simulated: session expired before sidebar loaded.',
+  // };
+  // return {
+  //   type: ActionResult.UNEXPECTED,
+  //   data: null,
+  //   message: 'Simulated: sidebar fetch failed.',
+  // };
+  // ──────────────────────────────────────────────────────────────────────────
+
   try {
     const user = await getSessionUserDTO();
     if (!user) {
