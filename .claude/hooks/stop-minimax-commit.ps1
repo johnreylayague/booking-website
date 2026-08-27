@@ -49,15 +49,15 @@ try {
             & git add -A
             & git commit -m $msg
             Pop-Location
-            Write-Host "[minimax-commit] Success: $msg" -ForegroundColor Green
+            [Console]::Out.WriteLine("[minimax-commit] Success: $msg")
         } else {
-            Write-Host "[minimax-commit] Skipped: message empty or >72 chars ('$msg')" -ForegroundColor Yellow
+            [Console]::Out.WriteLine("[minimax-commit] Skipped: message empty or >72 chars ('$msg')")
         }
     } else {
-    Write-Host "[minimax-commit] Failed: no text in API response" -ForegroundColor Red
+    [Console]::Out.WriteLine("[minimax-commit] Failed: no text in API response")
     }
 } catch {
-    Write-Host "[minimax-commit] Failed: $($_.Exception.Message)" -ForegroundColor Red
+    [Console]::Out.WriteLine("[minimax-commit] Failed: $($_.Exception.Message)")
 }
 
 exit 0
