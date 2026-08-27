@@ -52,7 +52,7 @@ function Write-HookMsg($text) {
 $prompt = "Summarize the following assistant responses from a coding session in 2-4 short bullet points. Sound like a normal human, not an AI. Plain words. No filler. No preamble. Just the bullets.`n`n$combined"
 
 $body = @{
-    model      = "MiniMax-M2.1"
+    model      = "MiniMax-M3"
     messages   = @(@{
         role    = "user"
         content = $prompt

@@ -28,7 +28,7 @@ $diffAll = if ($diffStaged) { "STAGED:`n$diffStaged`n`nUNSTAGED:`n$diffUnstaged"
 [Net.ServicePointManager]::SecurityProtocol = [Net.SecurityProtocolType]::Tls12
 
 $body = @{
-    model     = "MiniMax-M2.1"
+    model     = "MiniMax-M3"
     messages  = @(@{
         role    = "user"
         content = "Write a concise Conventional Commits commit message (max 72 chars, imperative mood, no trailing period, format: type(scope): description) for this diff. Only output the message, nothing else: `n`n$diffAll"
