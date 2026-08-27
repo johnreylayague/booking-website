@@ -3,11 +3,13 @@
 # # Stop hook: when there are pending git changes, generate a Conventional Commits
 # # message via MiniMax API and auto-commit immediately. No user action needed.
 
-# Stop hooks: exit 0 keeps Claude running. stdout JSON is not displayed unless we block.
-# Write to stderr (Console.Error) so the message reaches the terminal transcript without halting Claude.
+# Stop hooks: stdout JSON with decision=block surfaces the reason in the UI.
+# This is the ONLY way to display a message from a Stop hook in Claude Code.
 function Write-HookMsg($text) {
-    [Console]::Error.WriteLine("[minimax-commit] $text")
-    [Console]::Error.Flush()
+    $json = @{ decision = "block"; reason = $text } | ConvertTo-Json -Depth 2 -Compress
+    [Console]::Out.WriteLine($json)
+    [Console]::Out.Flush()
+    exit 0
 }
 
 $repoRoot = (& git rev-parse --show-toplevel 2>$null)
