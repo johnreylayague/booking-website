@@ -67,7 +67,7 @@ function Write-HookMsg($text) {
 
 [Net.ServicePointManager]::SecurityProtocol = [Net.SecurityProtocolType]::Tls12
 
-$prompt = "Summarize the following assistant responses from a coding session in 2-4 short bullet points. Sound like a normal human, not an AI. Plain words. No filler. No preamble. Just the bullets.`n`n$combined"
+$prompt = "Write 2-4 short bullets summarizing what happened in this coding session. Talk like a regular person, not an AI. Use simple words. Keep it short. Skip filler. Get to the point. No preamble. Just the bullets.`n`n$combined"
 
 $body = @{
     model      = "MiniMax-M3"
