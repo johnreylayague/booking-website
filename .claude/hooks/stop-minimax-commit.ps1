@@ -9,7 +9,7 @@ if (-not $repoRoot) { exit 0 }
 $status = (& git -C $repoRoot status --porcelain 2>$null) -join ''
 if ([string]::IsNullOrWhiteSpace($status)) { exit 0 }
 
-if ([string]::IsNullOrWhiteSpace($env:MINIMAX_API_KEY)) {
+if ([string]::IsNullOrWhiteSpace([Environment]::GetEnvironmentVariable("MINIMAX_API_KEY", "User"))) {
     exit 0
 }
 
@@ -32,7 +32,7 @@ $body = @{
 try {
     $raw = Invoke-WebRequest -Uri "https://api.minimax.io/anthropic/v1/messages" `
         -Method Post `
-        -Headers @{ "x-api-key" = $env:MINIMAX_API_KEY; "Content-Type" = "application/json" } `
+        -Headers @{ "x-api-key" = [Environment]::GetEnvironmentVariable("MINIMAX_API_KEY", "User"); "Content-Type" = "application/json" } `
         -Body $body `
         -TimeoutSec 30 `
         -UseBasicParsing
