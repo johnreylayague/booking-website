@@ -48,6 +48,32 @@ export async function getReportOverview(
   from: string,
   to: string
 ): Promise<ReportOverviewResult> {
+  // ── SIMULATION MODE ──
+  // Uncomment ONE return below to force a specific branch and verify the
+  // page's error UI without faking a session/permission. Leave all three
+  // commented to use the real `getReportOverview` flow.
+
+  // [1] UNAUTHORIZED — session expired
+  // return {
+  //   type: ActionResult.UNAUTHORIZED,
+  //   data: null,
+  //   message: 'Simulated session expired.',
+  // };
+
+  // [2] FORBIDDEN — missing reports.view
+  // return {
+  //   type: ActionResult.FORBIDDEN,
+  //   data: null,
+  //   message: 'Simulated missing permission.',
+  // };
+
+  // [3] UNEXPECTED — generic failure
+  // return {
+  //   type: ActionResult.UNEXPECTED,
+  //   data: null,
+  //   message: 'Simulated unexpected error from getReportOverview.',
+  // };
+
   const perm = await requirePermission(PERMISSIONS.REPORTS_VIEW);
   if (perm.type !== ActionResult.SUCCESS) {
     return perm;
