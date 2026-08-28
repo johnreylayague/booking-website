@@ -1,5 +1,5 @@
 import { StarIcon } from 'lucide-react';
-import { formatVenueDate } from '@/utils/date-format';
+import { formatPhtDate } from '@/utils/date-format';
 import type { ReviewDTO } from '@/data/review-dto';
 
 interface ReviewCardProps {
@@ -14,11 +14,13 @@ export function ReviewCard({ review }: ReviewCardProps) {
           <span className="font-medium">{review.userName}</span>
           <div className="flex items-center gap-1 text-amber-500">
             <StarIcon className="size-4 fill-current" />
-            <span className="text-sm font-medium">{review.rating.toFixed(1)}</span>
+            <span className="text-sm font-medium">
+              {review.rating.toFixed(1)}
+            </span>
           </div>
         </div>
         <span className="text-sm text-muted-foreground">
-          {formatVenueDate(new Date(review.createdAt))}
+          {formatPhtDate(new Date(review.createdAt))}
         </span>
       </div>
       <p className="mt-2 text-sm text-muted-foreground">{review.comment}</p>

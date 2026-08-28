@@ -35,12 +35,12 @@ const pesoFormatter = new Intl.NumberFormat(LOCALE, {
 });
 
 /** "Fri, Aug 14, 2026" — venue date, identical on server and client. */
-export function formatVenueDate(date: Date): string {
+export function formatPhtDate(date: Date): string {
   return dateFormatter.format(date);
 }
 
 /** "09:41" — venue wall-clock time, 24-hour. */
-export function formatVenueTime(date: Date): string {
+export function formatPhtTime(date: Date): string {
   return timeFormatter.format(date);
 }
 

@@ -14,7 +14,7 @@ import { CustomerSearchPanel } from './customer-search-panel';
 import { PaymentEmptyState } from './payment-empty-state';
 import { PaymentFilledState } from './payment-filled-state';
 import { pad2 } from '@/utils/number-format';
-import { formatVenueDate, phtMidnight } from '@/utils/date-format';
+import { formatPhtDate, phtMidnight } from '@/utils/date-format';
 
 // ─── Types ───────────────────────────────────────────────────────────────────
 
@@ -97,7 +97,7 @@ function BookingDetails({
     : '—';
   const rateLabel = `₱${Number(ratePerHour).toFixed(2)}`;
   const totalLabel = `₱${total.toFixed(2)}`;
-  const dateLabel = hasHours ? formatVenueDate(phtMidnight(date)) : '—';
+  const dateLabel = hasHours ? formatPhtDate(phtMidnight(date)) : '—';
 
   return (
     <dl className="grid grid-cols-[auto_1fr] gap-x-3 gap-y-1 text-sm">
