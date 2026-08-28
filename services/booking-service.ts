@@ -147,8 +147,8 @@ export async function getAdminDashboardData(): Promise<GetAdminDashboardResult> 
     // host TZ (which may not be UTC) cannot shift the range by a day.
     const todayYmd = todayYmdPht();
     const today = parseISO(`${todayYmd}T00:00:00.000Z`);
-    const tomorrow = addDays(today, 1);
-    const todayRange = { date: { gte: today, lt: tomorrow } };
+    const todayEndExclusive = addDays(today, 1);
+    const todayRange = { date: { gte: today, lt: todayEndExclusive } };
 
     const [
       todaysBookingsCount,
