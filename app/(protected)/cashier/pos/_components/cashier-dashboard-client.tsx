@@ -117,6 +117,35 @@ export function CashierDashboardClient({ snapshot }: Props) {
     selectedCourt && selectedHours.length && customer && payment
   );
 
+  const customerForCheckout = customer
+    ? customer.kind === 'user'
+      ? {
+          type: 'registered' as const,
+          fullName: customer.data.fullName,
+          phoneNumber: customer.data.phoneNumber,
+        }
+      : {
+          type: 'walkin' as const,
+          fullName: customer.data.fullName,
+          phoneNumber: customer.data.phoneNumber,
+        }
+    : null;
+
+  const paymentForCheckout = payment
+    ? payment.method === 'CASH'
+      ? {
+          method: 'CASH' as const,
+          cashTendered: Number(payment.cashTendered),
+          cashChange:
+            Number(payment.cashTendered) -
+            Number(selectedCourt?.pricePerHour ?? 0) * selectedHours.length,
+        }
+      : {
+          method: payment.method,
+          paymentReference: payment.paymentReference ?? '',
+        }
+    : null;
+
   const bookingForPayment =
     selectedCourt && selectedHours.length > 0
       ? (() => {
@@ -294,38 +323,8 @@ export function CashierDashboardClient({ snapshot }: Props) {
         </div>
         <aside className="lg:sticky lg:top-20 lg:self-start">
           <CheckoutCard
-            customer={
-              customer
-                ? customer.kind === 'user'
-                  ? {
-                      type: 'registered' as const,
-                      fullName: customer.data.fullName,
-                      phoneNumber: customer.data.phoneNumber,
-                    }
-                  : {
-                      type: 'walkin' as const,
-                      fullName: customer.data.fullName,
-                      phoneNumber: customer.data.phoneNumber,
-                    }
-                : null
-            }
-            payment={
-              payment
-                ? payment.method === 'CASH'
-                  ? {
-                      method: 'CASH',
-                      cashTendered: Number(payment.cashTendered),
-                      cashChange:
-                        Number(payment.cashTendered) -
-                        Number(selectedCourt?.pricePerHour ?? 0) *
-                          selectedHours.length,
-                    }
-                  : {
-                      method: payment.method,
-                      paymentReference: payment.paymentReference ?? '',
-                    }
-                : null
-            }
+            customer={customerForCheckout}
+            payment={paymentForCheckout}
             selection={{
               courtName: selectedCourt?.name ?? '',
               hours: selectedHours,
