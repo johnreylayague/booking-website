@@ -1,6 +1,6 @@
 ﻿'use client';
 
-import { Cell, Label, Pie, PieChart } from 'recharts';
+import { Pie, PieChart } from 'recharts';
 import {
   Card,
   CardContent,
@@ -12,7 +12,6 @@ import {
   ChartContainer,
   ChartTooltip,
   ChartTooltipContent,
-  type ChartConfig,
 } from '@/components/ui/chart';
 import type { PaymentMethodRow } from '@/data/report-dto';
 import { Figure } from './figure';
@@ -79,34 +78,28 @@ export function PaymentMethodsSection({ rows }: { rows: PaymentMethodRow[] }) {
                   outerRadius="95%"
                   paddingAngle={2}
                   strokeWidth={0}
-                >
-                  {rows.map((r) => {
-                    return <Cell key={r.method} fill={meta(r.method).color} />;
-                  })}
-                  <Label
-                    content={({ viewBox }) => {
-                      if (!viewBox || !('cx' in viewBox)) return null;
-                      return (
-                        <text x={viewBox.cx} y={viewBox.cy} textAnchor="middle">
-                          <tspan
-                            x={viewBox.cx}
-                            y={(viewBox.cy ?? 0) - 6}
-                            className="fill-foreground font-mono text-sm font-semibold"
-                          >
-                            {money(total, 0)}
-                          </tspan>
-                          <tspan
-                            x={viewBox.cx}
-                            y={(viewBox.cy ?? 0) + 12}
-                            className="fill-muted-foreground text-[10px]"
-                          >
-                            collected
-                          </tspan>
-                        </text>
-                      );
-                    }}
-                  />
-                </Pie>
+                  label={({ cx, cy }) => {
+                    if (cx == null || cy == null) return null;
+                    return (
+                      <text x={cx} y={cy} textAnchor="middle">
+                        <tspan
+                          x={cx}
+                          y={cy - 6}
+                          className="fill-foreground font-mono text-sm font-semibold"
+                        >
+                          {money(total, 0)}
+                        </tspan>
+                        <tspan
+                          x={cx}
+                          y={cy + 12}
+                          className="fill-muted-foreground text-[10px]"
+                        >
+                          collected
+                        </tspan>
+                      </text>
+                    );
+                  }}
+                />
               </PieChart>
             </ChartContainer>
 
