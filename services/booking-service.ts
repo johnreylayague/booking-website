@@ -827,7 +827,10 @@ export async function cancelBookingForUser(input: {
       };
     }
 
-    const startAt = new Date(`${booking.date}T${booking.startTime}`);
+    const startAt = new TZDate(
+      `${booking.date}T${booking.startTime}`,
+      TIME_ZONE
+    );
     if (Number.isNaN(startAt.getTime()) || startAt <= nowPht()) {
       return {
         type: ActionResult.FORBIDDEN,
