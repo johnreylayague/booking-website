@@ -40,7 +40,7 @@ const chartConfig = {
       { label: v.label, color: v.color },
     ])
   ),
-} satisfies ChartConfig;
+};
 
 export function PaymentMethodsSection({ rows }: { rows: PaymentMethodRow[] }) {
   const total = rows.reduce((sum, r) => sum + r.revenue, 0);
@@ -59,7 +59,7 @@ export function PaymentMethodsSection({ rows }: { rows: PaymentMethodRow[] }) {
           <div className="grid items-center gap-6 sm:grid-cols-[minmax(0,180px)_1fr]">
             <ChartContainer
               config={chartConfig}
-              className="mx-auto aspect-square w-full max-w-[180px]"
+              className="mx-auto aspect-square w-full max-w-45"
             >
               <PieChart>
                 <ChartTooltip
