@@ -66,27 +66,6 @@ export function formatYmdPht(d: Date): string {
 export function phtMidnight(ymd: string): Date {
   return new TZDate(`${ymd}T00:00:00`, TIME_ZONE);
 }
-
-/**
- * UTC-midnight Date for the given PHT `yyyy-MM-dd`. Matches the storage
- * convention of `@db.Date` columns in this app, which Prisma represents as
- * a `Date` whose UTC fields read `00:00:00.000Z` so the literal PHT calendar
- * day lands in the DATE column. Use this for Prisma `date` comparisons and
- * inserts — never `phtMidnight`, which would shift the stored day by one
- * under non-UTC server timezones.
- */
-export function phtDayAsUtcMidnight(ymd: string): Date {
-  return new Date(`${ymd}T00:00:00.000Z`);
-}
-
-/**
- * Exclusive end-of-day: UTC midnight of the PHT day AFTER `ymd`. Useful as
- * the `lt` bound for an inclusive `[from, to]` Prisma range.
- */
-export function phtDayEndExclusive(ymd: string): Date {
-  return new Date(phtDayAsUtcMidnight(ymd).getTime() + 24 * 60 * 60 * 1000);
-}
-
 /** Current time as HH:mm:ss in PHT. */
 export function nowHmsPht(): string {
   return format(TZDate.tz(TIME_ZONE), 'HH:mm:ss');
