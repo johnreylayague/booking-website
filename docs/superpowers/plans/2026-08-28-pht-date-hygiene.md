@@ -4,7 +4,7 @@
 
 **Goal:** Replace bare `new Date()` used for business logic with PHT-aware alternatives. Fix inconsistent display formatting too.
 
-**Architecture:** Add a `nowPht(): Date` helper to `utils/date-format.ts` (which already imports from `@date-fns/tz`), then use it everywhere `new Date()` is used for "now" comparisons. Display formatting uses `formatVenueDate` for consistency.
+**Architecture:** Add a `nowPht(): Date` helper to `utils/date-format.ts`, then use it everywhere `new Date()` is used for "now" comparisons. Display formatting uses `formatVenueDate` for consistency.
 
 **Tech Stack:** `@date-fns/tz`, `date-fns`, `constants/timezone.ts`, `utils/date-format.ts`, `utils/operating-hours-pht.ts`
 
@@ -12,15 +12,15 @@
 
 ## Verified Import Status Per File
 
-| File                                                        | Already imports TZDate/TIME_ZONE? | Notes                                             |
-| ----------------------------------------------------------- | --------------------------------- | ------------------------------------------------- |
-| `utils/date-format.ts`                                      | ✅ Yes                            | `TZDate`, `TIME_ZONE` already there               |
-| `data/booking-dto.ts`                                       | ✅ Yes                            | `TZDate`, `TIME_ZONE` already there (line 11-12)  |
-| `utils/cashier-filter.ts`                                   | ❌ No                             | Only imports `BookingStatus`, `CashierRowStatus`  |
-| `services/booking-service.ts`                               | ❌ No                             | Imports from `operating-hours-pht` but not TZDate |
-| `services/customer-dashboard-service.ts`                    | ❌ No                             | Only imports from `booking-dto` and types         |
-| `app/(protected)/cashier/pos/_components/checkout-card.tsx` | ❌ No                             | No date utils imported                            |
-| `app/(protected)/cashier/revenue/_lib/date-range.ts`        | ❌ No                             | Uses manual +8h offset                            |
+| File                                                        | TZDate/TIME_ZONE imported? | Notes                                            |
+| ----------------------------------------------------------- | -------------------------- | ------------------------------------------------ |
+| `utils/date-format.ts`                                      | ✅ Yes                     | Already imports both                             |
+| `data/booking-dto.ts`                                       | ✅ Yes                     | Already imports both                             |
+| `utils/cashier-filter.ts`                                   | ❌ No                      | Only imports `BookingStatus`, `CashierRowStatus` |
+| `services/booking-service.ts`                               | ❌ No                      | Imports `operating-hours-pht` only               |
+| `services/customer-dashboard-service.ts`                    | ❌ No                      | Only imports from `booking-dto`                  |
+| `app/(protected)/cashier/pos/_components/checkout-card.tsx` | ❌ No                      | No date utils imported                           |
+| `app/(protected)/cashier/revenue/_lib/date-range.ts`        | ❌ No                      | Manual +8h offset                                |
 
 ---
 
@@ -30,16 +30,9 @@
 
 - Modify: `utils/date-format.ts`
 
-**Interfaces:**
+**Before:** No `nowPht()` helper exists.
 
-- Consumes: `TIME_ZONE` constant (already imported)
-- Produces: `nowPht(): Date` — current moment as a `TZDate` in Asia/Manila
-
-- [ ] **Step 1: Read the current file to find where to insert**
-
-Find the end of the exported functions (after `isPhtTimeBefore`, around line 87).
-
-- [ ] **Step 2: Add `nowPht()` export**
+**After:** Add this at the end of the file, after `isPhtTimeBefore` (around line 87):
 
 ```typescript
 /** Current instant in PHT (Asia/Manila). Use for all "now" comparisons. */
@@ -48,12 +41,13 @@ export function nowPht(): Date {
 }
 ```
 
-- [ ] **Step 3: Verify TypeScript passes**
+- [ ] **Step 1: Edit `utils/date-format.ts` — add `nowPht()` at end of file**
+
+- [ ] **Step 2: Verify TypeScript passes**
 
 Run: `npx tsc --noEmit`
-Expected: No errors
 
-- [ ] **Step 4: Commit**
+- [ ] **Step 3: Commit**
 
 ```bash
 git add utils/date-format.ts
@@ -68,30 +62,34 @@ git commit -m "feat(date-format): add nowPht() helper for PHT-aware now"
 
 - Modify: `app/(protected)/customer/bookings/_lib/past-end-time.ts`
 
-**Note:** `b.date` and `b.endTime` are strings (`'yyyy-MM-dd'`, `'HH:mm:ss'`), so the left-hand side `new Date(\`${b.date}T${b.endTime}\`)`is already correctly parsed as UTC — only the right-hand side`new Date()` needs fixing.
+**Note:** `b.date` and `b.endTime` are strings, so the left-hand `new Date(\`${b.date}T${b.endTime}\`)`is already correct — only the right-hand`new Date()` was wrong.
 
-**Interfaces:**
-
-- Consumes: `CustomerBookingDTO` (unchanged)
-- Produces: `pastEndTime(b: CustomerBookingDTO): boolean` (same signature)
-
-- [ ] **Step 1: Replace the import and function body**
+**Before:**
 
 ```typescript
-// app/(protected)/customer/bookings/_lib/past-end-time.ts
+import type { CustomerBookingDTO } from '@/data/booking-dto';
+
+export function pastEndTime(b: CustomerBookingDTO): boolean {
+  return new Date(`${b.date}T${b.endTime}`) < new Date();
+}
+```
+
+**After:**
+
+```typescript
 import { nowPht } from '@/utils/date-format';
 import type { CustomerBookingDTO } from '@/data/booking-dto';
 
-/** Returns true when the booking's end time has already passed in PHT. */
 export function pastEndTime(b: CustomerBookingDTO): boolean {
   return new Date(`${b.date}T${b.endTime}`) < nowPht();
 }
 ```
 
+- [ ] **Step 1: Edit `past-end-time.ts` — replace import and body**
+
 - [ ] **Step 2: Verify TypeScript passes**
 
 Run: `npx tsc --noEmit`
-Expected: No errors
 
 - [ ] **Step 3: Commit**
 
@@ -108,33 +106,46 @@ git commit -m "fix(customer): use nowPht() in pastEndTime"
 
 - Modify: `utils/cashier-filter.ts`
 
-**Interfaces:**
-
-- Consumes: `CashierRowStatus | 'all'`
-- Produces: `{ statuses: BookingStatus[]; startAtFilter: Date | null }` (same; value is now PHT-anchored)
-
-- [ ] **Step 1: Add import**
+**Before (lines 1-22):**
 
 ```typescript
-// utils/cashier-filter.ts — add at top
-import { nowPht } from '@/utils/date-format';
-```
+import { BookingStatus } from '@/prisma/generated/prisma/enums';
+import type { CashierRowStatus } from '@/types/booking';
 
-- [ ] **Step 2: Replace `new Date()` on line 19**
-
-```typescript
-// utils/cashier-filter.ts:18-19
-if (status === 'upcoming') {
-  return { statuses: [BookingStatus.CONFIRMED], startAtFilter: nowPht() };
+export function translateCashierStatusFilter(
+  status: CashierRowStatus | 'all'
+): {
+  statuses: BookingStatus[];
+  startAtFilter: Date | null;
+} {
+  if (status === 'all') {
+    return { statuses: [], startAtFilter: null };
+  }
+  if (status === 'upcoming') {
+    return { statuses: [BookingStatus.CONFIRMED], startAtFilter: new Date() };
+  }
+  return { statuses: [status as BookingStatus], startAtFilter: null };
 }
 ```
 
-- [ ] **Step 3: Verify TypeScript passes**
+**After (only the changes):**
+
+```diff
++ import { nowPht } from '@/utils/date-format';
+
+  if (status === 'upcoming') {
+-   return { statuses: [BookingStatus.CONFIRMED], startAtFilter: new Date() };
++   return { statuses: [BookingStatus.CONFIRMED], startAtFilter: nowPht() };
+  }
+```
+
+- [ ] **Step 1: Edit `cashier-filter.ts` — add import, replace `new Date()`**
+
+- [ ] **Step 2: Verify TypeScript passes**
 
 Run: `npx tsc --noEmit`
-Expected: No errors
 
-- [ ] **Step 4: Commit**
+- [ ] **Step 3: Commit**
 
 ```bash
 git add utils/cashier-filter.ts
@@ -147,43 +158,42 @@ git commit -m "fix(cashier): use nowPht() in upcoming filter"
 
 **Files:**
 
-- Modify: `data/booking-dto.ts` — `toRowStatus` function (~line 720)
+- Modify: `data/booking-dto.ts` — import block and `toRowStatus` function (~line 720)
 
-**Interfaces:**
-
-- Consumes: `BookingStatus`, `startAt: Date`
-- Produces: `CashierRowStatus` (same)
-
-- [ ] **Step 1: Add import**
-
-Check top of file — `TZDate` and `TIME_ZONE` are already imported (lines 11-12). Add `nowPht` instead:
+**Before (imports ~lines 8-12 and function ~lines 720-728):**
 
 ```typescript
-// data/booking-dto.ts — imports section (around line 9)
-import { formatYmdPht, nowPht } from '@/utils/date-format';
-```
-
-- [ ] **Step 2: Fix `toRowStatus` (~line 724)**
-
-```typescript
-// data/booking-dto.ts:724
+import { formatYmdPht } from '@/utils/date-format';
+// ...
 export function toRowStatus(
   status: BookingStatus,
   startAt: Date
 ): CashierRowStatus {
-  if (status === BookingStatus.CONFIRMED && startAt > nowPht()) {
+  if (status === BookingStatus.CONFIRMED && startAt > new Date()) {
     return 'upcoming';
   }
   return status as CashierRowStatus;
 }
 ```
 
-- [ ] **Step 3: Verify TypeScript passes**
+**After (only the changes):**
+
+```diff
+- import { formatYmdPht } from '@/utils/date-format';
++ import { formatYmdPht, nowPht } from '@/utils/date-format';
+
+// ...
+  if (status === BookingStatus.CONFIRMED && startAt > new Date()) {
++   if (status === BookingStatus.CONFIRMED && startAt > nowPht()) {
+```
+
+- [ ] **Step 1: Edit `booking-dto.ts` — update import, replace `new Date()` in `toRowStatus`**
+
+- [ ] **Step 2: Verify TypeScript passes**
 
 Run: `npx tsc --noEmit`
-Expected: No errors
 
-- [ ] **Step 4: Commit**
+- [ ] **Step 3: Commit**
 
 ```bash
 git add data/booking-dto.ts
@@ -196,60 +206,71 @@ git commit -m "fix(booking-dto): use nowPht() in toRowStatus"
 
 **Files:**
 
-- Modify: `services/booking-service.ts` — 4 locations
+- Modify: `services/booking-service.ts` — imports, 3 functions
 
-**Interfaces:**
+### Change 1 — Add imports
 
-- Consumes: Booking record fields, `nowPht` from `@/utils/date-format`
-- Produces: `cancelBookingForUser`, `checkInBooking`, `getCashierBookingsPage` (same behaviors, PHT-correct now)
-
-- [ ] **Step 1: Add imports**
-
-Find the import block near the top (around line 19). Add `nowPht` to the existing `date-format` import, and add `TZDate`/`TIME_ZONE`:
+**Before (around lines 8-9):**
 
 ```typescript
-// services/booking-service.ts — add new imports
-import { TZDate } from '@date-fns/tz';
-import { TIME_ZONE } from '@/constants/timezone';
-// Update existing date-format import to include nowPht:
-import { todayYmdPht, nowPht } from '@/utils/date-format';
+import { todayYmdPht } from '@/utils/date-format';
 ```
 
-- [ ] **Step 2: Fix `getCashierBookingsPage` — upcoming filter post-query (~line 400)**
+**After:**
+
+```diff
++ import { TZDate } from '@date-fns/tz';
++ import { TIME_ZONE } from '@/constants/timezone';
+  import { todayYmdPht, nowPht } from '@/utils/date-format';
+```
+
+### Change 2 — `getCashierBookingsPage` (~line 400)
+
+**Before:**
 
 ```typescript
-// services/booking-service.ts:400
-// BEFORE:
 return new Date(row.startAt) > startAtFilter;
-// AFTER:
+```
+
+**After:**
+
+```typescript
 return new Date(row.startAt).getTime() > startAtFilter.getTime();
 ```
 
-`startAtFilter` is now a `TZDate` (from Task 3), so direct `>` comparison won't work — use `.getTime()` on both sides.
+`startAtFilter` is now a `TZDate` (from Task 3), so `.getTime()` is needed for comparison.
 
-- [ ] **Step 3: Fix `cancelBookingForUser` (~lines 828-829)**
+### Change 3 — `cancelBookingForUser` (~lines 828-829)
+
+**Before:**
 
 ```typescript
-// services/booking-service.ts:828-829
-// BEFORE:
 const startAt = new Date(`${booking.date}T${booking.startTime}`);
 if (Number.isNaN(startAt.getTime()) || startAt <= new Date()) {
-// AFTER:
+```
+
+**After:**
+
+```typescript
 const startAt = new Date(`${booking.date}T${booking.startTime}`);
 if (Number.isNaN(startAt.getTime()) || startAt <= nowPht()) {
 ```
 
-- [ ] **Step 4: Fix `checkInBooking` (~lines 908-912)**
+### Change 4 — `checkInBooking` (~lines 908-912)
+
+**Before:**
 
 ```typescript
-// services/booking-service.ts:908-912
-// BEFORE:
 const now = new Date();
 const startAt = new Date(booking.startAt);
 const endAt = new Date(booking.endAt);
 
 if (now < startAt) {
-// AFTER:
+```
+
+**After:**
+
+```typescript
 const now = nowPht();
 const startAt = new Date(booking.startAt);
 const endAt = new Date(booking.endAt);
@@ -257,12 +278,17 @@ const endAt = new Date(booking.endAt);
 if (now < startAt) {
 ```
 
-The `now < startAt` and `now >= endAt` comparisons on lines 912 and 917 already use `Date` objects, so they work correctly once `now` is a `TZDate`.
+- [ ] **Step 1: Edit `booking-service.ts` — add imports**
+
+- [ ] **Step 2: Edit `booking-service.ts` — fix `getCashierBookingsPage` comparison**
+
+- [ ] **Step 3: Edit `booking-service.ts` — fix `cancelBookingForUser`**
+
+- [ ] **Step 4: Edit `booking-service.ts` — fix `checkInBooking`**
 
 - [ ] **Step 5: Verify TypeScript passes**
 
 Run: `npx tsc --noEmit`
-Expected: No errors
 
 - [ ] **Step 6: Commit**
 
@@ -277,39 +303,43 @@ git commit -m "fix(booking-service): use nowPht() for cancel/check-in/upcoming c
 
 **Files:**
 
-- Modify: `services/customer-dashboard-service.ts` — line 46
+- Modify: `services/customer-dashboard-service.ts` — imports and line 46
 
-**Interfaces:**
-
-- Consumes: `user.id`, `nowPht()` (new import)
-- Produces: `getCustomerDashboardData` result (same)
-
-- [ ] **Step 1: Add import**
+**Before (imports ~lines 1-10, usage ~line 46):**
 
 ```typescript
-// services/customer-dashboard-service.ts — add at top
-import { TZDate } from '@date-fns/tz';
-import { TIME_ZONE } from '@/constants/timezone';
-```
-
-- [ ] **Step 2: Replace `new Date()` at line 46**
-
-```typescript
-// services/customer-dashboard-service.ts:46
-// BEFORE:
+// Only has these imports (no date utils):
+import {
+  findCustomerNextBooking,
+  findCustomerPendingReviewCourts,
+  findExpiredConfirmedBookingsByUserId,
+  markBookingsNoShowByIds,
+} from '@/data/booking-dto';
+import type { NextBookingData } from '@/types/booking';
+import { ActionResult } from '@/utils/action-result';
+// ...
+// line 46:
 findCustomerPendingReviewCourts(user.id, new Date()),
-// AFTER:
-findCustomerPendingReviewCourts(user.id, TZDate.tz(TIME_ZONE)),
 ```
 
-Note: This file doesn't import from `date-format` so uses `TZDate.tz(TIME_ZONE)` directly — equivalent to `nowPht()`.
+**After:**
 
-- [ ] **Step 3: Verify TypeScript passes**
+```diff
++ import { TZDate } from '@date-fns/tz';
++ import { TIME_ZONE } from '@/constants/timezone';
+
+  // line 46:
+- findCustomerPendingReviewCourts(user.id, new Date()),
++ findCustomerPendingReviewCourts(user.id, TZDate.tz(TIME_ZONE)),
+```
+
+- [ ] **Step 1: Edit `customer-dashboard-service.ts` — add imports, replace `new Date()`**
+
+- [ ] **Step 2: Verify TypeScript passes**
 
 Run: `npx tsc --noEmit`
-Expected: No errors
 
-- [ ] **Step 4: Commit**
+- [ ] **Step 3: Commit**
 
 ```bash
 git add services/customer-dashboard-service.ts
@@ -322,25 +352,13 @@ git commit -m "fix(customer-dashboard): use TZDate for pending review filter"
 
 **Files:**
 
-- Modify: `app/(protected)/cashier/pos/_components/checkout-card.tsx` — lines 99-107
+- Modify: `app/(protected)/cashier/pos/_components/checkout-card.tsx` — imports and lines 99-107
 
-**Interfaces:**
-
-- Consumes: `date: string` (`'yyyy-MM-dd'`), `hasHours: boolean`
-- Produces: `dateLabel: string` (same display format, but PHT-consistent)
-
-- [ ] **Step 1: Add import**
+**Before:**
 
 ```typescript
-// checkout-card.tsx — add at top
-import { formatVenueDate } from '@/utils/date-format';
-```
-
-- [ ] **Step 2: Replace `toLocaleDateString` with `formatVenueDate`**
-
-```typescript
-// checkout-card.tsx:99-107
-// BEFORE:
+// (no date imports)
+// ...
 const dateLabel = hasHours
   ? new Date(`${date}T00:00:00Z`).toLocaleDateString('en-US', {
       weekday: 'short',
@@ -350,20 +368,32 @@ const dateLabel = hasHours
       timeZone: 'UTC',
     })
   : '—';
-// AFTER:
-const dateLabel = hasHours
-  ? formatVenueDate(new Date(`${date}T00:00:00Z`))
-  : '—';
 ```
 
-`formatVenueDate` uses `Intl.DateTimeFormat` pinned to PHT (`Asia/Manila`) — fixes both timezone consistency and locale consistency.
+**After:**
 
-- [ ] **Step 3: Verify TypeScript passes**
+```diff
++ import { formatVenueDate } from '@/utils/date-format';
+
+  const dateLabel = hasHours
+-   ? new Date(`${date}T00:00:00Z`).toLocaleDateString('en-US', {
+-       weekday: 'short',
+-       month: 'short',
+-       day: 'numeric',
+-       year: 'numeric',
+-       timeZone: 'UTC',
+-     })
++   ? formatVenueDate(new Date(`${date}T00:00:00Z`))
+    : '—';
+```
+
+- [ ] **Step 1: Edit `checkout-card.tsx` — add import, replace `toLocaleDateString`**
+
+- [ ] **Step 2: Verify TypeScript passes**
 
 Run: `npx tsc --noEmit`
-Expected: No errors
 
-- [ ] **Step 4: Commit**
+- [ ] **Step 3: Commit**
 
 ```bash
 git add "app/(protected)/cashier/pos/_components/checkout-card.tsx"
@@ -378,31 +408,40 @@ git commit -m "fix(pos): use formatVenueDate in checkout-card"
 
 - Modify: `app/(protected)/cashier/revenue/_lib/date-range.ts`
 
-**Interfaces:**
-
-- Consumes: nothing (uses system clock)
-- Produces: `venueToday(): Date`, `defaultFrom(): string`, `defaultTo(): string` (same signatures)
-
-- [ ] **Step 1: Replace implementation**
+**Before:**
 
 ```typescript
-// app/(protected)/cashier/revenue/_lib/date-range.ts
-import { TZDate } from '@date-fns/tz';
-import { TIME_ZONE } from '@/constants/timezone';
-
+// (no imports at top of file)
 export function venueToday(): Date {
-  // Returns "now" as a TZDate in PHT. Its getTime() is UTC milliseconds,
-  // so Date arithmetic (setMonth etc.) on the result works correctly.
-  return TZDate.tz(TIME_ZONE);
+  const shifted = new Date(Date.now() + (8 * 60 + 0) * 60 * 1000);
+  const ymd = shifted.toISOString().split('T')[0];
+  const [y, m, d] = ymd.split('-').map(Number);
+  return new Date(y, m - 1, d);
 }
 ```
 
-`defaultFrom()` and `defaultTo()` already call `venueToday()` and do `setMonth`/`getFullYear` arithmetic — no changes needed there.
+**After:**
+
+```diff
++ import { TZDate } from '@date-fns/tz';
++ import { TIME_ZONE } from '@/constants/timezone';
+
+  export function venueToday(): Date {
+-   const shifted = new Date(Date.now() + (8 * 60 + 0) * 60 * 1000);
+-   const ymd = shifted.toISOString().split('T')[0];
+-   const [y, m, d] = ymd.split('-').map(Number);
+-   return new Date(y, m - 1, d);
++   return TZDate.tz(TIME_ZONE);
+  }
+```
+
+`defaultFrom()` and `defaultTo()` already call `venueToday()` — no other changes needed.
+
+- [ ] **Step 1: Edit `date-range.ts` — add imports, replace `venueToday()` body**
 
 - [ ] **Step 2: Verify TypeScript passes**
 
 Run: `npx tsc --noEmit`
-Expected: No errors
 
 - [ ] **Step 3: Commit**
 
@@ -416,12 +455,12 @@ git commit -m "refactor(revenue): use TZDate for venueToday instead of manual +8
 ## Self-Review Checklist
 
 - [ ] Task 1: `nowPht()` added to `utils/date-format.ts` ✓
-- [ ] Task 2: `past-end-time.ts` uses `nowPht()` (right side only; left side was already correct with string interpolation) ✓
-- [ ] Task 3: `cashier-filter.ts` imports `nowPht` and uses it for `startAtFilter` ✓
-- [ ] Task 4: `booking-dto.ts` imports `nowPht` and uses it in `toRowStatus` ✓
-- [ ] Task 5: `booking-service.ts` imports `TZDate`, `TIME_ZONE`, `nowPht`; all 3 locations fixed ✓
-- [ ] Task 6: `customer-dashboard-service.ts` imports `TZDate`/`TIME_ZONE` and uses it ✓
-- [ ] Task 7: `checkout-card.tsx` uses `formatVenueDate` instead of `toLocaleDateString('UTC')` ✓
-- [ ] Task 8: `date-range.ts` uses `TZDate.tz(TIME_ZONE)` instead of manual `Date.now() + 8h` ✓
+- [ ] Task 2: `past-end-time.ts` — left side already correct; right side uses `nowPht()` ✓
+- [ ] Task 3: `cashier-filter.ts` — `new Date()` → `nowPht()` ✓
+- [ ] Task 4: `booking-dto.ts` — `new Date()` → `nowPht()` ✓
+- [ ] Task 5: `booking-service.ts` — imports added, all 3 functions fixed ✓
+- [ ] Task 6: `customer-dashboard-service.ts` — imports added, `new Date()` → `TZDate.tz(TIME_ZONE)` ✓
+- [ ] Task 7: `checkout-card.tsx` — `toLocaleDateString('UTC')` → `formatVenueDate` ✓
+- [ ] Task 8: `date-range.ts` — manual +8h → `TZDate.tz(TIME_ZONE)` ✓
 - [ ] All files pass `tsc --noEmit` ✓
-- [ ] No `new Date()` calls remain in any modified file for business-logic comparisons ✓
+- [ ] No bare `new Date()` for business-logic "now" comparisons remain in modified files ✓
