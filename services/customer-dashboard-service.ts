@@ -16,6 +16,8 @@ import type {
 } from '@/utils/action-result';
 import { requirePermission } from '@/services/permission-service';
 import { PERMISSIONS } from '@/constants/permissions';
+import { TZDate } from '@date-fns/tz';
+import { TIME_ZONE } from '@/constants/timezone';
 
 export type GetCustomerDashboardResult =
   | SuccessResult<NextBookingData>
@@ -43,7 +45,7 @@ export async function getCustomerDashboardData(): Promise<GetCustomerDashboardRe
 
     const [nextBooking, pendingReviewCourts] = await Promise.all([
       findCustomerNextBooking(user.id),
-      findCustomerPendingReviewCourts(user.id, new Date()),
+      findCustomerPendingReviewCourts(user.id, TZDate.tz(TIME_ZONE)),
     ]);
 
     const pendingReviewCount = pendingReviewCourts.length;
