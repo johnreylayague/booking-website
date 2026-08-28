@@ -18,7 +18,7 @@ import {
   NotFoundResult,
   UnexpectedResult,
 } from '@/utils/action-result';
-import { parseISO } from 'date-fns';
+import { addDays, parseISO } from 'date-fns';
 import {
   aggregateRevenueInRange,
   countAdminBookings,
@@ -146,8 +146,8 @@ export async function getAdminDashboardData(): Promise<GetAdminDashboardResult> 
     // calendar day. Build today/tomorrow from todayYmdPht() so the server's
     // host TZ (which may not be UTC) cannot shift the range by a day.
     const todayYmd = todayYmdPht();
-    const today = new Date(`${todayYmd}T00:00:00.000Z`);
-    const tomorrow = new Date(today.getTime() + 24 * 60 * 60 * 1000);
+    const today = parseISO(`${todayYmd}T00:00:00.000Z`);
+    const tomorrow = addDays(today, 1);
     const todayRange = { date: { gte: today, lt: tomorrow } };
 
     const [
