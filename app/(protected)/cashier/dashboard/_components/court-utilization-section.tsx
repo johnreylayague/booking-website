@@ -8,8 +8,8 @@ import {
   CardTitle,
 } from '@/components/ui/card';
 import type { CourtUtilizationRow } from '@/data/report-dto';
-import { Figure } from './_primitives/figure';
-import { EmptyNote } from './_primitives/empty-note';
+import { Figure } from './primitives/figure';
+import { EmptyNote } from './primitives/empty-note';
 import { heatColor } from '../_lib/heat-color';
 
 export function CourtUtilizationSection({

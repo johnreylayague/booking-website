@@ -26,8 +26,8 @@ import {
 } from '@/components/ui/table';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import type { DailySalesRow } from '@/data/report-dto';
-import { Figure } from './_primitives/figure';
-import { EmptyNote } from './_primitives/empty-note';
+import { Figure } from './primitives/figure';
+import { EmptyNote } from './primitives/empty-note';
 import { money, moneyShort } from '../_lib/report-formatters';
 
 // Color appears ONLY on the bar fill (amber→blue gradient) and the

@@ -15,9 +15,9 @@ import {
   type ChartConfig,
 } from '@/components/ui/chart';
 import type { PaymentMethodRow } from '@/data/report-dto';
-import { Figure } from './_primitives/figure';
-import { EmptyNote } from './_primitives/empty-note';
-import { Swatch } from './_primitives/swatch';
+import { Figure } from './primitives/figure';
+import { EmptyNote } from './primitives/empty-note';
+import { Swatch } from './primitives/swatch';
 import { money } from '../_lib/report-formatters';
 
 // Cash → chalk-amber (the warm counter money). GCash → scoreboard-blue

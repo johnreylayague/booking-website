@@ -14,7 +14,7 @@ import { CourtUtilizationSection } from './court-utilization-section';
 import { DailySalesSection } from './daily-monthly-sales-section';
 import { ReportsDateRange } from './reports-date-range';
 import { ScoreboardHero } from './scoreboard-hero';
-import { Eyebrow } from './_primitives/eyebrow';
+import { Eyebrow } from './primitives/eyebrow';
 
 interface ReportsContentProps {
   from: string;
