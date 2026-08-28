@@ -1,6 +1,6 @@
 'use client';
 
-import { useMemo, useState, useTransition } from 'react';
+import { useState, useTransition } from 'react';
 import { useRouter } from 'next/navigation';
 import { CourtGrid } from './court-grid';
 import { TimeSlotPicker } from './time-slot-picker';
@@ -58,23 +58,20 @@ export function CashierDashboardClient({ snapshot }: Props) {
     null
   );
 
-  const selectedCourt = useMemo(
-    () => snapshot.courts.find((c) => c.uuid === selectedCourtUuid) ?? null,
-    [snapshot.courts, selectedCourtUuid]
+  const nowPhtHour = getCurrentPhtHour();
+
+  const selectedCourt =
+    snapshot.courts.find((c) => c.uuid === selectedCourtUuid) ?? null;
+
+  const courtBookings = snapshot.existingBookings.filter(
+    (b) => b.courtId === selectedCourt?.id
   );
 
-  const courtBookings = useMemo(
-    () =>
-      snapshot.existingBookings.filter((b) => b.courtId === selectedCourt?.id),
-    [snapshot.existingBookings, selectedCourt]
+  const courtBlocked = snapshot.blockedSlots.filter(
+    (b) => b.courtId === selectedCourt?.id
   );
 
-  const courtBlocked = useMemo(
-    () => snapshot.blockedSlots.filter((b) => b.courtId === selectedCourt?.id),
-    [snapshot.blockedSlots, selectedCourt]
-  );
-
-  const bookedHours = useMemo(() => {
+  const bookedHours = (() => {
     const set = new Set<number>();
     courtBookings.forEach((b) => {
       for (
@@ -86,22 +83,21 @@ export function CashierDashboardClient({ snapshot }: Props) {
       }
     });
     return set;
-  }, [courtBookings]);
+  })();
 
-  const blockedHours = useMemo(() => {
+  const blockedHours = (() => {
     const set = new Set<number>();
     courtBlocked.forEach((b) => set.add(getHourPhtFromTime(b.time)));
     return set;
-  }, [courtBlocked]);
+  })();
 
-  const nowPhtHour = getCurrentPhtHour();
-  const pastHours = useMemo(() => {
+  const pastHours = (() => {
     const set = new Set<number>();
     for (let h = 0; h < nowPhtHour; h++) set.add(h);
     return set;
-  }, [nowPhtHour]);
+  })();
 
-  const allClosedNow = useMemo(() => {
+  const allClosedNow = (() => {
     if (snapshot.courts.length === 0) return false;
     return snapshot.courts.every((c) => {
       const oh = c.operatingHours[0];
@@ -109,7 +105,7 @@ export function CashierDashboardClient({ snapshot }: Props) {
       const available = new Set(oh.availableHours);
       return !available.has(nowPhtHour);
     });
-  }, [snapshot.courts, nowPhtHour]);
+  })();
 
   const operatingHours = selectedCourt?.operatingHours[0];
 
