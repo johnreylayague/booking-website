@@ -6,6 +6,7 @@ import {
   isPastHour,
 } from '@/utils/operating-hours-pht';
 import { todayYmdPht } from '@/utils/date-format';
+import { translateCashierStatusFilter } from '@/utils/cashier-filter';
 import { sweepExpiredBookingsToNoShow } from '@/services/cashier-sweep-service';
 import {
   ActionResult,
@@ -319,24 +320,6 @@ export async function getAvailableSlotsForDate(
 // ─────────────────────────────────────────────────────────────────────────────
 // Cashier read use-case
 // ─────────────────────────────────────────────────────────────────────────────
-
-/**
- * Translate the UI status filter (which can be the derived 'upcoming'
- * or any BookingStatus) into the `statuses` array the DTO expects,
- * plus an optional `startAt > now` filter for the 'upcoming' case.
- */
-function translateCashierStatusFilter(status: CashierRowStatus | 'all'): {
-  statuses: BookingStatus[];
-  startAtFilter: Date | null;
-} {
-  if (status === 'all') {
-    return { statuses: [], startAtFilter: null };
-  }
-  if (status === 'upcoming') {
-    return { statuses: [BookingStatus.CONFIRMED], startAtFilter: new Date() };
-  }
-  return { statuses: [status as BookingStatus], startAtFilter: null };
-}
 
 /**
  * Cashier bookings list — paginated by date with search, channel, status,
