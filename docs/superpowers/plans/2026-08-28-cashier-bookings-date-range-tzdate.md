@@ -4,7 +4,7 @@
 
 **Goal:** Replace the manual timezone-offset arithmetic in `app/(protected)/cashier/bookings/_lib/date-range.ts` with `TZDate` from `@date-fns/tz`, consistent with the rest of the cashier section. Remove the local `todayInVenueTz()` wrapper entirely — callers import `todayYmdPht()` directly from `@/utils/date-format`.
 
-**Architecture:** `addDaysVenue()` is rewritten to use `TZDate`. `page.tsx` is updated to import `todayYmdPht` directly from `@/utils/date-format` instead of the now-deleted `todayInVenueTz` export.
+**Architecture:** `addDaysToYmd()` is rewritten to use `TZDate`. `page.tsx` is updated to import `todayYmdPht` directly from `@/utils/date-format` instead of the now-deleted `todayInVenueTz` export.
 
 **Tech Stack:** `date-fns`, `@date-fns/tz`, `TZDate`
 
@@ -24,13 +24,13 @@
 
 **Files:**
 
-- Modify: `app/(protected)/cashier/bookings/_lib/date-range.ts` — remove `todayInVenueTz`, keep `addDaysVenue` and `defaultUpcomingTo`
+- Modify: `app/(protected)/cashier/bookings/_lib/date-range.ts` — remove `todayInVenueTz`, keep `addDaysToYmd` and `defaultUpcomingTo`
 - Modify: `app/(protected)/cashier/bookings/page.tsx:9` — switch `todayInVenueTz` import to `todayYmdPht` from `@/utils/date-format`
 
 **Interfaces:**
 
 - Consumes: `todayYmdPht` from `@/utils/date-format`, `TZDate` from `@date-fns/tz`, `TIME_ZONE` from `@/constants/timezone`, `addDays` from `date-fns`
-- Produces: `addDaysVenue(ymd: string, days: number): string`, `defaultUpcomingTo(): string`. `todayInVenueTz` removed — callers use `todayYmdPht` directly from `@/utils/date-format`.
+- Produces: `addDaysToYmd(ymd: string, days: number): string`, `defaultUpcomingTo(): string`. `todayInVenueTz` removed — callers use `todayYmdPht` directly from `@/utils/date-format`.
 
 ---
 
@@ -44,7 +44,7 @@ import { todayYmdPht } from '@/utils/date-format';
 
 export const DEFAULT_UPCOMING_DAYS = 30;
 
-export function addDaysVenue(fromYmd: string, days: number): string {
+export function addDaysToYmd(fromYmd: string, days: number): string {
   // Parse yyyy-MM-dd as a midnight datetime in venue TZ, add days, format back.
   return format(
     addDays(new TZDate(`${fromYmd}T00:00:00`, TIME_ZONE), days),
@@ -53,7 +53,7 @@ export function addDaysVenue(fromYmd: string, days: number): string {
 }
 
 export function defaultUpcomingTo(): string {
-  return addDaysVenue(todayYmdPht(), DEFAULT_UPCOMING_DAYS);
+  return addDaysToYmd(todayYmdPht(), DEFAULT_UPCOMING_DAYS);
 }
 ```
 
