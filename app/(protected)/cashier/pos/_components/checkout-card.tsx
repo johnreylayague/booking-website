@@ -14,6 +14,7 @@ import { CustomerSearchPanel } from './customer-search-panel';
 import { PaymentEmptyState } from './payment-empty-state';
 import { PaymentFilledState } from './payment-filled-state';
 import { pad2 } from '@/utils/number-format';
+import { formatVenueDate } from '@/utils/date-format';
 
 // ─── Types ───────────────────────────────────────────────────────────────────
 
@@ -97,13 +98,7 @@ function BookingDetails({
   const rateLabel = `₱${Number(ratePerHour).toFixed(2)}`;
   const totalLabel = `₱${total.toFixed(2)}`;
   const dateLabel = hasHours
-    ? new Date(`${date}T00:00:00Z`).toLocaleDateString('en-US', {
-        weekday: 'short',
-        month: 'short',
-        day: 'numeric',
-        year: 'numeric',
-        timeZone: 'UTC',
-      })
+    ? formatVenueDate(new Date(`${date}T00:00:00Z`))
     : '—';
 
   return (
