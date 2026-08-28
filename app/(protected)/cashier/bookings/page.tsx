@@ -70,7 +70,7 @@ export default async function CashierBookingsPage({ searchParams }: PageProps) {
   // Upcoming-date range: defaults applied only when the active tab uses them.
   // Today's tab ignores from/to entirely so a stale URL value can't widen
   // what is meant to be a single-day view.
-  const today = todayYmdPhts();
+  const today = todayYmdPht();
   const upcomingFrom = isMatch(params.from ?? '', 'yyyy-MM-dd')
     ? (params.from ?? '')
     : today;
