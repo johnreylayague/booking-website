@@ -2,14 +2,12 @@ import type { NextRequest } from 'next/server';
 import { requirePageAccess } from '@/services/page-service';
 import { getRevenueTotals } from '@/services/cashier-revenue-service';
 import { findAllBookingsForExport } from '@/actions/revenue-actions';
-import {
-  validateCashierIsoDate as isISODate,
-  parseCashierFilterParamsFromRecord,
-} from '@/services/cashier-filter-service';
+import { isISODate } from '@/app/(protected)/cashier/bookings/_lib/cashier-filters';
+import { parseCashierFilterParams } from '@/app/(protected)/cashier/revenue/_lib/revenue-params';
 import {
   buildRevenueWorkbook,
   revenueExportFilename,
-} from '@/services/cashier-revenue-service';
+} from '@/app/(protected)/cashier/revenue/_lib/revenue-export';
 import { defaultFrom, defaultTo } from '../_lib/date-range';
 
 // GET /cashier/revenue/export?from=YYYY-MM-DD&to=YYYY-MM-DD[&channel=...&status=...&court=...]
@@ -44,7 +42,7 @@ export async function GET(req: NextRequest) {
     return new Response('Invalid date range', { status: 400 });
   }
 
-  const { channel, statuses, courtIds } = parseCashierFilterParamsFromRecord({
+  const { channel, statuses, courtIds } = parseCashierFilterParams({
     channel: sp.get('channel') ?? undefined,
     status: sp.get('status') ?? undefined,
     court: sp.get('court') ?? undefined,

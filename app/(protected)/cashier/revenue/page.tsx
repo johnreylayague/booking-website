@@ -5,10 +5,8 @@ import {
   getRevenueTotals,
 } from '@/services/cashier-revenue-service';
 import { RevenueClient } from './_components/revenue-client';
-import {
-  validateCashierIsoDate as isISODate,
-  parseCashierFilterParamsFromRecord as parseCashierFilterParams,
-} from '@/services/cashier-filter-service';
+import { isISODate } from '@/app/(protected)/cashier/bookings/_lib/cashier-filters';
+import { parseCashierFilterParams } from '@/app/(protected)/cashier/revenue/_lib/revenue-params';
 import { defaultFrom, defaultTo } from './_lib/date-range';
 
 const DEFAULT_PAGE_SIZE = 10;
