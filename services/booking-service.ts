@@ -606,7 +606,8 @@ export async function getCashierBookingsPageData(params: {
   }
 
   try {
-    // Run sweep before fetching — its errors are swallowed internally.
+    // Run sweep before fetching — its errors are returned as UnexpectedResult
+    // but swallowed here so the page still loads.
     await sweepExpiredBookingsToNoShow();
 
     const isUpcoming = params.tab === 'upcoming';
