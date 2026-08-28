@@ -10,20 +10,17 @@ import {
   aggregateRevenueTotals,
   type RevenueTotals,
 } from '@/data/revenue-where';
-import {
-  buildRevenueWorkbook,
-  revenueExportFilename,
-} from '@/app/(protected)/cashier/revenue/_lib/revenue-export';
 
 /**
  * Re-export of `data/booking-dto.findCashierBookingsForDate` so the action
  * layer can fetch export-sized batches without reaching into `data/` directly.
  */
+export { findCashierBookingsForDate } from '@/data/booking-dto';
 export {
-  findCashierBookingsForDate,
   buildRevenueWorkbook,
   revenueExportFilename,
-};
+} from '@/app/(protected)/cashier/revenue/_lib/revenue-export';
+export type { RevenueTotals } from '@/data/revenue-where';
 import type { BookingStatus } from '@/prisma/generated/prisma/enums';
 import type { CashierFilterFacets } from '@/data/dto-types';
 
