@@ -1,7 +1,7 @@
 # .claude/hooks/stop-nextjs-check.ps1
 #
-# Stop hook: check Next.js dev server for errors and report via MiniMax LLM.
-# Silent if no errors. Surfaces a summary if there are any.
+# Stop hook: check Next.js/TypeScript build for errors via type-check.
+# Silent if no errors. Uses MiniMax LLM to summarize if errors are found.
 
 function Write-HookMsg($text) {
     $json = @{ systemMessage = $text } | ConvertTo-Json -Depth 2 -Compress
@@ -15,49 +15,39 @@ function Write-HookLog($level, $text) {
     try { Out-File -FilePath $logPath -Append -Encoding UTF8 -InputObject $line -ErrorAction Stop } catch {}
 }
 
-$port = "3000"
-$devServerUrl = "http://localhost:$port"
-
-# Try to get errors from the Next.js dev server
-try {
-    $resp = Invoke-WebRequest -Uri "$devServerUrl/__nextjs_errors?onerror=true" `
-        -Method Get `
-        -Headers @{ "x-nextjs-router" = "yes" } `
-        -TimeoutSec 5 `
-        -UseBasicParsing `
-        -ErrorAction SilentlyContinue
-
-    $errors = $resp.Content | ConvertFrom-Json -ErrorAction SilentlyContinue
-} catch {
-    # Server not reachable — silent exit
+$repoRoot = (& git rev-parse --show-toplevel 2>&1 | Out-String).Trim()
+if ([string]::IsNullOrWhiteSpace($repoRoot) -or $repoRoot -like "fatal:*") {
+    Write-HookLog "SKIP" "not in a git repo"
     exit 0
 }
 
-# If no errors, exit silently
-if (-not $errors -or $errors.errorCount -eq 0 -or ($errors.errors -and @($errors.errors).Count -eq 0)) {
+Write-HookLog "INFO" "Running TypeScript type check..."
+
+$tsOutput = & npx tsc --noEmit 2>&1 | Out-String
+$tsExitCode = $LASTEXITCODE
+
+if ($tsExitCode -eq 0) {
+    Write-HookLog "INFO" "No TypeScript errors found."
     exit 0
 }
 
-# Build error summary for the LLM
-$errorList = $errors.errors | ForEach-Object { "$($_.message) [$_]" } | Select-Object -First 10
-$errorSummary = $errorList -join "`n"
+# Errors found — build summary
+$tsOutput = $tsOutput.Trim()
+Write-HookLog "INFO" "TypeScript errors found (exit $tsExitCode):`n$tsOutput"
 
 if ([string]::IsNullOrWhiteSpace([Environment]::GetEnvironmentVariable("MINIMAX_API_KEY", "User"))) {
-    # No LLM — just surface raw errors
-    $msg = "[nextjs-check] Next.js has $($errors.errorCount) error(s):`n$errorSummary"
-    Write-HookLog "INFO" $msg
-    Write-HookMsg $msg
+    Write-HookMsg "[nextjs-check] TypeScript errors found:`n$tsOutput"
     exit 0
 }
 
-# Use MiniMax LLM to summarize errors
+# Use MiniMax LLM to summarize
 [Net.ServicePointManager]::SecurityProtocol = [Net.SecurityProtocolType]::Tls12
 
 $body = @{
     model     = "MiniMax-M3"
     messages  = @(@{
         role    = "user"
-        content = "A Next.js dev server has the following errors. Give a concise 1-2 sentence summary of what is broken and which file(s) are likely responsible. Be specific. User is a developer. Output only the summary, nothing else.`n`nErrors:`n$errorSummary"
+        content = "The following TypeScript/Next.js build errors were found. Give a concise 1-2 sentence summary of what is broken and which file(s) are likely responsible. Be specific. User is a developer. Output only the summary, nothing else.`n`nErrors:`n$tsOutput"
     })
     max_tokens = 300
 } | ConvertTo-Json -Depth 5 -Compress
@@ -75,18 +65,14 @@ try {
 
     if ($textObj) {
         $summary = $textObj.text.Trim()
-        $msg = "[nextjs-check] Next.js error: $summary"
+        $msg = "[nextjs-check] Build error: $summary"
         Write-HookLog "INFO" $msg
         Write-HookMsg $msg
     } else {
-        $msg = "[nextjs-check] Next.js has $($errors.errorCount) error(s) (LLM summary unavailable):`n$errorSummary"
-        Write-HookLog "WARN" "No text in LLM response"
-        Write-HookMsg $msg
+        Write-HookMsg "[nextjs-check] TypeScript errors:`n$tsOutput"
     }
 } catch {
-    $msg = "[nextjs-check] Next.js has $($errors.errorCount) error(s) (LLM call failed):`n$errorSummary"
-    Write-HookLog "ERROR" $_.Exception.Message
-    Write-HookMsg $msg
+    Write-HookMsg "[nextjs-check] TypeScript errors:`n$tsOutput"
 }
 
 exit 0
