@@ -6,7 +6,6 @@ import {
   countCashierFilterFacets,
 } from '@/data/booking-dto';
 import {
-  buildRevenueWhere,
   aggregateRevenueTotals,
   type RevenueTotals,
 } from '@/data/revenue-where';
