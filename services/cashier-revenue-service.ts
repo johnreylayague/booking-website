@@ -13,7 +13,7 @@ import {
 import {
   buildRevenueWorkbook,
   revenueExportFilename,
-} from '@/data/revenue-export';
+} from '@/app/(protected)/cashier/revenue/_lib/revenue-export';
 
 /**
  * Re-export of `data/booking-dto.findCashierBookingsForDate` so the action

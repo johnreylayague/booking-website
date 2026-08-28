@@ -39,8 +39,6 @@ function channelLabel(
 }
 
 function statusLabel(s: BookingStatus): string {
-  // Same vocabulary as the status badges on the page — consistency between
-  // UI and download lets a cashier recognise statuses at a glance.
   switch (s) {
     case 'CONFIRMED':
       return 'Confirmed';
@@ -58,9 +56,6 @@ function statusLabel(s: BookingStatus): string {
 }
 
 function paymentLabel(p: PaymentMethod | null): string {
-  // Cashier flow never records a convenience fee (`cashier-booking-actions.ts:275-276`)
-  // so card payments show as their method name. Null = no payment captured
-  // (cancelled / refunded / no-show rows).
   return p ?? '—';
 }
 
@@ -77,8 +72,6 @@ export function buildRevenueWorkbook(
     views: [{ state: 'frozen', ySplit: 1 }],
   });
 
-  // Header row — bold + light fill so it reads as a header in Excel's
-  // default theme. Column widths are generous for ₱ amounts and channel.
   sheet.columns = [
     { header: 'Ref', key: 'ref', width: 16 },
     { header: 'Date', key: 'date', width: 12 },
@@ -97,8 +90,6 @@ export function buildRevenueWorkbook(
   sheet.getRow(1).alignment = { vertical: 'middle' };
   sheet.getRow(1).commit();
 
-  // Use shape-cast for the array — ExcelJS's `addRow` accepts any[] but its
-  // own `RowValues` type is finicky around union nullables.
   for (const b of rows) {
     sheet.addRow([
       b.referenceNumber,
@@ -116,18 +107,11 @@ export function buildRevenueWorkbook(
     ]);
   }
 
-  // Number columns: Subtotal, Fee, Total get explicit peso formatting.
-  // Indexes line up with the columns above (8,9,10 — 1-based column number
-  // of the Subtotal/Fee/Total columns).
   for (const colIdx of [8, 9, 10]) {
     sheet.getColumn(colIdx).numFmt = PESO_DECIMAL_FORMAT;
   }
-  // "Hr" column should render as an integer — no decimal point.
   sheet.getColumn(7).numFmt = '0';
 
-  // Footer row — bold, after the last data row.
-  // Layout: "Page total (N rows)" pinned right at the appropriate column,
-  // then sums in the Subtotal/Fee/Total columns.
   const dataRowCount = rows.length;
   if (dataRowCount > 0) {
     const footerLabel = `Range total (${totals.count} row${totals.count === 1 ? '' : 's'})`;
@@ -145,7 +129,6 @@ export function buildRevenueWorkbook(
       null,
       null,
     ]);
-    // Merge the label across columns 1–7, then style the whole footer.
     sheet.mergeCells(`A${footerRow.number}:G${footerRow.number}`);
     sheet.getCell(`A${footerRow.number}`).alignment = { horizontal: 'right' };
     sheet.getCell(`A${footerRow.number}`).font = { bold: true };
@@ -161,8 +144,6 @@ export function buildRevenueWorkbook(
     });
   }
 
-  // AutoFilter — only spans the data range, not the footer row, so users
-  // can still filter in Excel without confusing the totals row.
   if (dataRowCount > 0) {
     sheet.autoFilter = {
       from: { row: 1, column: 1 },
