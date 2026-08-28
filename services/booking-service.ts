@@ -142,8 +142,11 @@ export async function getAdminDashboardData(): Promise<GetAdminDashboardResult> 
   if (perm.type !== ActionResult.SUCCESS) return perm;
 
   try {
-    const today = new Date();
-    today.setHours(0, 0, 0, 0);
+    // DB column stores @db.Date as UTC-midnight DateTime matching the PHT
+    // calendar day. Build today/tomorrow from todayYmdPht() so the server's
+    // host TZ (which may not be UTC) cannot shift the range by a day.
+    const todayYmd = todayYmdPht();
+    const today = new Date(`${todayYmd}T00:00:00.000Z`);
     const tomorrow = new Date(today.getTime() + 24 * 60 * 60 * 1000);
     const todayRange = { date: { gte: today, lt: tomorrow } };
 

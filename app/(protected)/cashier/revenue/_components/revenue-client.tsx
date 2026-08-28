@@ -3,6 +3,8 @@
 import { useMemo, useState, useTransition } from 'react';
 import { useRouter, usePathname } from 'next/navigation';
 import { format, parseISO } from 'date-fns';
+import { TZDate } from '@date-fns/tz';
+import { TIME_ZONE } from '@/constants/timezone';
 import { DownloadIcon, RefreshCwIcon } from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
 import { Button, buttonVariants } from '@/components/ui/button';
@@ -92,7 +94,7 @@ function RevenueRow({ b }: { b: CashierBookingRowDTO }) {
   return (
     <TableRow>
       <TableCell className="font-mono text-xs">{b.referenceNumber}</TableCell>
-      <TableCell>{format(new Date(b.date), 'MMM d')}</TableCell>
+      <TableCell>{format(new TZDate(b.date, TIME_ZONE), 'MMM d')}</TableCell>
       <TableCell>
         {b.startTime} – {b.endTime}
       </TableCell>

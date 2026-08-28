@@ -20,6 +20,7 @@ import { formatPeso } from '@/utils/date-format';
 import { getCurrentPhtHour, isPastHour } from '@/utils/operating-hours-pht';
 import { enUS } from 'date-fns/locale';
 import { formatYmdPht } from '@/utils/date-format';
+import { todayYmdPht } from '@/utils/date-format';
 import { Dialog, DialogContent } from '@/components/ui/dialog';
 import { CONVENIENCE_FEE_RATE } from '@/constants/booking';
 import { showErrorToast, showFormError } from '@/utils/toast-utils';
@@ -247,11 +248,7 @@ export function BookingPanelClient({ court }: { court: CourtWithId }) {
     }
   });
 
-  const pastDate = (date: Date) => {
-    const today = new Date();
-    today.setHours(0, 0, 0, 0);
-    return date < today;
-  };
+  const pastDate = (date: Date) => formatYmdPht(date) < todayYmdPht();
 
   return (
     <Card className="sticky top-20">

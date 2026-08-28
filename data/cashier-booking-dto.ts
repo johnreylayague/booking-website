@@ -2,7 +2,7 @@ import 'server-only';
 import { prisma } from '@/lib/prisma';
 import type { Prisma } from '@/prisma/generated/prisma/client';
 import { getDayOfWeekPht } from '@/utils/operating-hours-pht';
-import { todayYmdPht } from '@/utils/date-format';
+import { todayYmdPht, nowPht } from '@/utils/date-format';
 import { getAvailableHoursForPhtDay } from '@/data/availability-dto';
 
 export type CourtForClient = {
@@ -54,7 +54,7 @@ export type CashierTodaySnapshot = {
 };
 
 export async function getCashierTodaySnapshot(): Promise<CashierTodaySnapshot> {
-  const now = new Date();
+  const now = nowPht();
   const dateStr = todayYmdPht();
   const dayOfWeek = getDayOfWeekPht(now);
 

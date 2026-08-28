@@ -2,6 +2,8 @@
 
 import { useState } from 'react';
 import { format } from 'date-fns';
+import { TZDate } from '@date-fns/tz';
+import { TIME_ZONE } from '@/constants/timezone';
 import { CopyIcon, CheckIcon, EyeIcon } from 'lucide-react';
 
 import { Button } from '@/components/ui/button';
@@ -59,7 +61,7 @@ function BookingDetailsDialog({ booking }: { booking: AdminBookingDetailDTO }) {
           <div>
             <p className="text-sm text-muted-foreground">Date</p>
             <p className="font-medium">
-              {format(new Date(booking.date), 'MMMM d, yyyy')}
+              {format(new TZDate(booking.date, TIME_ZONE), 'MMMM d, yyyy')}
             </p>
           </div>
           <div>
@@ -99,7 +101,10 @@ function BookingDetailsDialog({ booking }: { booking: AdminBookingDetailDTO }) {
         <div>
           <p className="text-sm text-muted-foreground">Booked On</p>
           <p className="font-medium">
-            {format(new Date(booking.createdAt), "MMMM d, yyyy 'at' h:mm a")}
+            {format(
+              new TZDate(booking.createdAt, TIME_ZONE),
+              "MMMM d, yyyy 'at' h:mm a"
+            )}
           </p>
         </div>
       </div>
@@ -175,7 +180,12 @@ export function BookingsTable({
                 <TableCell>{booking.courtName}</TableCell>
                 <TableCell>
                   <div>
-                    <div>{format(new Date(booking.date), 'MMM d, yyyy')}</div>
+                    <div>
+                      {format(
+                        new TZDate(booking.date, TIME_ZONE),
+                        'MMM d, yyyy'
+                      )}
+                    </div>
                     <div className="text-xs text-muted-foreground">
                       {booking.startTime} - {booking.endTime}
                     </div>

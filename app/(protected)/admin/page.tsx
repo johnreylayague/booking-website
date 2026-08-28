@@ -1,4 +1,6 @@
 import { format } from 'date-fns';
+import { TZDate } from '@date-fns/tz';
+import { TIME_ZONE } from '@/constants/timezone';
 import {
   CalendarIcon,
   DollarSignIcon,
@@ -63,7 +65,7 @@ export default async function AdminDashboardPage() {
         <StatCard
           title="Today's Bookings"
           value={data.todaysBookings}
-          subtitle={`${format(new Date(), 'MMMM d, yyyy')}`}
+          subtitle={`${format(new TZDate(new Date(), TIME_ZONE), 'MMMM d, yyyy')}`}
           icon={CalendarIcon}
         />
         <StatCard
@@ -110,7 +112,10 @@ export default async function AdminDashboardPage() {
                     </TableCell>
                     <TableCell>{booking.courtName}</TableCell>
                     <TableCell>
-                      {format(new Date(booking.date), 'MMM d, yyyy')}
+                      {format(
+                        new TZDate(booking.date, TIME_ZONE),
+                        'MMM d, yyyy'
+                      )}
                     </TableCell>
                     <TableCell>${booking.total.toFixed(2)}</TableCell>
                     <TableCell>

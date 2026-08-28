@@ -1,3 +1,6 @@
+import { TZDate } from '@date-fns/tz';
+import { TIME_ZONE } from '@/constants/timezone';
+import { nowPht } from '@/utils/date-format';
 import type { OperatingHoursWindow } from '@/data/availability-dto';
 
 export type { OperatingHoursWindow } from '@/data/availability-dto';
@@ -13,14 +16,18 @@ export function getHourPhtFromTime(d: Date): number {
 }
 
 // Returns the current real-world hour in PHT (Asia/Manila). Use this for
-// "now" calculations (past hours, current time comparisons). The host may
-// be in any timezone, so we read UTC and shift +8.
+// "now" calculations (past hours, current time comparisons). `nowPht()`
+// returns a TZDate whose UTC fields carry the PHT wall-clock, so the
+// UTC accessor returns the PHT hour directly.
 export function getCurrentPhtHour(): number {
-  return (new Date().getUTCHours() + 8) % 24;
+  return nowPht().getUTCHours();
 }
 
-export function getDayOfWeekPht(d: Date = new Date()): number {
-  return new Date(d.toLocaleString('en-US', { timeZone: 'Asia/Manila' })).getDay();
+// Returns the day-of-week (0 = Sunday … 6 = Saturday) for the PHT calendar
+// day of `d`. Anchors the input in Asia/Manila via TZDate so the result
+// matches the venue's wall-clock, regardless of the host timezone.
+export function getDayOfWeekPht(d: Date = nowPht()): number {
+  return new TZDate(d.getTime(), TIME_ZONE).getUTCDay();
 }
 
 export function parsePhtTimeOfDay(timeStr: string): Date {
