@@ -155,7 +155,6 @@ export function DailySalesSection({ rows }: { rows: DailySalesRow[] }) {
                   </BarChart>
                 </ChartContainer>
               </TabsContent>
-
               <TabsContent value="table">
                 <div className="max-h-75 overflow-auto rounded-md border">
                   <Table>
