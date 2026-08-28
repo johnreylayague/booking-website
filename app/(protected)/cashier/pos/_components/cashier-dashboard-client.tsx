@@ -16,8 +16,8 @@ import {
 } from '@/utils/operating-hours-pht';
 import { ActionResult } from '@/utils/action-result';
 import type { PaymentFormData } from '@/app/(protected)/cashier/pos/_schemas/cashier-booking-schema';
-import type { CashierTodaySnapshot } from '@/data/cashier-booking-dto';
 import { pad2 } from '@/utils/number-format';
+import type { CashierTodaySnapshot } from '@/data/cashier-booking-dto';
 
 type Props = {
   snapshot: CashierTodaySnapshot;

@@ -19,7 +19,7 @@ import {
   type PaymentFormData,
 } from '@/app/(protected)/cashier/pos/_schemas/cashier-booking-schema';
 
-type PaymentMethod = 'CASH' | 'GCASH' | 'MAYA';
+type PaymentMethod = 'CASH' | 'GCASH' | 'MAYA' | 'CARD';
 
 interface PaymentDialogProps {
   open: boolean;

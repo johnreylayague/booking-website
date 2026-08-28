@@ -8,10 +8,7 @@ import {
   TooltipProvider,
   TooltipTrigger,
 } from '@/components/ui/tooltip';
-import {
-  getHourPhtFromTime,
-  getCurrentPhtHour,
-} from '@/utils/operating-hours-pht';
+import { getHourPhtFromTime } from '@/utils/operating-hours-pht';
 import { deriveStatus, outsideHoursReason } from '../_lib/derive-status';
 import type { CourtStatus } from '../_lib/derive-status';
 
