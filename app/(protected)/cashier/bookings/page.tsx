@@ -6,7 +6,8 @@ import {
 import { validateCashierIsoDate as isISODate } from '@/services/cashier-filter-service';
 import { BookingsTabsClient } from './_components/bookings-tabs-client';
 import type { CashierFilterFacets } from '@/data/dto-types';
-import { defaultUpcomingTo, todayInVenueTz } from './_lib/date-range';
+import { defaultUpcomingTo } from './_lib/date-range';
+import { todayYmdPht } from '@/utils/date-format';
 import {
   type Tab,
   VALID_TABS,
@@ -69,7 +70,7 @@ export default async function CashierBookingsPage({ searchParams }: PageProps) {
   // Upcoming-date range: defaults applied only when the active tab uses them.
   // Today's tab ignores from/to entirely so a stale URL value can't widen
   // what is meant to be a single-day view.
-  const today = todayInVenueTz();
+  const today = todayYmdPht();
   const upcomingFrom = isISODate(params.from ?? '')
     ? (params.from ?? '')
     : today;

@@ -2,7 +2,7 @@ import { sweepExpiredBookingsToNoShow } from '@/services/cashier-sweep-service';
 import { getCashierBookingsPage } from '@/services/booking-service';
 import { BookingStatus } from '@/prisma/generated/prisma/enums';
 import type { Tab, ChannelFilter } from './query-parsers';
-import { todayInVenueTz } from './date-range';
+import { todayYmdPht } from '@/utils/date-format';
 
 export interface TabArgs {
   date: string;
@@ -30,7 +30,7 @@ export async function fetchTabRows(
           dateTo: range.dateTo,
           status: 'upcoming',
         }
-      : { date: todayInVenueTz(), status: 'all' };
+      : { date: todayYmdPht(), status: 'all' };
 
   const result = await getCashierBookingsPage({
     ...args,
