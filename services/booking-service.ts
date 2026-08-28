@@ -5,7 +5,9 @@ import {
   getDayOfWeekPht,
   isPastHour,
 } from '@/utils/operating-hours-pht';
-import { todayYmdPht } from '@/utils/date-format';
+import { todayYmdPht, nowPht } from '@/utils/date-format';
+import { TZDate } from '@date-fns/tz';
+import { TIME_ZONE } from '@/constants/timezone';
 import { translateCashierStatusFilter } from '@/utils/cashier-filter';
 import { sweepExpiredBookingsToNoShow } from '@/services/cashier-sweep-service';
 import {
@@ -397,7 +399,7 @@ export async function getCashierBookingsPage(params: {
     if (startAtFilter !== null) {
       const baseItems = await findCashierBookingsForDate(whereWithDate);
       const filtered = baseItems.filter((row) => {
-        return new Date(row.startAt) > startAtFilter;
+        return new Date(row.startAt).getTime() > startAtFilter.getTime();
       });
       // Pagination is post-filter for upcoming; total reflects filtered count.
       const start = (params.page - 1) * params.pageSize;
@@ -826,7 +828,7 @@ export async function cancelBookingForUser(input: {
     }
 
     const startAt = new Date(`${booking.date}T${booking.startTime}`);
-    if (Number.isNaN(startAt.getTime()) || startAt <= new Date()) {
+    if (Number.isNaN(startAt.getTime()) || startAt <= nowPht()) {
       return {
         type: ActionResult.FORBIDDEN,
         data: null,
@@ -905,7 +907,7 @@ export async function checkInBooking(input: {
       };
     }
 
-    const now = new Date();
+    const now = nowPht();
     const startAt = new Date(booking.startAt);
     const endAt = new Date(booking.endAt);
 
