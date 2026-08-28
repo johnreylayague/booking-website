@@ -1,8 +1,8 @@
 'use client';
 
 import { format, parseISO } from 'date-fns';
-import { Eyebrow } from './primitives/eyebrow';
-import { Figure } from './primitives/figure';
+import { Eyebrow } from './eyebrow';
+import { Figure } from './figure';
 import { money } from '../_lib/report-formatters';
 
 interface ScoreboardHeroProps {

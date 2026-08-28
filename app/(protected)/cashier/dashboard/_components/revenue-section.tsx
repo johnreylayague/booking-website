@@ -1,7 +1,7 @@
 'use client';
 
 import type { RevenueSummary } from '@/data/report-dto';
-import { Tile } from './primitives/tile';
+import { Tile } from './tile';
 import { money } from '../_lib/report-formatters';
 
 export function RevenueSection({ summary }: { summary: RevenueSummary }) {

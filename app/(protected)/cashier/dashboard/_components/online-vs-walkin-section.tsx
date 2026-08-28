@@ -8,9 +8,9 @@ import {
   CardTitle,
 } from '@/components/ui/card';
 import type { OnlineVsWalkinRow } from '@/data/report-dto';
-import { Figure } from './primitives/figure';
-import { EmptyNote } from './primitives/empty-note';
-import { Swatch } from './primitives/swatch';
+import { Figure } from './figure';
+import { EmptyNote } from './empty-note';
+import { Swatch } from './swatch';
 import { money } from '../_lib/report-formatters';
 
 const CHANNEL = {
