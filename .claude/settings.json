@@ -21,6 +21,22 @@
             "command": "powershell.exe -NoProfile -ExecutionPolicy Bypass -File .claude/hooks/stop-minimax-commit.ps1"
           }
         ]
+      },
+      {
+        "matcher": "",
+        "hooks": [
+          {
+            "type": "mcp_tool",
+            "server": "next-devtools",
+            "tool": "nextjs_call",
+            "input": {
+              "port": "3000",
+              "toolName": "get_errors",
+              "args": "{}"
+            },
+            "statusMessage": "Checking Next.js errors"
+          }
+        ]
       }
     ],
     "PreToolUse": [
