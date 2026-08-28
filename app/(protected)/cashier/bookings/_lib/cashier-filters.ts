@@ -41,7 +41,9 @@ export function parseStatuses(input: string | undefined): BookingStatus[] {
     );
 }
 
-export function parseChannel(input: string | undefined): ChannelFilter | undefined {
+export function parseChannel(
+  input: string | undefined
+): ChannelFilter | undefined {
   return VALID_CHANNEL.includes(input as ChannelFilter)
     ? (input as ChannelFilter)
     : undefined;

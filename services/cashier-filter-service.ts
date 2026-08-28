@@ -1,4 +1,4 @@
-import { isISODate } from '@/data/cashier-filters';
+import { isISODate } from '@/app/(protected)/cashier/bookings/_lib/cashier-filters';
 import { parseCashierFilterParams } from '@/data/revenue-params';
 
 export function validateCashierIsoDate(value: string): boolean {
