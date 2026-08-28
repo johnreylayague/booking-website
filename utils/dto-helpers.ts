@@ -4,7 +4,7 @@
  * Domain-agnostic. Imported by `data/*-dto.ts` files. Companion to
  * `data/dto-types.ts` (the internal Prisma row types these functions take).
  *
- * Permission-check primitives live in `lib/utils/permissions.ts`.
+ * Permission-check primitives live in `lib_utils/permissions.ts`.
  */
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -43,4 +43,3 @@ export function parseTimeOfDay(timeStr: string): Date {
   const [hours, minutes] = timeStr.split(':').map(Number);
   return new Date(Date.UTC(1970, 0, 1, hours, minutes));
 }
-
