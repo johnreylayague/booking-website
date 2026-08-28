@@ -2,6 +2,7 @@
 
 import { Bar, BarChart, CartesianGrid, XAxis, YAxis } from 'recharts';
 import { format } from 'date-fns';
+import { TZDate } from '@date-fns/tz';
 import {
   Card,
   CardAction,
@@ -29,6 +30,7 @@ import type { DailySalesRow } from '@/data/report-dto';
 import { Figure } from './figure';
 import { EmptyNote } from './empty-note';
 import { money, moneyShort } from '../_lib/report-formatters';
+import { TIME_ZONE } from '@/constants/timezone';
 
 // Color appears ONLY on the bar fill (amber→blue gradient) and the
 // best-day figure (oxblood). Card chrome and table styling stay neutral.
@@ -40,7 +42,7 @@ export function DailySalesSection({ rows }: { rows: DailySalesRow[] }) {
   const data = rows.map((r) => {
     return {
       ...r,
-      label: format(new Date(r.date), 'MMM d'),
+      label: format(new TZDate(r.date, TIME_ZONE), 'MMM d'),
     };
   });
 
