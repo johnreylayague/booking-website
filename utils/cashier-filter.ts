@@ -1,5 +1,6 @@
 import { BookingStatus } from '@/prisma/generated/prisma/enums';
 import type { CashierRowStatus } from '@/types/booking';
+import { nowPht } from '@/utils/date-format';
 
 /**
  * Translates the UI status filter (which can be the derived 'upcoming'
@@ -16,7 +17,7 @@ export function translateCashierStatusFilter(
     return { statuses: [], startAtFilter: null };
   }
   if (status === 'upcoming') {
-    return { statuses: [BookingStatus.CONFIRMED], startAtFilter: new Date() };
+    return { statuses: [BookingStatus.CONFIRMED], startAtFilter: nowPht() };
   }
   return { statuses: [status as BookingStatus], startAtFilter: null };
 }
