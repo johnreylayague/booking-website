@@ -5,7 +5,7 @@ import {
 } from '@/services/booking-service';
 import { validateCashierIsoDate as isISODate } from '@/services/cashier-filter-service';
 import { BookingsTabsClient } from './_components/bookings-tabs-client';
-import type { CashierFilterFacets } from '@/data/dto-types';
+import type { CashierFilterFacets } from '@/types/cashier';
 import { defaultUpcomingTo } from './_lib/date-range';
 import { todayYmdPht } from '@/utils/date-format';
 import {

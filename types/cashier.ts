@@ -1,8 +1,4 @@
-/**
- * Shared DTO interfaces used across multiple data layers and app pages.
- * Centralized here to avoid cross-module import cycles and to serve as
- * the canonical location for cross-cutting DTO shapes (§6/§15).
- */
+// cashier — shared cashier DTO types
 
 import type { BookingStatus } from '@/prisma/generated/prisma/enums';
 

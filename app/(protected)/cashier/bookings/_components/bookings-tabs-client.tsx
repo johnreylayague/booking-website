@@ -23,7 +23,7 @@ import {
 import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { BookingStatus } from '@/prisma/generated/prisma/enums';
 import type { CashierBookingRowDTO } from '@/types/booking';
-import type { CashierFilterFacets } from '@/data/dto-types';
+import type { CashierFilterFacets } from '@/types/cashier';
 import { CheckInButton } from './check-in-button';
 import { NoShowButton } from './no-show-button';
 import { TimeLeftCell } from './time-left-cell';

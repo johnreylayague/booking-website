@@ -22,7 +22,7 @@ export {
 } from '@/app/(protected)/cashier/revenue/_lib/revenue-export';
 export type { RevenueTotals } from '@/data/revenue-where';
 import type { BookingStatus } from '@/prisma/generated/prisma/enums';
-import type { CashierFilterFacets } from '@/data/dto-types';
+import type { CashierFilterFacets } from '@/types/cashier';
 
 export interface RevenueBookingsArgs {
   from: string;

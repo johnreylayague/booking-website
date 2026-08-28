@@ -11,7 +11,7 @@ import {
   TooltipTrigger,
 } from '@/components/ui/tooltip';
 import { CheckIcon, XIcon } from 'lucide-react';
-import type { CashierFilterFacets } from '@/data/dto-types';
+import type { CashierFilterFacets } from '@/types/cashier';
 import { countBadge } from '../_lib/filter-helpers';
 
 export type ChannelFilter = 'online' | 'walkin';

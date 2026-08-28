@@ -23,7 +23,7 @@ import {
 } from '@/components/ui/table';
 import { BookingStatus } from '@/prisma/generated/prisma/enums';
 import type { CashierBookingRowDTO } from '@/types/booking';
-import type { CashierFilterFacets } from '@/data/dto-types';
+import type { CashierFilterFacets } from '@/types/cashier';
 import { BookingsPaginationClient } from '../../bookings/_components/bookings-pagination-client';
 import {
   FilterStrip,
@@ -33,7 +33,7 @@ import { PaymentStatusCell } from '../../bookings/_components/payment-status-cel
 import { ReportsDateRange } from '../../dashboard/_components/reports-date-range';
 import { formatPeso } from '@/utils/date-format';
 import { cn } from '@/lib/utils';
-import type { RevenueTotals } from '@/data/dto-types';
+import type { RevenueTotals } from '@/types/cashier';
 
 interface RevenueClientProps {
   from: string;

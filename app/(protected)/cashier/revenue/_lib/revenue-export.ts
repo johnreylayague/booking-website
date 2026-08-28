@@ -5,7 +5,7 @@ import type {
   BookingStatus,
   PaymentMethod,
 } from '@/prisma/generated/prisma/enums';
-import type { RevenueTotals } from '@/data/dto-types';
+import type { RevenueTotals } from '@/types/cashier';
 
 /**
  * Pure workbook builder for the /cashier/revenue export. Takes already-
