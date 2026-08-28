@@ -37,7 +37,6 @@ const chartConfig = {
 } satisfies ChartConfig;
 
 export function DailySalesSection({ rows }: { rows: DailySalesRow[] }) {
-  console.log(rows);
   const data = rows.map((r) => {
     return {
       ...r,
