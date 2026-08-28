@@ -15,7 +15,44 @@ import {
   type ChartConfig,
 } from '@/components/ui/chart';
 import type { PaymentMethodRow } from '@/data/report-dto';
-import { EmptyNote, Figure, Swatch } from './report-primitives';
+import { cn } from '@/lib/utils';
+
+function Figure({
+  children,
+  className,
+  style,
+}: {
+  children: React.ReactNode;
+  className?: string;
+  style?: React.CSSProperties;
+}) {
+  return (
+    <span
+      className={cn('font-mono tabular-nums tracking-tight', className)}
+      style={style}
+    >
+      {children}
+    </span>
+  );
+}
+
+function EmptyNote({ children }: { children: React.ReactNode }) {
+  return (
+    <div className="flex h-32 items-center justify-center rounded-md border border-dashed text-sm text-muted-foreground">
+      {children}
+    </div>
+  );
+}
+
+function Swatch({ color }: { color: string }) {
+  return (
+    <span
+      aria-hidden
+      className="inline-block size-2.5 shrink-0 rounded-[3px]"
+      style={{ backgroundColor: color }}
+    />
+  );
+}
 import { money } from '../_lib/report-formatters';
 
 // Cash → chalk-amber (the warm counter money). GCash → scoreboard-blue

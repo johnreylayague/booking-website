@@ -26,7 +26,34 @@ import {
 } from '@/components/ui/table';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import type { DailySalesRow } from '@/data/report-dto';
-import { EmptyNote, Figure } from './report-primitives';
+import { cn } from '@/lib/utils';
+
+function Figure({
+  children,
+  className,
+  style,
+}: {
+  children: React.ReactNode;
+  className?: string;
+  style?: React.CSSProperties;
+}) {
+  return (
+    <span
+      className={cn('font-mono tabular-nums tracking-tight', className)}
+      style={style}
+    >
+      {children}
+    </span>
+  );
+}
+
+function EmptyNote({ children }: { children: React.ReactNode }) {
+  return (
+    <div className="flex h-32 items-center justify-center rounded-md border border-dashed text-sm text-muted-foreground">
+      {children}
+    </div>
+  );
+}
 import { money, moneyShort } from '../_lib/report-formatters';
 
 // Color appears ONLY on the bar fill (amber→blue gradient) and the
