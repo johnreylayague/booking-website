@@ -88,7 +88,7 @@ export default async function CashierBookingsPage({ searchParams }: PageProps) {
   }
 
   const range = { dateFrom: upcomingFrom, dateTo: upcomingTo };
-  const allRows = await fetchTabRows(tab, facets, range);
+  const allRows = await fetchTabRosws(tab, facets, range);
 
   // Pagination happens here, not in the query, because the 'upcoming' tab
   // still post-filters rows whose startAt has passed
