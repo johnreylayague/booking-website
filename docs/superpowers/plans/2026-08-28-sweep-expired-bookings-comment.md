@@ -124,16 +124,7 @@ export type SweepResultResult =
  */
 export async function sweepExpiredBookingsToNoShow(): Promise<SweepResultResult> {
   const perm = await requirePermission(PERMISSIONS.BOOKINGS_UPDATE);
-  if (perm.type === ActionResult.UNAUTHORIZED) {
-    return {
-      type: ActionResult.UNAUTHORIZED,
-      data: null,
-      message: perm.message,
-    };
-  }
-  if (perm.type === ActionResult.FORBIDDEN) {
-    return { type: ActionResult.FORBIDDEN, data: null, message: perm.message };
-  }
+  if (perm.type !== ActionResult.SUCCESS) return perm;
 
   try {
     const result = await sweepExpiredBookings();
