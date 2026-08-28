@@ -1,6 +1,6 @@
 ﻿'use client';
 
-import { Bar, BarChart, CartesianGrid, Cell, XAxis, YAxis } from 'recharts';
+import { Bar, BarChart, CartesianGrid, XAxis, YAxis } from 'recharts';
 import { format } from 'date-fns';
 import {
   Card,
@@ -120,19 +120,38 @@ export function DailySalesSection({ rows }: { rows: DailySalesRow[] }) {
                       dataKey="revenue"
                       radius={[4, 4, 0, 0]}
                       fill="url(#revGrad)"
-                    >
-                      {best &&
-                        data.map((d) => (
-                          <Cell
-                            key={d.date}
+                      shape={(props: {
+                        x?: number;
+                        y?: number;
+                        width?: number;
+                        height?: number;
+                        fill?: string;
+                        date?: string;
+                      }) => {
+                        const {
+                          x = 0,
+                          y = 0,
+                          width = 0,
+                          height = 0,
+                          date,
+                        } = props;
+                        return (
+                          <rect
+                            x={x}
+                            y={y}
+                            width={width}
+                            height={height}
                             fill={
-                              d.date === best.date
+                              best && date === best.date
                                 ? 'var(--oxblood)'
                                 : 'url(#revGrad)'
                             }
+                            rx={4}
+                            ry={4}
                           />
-                        ))}
-                    </Bar>
+                        );
+                      }}
+                    />
                   </BarChart>
                 </ChartContainer>
               </TabsContent>
