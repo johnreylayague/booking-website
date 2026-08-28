@@ -17,7 +17,7 @@ export function CourtUtilizationSection({
 }: {
   rows: CourtUtilizationRow[];
 }) {
-  const ranked = rows.toSorted((a, b) => b.utilizationPct - a.utilizationPct);
+  const ranked = rows.sort((a, b) => b.utilizationPct - a.utilizationPct);
 
   return (
     <Card>
