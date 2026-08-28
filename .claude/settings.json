@@ -26,14 +26,8 @@
         "matcher": "",
         "hooks": [
           {
-            "type": "mcp_tool",
-            "server": "next-devtools",
-            "tool": "nextjs_call",
-            "input": {
-              "port": "3000",
-              "toolName": "get_errors"
-            },
-            "statusMessage": "Checking Next.js errors"
+            "type": "command",
+            "command": "powershell.exe -NoProfile -ExecutionPolicy Bypass -File .claude/hooks/stop-nextjs-check.ps1"
           }
         ]
       }
