@@ -3,7 +3,7 @@ import {
   getCashierFilterFacets,
   getOutOfRangeUpcomingCount,
 } from '@/services/booking-service';
-import { isISODate } from '@/app/(protected)/cashier/bookings/_lib/cashier-filters';
+import { isMatch } from 'date-fns';
 import { BookingsTabsClient } from './_components/bookings-tabs-client';
 import type { CashierFilterFacets } from '@/types/cashier';
 import { defaultUpcomingTo } from './_lib/date-range';
@@ -71,10 +71,10 @@ export default async function CashierBookingsPage({ searchParams }: PageProps) {
   // Today's tab ignores from/to entirely so a stale URL value can't widen
   // what is meant to be a single-day view.
   const today = todayYmdPht();
-  const upcomingFrom = isISODate(params.from ?? '')
+  const upcomingFrom = isMatch(params.from ?? '', 'yyyy-MM-dd')
     ? (params.from ?? '')
     : today;
-  const upcomingTo = isISODate(params.to ?? '')
+  const upcomingTo = isMatch(params.to ?? '', 'yyyy-MM-dd')
     ? (params.to ?? '')
     : defaultUpcomingTo();
 
