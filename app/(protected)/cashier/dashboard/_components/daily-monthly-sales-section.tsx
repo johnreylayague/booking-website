@@ -143,18 +143,16 @@ export function DailySalesSection({ rows }: { rows: DailySalesRow[] }) {
                       fill="url(#revGrad)"
                     >
                       {best &&
-                        data.map((d) => {
-                          return (
-                            <Cell
-                              key={d.date}
-                              fill={
-                                d.date === best.date
-                                  ? 'var(--oxblood)'
-                                  : 'url(#revGrad)'
-                              }
-                            />
-                          );
-                        })}
+                        data.map((d) => (
+                          <Cell
+                            key={d.date}
+                            fill={
+                              d.date === best.date
+                                ? 'var(--oxblood)'
+                                : 'url(#revGrad)'
+                            }
+                          />
+                        ))}
                     </Bar>
                   </BarChart>
                 </ChartContainer>
