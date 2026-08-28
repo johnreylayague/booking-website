@@ -1,9 +1,11 @@
 'use client';
 
-import { format, parseISO } from 'date-fns';
+import { format } from 'date-fns';
+import { TZDate } from '@date-fns/tz';
 import { Eyebrow } from './eyebrow';
 import { Figure } from './figure';
 import { money } from '../_lib/report-formatters';
+import { TIME_ZONE } from '@/constants/timezone';
 
 interface ScoreboardHeroProps {
   from: string;
@@ -18,9 +20,14 @@ export function ScoreboardHero({
   total,
   count,
 }: ScoreboardHeroProps) {
-  const fmt = (d: string) => format(parseISO(d), 'MMM d');
-  const sameYear = parseISO(from).getFullYear() === parseISO(to).getFullYear();
-  const lastLabel = format(parseISO(to), sameYear ? 'MMM d' : 'MMM d, yyyy');
+  const fmt = (d: string) => format(new TZDate(d, TIME_ZONE), 'MMM d');
+  const sameYear =
+    new TZDate(from, TIME_ZONE).getFullYear() ===
+    new TZDate(to, TIME_ZONE).getFullYear();
+  const lastLabel = format(
+    new TZDate(to, TIME_ZONE),
+    sameYear ? 'MMM d' : 'MMM d, yyyy'
+  );
   return (
     <div className="rounded-lg border bg-card">
       <div className="flex flex-wrap items-end justify-between gap-x-8 gap-y-4 px-6 py-6">
