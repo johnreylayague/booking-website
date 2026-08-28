@@ -1,11 +1,7 @@
 import { redirect } from 'next/navigation';
-import {
-  getCashierFilterFacets,
-  getOutOfRangeUpcomingCount,
-} from '@/services/booking-service';
+import { getCashierBookingsPageData } from '@/services/booking-service';
 import { isMatch } from 'date-fns';
 import { BookingsTabsClient } from './_components/bookings-tabs-client';
-import type { CashierFilterFacets } from '@/types/cashier';
 import { defaultUpcomingTo } from './_lib/date-range';
 import { todayYmdPht } from '@/utils/date-format';
 import {
@@ -16,7 +12,6 @@ import {
   parseCsvInts,
   parseStatuses,
 } from './_lib/query-parsers';
-import { fetchTabRows } from './_lib/tab-fetcher';
 import { ActionResult } from '@/utils/action-result';
 import { SessionExpired } from '@/components/shared/error/session-expired';
 import { AccessDenied } from '@/components/shared/error/access-denied';
@@ -88,64 +83,41 @@ export default async function CashierBookingsPage({ searchParams }: PageProps) {
   }
 
   const range = { dateFrom: upcomingFrom, dateTo: upcomingTo };
-  const allRows = await fetchTabRows(tab, facets, range);
+
+  const pageDataResult = await getCashierBookingsPageData({
+    tab: tab === 'today' ? 'all' : 'upcoming',
+    date: tab === 'upcoming' ? range.dateFrom : today,
+    dateFrom: tab === 'upcoming' ? range.dateFrom : undefined,
+    dateTo: tab === 'upcoming' ? range.dateTo : undefined,
+    statuses: facets.statuses,
+    channel: facets.channel,
+    courtIds: facets.courtIds,
+  });
+  if (pageDataResult.type === ActionResult.UNAUTHORIZED) {
+    return <SessionExpired loginHref={CASHIER_LOGIN_HREF} />;
+  }
+  if (pageDataResult.type === ActionResult.FORBIDDEN) {
+    return <AccessDenied />;
+  }
+  if (pageDataResult.type === ActionResult.UNEXPECTED) {
+    return <UnexpectedError message={pageDataResult.message} />;
+  }
+
+  const {
+    items: allRows,
+    total,
+    totalPages,
+    facets: filterFacets,
+    outOfRangeCount,
+  } = pageDataResult.data;
 
   // Pagination happens here, not in the query, because the 'upcoming' tab
   // still post-filters rows whose startAt has passed
   // (services/booking-service.ts:264-277). Slicing before those filters would
   // report a wrong total and render short pages.
-  const total = allRows.length;
-  const totalPages = Math.max(1, Math.ceil(total / pageSize));
   const safePage = Math.min(page, totalPages);
   const start = (safePage - 1) * pageSize;
   const rows = allRows.slice(start, start + pageSize);
-
-  // Filter facets (count badges) — scope them to the active tab's date range so
-  // badge counts stay meaningful after a cashier widens the upcoming window.
-  const facetsResult =
-    tab === 'upcoming'
-      ? await getCashierFilterFacets({
-          date: range.dateFrom,
-          dateFrom: range.dateFrom,
-          dateTo: range.dateTo,
-          status: 'upcoming',
-        })
-      : await getCashierFilterFacets({
-          date: today,
-          status: 'all',
-        });
-  if (facetsResult.type === ActionResult.UNAUTHORIZED) {
-    return <SessionExpired loginHref={CASHIER_LOGIN_HREF} />;
-  }
-  if (facetsResult.type === ActionResult.FORBIDDEN) {
-    return <AccessDenied />;
-  }
-  if (facetsResult.type === ActionResult.UNEXPECTED) {
-    return <UnexpectedError message={facetsResult.message} />;
-  }
-  const filterFacets: CashierFilterFacets = facetsResult.data;
-
-  // Out-of-range count — only meaningful for the Upcoming tab. Drives the
-  // "N bookings just outside this range" banner so a cashier who just
-  // created or received one doesn't think the system is hiding it.
-  let outOfRangeCount = 0;
-  if (tab === 'upcoming') {
-    const res = await getOutOfRangeUpcomingCount({
-      today,
-      dateFrom: range.dateFrom,
-      dateTo: range.dateTo,
-    });
-    if (res.type === ActionResult.UNAUTHORIZED) {
-      return <SessionExpired loginHref={CASHIER_LOGIN_HREF} />;
-    }
-    if (res.type === ActionResult.FORBIDDEN) {
-      return <AccessDenied />;
-    }
-    if (res.type === ActionResult.UNEXPECTED) {
-      return <UnexpectedError message={res.message} />;
-    }
-    outOfRangeCount = res.data;
-  }
 
   return (
     <BookingsTabsClient

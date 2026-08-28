@@ -6,6 +6,7 @@ import {
   isPastHour,
 } from '@/utils/operating-hours-pht';
 import { todayYmdPht } from '@/utils/date-format';
+import { sweepExpiredBookingsToNoShow } from '@/services/cashier-sweep-service';
 import {
   ActionResult,
   SuccessResult,
@@ -347,13 +348,27 @@ function translateCashierStatusFilter(status: CashierRowStatus | 'all'): {
  * present, the user filter wins: the tab's `status` only sets the startAt
  * filter for 'upcoming' tabs.
  */
-export type CashierBookingsPageData = {
+export type CashierBookingsListData = {
   items: Awaited<ReturnType<typeof findCashierBookingsForDate>>;
   total: number;
   totalPages: number;
 };
 
 export type GetCashierBookingsPageResult =
+  | SuccessResult<CashierBookingsListData>
+  | UnauthorizedResult
+  | ForbiddenResult
+  | UnexpectedResult;
+
+export interface CashierBookingsPageData {
+  items: CashierBookingRowDTO[];
+  total: number;
+  totalPages: number;
+  facets: CashierFilterFacets;
+  outOfRangeCount: number;
+}
+
+export type GetCashierBookingsPageDataResult =
   | SuccessResult<CashierBookingsPageData>
   | UnauthorizedResult
   | ForbiddenResult
@@ -553,6 +568,102 @@ export async function getOutOfRangeUpcomingCount(params: {
       type: ActionResult.SUCCESS,
       data: count,
       message: 'Out-of-range count loaded.',
+    };
+  } catch (error) {
+    return {
+      type: ActionResult.UNEXPECTED,
+      data: null,
+      message:
+        error instanceof Error
+          ? error.message
+          : 'An unexpected error occurred.',
+    };
+  }
+}
+
+/**
+ * Combined cashier bookings page data — runs the expired-booking sweep as a
+ * side effect, then fetches the bookings list, filter facets, and (for the
+ * Upcoming tab) the out-of-range count in parallel via Promise.all.
+ *
+ * Replaces the previous pattern of three separate calls from the page:
+ *   fetchTabRows()         → sweep + getCashierBookingsPage
+ *   getCashierFilterFacets()
+ *   getOutOfRangeUpcomingCount()
+ */
+export async function getCashierBookingsPageData(params: {
+  tab: 'upcoming' | 'all';
+  date: string;
+  dateFrom?: string;
+  dateTo?: string;
+  statuses?: BookingStatus[];
+  channel?: 'online' | 'walkin';
+  courtIds?: number[];
+}): Promise<GetCashierBookingsPageDataResult> {
+  const perm = await requirePermission(PERMISSIONS.BOOKINGS_VIEW);
+  if (perm.type === ActionResult.UNAUTHORIZED) {
+    return {
+      type: ActionResult.UNAUTHORIZED,
+      data: null,
+      message: perm.message,
+    };
+  }
+  if (perm.type === ActionResult.FORBIDDEN) {
+    return { type: ActionResult.FORBIDDEN, data: null, message: perm.message };
+  }
+
+  try {
+    // Sweep as fire-and-forget side effect.
+    void sweepExpiredBookingsToNoShow();
+
+    const isUpcoming = params.tab === 'upcoming';
+
+    const [bookingsResult, facetsResult, outOfRangeResult] = await Promise.all([
+      getCashierBookingsPage({
+        date: params.date,
+        dateFrom: params.dateFrom,
+        statuses: params.statuses ?? [],
+        channel: params.channel,
+        courtIds: params.courtIds,
+        page: 1,
+        pageSize: 200,
+        status: params.tab,
+      }),
+      getCashierFilterFacets({
+        date: params.date,
+        dateFrom: params.dateFrom,
+        dateTo: params.dateTo,
+        status: params.tab,
+      }),
+      isUpcoming
+        ? getOutOfRangeUpcomingCount({
+            today: params.date,
+            dateFrom: params.dateFrom!,
+            dateTo: params.dateTo!,
+          })
+        : Promise.resolve({
+            type: ActionResult.SUCCESS,
+            data: 0,
+            message: 'N/A',
+          } as SuccessResult<number>),
+    ]);
+
+    // Propagate error branches.
+    if (bookingsResult.type !== ActionResult.SUCCESS) return bookingsResult;
+    if (facetsResult.type !== ActionResult.SUCCESS) return facetsResult;
+    if (isUpcoming && outOfRangeResult.type !== ActionResult.SUCCESS)
+      return outOfRangeResult;
+
+    return {
+      type: ActionResult.SUCCESS,
+      data: {
+        items: bookingsResult.data.items,
+        total: bookingsResult.data.total,
+        totalPages: bookingsResult.data.totalPages,
+        facets: facetsResult.data,
+        outOfRangeCount: isUpcoming ? (outOfRangeResult.data ?? 0) : 0,
+      },
+      message: 'Cashier bookings page data loaded.',
     };
   } catch (error) {
     return {
