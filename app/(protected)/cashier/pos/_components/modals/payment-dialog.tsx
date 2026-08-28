@@ -15,6 +15,7 @@ import { Input } from '@/components/ui/input';
 import { Field, FieldLabel, FieldError } from '@/components/ui/field';
 import { showErrorToast } from '@/utils/toast-utils';
 import { PaymentMethod } from '@/prisma/generated/prisma/enums';
+import { PAYMENT_METHOD_LABELS } from '@/constants/booking';
 import {
   paymentFormSchema,
   type PaymentFormData,
@@ -147,7 +148,7 @@ export function PaymentDialog({
                   data-testid={`cashier-payment-method-${method}`}
                   className="flex-1"
                 >
-                  {method}
+                  {PAYMENT_METHOD_LABELS[method]}
                 </Button>
               );
             })}

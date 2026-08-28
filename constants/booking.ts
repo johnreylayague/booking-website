@@ -1,5 +1,5 @@
 // Day-of-week labels for operating-hours display
-import { BookingStatus } from '@/prisma/generated/prisma/enums';
+import { BookingStatus, PaymentMethod } from '@/prisma/generated/prisma/enums';
 
 export const DAYS = [
   'Sunday',
@@ -28,4 +28,16 @@ export const BOOKING_STATUS_LABELS: Record<BookingStatus, string> = {
   [BookingStatus.CHECKED_IN]: 'Checked-in',
   [BookingStatus.NO_SHOW]: 'No-show',
   [BookingStatus.REFUNDED]: 'Refunded',
+};
+
+/**
+ * Display labels for payment methods. Keys mirror the Prisma enum verbatim
+ * so a future method surfaces as a typed compile error here, not a silent
+ * fall-through at render time.
+ */
+export const PAYMENT_METHOD_LABELS: Record<PaymentMethod, string> = {
+  [PaymentMethod.CASH]: 'Cash',
+  [PaymentMethod.GCASH]: 'GCash',
+  [PaymentMethod.MAYA]: 'Maya',
+  [PaymentMethod.CARD]: 'Card',
 };
