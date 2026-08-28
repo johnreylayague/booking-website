@@ -72,6 +72,11 @@ export function nowHmsPht(): string {
   return format(TZDate.tz(TIME_ZONE), 'HH:mm:ss');
 }
 
+/** Current instant in PHT (Asia/Manila). Use for all "now" comparisons. */
+export function nowPht(): Date {
+  return TZDate.tz(TIME_ZONE);
+}
+
 /**
  * Returns true when timeA (Date whose UTC fields encode a PHT hour) is
  * strictly before timeB ("HH:mm:ss" PHT string). Both sides anchored to
