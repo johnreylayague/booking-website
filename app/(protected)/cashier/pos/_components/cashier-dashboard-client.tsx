@@ -6,8 +6,8 @@ import { CourtGrid } from './court-grid';
 import { TimeSlotPicker } from './time-slot-picker';
 import { InlineSelectionSummary } from './inline-selection-summary';
 import { CheckoutCard } from './checkout-card';
-import { WalkInDialog } from './modals/walk-in-dialog';
-import { PaymentDialog } from './modals/payment-dialog';
+import { WalkInDialog } from './walk-in-dialog';
+import { PaymentDialog } from './payment-dialog';
 import { createCashierBooking } from '@/actions/cashier-booking-actions';
 import { showSuccessToast, showErrorToast } from '@/utils/toast-utils';
 import {
