@@ -2,9 +2,9 @@
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
-**Goal:** Replace the manual timezone-offset arithmetic in `app/(protected)/cashier/bookings/_lib/date-range.ts` with `TZDate` from `@date-fns/tz`, consistent with the rest of the cashier section.
+**Goal:** Replace the manual timezone-offset arithmetic in `app/(protected)/cashier/bookings/_lib/date-range.ts` with `TZDate` from `@date-fns/tz`, consistent with the rest of the cashier section. Remove the local `todayInVenueTz()` wrapper entirely — callers import `todayYmdPht()` directly from `@/utils/date-format`.
 
-**Architecture:** Drop the local `todayInVenueTz()` and replace it with the existing `todayYmdPht()` from `@/utils/date-format` (already TZDate-based). Rewrite `addDaysVenue()` to parse and format via `TZDate`.
+**Architecture:** `addDaysVenue()` is rewritten to use `TZDate`. `page.tsx` is updated to import `todayYmdPht` directly from `@/utils/date-format` instead of the now-deleted `todayInVenueTz` export.
 
 **Tech Stack:** `date-fns`, `@date-fns/tz`, `TZDate`
 
@@ -20,24 +20,21 @@
 
 ---
 
-## Task 1: Update `bookings/_lib/date-range.ts`
+## Task 1: Rewrite `bookings/_lib/date-range.ts`
 
 **Files:**
 
-- Modify: `app/(protected)/cashier/bookings/_lib/date-range.ts`
-- Consumes: `todayYmdPht` from `@/utils/date-format`, `TZDate` from `@date-fns/tz`, `TIME_ZONE` from `@/constants/timezone`, `addDays` from `date-fns`
-- Produces: Same public API — `todayInVenueTz(): string`, `addDaysVenue(ymd: string, days: number): string`, `defaultUpcomingTo(): string`
+- Modify: `app/(protected)/cashier/bookings/_lib/date-range.ts` — remove `todayInVenueTz`, keep `addDaysVenue` and `defaultUpcomingTo`
+- Modify: `app/(protected)/cashier/bookings/page.tsx:9` — switch `todayInVenueTz` import to `todayYmdPht` from `@/utils/date-format`
 
 **Interfaces:**
 
-- Consumes: nothing from earlier tasks
-- Produces: same three exported functions with identical signatures — callers in `page.tsx` (lines 72–78) require no changes
+- Consumes: `todayYmdPht` from `@/utils/date-format`, `TZDate` from `@date-fns/tz`, `TIME_ZONE` from `@/constants/timezone`, `addDays` from `date-fns`
+- Produces: `addDaysVenue(ymd: string, days: number): string`, `defaultUpcomingTo(): string`. `todayInVenueTz` removed — callers use `todayYmdPht` directly from `@/utils/date-format`.
 
 ---
 
-- [ ] **Step 1: Replace the file content with TZDate-based implementation**
-
-The new file should look like this:
+- [ ] **Step 1: Replace `date-range.ts` content**
 
 ```ts
 import { addDays, format } from 'date-fns';
@@ -46,15 +43,6 @@ import { TIME_ZONE } from '@/constants/timezone';
 import { todayYmdPht } from '@/utils/date-format';
 
 export const DEFAULT_UPCOMING_DAYS = 30;
-
-/**
- * "Today" in Asia/Manila as yyyy-MM-dd.
- * Already exported by `@/utils/date-format` as `todayYmdPht()`; import it here
- * so callers (page.tsx) keep their existing `todayInVenueTz()` reference.
- */
-export function todayInVenueTz(): string {
-  return todayYmdPht();
-}
 
 export function addDaysVenue(fromYmd: string, days: number): string {
   // Parse yyyy-MM-dd as a midnight datetime in venue TZ, add days, format back.
@@ -65,30 +53,39 @@ export function addDaysVenue(fromYmd: string, days: number): string {
 }
 
 export function defaultUpcomingTo(): string {
-  return addDaysVenue(todayInVenueTz(), DEFAULT_UPCOMING_DAYS);
+  return addDaysVenue(todayYmdPht(), DEFAULT_UPCOMING_DAYS);
 }
 ```
 
-Write the file with this exact content.
+Write this exact content to `app/(protected)/cashier/bookings/_lib/date-range.ts`.
 
-- [ ] **Step 2: Verify the file compiles**
+- [ ] **Step 2: Update `page.tsx` import**
 
-Run: `npx tsc --noEmit app/(protected)/cashier/bookings/_lib/date-range.ts`
-Expected: No errors. If errors about missing types, run `npm run build` to surface any real issues.
-
-- [ ] **Step 3: Verify `page.tsx` still imports `todayInVenueTz` without changes**
-
-Confirm `app/(protected)/cashier/bookings/page.tsx:9` still reads:
+In `app/(protected)/cashier/bookings/page.tsx:9`, change:
 
 ```ts
-import { todayInVenueTz } from './_lib/date-range';
+// Before
+import { defaultUpcomingTo, todayInVenueTz } from './_lib/date-range';
+
+// After
+import { defaultUpcomingTo } from './_lib/date-range';
+import { todayYmdPht } from '@/utils/date-format';
 ```
 
-No changes needed there.
+Then replace all three call sites in `page.tsx`:
+
+- Line 72: `const today = todayInVenueTz();` → `const today = todayYmdPht();`
+- Line 73: `const upcomingFrom = isISODate(params.from ?? '') ? (params.from ?? '') : today;` (no change needed — uses `today` variable)
+- Line 84: `redirect(\`/cashier/bookings?tab=upcoming&from=${today}&to=${defaultUpcomingTo()}\`);`(no change —`defaultUpcomingTo` is still from date-range)
+
+- [ ] **Step 3: Verify compilation**
+
+Run: `npx tsc --noEmit`
+Expected: No errors related to `date-range`, `todayYmdPht`, or `page.tsx`.
 
 - [ ] **Step 4: Commit**
 
 ```bash
-git add app/(protected)/cashier/bookings/_lib/date-range.ts
-git commit -m "refactor(cashier/bookings): use TZDate instead of manual offset in date-range"
+git add app/(protected)/cashier/bookings/_lib/date-range.ts app/(protected)/cashier/bookings/page.tsx
+git commit -m "refactor(cashier/bookings): use TZDate in date-range; import todayYmdPht directly"
 ```
