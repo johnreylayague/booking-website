@@ -31,8 +31,7 @@
             "tool": "nextjs_call",
             "input": {
               "port": "3000",
-              "toolName": "get_errors",
-              "args": "{}"
+              "toolName": "get_errors"
             },
             "statusMessage": "Checking Next.js errors"
           }
