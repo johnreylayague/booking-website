@@ -8,35 +8,8 @@ import {
   CardTitle,
 } from '@/components/ui/card';
 import type { CourtUtilizationRow } from '@/data/report-dto';
-import { cn } from '@/lib/utils';
-
-function Figure({
-  children,
-  className,
-  style,
-}: {
-  children: React.ReactNode;
-  className?: string;
-  style?: React.CSSProperties;
-}) {
-  return (
-    <span
-      className={cn('font-mono tabular-nums tracking-tight', className)}
-      style={style}
-    >
-      {children}
-    </span>
-  );
-}
-
-function EmptyNote({ children }: { children: React.ReactNode }) {
-  return (
-    <div className="flex h-32 items-center justify-center rounded-md border border-dashed text-sm text-muted-foreground">
-      {children}
-    </div>
-  );
-}
-
+import { Figure } from './_primitives/figure';
+import { EmptyNote } from './_primitives/empty-note';
 import { heatColor } from '../_lib/heat-color';
 
 export function CourtUtilizationSection({

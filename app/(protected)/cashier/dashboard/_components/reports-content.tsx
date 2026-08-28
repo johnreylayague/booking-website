@@ -14,26 +14,7 @@ import { CourtUtilizationSection } from './court-utilization-section';
 import { DailySalesSection } from './daily-monthly-sales-section';
 import { ReportsDateRange } from './reports-date-range';
 import { ScoreboardHero } from './scoreboard-hero';
-import { cn } from '@/lib/utils';
-
-function Eyebrow({
-  children,
-  className,
-}: {
-  children: React.ReactNode;
-  className?: string;
-}) {
-  return (
-    <span
-      className={cn(
-        'font-syne text-[10px] font-semibold uppercase tracking-[0.2em]',
-        className ?? 'text-muted-foreground'
-      )}
-    >
-      {children}
-    </span>
-  );
-}
+import { Eyebrow } from './_primitives/eyebrow';
 
 interface ReportsContentProps {
   from: string;

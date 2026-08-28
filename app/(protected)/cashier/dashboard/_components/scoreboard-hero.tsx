@@ -1,45 +1,8 @@
 'use client';
 
 import { format, parseISO } from 'date-fns';
-import { cn } from '@/lib/utils';
-
-function Eyebrow({
-  children,
-  className,
-}: {
-  children: React.ReactNode;
-  className?: string;
-}) {
-  return (
-    <span
-      className={cn(
-        'font-syne text-[10px] font-semibold uppercase tracking-[0.2em]',
-        className ?? 'text-muted-foreground'
-      )}
-    >
-      {children}
-    </span>
-  );
-}
-
-function Figure({
-  children,
-  className,
-  style,
-}: {
-  children: React.ReactNode;
-  className?: string;
-  style?: React.CSSProperties;
-}) {
-  return (
-    <span
-      className={cn('font-mono tabular-nums tracking-tight', className)}
-      style={style}
-    >
-      {children}
-    </span>
-  );
-}
+import { Eyebrow } from './_primitives/eyebrow';
+import { Figure } from './_primitives/figure';
 import { money } from '../_lib/report-formatters';
 
 interface ScoreboardHeroProps {
