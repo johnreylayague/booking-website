@@ -3,7 +3,7 @@ import {
   getCashierFilterFacets,
   getOutOfRangeUpcomingCount,
 } from '@/services/booking-service';
-import { validateCashierIsoDate as isISODate } from '@/services/cashier-filter-service';
+import { isISODate } from '@/app/(protected)/cashier/bookings/_lib/cashier-filters';
 import { BookingsTabsClient } from './_components/bookings-tabs-client';
 import type { CashierFilterFacets } from '@/types/cashier';
 import { defaultUpcomingTo } from './_lib/date-range';
