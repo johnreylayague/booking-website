@@ -33,12 +33,7 @@ const FALLBACK = { label: 'Other', color: 'var(--oxblood)' };
 
 const chartConfig = {
   revenue: { label: 'Revenue' },
-  ...Object.fromEntries(
-    Object.entries(METHODS).map(([k, v]) => [
-      k,
-      { label: v.label, color: v.color },
-    ])
-  ),
+  ...METHODS,
 };
 
 export function PaymentMethodsSection({ rows }: { rows: PaymentMethodRow[] }) {
