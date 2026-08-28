@@ -45,11 +45,12 @@ export function DailySalesSection({ rows }: { rows: DailySalesRow[] }) {
     };
   });
 
-  const best = data.reduce<(typeof data)[number] | null>(
-    (top, r) => (top === null || r.revenue > top.revenue ? r : top),
-    null
-  );
-
+  const best = data.reduce<(typeof data)[number] | null>((top, r) => {
+    if (top === null) return r;
+    if (r.revenue > top.revenue) return r;
+    return top;
+  }, null);
+  console.log(best);
   return (
     <Tabs defaultValue="chart">
       <Card>
