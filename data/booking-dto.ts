@@ -6,7 +6,7 @@ import { Prisma as PrismaClient } from '@/prisma/generated/prisma/client';
 import { Decimal } from '@prisma/client/runtime/client';
 import { formatDate, formatTime } from '@/utils/dto-helpers';
 import { getNextReferenceNumber } from '@/data/reference-sequence-dto';
-import { formatYmdPht } from '@/utils/date-format';
+import { formatYmdPht, nowPht } from '@/utils/date-format';
 import { format, parseISO } from 'date-fns';
 import { TZDate } from '@date-fns/tz';
 import { TIME_ZONE } from '@/constants/timezone';
@@ -721,7 +721,7 @@ export function toRowStatus(
   status: BookingStatus,
   startAt: Date
 ): CashierRowStatus {
-  if (status === BookingStatus.CONFIRMED && startAt > new Date()) {
+  if (status === BookingStatus.CONFIRMED && startAt > nowPht()) {
     return 'upcoming';
   }
   return status as CashierRowStatus;
