@@ -1,4 +1,5 @@
 import 'server-only';
+import { isMatch } from 'date-fns';
 import { BookingStatus } from '@/prisma/generated/prisma/enums';
 
 export type ChannelFilter = 'online' | 'walkin';
@@ -13,14 +14,8 @@ const VALID_STATUSES: BookingStatus[] = [
   BookingStatus.COMPLETED,
 ];
 
-export const ISO_DATE = /^\d{4}-\d{2}-\d{2}$/;
-
 export function isISODate(value: string): boolean {
-  if (!ISO_DATE.test(value)) return false;
-  const [y, m, d] = value.split('-').map(Number);
-  if (m < 1 || m > 12) return false;
-  if (d < 1 || d > 31) return false;
-  return true;
+  return isMatch(value, 'yyyy-MM-dd');
 }
 
 export function parseCsvInts(input: string | undefined): number[] {
