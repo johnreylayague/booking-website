@@ -14,12 +14,11 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Field, FieldLabel, FieldError } from '@/components/ui/field';
 import { showErrorToast } from '@/utils/toast-utils';
+import { PaymentMethod } from '@/prisma/generated/prisma/enums';
 import {
   paymentFormSchema,
   type PaymentFormData,
 } from '@/app/(protected)/cashier/pos/_schemas/cashier-booking-schema';
-
-type PaymentMethod = 'CASH' | 'GCASH' | 'MAYA' | 'CARD';
 
 interface PaymentDialogProps {
   open: boolean;
@@ -98,7 +97,7 @@ export function PaymentDialog({
 
   const handleCancel = () => handleOpenChange(false);
 
-  const methods: PaymentMethod[] = ['CASH', 'GCASH', 'MAYA'];
+  const methods: PaymentMethod[] = ['CASH', 'GCASH', 'MAYA', 'CARD'];
 
   return (
     <Dialog open={open} onOpenChange={handleOpenChange}>
