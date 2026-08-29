@@ -61,12 +61,17 @@ export async function findAllBookingsForExport(
     'from' | 'to' | 'channel' | 'statuses' | 'courtIds'
   >
 ): Promise<CashierBookingRowDTO[]> {
-  const result = await getAllBookingsForExport(args);
-  if (result.type === ActionResult.SUCCESS) {
-    return result.data;
+  try {
+    const result = await getAllBookingsForExport(args);
+    if (result.type === ActionResult.SUCCESS) {
+      return result.data;
+    }
+    console.error('Failed to fetch export bookings:', result.message);
+    return [];
+  } catch (error) {
+    console.error('Failed to fetch export bookings:', error);
+    return [];
   }
-  console.error('Failed to fetch export bookings:', result.message);
-  return [];
 }
 
 export async function getRevenueFilterFacetsAction(args: {
