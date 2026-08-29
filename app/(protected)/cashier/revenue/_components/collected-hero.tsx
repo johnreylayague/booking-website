@@ -1,9 +1,8 @@
-import { format, parseISO } from 'date-fns';
 import { Card, CardContent } from '@/components/ui/card';
-import { formatPeso } from '@/utils/date-format';
+import { formatPeso, formatPhtMonthDayOrMonthYear } from '@/utils/date-format';
 
 // Top-of-page summary tile. Mirrors the scoreboard-hero vocabulary from
-// `app/(protected)/cashier/dashboard/_components/reports-content.tsx:51-96`
+// `app/(protected)/cashier/dashboard/_components/scoreboard-hero.tsx`
 // so the two revenue-adjacent pages look like one product.
 export function CollectedHero({
   from,
@@ -16,9 +15,7 @@ export function CollectedHero({
   total: number;
   count: number;
 }) {
-  const fmt = (d: string) => format(parseISO(d), 'MMM d');
-  const sameYear = parseISO(from).getFullYear() === parseISO(to).getFullYear();
-  const lastLabel = format(parseISO(to), sameYear ? 'MMM d' : 'MMM d, yyyy');
+  const { first, last } = formatPhtMonthDayOrMonthYear(from, to);
   return (
     <Card className="gap-0 py-0">
       <CardContent className="flex flex-wrap items-end justify-between gap-x-8 gap-y-4 px-6 py-5">
@@ -27,9 +24,9 @@ export function CollectedHero({
             Period
           </span>
           <span className="block text-2xl font-bold tracking-tight text-foreground">
-            {fmt(from)}
+            {first}
             <span className="mx-2 text-muted-foreground">→</span>
-            {lastLabel}
+            {last}
           </span>
           <p className="font-syne text-[10px] uppercase tracking-[0.2em] text-muted-foreground">
             {count} booking{count === 1 ? '' : 's'} in range

@@ -1,11 +1,9 @@
 'use client';
 
-import { format } from 'date-fns';
-import { TZDate } from '@date-fns/tz';
 import { Eyebrow } from './eyebrow';
 import { Figure } from './figure';
 import { money } from '../_lib/report-formatters';
-import { TIME_ZONE } from '@/constants/timezone';
+import { formatPhtMonthDayOrMonthYear } from '@/utils/date-format';
 
 interface ScoreboardHeroProps {
   from: string;
@@ -20,23 +18,16 @@ export function ScoreboardHero({
   total,
   count,
 }: ScoreboardHeroProps) {
-  const fmt = (d: string) => format(new TZDate(d, TIME_ZONE), 'MMM d');
-  const sameYear =
-    new TZDate(from, TIME_ZONE).getFullYear() ===
-    new TZDate(to, TIME_ZONE).getFullYear();
-  const lastLabel = format(
-    new TZDate(to, TIME_ZONE),
-    sameYear ? 'MMM d' : 'MMM d, yyyy'
-  );
+  const { first, last } = formatPhtMonthDayOrMonthYear(from, to);
   return (
     <div className="rounded-lg border bg-card">
       <div className="flex flex-wrap items-end justify-between gap-x-8 gap-y-4 px-6 py-6">
         <div className="space-y-1.5">
           <Eyebrow>Period</Eyebrow>
           <Figure className="text-2xl font-bold tracking-tight text-foreground">
-            {fmt(from)}
+            {first}
             <span className="mx-2 text-muted-foreground">→</span>
-            {lastLabel}
+            {last}
           </Figure>
           <p className="font-syne text-[10px] uppercase tracking-[0.2em] text-muted-foreground">
             {count} booking{count === 1 ? '' : 's'} in range

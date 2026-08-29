@@ -76,6 +76,32 @@ export function nowHmsPht(): string {
   return format(TZDate.tz(TIME_ZONE), 'HH:mm:ss');
 }
 
+/** "Aug 29" — PHT-anchored month/day label from a yyyy-MM-dd string. */
+export function formatPhtMonthDay(ymd: string): string {
+  return format(new TZDate(ymd, TIME_ZONE), 'MMM d');
+}
+
+/**
+ * Period labels for range headers: `{first, last}` where `first` is always
+ * "MMM d" and `last` appends the year when the range crosses a year boundary
+ * (e.g. "Dec 28 → Jan 4, 2026").
+ */
+export function formatPhtMonthDayOrMonthYear(
+  fromYmd: string,
+  toYmd: string
+): { first: string; last: string } {
+  const sameYear =
+    new TZDate(fromYmd, TIME_ZONE).getFullYear() ===
+    new TZDate(toYmd, TIME_ZONE).getFullYear();
+  return {
+    first: formatPhtMonthDay(fromYmd),
+    last: format(
+      new TZDate(toYmd, TIME_ZONE),
+      sameYear ? 'MMM d' : 'MMM d, yyyy'
+    ),
+  };
+}
+
 /** Current instant in PHT (Asia/Manila). Use for all "now" comparisons. */
 export function nowPht(): Date {
   return TZDate.tz(TIME_ZONE);

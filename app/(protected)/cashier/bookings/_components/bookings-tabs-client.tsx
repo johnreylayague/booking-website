@@ -5,7 +5,7 @@ import { useRouter, usePathname, useSearchParams } from 'next/navigation';
 import { format } from 'date-fns';
 import { TZDate } from '@date-fns/tz';
 import { TIME_ZONE } from '@/constants/timezone';
-import { formatPeso } from '@/utils/date-format';
+import { formatPeso, formatPhtMonthDay } from '@/utils/date-format';
 import { RefreshCwIcon } from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -88,7 +88,7 @@ function BookingRow({ b }: { b: CashierBookingRowDTO }) {
   return (
     <TableRow>
       <TableCell className="font-mono text-xs">{b.referenceNumber}</TableCell>
-      <TableCell>{format(new TZDate(b.date, TIME_ZONE), 'MMM d')}</TableCell>
+      <TableCell>{formatPhtMonthDay(b.date)}</TableCell>
       <TableCell>
         {b.startTime} – {b.endTime}
       </TableCell>
