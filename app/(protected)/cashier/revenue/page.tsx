@@ -1,13 +1,16 @@
 import { redirect } from 'next/navigation';
-import {
-  getRevenueBookings,
-  getRevenueFilterFacets,
-  getRevenueTotals,
-} from '@/services/cashier-revenue-service';
+import { getCashierRevenuePageData } from '@/services/cashier-revenue-service';
 import { RevenueClient } from './_components/revenue-client';
 import { isISODate } from '@/app/(protected)/cashier/bookings/_lib/cashier-filters';
 import { parseCashierFilterParams } from '@/app/(protected)/cashier/revenue/_lib/revenue-params';
 import { defaultFrom, defaultTo } from './_lib/date-range';
+import { ActionResult } from '@/utils/action-result';
+import { SessionExpired } from '@/components/shared/error/session-expired';
+import { AccessDenied } from '@/components/shared/error/access-denied';
+import { UnexpectedError } from '@/components/shared/error/unexpected-error';
+import { LOGIN_ROUTES } from '@/constants/routes';
+
+const CASHIER_LOGIN_HREF = LOGIN_ROUTES['/cashier'];
 
 const DEFAULT_PAGE_SIZE = 10;
 
@@ -47,10 +50,11 @@ export default async function CashierRevenuePage({ searchParams }: PageProps) {
   // Use the shared parser so the page and the export route can never drift.
   const { channel, statuses, courtIds } = parseCashierFilterParams(params);
 
-  // Fetch rows + facets + range totals in parallel. The revenue page is
-  // server-paginated (unlike /cashier/bookings which slices after a single
-  // query because of the post-filter 'upcoming' tab math) — so the action
-  // owns the page bounds and we just use the row count it returns.
+  // Fetch rows + facets + range totals in parallel via the consolidated
+  // service. The revenue page is server-paginated (unlike /cashier/bookings
+  // which slices after a single query because of the post-filter 'upcoming'
+  // tab math) — so the service owns the page bounds and we just use the
+  // row count it returns.
   const filterArgs = {
     from,
     to,
@@ -58,22 +62,28 @@ export default async function CashierRevenuePage({ searchParams }: PageProps) {
     statuses: statuses.length > 0 ? statuses : undefined,
     courtIds: courtIds.length > 0 ? courtIds : undefined,
   };
-  const [{ items, total, totalPages }, filterFacets, rangeTotals] =
-    await Promise.all([
-      getRevenueBookings({
-        ...filterArgs,
-        page,
-        pageSize,
-      }),
-      getRevenueFilterFacets(from, to),
-      getRevenueTotals({
-        from,
-        to,
-        channel: filterArgs.channel,
-        statuses: filterArgs.statuses,
-        courtIds: filterArgs.courtIds,
-      }),
-    ]);
+  const pageDataResult = await getCashierRevenuePageData({
+    ...filterArgs,
+    page,
+    pageSize,
+  });
+  if (pageDataResult.type === ActionResult.UNAUTHORIZED) {
+    return <SessionExpired loginHref={CASHIER_LOGIN_HREF} />;
+  }
+  if (pageDataResult.type === ActionResult.FORBIDDEN) {
+    return <AccessDenied />;
+  }
+  if (pageDataResult.type === ActionResult.UNEXPECTED) {
+    return <UnexpectedError message={pageDataResult.message} />;
+  }
+
+  const {
+    items,
+    total,
+    totalPages,
+    facets: filterFacets,
+    rangeTotals,
+  } = pageDataResult.data;
 
   const safePage = Math.min(page, totalPages);
 
