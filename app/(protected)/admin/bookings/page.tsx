@@ -2,7 +2,7 @@ import { getAdminBookingsPage } from '@/services/booking-service';
 import { ActionResult } from '@/utils/action-result';
 import { BookingsTable } from './bookings-table';
 import { BookingsSearch } from './_components/bookings-search';
-import { DataTablePagination } from '@/app/(protected)/admin/_components/pagination/data-table-pagination';
+import { DataTablePagination } from '@/app/(protected)/admin/_components/data-table-pagination';
 import { UnexpectedError } from '@/components/shared/error/unexpected-error';
 import { SessionExpired } from '@/components/shared/error/session-expired';
 import { AccessDenied } from '@/components/shared/error/access-denied';

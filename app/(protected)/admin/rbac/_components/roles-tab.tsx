@@ -15,7 +15,7 @@ import type {
 import { RoleFormDialog } from './roles/role-form-dialog';
 import { RoleActionsCell } from './roles/role-actions-cell';
 import { RbacTabSearch } from './shared/rbac-tab-search';
-import { DataTablePagination } from '@/app/(protected)/admin/_components/pagination/data-table-pagination';
+import { DataTablePagination } from '@/app/(protected)/admin/_components/data-table-pagination';
 
 interface RolesTabProps {
   roles: RoleListDTO[];

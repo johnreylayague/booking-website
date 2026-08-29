@@ -1,6 +1,6 @@
 import { Table, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { AddCourtDialog } from './_components/add-court-dialog';
-import { DataTablePagination } from '@/app/(protected)/admin/_components/pagination/data-table-pagination';
+import { DataTablePagination } from '@/app/(protected)/admin/_components/data-table-pagination';
 import { CourtsSearch } from './_components/courts-search';
 import { CourtsTable } from './_components/courts-table';
 import { getAdminCourtsPageData } from '@/services/admin-court-service';

@@ -16,7 +16,7 @@ import type {
 import { UserAccessDialog } from './users/user-access-dialog';
 import { AddUserDialog } from './users/add-user-dialog';
 import { RbacTabSearch } from './shared/rbac-tab-search';
-import { DataTablePagination } from '@/app/(protected)/admin/_components/pagination/data-table-pagination';
+import { DataTablePagination } from '@/app/(protected)/admin/_components/data-table-pagination';
 
 interface UsersTabProps {
   page: number;
