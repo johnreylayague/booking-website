@@ -39,6 +39,12 @@ export default async function AdminPagesPage({ searchParams }: PageProps) {
   const search = params.search ?? '';
 
   const result = await getAdminPageServiceData({ page, pageSize, search });
+  if (result.type === ActionResult.UNAUTHORIZED) {
+    return <SessionExpired loginHref={ADMIN_LOGIN_HREF} />;
+  }
+  if (result.type === ActionResult.FORBIDDEN) {
+    return <AccessDenied />;
+  }
   if (result.type === ActionResult.UNEXPECTED) {
     return <UnexpectedError message={result.message} />;
   }

@@ -7,6 +7,8 @@ import {
   replaceOperatingHoursSlots,
 } from '@/data/availability-dto';
 import type { OperatingHoursByCourtDTO } from '@/data/availability-dto';
+import { requirePermission } from '@/services/permission-service';
+import { PERMISSIONS } from '@/constants/permissions';
 import { ActionResult } from '@/utils/action-result';
 
 export interface AdminOperatingHoursPageData {
@@ -20,11 +22,16 @@ export type GetAdminOperatingHoursPageDataResult =
       data: AdminOperatingHoursPageData;
       message: string;
     }
+  | { type: typeof ActionResult.UNAUTHORIZED; data: null; message: string }
+  | { type: typeof ActionResult.FORBIDDEN; data: null; message: string }
   | { type: typeof ActionResult.UNEXPECTED; message: string };
 
 export async function getAdminOperatingHoursPageData(
   search: string
 ): Promise<GetAdminOperatingHoursPageDataResult> {
+  const perm = await requirePermission(PERMISSIONS.AVAILABILITY_VIEW);
+  if (perm.type !== ActionResult.SUCCESS) return perm;
+
   try {
     // Ensure invariant rows exist before querying
     await ensureOperatingHoursInvariant(prisma);
@@ -47,12 +54,15 @@ export async function getAdminOperatingHoursPageData(
 
 /**
  * Write-side — option B (service function). Action wraps in try/catch.
+ * Defense-in-depth: action layer checks first; requirePermission is cached.
  */
 export async function replaceOperatingHoursSlotsForAdmin(input: {
   operatingHoursId: number;
   hours: number[];
   closed: boolean;
 }) {
+  const perm = await requirePermission(PERMISSIONS.AVAILABILITY_UPDATE);
+  if (perm.type !== ActionResult.SUCCESS) throw new Error(perm.message);
   return replaceOperatingHoursSlots(input);
 }
 

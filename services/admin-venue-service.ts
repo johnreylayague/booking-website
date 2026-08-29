@@ -28,13 +28,19 @@ export interface AdminVenuePageData {
 }
 
 export type GetAdminVenuePageDataResult =
-  SuccessResult<AdminVenuePageData> | UnexpectedResult;
+  | SuccessResult<AdminVenuePageData>
+  | UnauthorizedResult
+  | ForbiddenResult
+  | UnexpectedResult;
 
 export async function getAdminVenuePageData(params: {
   page: number;
   pageSize: number;
   search?: string;
 }): Promise<GetAdminVenuePageDataResult> {
+  const perm = await requirePermission(AUTH_PERMISSIONS.ADMIN_ACCESS);
+  if (perm.type !== ActionResult.SUCCESS) return perm;
+
   try {
     const result = await getVenuesPaginated(params);
     return {

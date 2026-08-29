@@ -3,6 +3,11 @@ import { OperatingHoursGrid } from './_components/operating-hours-grid';
 import { getAdminOperatingHoursPageData } from '@/services/admin-operating-hours-service';
 import { ActionResult } from '@/utils/action-result';
 import { UnexpectedError } from '@/components/shared/error/unexpected-error';
+import { SessionExpired } from '@/components/shared/error/session-expired';
+import { AccessDenied } from '@/components/shared/error/access-denied';
+import { LOGIN_ROUTES } from '@/constants/routes';
+
+const ADMIN_LOGIN_HREF = LOGIN_ROUTES['/admin'];
 
 interface PageProps {
   searchParams: Promise<{ search?: string }>;
@@ -18,6 +23,12 @@ export default async function AdminOperatingHoursPage({
   const search = (params.search ?? '').trim().toLowerCase();
 
   const result = await getAdminOperatingHoursPageData(search);
+  if (result.type === ActionResult.UNAUTHORIZED) {
+    return <SessionExpired loginHref={ADMIN_LOGIN_HREF} />;
+  }
+  if (result.type === ActionResult.FORBIDDEN) {
+    return <AccessDenied />;
+  }
   if (result.type === ActionResult.UNEXPECTED) {
     return <UnexpectedError message={result.message} />;
   }
