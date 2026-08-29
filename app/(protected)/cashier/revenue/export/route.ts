@@ -8,7 +8,7 @@ import {
   buildRevenueWorkbook,
   revenueExportFilename,
 } from '@/app/(protected)/cashier/revenue/_lib/revenue-export';
-import { defaultFrom, defaultTo } from '../_lib/date-range';
+import { todayYmdPht, monthAgoYmdPht } from '@/utils/date-format';
 
 // GET /cashier/revenue/export?from=YYYY-MM-DD&to=YYYY-MM-DD[&channel=...&status=...&court=...]
 //
@@ -36,8 +36,8 @@ export async function GET(req: NextRequest) {
   const sp = req.nextUrl.searchParams;
   const fromRaw = sp.get('from');
   const toRaw = sp.get('to');
-  const from = fromRaw && isISODate(fromRaw) ? fromRaw : defaultFrom();
-  const to = toRaw && isISODate(toRaw) ? toRaw : defaultTo();
+  const from = fromRaw && isISODate(fromRaw) ? fromRaw : monthAgoYmdPht();
+  const to = toRaw && isISODate(toRaw) ? toRaw : todayYmdPht();
   if (from > to) {
     return new Response('Invalid date range', { status: 400 });
   }

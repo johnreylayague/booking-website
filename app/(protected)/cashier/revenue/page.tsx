@@ -3,12 +3,12 @@ import { getCashierRevenuePageData } from '@/services/cashier-revenue-service';
 import { RevenueClient } from './_components/revenue-client';
 import { isISODate } from '@/app/(protected)/cashier/bookings/_lib/cashier-filters';
 import { parseCashierFilterParams } from '@/app/(protected)/cashier/revenue/_lib/revenue-params';
-import { defaultFrom, defaultTo } from './_lib/date-range';
 import { ActionResult } from '@/utils/action-result';
 import { SessionExpired } from '@/components/shared/error/session-expired';
 import { AccessDenied } from '@/components/shared/error/access-denied';
 import { UnexpectedError } from '@/components/shared/error/unexpected-error';
 import { LOGIN_ROUTES } from '@/constants/routes';
+import { todayYmdPht, monthAgoYmdPht } from '@/utils/date-format';
 
 const CASHIER_LOGIN_HREF = LOGIN_ROUTES['/cashier'];
 
@@ -30,14 +30,14 @@ export default async function CashierRevenuePage({ searchParams }: PageProps) {
   const params = await searchParams;
   const fromRaw = params.from;
   const toRaw = params.to;
-  const from = fromRaw && isISODate(fromRaw) ? fromRaw : defaultFrom();
-  const to = toRaw && isISODate(toRaw) ? toRaw : defaultTo();
+  const from = fromRaw && isISODate(fromRaw) ? fromRaw : monthAgoYmdPht();
+  const to = toRaw && isISODate(toRaw) ? toRaw : todayYmdPht();
 
   // from > to is invalid (would silently return empty results). Same
   // redirect-the-bad-input pattern as /cashier/dashboard
   // (`app/(protected)/cashier/dashboard/page.tsx:32-34`).
   if (from > to) {
-    redirect(`/cashier/revenue?from=${defaultFrom()}&to=${defaultTo()}`);
+    redirect(`/cashier/revenue?from=${monthAgoYmdPht()}&to=${todayYmdPht()}`);
   }
 
   // Same clamp formula as /cashier/bookings (cashier/bookings/page.tsx:115-119).

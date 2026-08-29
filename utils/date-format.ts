@@ -11,7 +11,7 @@
  */
 
 import { TZDate } from '@date-fns/tz';
-import { format, parseISO } from 'date-fns';
+import { format, parseISO, subMonths } from 'date-fns';
 import { TIME_ZONE, LOCALE } from '@/constants/timezone';
 
 const dateFormatter = new Intl.DateTimeFormat(LOCALE, {
@@ -55,6 +55,11 @@ export function formatPeso(amount: number): string {
 /** Today as yyyy-MM-dd in PHT. */
 export function todayYmdPht(): string {
   return format(TZDate.tz(TIME_ZONE), 'yyyy-MM-dd');
+}
+
+/** Today minus 1 calendar month as yyyy-MM-dd in PHT. `subMonths` handles month-end overflow (Mar 31 → Feb 28/29). */
+export function monthAgoYmdPht(): string {
+  return format(subMonths(TZDate.tz(TIME_ZONE), 1), 'yyyy-MM-dd');
 }
 
 /** Format an arbitrary Date as yyyy-MM-dd in PHT. */
