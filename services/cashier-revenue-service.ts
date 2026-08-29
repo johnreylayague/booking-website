@@ -9,15 +9,9 @@ import {
   aggregateRevenueTotals,
   type RevenueTotals,
 } from '@/data/revenue-where';
-
-/**
- * Re-export of `data/booking-dto.findCashierBookingsForDate` so the action
- * layer can fetch export-sized batches without reaching into `data/` directly.
- */
-export { findCashierBookingsForDate } from '@/data/booking-dto';
-export {} from '@/app/(protected)/cashier/revenue/_lib/revenue-export';
 export type { RevenueTotals } from '@/data/revenue-where';
 import type { BookingStatus } from '@/prisma/generated/prisma/enums';
+import type { CashierBookingRowDTO } from '@/types/booking';
 import type { CashierFilterFacets } from '@/types/cashier';
 import { requirePermission } from '@/services/permission-service';
 import { PERMISSIONS } from '@/constants/permissions';
@@ -28,6 +22,10 @@ import {
   type ForbiddenResult,
   type UnexpectedResult,
 } from '@/utils/action-result';
+
+// Cap on a single export pull — keeps memory bounded even when the table is
+// showing a narrow filter that matches a huge range.
+const EXPORT_ROW_CAP = 50_000;
 
 export interface RevenueBookingsArgs {
   from: string;
@@ -170,6 +168,61 @@ export async function getRevenueTotals(args: {
     };
   } catch (error) {
     console.error('[revenue] getRevenueTotals failed:', error);
+    return {
+      type: ActionResult.UNEXPECTED,
+      data: null,
+      message:
+        error instanceof Error
+          ? error.message
+          : 'An unexpected error occurred.',
+    };
+  }
+}
+
+/**
+ * Export-only: fetch every row matching the filter, ignoring pagination,
+ * capped at {@link EXPORT_ROW_CAP} to keep memory bounded. Used by the
+ * /cashier/revenue/export route to power the .xlsx download.
+ *
+ * Gated by `PAGES_CASHIER_REVENUE` so callers get an UNAUTHORIZED/FORBIDDEN
+ * envelope instead of leaking rows when the caller has no permission.
+ */
+export type GetAllBookingsForExportResult =
+  | SuccessResult<CashierBookingRowDTO[]>
+  | UnauthorizedResult
+  | ForbiddenResult
+  | UnexpectedResult;
+
+export async function getAllBookingsForExport(args: {
+  from: string;
+  to: string;
+  channel?: 'online' | 'walkin';
+  statuses?: BookingStatus[];
+  courtIds?: number[];
+}): Promise<GetAllBookingsForExportResult> {
+  const perm = await requirePermission(PERMISSIONS.PAGES_CASHIER_REVENUE);
+  if (perm.type !== ActionResult.SUCCESS) {
+    return perm;
+  }
+
+  try {
+    const rows = await findCashierBookingsForDate({
+      date: args.from,
+      dateFrom: args.from,
+      dateTo: args.to,
+      statuses: args.statuses ?? [],
+      channel: args.channel,
+      courtIds: args.courtIds,
+      skip: 0,
+      take: EXPORT_ROW_CAP,
+    });
+    return {
+      type: ActionResult.SUCCESS,
+      data: rows,
+      message: 'Revenue export rows fetched.',
+    };
+  } catch (error) {
+    console.error('[revenue] getAllBookingsForExport failed:', error);
     return {
       type: ActionResult.UNEXPECTED,
       data: null,

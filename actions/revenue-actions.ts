@@ -4,10 +4,10 @@
 // by any cashier action. Client handlers simplify to SUCCESS / VALIDATION / CONFLICT / UNEXPECTED.
 
 import {
-  findCashierBookingsForDate,
   getRevenueBookings,
   getRevenueFilterFacets,
   getRevenueTotals,
+  getAllBookingsForExport,
   type RevenueTotals,
 } from '@/services/cashier-revenue-service';
 import type { CashierFilterFacets } from '@/services/booking-service';
@@ -50,33 +50,23 @@ export async function getRevenueBookingsAction(
 /**
  * Export-only: fetch all rows matching the same filter as the table,
  * ignoring pagination. Used by the /cashier/revenue/export route to
- * power the .xlsx download. Capped at 50k to keep memory bounded;
+ * power the .xlsx download. The cap is enforced inside the service
+ * (`getAllBookingsForExport` in `services/cashier-revenue-service.ts`);
  * if a real-world need for >50k row exports arises, swap to a streaming
- * workbook writer.
+ * workbook writer there.
  */
-const EXPORT_ROW_CAP = 50_000;
-
 export async function findAllBookingsForExport(
   args: Pick<
     GetRevenueBookingsArgs,
     'from' | 'to' | 'channel' | 'statuses' | 'courtIds'
   >
 ): Promise<CashierBookingRowDTO[]> {
-  try {
-    return await findCashierBookingsForDate({
-      date: args.from,
-      dateFrom: args.from,
-      dateTo: args.to,
-      statuses: args.statuses ?? [],
-      channel: args.channel,
-      courtIds: args.courtIds,
-      skip: 0,
-      take: EXPORT_ROW_CAP,
-    });
-  } catch (error) {
-    console.error('Failed to fetch export bookings:', error);
-    return [];
+  const result = await getAllBookingsForExport(args);
+  if (result.type === ActionResult.SUCCESS) {
+    return result.data;
   }
+  console.error('Failed to fetch export bookings:', result.message);
+  return [];
 }
 
 export async function getRevenueFilterFacetsAction(args: {
