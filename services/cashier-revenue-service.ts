@@ -45,9 +45,20 @@ export interface RevenueBookingsResult {
   totalPages: number;
 }
 
+export type GetRevenueBookingsResult =
+  | SuccessResult<RevenueBookingsResult>
+  | UnauthorizedResult
+  | ForbiddenResult
+  | UnexpectedResult;
+
 export async function getRevenueBookings(
   args: RevenueBookingsArgs
-): Promise<RevenueBookingsResult> {
+): Promise<GetRevenueBookingsResult> {
+  const perm = await requirePermission(PERMISSIONS.PAGES_CASHIER_REVENUE);
+  if (perm.type !== ActionResult.SUCCESS) {
+    return perm;
+  }
+
   try {
     const statuses = args.statuses ?? [];
     const [items, total] = await Promise.all([
@@ -71,46 +82,72 @@ export async function getRevenueBookings(
       }),
     ]);
     return {
-      items,
-      total,
-      totalPages: Math.max(1, Math.ceil(total / args.pageSize)),
+      type: ActionResult.SUCCESS,
+      data: {
+        items,
+        total,
+        totalPages: Math.max(1, Math.ceil(total / args.pageSize)),
+      },
+      message: 'Revenue bookings fetched.',
     };
   } catch (error) {
     console.error('[revenue] getRevenueBookings failed:', error);
     return {
-      items: [],
-      total: 0,
-      totalPages: 1,
+      type: ActionResult.UNEXPECTED,
+      data: null,
+      message:
+        error instanceof Error
+          ? error.message
+          : 'An unexpected error occurred.',
     };
   }
 }
 
+export type GetRevenueFilterFacetsResult =
+  | SuccessResult<CashierFilterFacets>
+  | UnauthorizedResult
+  | ForbiddenResult
+  | UnexpectedResult;
+
 export async function getRevenueFilterFacets(
   from: string,
   to: string
-): Promise<CashierFilterFacets> {
+): Promise<GetRevenueFilterFacetsResult> {
+  const perm = await requirePermission(PERMISSIONS.PAGES_CASHIER_REVENUE);
+  if (perm.type !== ActionResult.SUCCESS) {
+    return perm;
+  }
+
   try {
-    return await countCashierFilterFacets({
+    const facets = await countCashierFilterFacets({
       date: from,
       dateFrom: from,
       dateTo: to,
       statuses: [],
     });
-  } catch {
     return {
-      channel: { online: 0, walkin: 0 },
-      status: {
-        CONFIRMED: 0,
-        CANCELLED: 0,
-        COMPLETED: 0,
-        REFUNDED: 0,
-        CHECKED_IN: 0,
-        NO_SHOW: 0,
-      },
-      courts: [],
+      type: ActionResult.SUCCESS,
+      data: facets,
+      message: 'Revenue filter facets loaded.',
+    };
+  } catch (error) {
+    console.error('[revenue] getRevenueFilterFacets failed:', error);
+    return {
+      type: ActionResult.UNEXPECTED,
+      data: null,
+      message:
+        error instanceof Error
+          ? error.message
+          : 'An unexpected error occurred.',
     };
   }
 }
+
+export type GetRevenueTotalsResult =
+  | SuccessResult<RevenueTotals>
+  | UnauthorizedResult
+  | ForbiddenResult
+  | UnexpectedResult;
 
 export async function getRevenueTotals(args: {
   from: string;
@@ -118,11 +155,29 @@ export async function getRevenueTotals(args: {
   channel?: 'online' | 'walkin';
   statuses?: BookingStatus[];
   courtIds?: number[];
-}): Promise<RevenueTotals> {
+}): Promise<GetRevenueTotalsResult> {
+  const perm = await requirePermission(PERMISSIONS.PAGES_CASHIER_REVENUE);
+  if (perm.type !== ActionResult.SUCCESS) {
+    return perm;
+  }
+
   try {
-    return await aggregateRevenueTotals(args);
-  } catch {
-    return { subtotal: 0, convenienceFee: 0, total: 0, count: 0 };
+    const totals = await aggregateRevenueTotals(args);
+    return {
+      type: ActionResult.SUCCESS,
+      data: totals,
+      message: 'Revenue totals loaded.',
+    };
+  } catch (error) {
+    console.error('[revenue] getRevenueTotals failed:', error);
+    return {
+      type: ActionResult.UNEXPECTED,
+      data: null,
+      message:
+        error instanceof Error
+          ? error.message
+          : 'An unexpected error occurred.',
+    };
   }
 }
 
@@ -190,14 +245,19 @@ export async function getCashierRevenuePageData(params: {
       }),
     ]);
 
+    // Propagate error branches from sub-calls that share this envelope.
+    if (bookings.type !== ActionResult.SUCCESS) return bookings;
+    if (facets.type !== ActionResult.SUCCESS) return facets;
+    if (rangeTotals.type !== ActionResult.SUCCESS) return rangeTotals;
+
     return {
       type: ActionResult.SUCCESS,
       data: {
-        items: bookings.items,
-        total: bookings.total,
-        totalPages: bookings.totalPages,
-        facets,
-        rangeTotals,
+        items: bookings.data.items,
+        total: bookings.data.total,
+        totalPages: bookings.data.totalPages,
+        facets: facets.data,
+        rangeTotals: rangeTotals.data,
       },
       message: 'Cashier revenue page data loaded.',
     };

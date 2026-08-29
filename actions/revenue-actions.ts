@@ -13,6 +13,7 @@ import {
 import type { CashierFilterFacets } from '@/services/booking-service';
 import type { BookingStatus } from '@/prisma/generated/prisma/enums';
 import type { CashierBookingRowDTO } from '@/types/booking';
+import { ActionResult } from '@/utils/action-result';
 
 export type RevenueChannelFilter = 'online' | 'walkin';
 
@@ -37,7 +38,13 @@ export interface GetRevenueBookingsResult {
 export async function getRevenueBookingsAction(
   args: GetRevenueBookingsArgs
 ): Promise<GetRevenueBookingsResult> {
-  return getRevenueBookings(args);
+  // requireAuth() removed — shared (protected)/layout.tsx handles it
+  const result = await getRevenueBookings(args);
+  if (result.type === ActionResult.SUCCESS) {
+    return result.data;
+  }
+  console.error('Failed to fetch revenue bookings:', result.message);
+  return { items: [], total: 0, totalPages: 0 };
 }
 
 /**
@@ -76,7 +83,24 @@ export async function getRevenueFilterFacetsAction(args: {
   from: string;
   to: string;
 }): Promise<CashierFilterFacets> {
-  return getRevenueFilterFacets(args.from, args.to);
+  // requireAuth() removed — shared (protected)/layout.tsx handles it
+  const result = await getRevenueFilterFacets(args.from, args.to);
+  if (result.type === ActionResult.SUCCESS) {
+    return result.data;
+  }
+  console.error('Failed to fetch revenue filter facets:', result.message);
+  return {
+    channel: { online: 0, walkin: 0 },
+    status: {
+      CONFIRMED: 0,
+      CANCELLED: 0,
+      COMPLETED: 0,
+      REFUNDED: 0,
+      CHECKED_IN: 0,
+      NO_SHOW: 0,
+    },
+    courts: [],
+  };
 }
 
 /**
@@ -92,5 +116,11 @@ export async function getRevenueTotalsAction(
     'from' | 'to' | 'channel' | 'statuses' | 'courtIds'
   >
 ): Promise<RevenueTotals> {
-  return getRevenueTotals(args);
+  // requireAuth() removed — shared (protected)/layout.tsx handles it
+  const result = await getRevenueTotals(args);
+  if (result.type === ActionResult.SUCCESS) {
+    return result.data;
+  }
+  console.error('Failed to fetch revenue totals:', result.message);
+  return { subtotal: 0, convenienceFee: 0, total: 0, count: 0 };
 }

@@ -9,6 +9,7 @@ import {
   revenueExportFilename,
 } from '@/app/(protected)/cashier/revenue/_lib/revenue-export';
 import { todayYmdPht, monthAgoYmdPht } from '@/utils/date-format';
+import { ActionResult } from '@/utils/action-result';
 
 // GET /cashier/revenue/export?from=YYYY-MM-DD&to=YYYY-MM-DD[&channel=...&status=...&court=...]
 //
@@ -58,7 +59,7 @@ export async function GET(req: NextRequest) {
     statuses: statuses.length > 0 ? statuses : undefined,
     courtIds: courtIds.length > 0 ? courtIds : undefined,
   };
-  const [rows, totals] = await Promise.all([
+  const [rows, totalsResult] = await Promise.all([
     findAllBookingsForExport(exportArgs),
     getRevenueTotals({
       from,
@@ -68,6 +69,10 @@ export async function GET(req: NextRequest) {
       courtIds: exportArgs.courtIds,
     }),
   ]);
+  if (totalsResult.type !== ActionResult.SUCCESS) {
+    return new Response('Failed to load totals', { status: 500 });
+  }
+  const totals = totalsResult.data;
 
   const wb = buildRevenueWorkbook(rows, totals, {
     from,
