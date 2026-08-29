@@ -1,6 +1,6 @@
 'use client';
 
-import { useMemo, useState, useTransition } from 'react';
+import { useState, useTransition } from 'react';
 import { useRouter, usePathname } from 'next/navigation';
 import { format, parseISO } from 'date-fns';
 import { TZDate } from '@date-fns/tz';
@@ -220,20 +220,16 @@ export function RevenueClient({
   const [isRefreshing, setIsRefreshing] = useState(false);
 
   // Page-local totals — sums the rows the user can actually see right
-  // now, distinct from the hero's range-wide sums. Recomputed each
-  // render via useMemo because rows can change without page changing
-  // (filter strip writes ?status= etc.).
-  const pageTotals = useMemo(() => {
-    return rows.reduce(
-      (acc, row) => {
-        acc.subtotal += row.subtotal;
-        acc.convenienceFee += row.convenienceFee;
-        acc.total += row.total;
-        return acc;
-      },
-      { subtotal: 0, convenienceFee: 0, total: 0 }
-    );
-  }, [rows]);
+  // now, distinct from the hero's range-wide sums.
+  const pageTotals = rows.reduce(
+    (acc, row) => {
+      acc.subtotal += row.subtotal;
+      acc.convenienceFee += row.convenienceFee;
+      acc.total += row.total;
+      return acc;
+    },
+    { subtotal: 0, convenienceFee: 0, total: 0 }
+  );
 
   function handleRefresh() {
     setIsRefreshing(true);
