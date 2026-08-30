@@ -1,6 +1,7 @@
 import 'server-only';
 import { prisma } from '@/lib/prisma';
 import { BookingStatus } from '@/prisma/generated/prisma/enums';
+import { addDays } from 'date-fns';
 
 /**
  * Base where-clause shared by `getRevenueBookingsAction` (used by the page)
@@ -31,9 +32,7 @@ export function buildRevenueWhere(
   args: BuildRevenueWhereArgs
 ): RevenueWhereInput {
   const fromDate = new Date(`${args.from}T00:00:00.000Z`);
-  const toExclusive = new Date(
-    new Date(`${args.to}T00:00:00.000Z`).getTime() + 24 * 60 * 60 * 1000
-  );
+  const toExclusive = addDays(new Date(`${args.to}T00:00:00.000Z`), 1);
   const where: RevenueWhereInput = { date: { gte: fromDate, lt: toExclusive } };
   if (args.statuses && args.statuses.length > 0) {
     where.status = { in: args.statuses };
@@ -52,9 +51,7 @@ export function buildRevenueWhere(
 /** Raw Prisma where for use with aggregate/count. */
 export function buildRevenuePrismaWhere(args: BuildRevenueWhereArgs) {
   const fromDate = new Date(`${args.from}T00:00:00.000Z`);
-  const toExclusive = new Date(
-    new Date(`${args.to}T00:00:00.000Z`).getTime() + 24 * 60 * 60 * 1000
-  );
+  const toExclusive = addDays(new Date(`${args.to}T00:00:00.000Z`), 1);
   const where: Parameters<typeof prisma.booking.aggregate>[0]['where'] = {
     date: { gte: fromDate, lt: toExclusive },
   };

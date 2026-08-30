@@ -801,16 +801,16 @@ function cashierDateWhere(params: {
     const fromDate = new Date(params.dateFrom + 'T00:00:00.000Z');
     if (params.dateTo) {
       // Exclusive upper bound at start of (to+1) so the to-day is included.
-      const toExclusive = new Date(
-        new Date(params.dateTo + 'T00:00:00.000Z').getTime() +
-          24 * 60 * 60 * 1000
+      const toExclusive = addDays(
+        new Date(params.dateTo + 'T00:00:00.000Z'),
+        1
       );
       return { gte: fromDate, lt: toExclusive };
     }
     return { gte: fromDate };
   }
   const dayStart = new Date(params.date + 'T00:00:00.000Z');
-  const dayEnd = new Date(dayStart.getTime() + 24 * 60 * 60 * 1000);
+  const dayEnd = addDays(dayStart, 1);
   return { gte: dayStart, lt: dayEnd };
 }
 
@@ -933,9 +933,7 @@ export async function countOutOfRangeUpcomingBookings(params: {
   dateTo: string; // current window end (inclusive in URL; DTO appends +1d)
 }): Promise<number> {
   const fromStart = new Date(params.dateFrom + 'T00:00:00.000Z');
-  const toExclusive = new Date(
-    new Date(params.dateTo + 'T00:00:00.000Z').getTime() + 24 * 60 * 60 * 1000
-  );
+  const toExclusive = addDays(new Date(params.dateTo + 'T00:00:00.000Z'), 1);
   const todayStart = new Date(params.today + 'T00:00:00.000Z');
   return prisma.booking.count({
     where: {
