@@ -278,7 +278,9 @@ export async function getAvailableSlotsForDate(
 ): Promise<TimeSlot[]> {
   const date = new Date(`${dateStr}T00:00:00.000Z`);
   const dayOfWeek = getDayOfWeekPht(date);
-
+  console.log(`-----------`);
+  console.log(dayOfWeek);
+  console.log(`-----------`);
   const operatingHours = await findOperatingHoursForDay(courtId, dayOfWeek);
   if (!operatingHours || operatingHours.closed) {
     return [];
