@@ -9,15 +9,11 @@ import { GroupsTab } from './_components/groups-tab';
 import { UsersTab } from './_components/users-tab';
 import { getAdminRbacPageData } from '@/services/admin-rbac-service';
 import { ActionResult } from '@/utils/action-result';
-import { LOGIN_ROUTES } from '@/constants/routes';
+import { ADMIN_LOGIN_HREF } from '@/constants/routes';
+import { DEFAULT_PAGE_SIZE, MAX_PAGE_SIZE } from '@/constants/pagination';
 import { SessionExpired } from '@/components/shared/error/session-expired';
 import { AccessDenied } from '@/components/shared/error/access-denied';
 import { UnexpectedError } from '@/components/shared/error/unexpected-error';
-
-// Login route for the admin prefix — typed lookup of the existing constant.
-// Resolves to `/auth/admin/login` (constants/routes.ts:19). Kept inline to avoid
-// importing PROTECTED_PREFIXES just for this one access.
-const ADMIN_LOGIN_HREF = LOGIN_ROUTES['/admin'];
 
 interface PageProps {
   searchParams: Promise<{
@@ -28,8 +24,6 @@ interface PageProps {
   }>;
 }
 
-const DEFAULT_PAGE_SIZE = 10;
-
 export default async function AdminRbacPage({ searchParams }: PageProps) {
   // Page access is gated by the parent layout (app/(protected)/layout.tsx)
   // via requirePageAccess('/admin/rbac') which checks the Page table row.
@@ -39,7 +33,10 @@ export default async function AdminRbacPage({ searchParams }: PageProps) {
   const page = Math.max(1, parseInt(params.page ?? '1', 10));
   const pageSize = Math.max(
     1,
-    Math.min(100, parseInt(params.pageSize ?? String(DEFAULT_PAGE_SIZE), 10))
+    Math.min(
+      MAX_PAGE_SIZE,
+      parseInt(params.pageSize ?? String(DEFAULT_PAGE_SIZE), 10)
+    )
   );
   const search = params.search ?? '';
 

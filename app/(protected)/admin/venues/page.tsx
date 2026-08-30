@@ -8,9 +8,8 @@ import { ActionResult } from '@/utils/action-result';
 import { UnexpectedError } from '@/components/shared/error/unexpected-error';
 import { SessionExpired } from '@/components/shared/error/session-expired';
 import { AccessDenied } from '@/components/shared/error/access-denied';
-import { LOGIN_ROUTES } from '@/constants/routes';
-
-const ADMIN_LOGIN_HREF = LOGIN_ROUTES['/admin'];
+import { ADMIN_LOGIN_HREF } from '@/constants/routes';
+import { DEFAULT_PAGE_SIZE, MAX_PAGE_SIZE } from '@/constants/pagination';
 
 interface PageProps {
   searchParams: Promise<{
@@ -19,8 +18,6 @@ interface PageProps {
     search?: string;
   }>;
 }
-
-const DEFAULT_PAGE_SIZE = 10;
 
 export default async function AdminVenuesPage({ searchParams }: PageProps) {
   // Page access is gated by the parent layout (app/(protected)/layout.tsx)
@@ -31,7 +28,10 @@ export default async function AdminVenuesPage({ searchParams }: PageProps) {
   const page = Math.max(1, parseInt(params.page ?? '1', 10));
   const pageSize = Math.max(
     DEFAULT_PAGE_SIZE,
-    Math.min(100, parseInt(params.pageSize ?? String(DEFAULT_PAGE_SIZE), 10))
+    Math.min(
+      MAX_PAGE_SIZE,
+      parseInt(params.pageSize ?? String(DEFAULT_PAGE_SIZE), 10)
+    )
   );
   const search = params.search ?? '';
 

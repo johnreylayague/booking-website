@@ -14,6 +14,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@/components/ui/select';
+import { PAGE_SIZE_OPTIONS } from '@/constants/pagination';
 
 interface VenuesPaginationProps {
   page: number;
@@ -23,8 +24,6 @@ interface VenuesPaginationProps {
   onPageChange: (page: number) => void;
   onPageSizeChange: (pageSize: number) => void;
 }
-
-const PAGE_SIZE_OPTIONS = [10, 25, 50];
 
 export function VenuesPagination({
   page,

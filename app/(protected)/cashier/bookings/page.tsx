@@ -16,10 +16,8 @@ import { ActionResult } from '@/utils/action-result';
 import { SessionExpired } from '@/components/shared/error/session-expired';
 import { AccessDenied } from '@/components/shared/error/access-denied';
 import { UnexpectedError } from '@/components/shared/error/unexpected-error';
-import { LOGIN_ROUTES } from '@/constants/routes';
-
-const DEFAULT_PAGE_SIZE = 10;
-const CASHIER_LOGIN_HREF = LOGIN_ROUTES['/cashier'];
+import { CASHIER_LOGIN_HREF } from '@/constants/routes';
+import { DEFAULT_PAGE_SIZE, MAX_PAGE_SIZE } from '@/constants/pagination';
 
 interface PageProps {
   searchParams: Promise<{
@@ -45,7 +43,10 @@ export default async function CashierBookingsPage({ searchParams }: PageProps) {
   const page = Math.max(1, parseInt(params.page ?? '1', 10));
   const pageSize = Math.max(
     DEFAULT_PAGE_SIZE,
-    Math.min(100, parseInt(params.pageSize ?? String(DEFAULT_PAGE_SIZE), 10))
+    Math.min(
+      MAX_PAGE_SIZE,
+      parseInt(params.pageSize ?? String(DEFAULT_PAGE_SIZE), 10)
+    )
   );
 
   const channel: ChannelFilter | undefined = VALID_CHANNEL.includes(

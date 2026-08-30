@@ -25,11 +25,20 @@ export const LOGIN_ROUTES = {
 export const FORBIDDEN_PATH = '/forbidden';
 
 /**
+ * Login route each role's pages send an expired session to. Pre-resolved from
+ * `LOGIN_ROUTES` so pages import the href instead of re-deriving it.
+ */
+export const ADMIN_LOGIN_HREF = LOGIN_ROUTES[PROTECTED_PREFIXES.ADMIN];
+export const CASHIER_LOGIN_HREF = LOGIN_ROUTES[PROTECTED_PREFIXES.CASHIER];
+
+/**
  * Pick the login route for the protected prefix a path falls under.
  * Returns null when the path is not under any protected prefix.
  */
 export function loginRouteFor(pathname: string): string | null {
-  for (const prefix of Object.keys(LOGIN_ROUTES) as Array<keyof typeof LOGIN_ROUTES>) {
+  for (const prefix of Object.keys(LOGIN_ROUTES) as Array<
+    keyof typeof LOGIN_ROUTES
+  >) {
     if (pathname.startsWith(prefix)) return LOGIN_ROUTES[prefix];
   }
   return null;

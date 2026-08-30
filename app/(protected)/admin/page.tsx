@@ -20,17 +20,12 @@ import {
 } from '@/components/ui/table';
 import { getAdminDashboardData } from '@/services/booking-service';
 import { ActionResult } from '@/utils/action-result';
-import { LOGIN_ROUTES } from '@/constants/routes';
+import { ADMIN_LOGIN_HREF } from '@/constants/routes';
 import { SessionExpired } from '@/components/shared/error/session-expired';
 import { AccessDenied } from '@/components/shared/error/access-denied';
 import { UnexpectedError } from '@/components/shared/error/unexpected-error';
 import { StatCard } from './_components/stat-card';
 import { getStatusBadgeVariant } from './_lib/status-badge';
-
-// Login route for the admin prefix — typed lookup of the existing constant.
-// Resolves to `/auth/admin/login` (constants/routes.ts:19). Kept inline to avoid
-// importing PROTECTED_PREFIXES just for this one access.
-const ADMIN_LOGIN_HREF = LOGIN_ROUTES['/admin'];
 
 export default async function AdminDashboardPage() {
   const result = await getAdminDashboardData();

@@ -5,9 +5,7 @@ import { defaultFrom, defaultTo } from './_lib/date-range';
 import { ReportsContent } from './_components/reports-content';
 import { ReportsError } from './_components/reports-error';
 import { SessionExpired } from '@/components/shared/error/session-expired';
-import { LOGIN_ROUTES } from '@/constants/routes';
-
-const CASHIER_LOGIN_HREF = LOGIN_ROUTES['/cashier'];
+import { CASHIER_LOGIN_HREF } from '@/constants/routes';
 
 interface PageProps {
   searchParams: Promise<{ from?: string; to?: string }>;

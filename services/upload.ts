@@ -9,6 +9,8 @@ import 'server-only';
 
 import { v2 as cloudinary } from 'cloudinary';
 
+import { MAX_FILE_SIZE, MAX_FILE_SIZE_LABEL } from '@/constants/upload';
+
 cloudinary.config({
   cloud_name: process.env.CLOUDINARY_CLOUD_NAME,
   api_key: process.env.CLOUDINARY_API_KEY,
@@ -17,18 +19,17 @@ cloudinary.config({
 });
 
 const FOLDER = 'courts';
-const MAX_FILE_SIZE = 5 * 1024 * 1024; // 5 MB
 
 /**
  * Returns an error message if the file is invalid, or null if valid.
- * Checks MIME starts with `image/` and file size ≤ 5 MB.
+ * Checks MIME starts with `image/` and file size is within `MAX_FILE_SIZE`.
  */
 export function validateImage(file: File): string | null {
   if (!file.type.startsWith('image/')) {
     return `File "${file.name}" is not an image.`;
   }
   if (file.size > MAX_FILE_SIZE) {
-    return `File "${file.name}" exceeds the 5 MB limit.`;
+    return `File "${file.name}" exceeds the ${MAX_FILE_SIZE_LABEL} limit.`;
   }
   return null;
 }
@@ -48,7 +49,7 @@ export async function saveFile(file: File): Promise<string> {
           return;
         }
         resolve(result.secure_url);
-      },
+      }
     );
     stream.end(buffer);
   });
