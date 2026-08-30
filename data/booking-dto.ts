@@ -8,6 +8,7 @@ import { formatDate, formatTime } from '@/utils/dto-helpers';
 import { getNextReferenceNumber } from '@/data/reference-sequence-dto';
 import { formatYmdPht, nowPht } from '@/utils/date-format';
 import { addDays, format, parseISO } from 'date-fns';
+import { logBlock } from '@/utils/log';
 import { TZDate } from '@date-fns/tz';
 import { TIME_ZONE } from '@/constants/timezone';
 import type {
@@ -240,6 +241,12 @@ export async function findConfirmedBookingsForCourtDate(
   // both the new UTC-midnight writes AND any legacy PHT-midnight writes
   // (date stored as previous-day 16:00:00.000Z) within the same calendar day.
   const nextDay = addDays(date, 1);
+  logBlock({
+    fn: 'findConfirmedBookingsForCourtDate',
+    courtId,
+    date,
+    nextDay,
+  });
   const rows = await prisma.booking.findMany({
     where: {
       courtId,
