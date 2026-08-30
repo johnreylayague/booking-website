@@ -284,15 +284,16 @@ export async function getAvailableSlotsForDate(
   if (!operatingHours || operatingHours.closed) {
     return [];
   }
-  logBlock({
-    fn: 'getAvailableSlotsForDate',
-    operatingHours,
-  });
 
   const [bookings, blockedSlots] = await Promise.all([
     findConfirmedBookingsForCourtDate(courtId, date),
     findBlockedSlotsForCourt(courtId),
   ]);
+  logBlock({
+    fn: 'getAvailableSlotsForDate',
+    bookings,
+    blockedSlots,
+  });
 
   const dateOnly = date.toISOString().split('T')[0];
   const blockedTimes = blockedSlots
