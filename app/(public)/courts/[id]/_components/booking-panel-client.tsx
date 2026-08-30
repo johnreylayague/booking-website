@@ -276,85 +276,38 @@ export function BookingPanelClient({ court }: { court: CourtWithId }) {
 
         {selectedDate && slots.length > 0 && (
           <>
-            <div className="space-y-3">
-              <div className="flex items-end justify-between">
-                <div>
-                  <p className="text-[10px] font-semibold uppercase tracking-[0.16em] text-[#C9A24A]">
-                    Available
-                  </p>
-                  <h4 className="font-mono text-base font-bold tracking-tight text-[#1E2A22]">
-                    Time Slots
-                  </h4>
-                </div>
-                <span className="font-mono text-[10px] text-[#737370]">
-                  {slots.filter((s) => s.available).length} / {slots.length}{' '}
-                  open
-                </span>
-              </div>
-
-              <div
-                role="group"
-                aria-label="Available time slots"
-                className="grid grid-cols-3 gap-2 md:grid-cols-4 lg:grid-cols-6"
-              >
+            <div className="space-y-2">
+              <h4 className="text-sm font-medium">Available Time Slots</h4>
+              <div className="grid grid-cols-3 gap-2">
                 {slots.map((slot) => {
                   const isPast =
                     !!selectedDate &&
                     isSlotPastPht(selectedDate, slot.time, now);
-                  const isBooked = !slot.available;
-                  const isSelected = selectedSlotTimes.has(slot.time);
-                  const isDisabled = isBooked || isPast;
-
-                  let stateStyles: string;
-                  let statusLabel: string | null = null;
-
-                  if (isBooked) {
-                    stateStyles =
-                      'bg-[#1E2A22]/[0.08] border-[#1E2A22]/15 text-[#737370] line-through';
-                    statusLabel = 'Booked';
-                  } else if (isPast) {
-                    stateStyles =
-                      'bg-[#EFEBE0] border-[#1E2A22]/10 text-[#737370]/80 line-through';
-                    statusLabel = 'Past';
-                  } else if (isSelected) {
-                    stateStyles =
-                      'bg-[#C9A24A] border-[#C9A24A] text-[#1E2A22] shadow-sm';
-                  } else {
-                    stateStyles =
-                      'bg-[#FAF8F3] border-[#1E2A22]/15 text-[#1E2A22] hover:border-[#C9A24A] hover:shadow-sm';
-                  }
-
+                  const isDisabled = !slot.available || isPast;
                   return (
                     <Button
                       key={slot.time}
-                      type="button"
-                      variant="outline"
+                      variant={
+                        selectedSlotTimes.has(slot.time) ? 'default' : 'outline'
+                      }
                       size="sm"
                       disabled={isDisabled}
-                      aria-pressed={isSelected}
-                      className={[
-                        'h-auto min-h-[64px] flex-col gap-0.5 rounded-md px-2 py-2',
-                        'font-mono transition-all duration-150',
-                        'focus-visible:ring-2 focus-visible:ring-[#C9A24A]/60 focus-visible:ring-offset-2 focus-visible:ring-offset-[#FAF8F3]',
-                        stateStyles,
-                      ].join(' ')}
+                      className={
+                        !slot.available
+                          ? 'border-border/50 bg-muted/50 text-muted-foreground line-through cursor-not-allowed'
+                          : isPast
+                            ? 'border-border/50 bg-muted/30 text-muted-foreground/70 cursor-not-allowed'
+                            : ''
+                      }
                       onClick={handleSlotToggle.bind(null, slot)}
                     >
-                      <span className="text-[15px] font-bold leading-none tracking-tight">
-                        {slot.time}
-                      </span>
-                      {statusLabel && (
-                        <span className="text-[9px] font-semibold uppercase tracking-[0.12em] opacity-90">
-                          {statusLabel}
-                        </span>
-                      )}
+                      {slot.time}
                     </Button>
                   );
                 })}
               </div>
-
-              <p className="text-xs text-[#737370]">
-                Pick consecutive hours to build a booking range.
+              <p className="text-xs text-muted-foreground">
+                Click consecutive hours to build a booking range.
               </p>
             </div>
 
