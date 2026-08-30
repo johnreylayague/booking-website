@@ -6,6 +6,7 @@ import {
   isPastHour,
 } from '@/utils/operating-hours-pht';
 import { todayYmdPht, nowPht } from '@/utils/date-format';
+import { logBlock } from '@/utils/log';
 import { TZDate } from '@date-fns/tz';
 import { TIME_ZONE } from '@/constants/timezone';
 import { translateCashierStatusFilter } from '@/utils/cashier-filter';
@@ -283,6 +284,10 @@ export async function getAvailableSlotsForDate(
   if (!operatingHours || operatingHours.closed) {
     return [];
   }
+  logBlock({
+    fn: 'getAvailableSlotsForDate',
+    operatingHours,
+  });
 
   const [bookings, blockedSlots] = await Promise.all([
     findConfirmedBookingsForCourtDate(courtId, date),

@@ -7,7 +7,6 @@ import { Decimal } from '@prisma/client/runtime/client';
 import { formatDate, formatTime } from '@/utils/dto-helpers';
 import { getNextReferenceNumber } from '@/data/reference-sequence-dto';
 import { formatYmdPht, nowPht } from '@/utils/date-format';
-import { logBlock } from '@/utils/log';
 import { format, parseISO } from 'date-fns';
 import { TZDate } from '@date-fns/tz';
 import { TIME_ZONE } from '@/constants/timezone';
@@ -212,14 +211,6 @@ export async function findOperatingHoursForDay(
   const hours = row.slots.map((s) => s.hour);
   const minHour = hours[0] ?? 0;
   const maxHour = hours[hours.length - 1] ?? 0;
-  logBlock({
-    fn: 'findOperatingHoursForDay',
-    courtId,
-    dayOfWeek,
-    hours,
-    minHour,
-    maxHour,
-  });
   return {
     closed: row.closed,
     openTime: new Date(
