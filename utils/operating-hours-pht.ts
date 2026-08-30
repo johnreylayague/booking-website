@@ -32,7 +32,7 @@ export function getCurrentPhtHour(): number {
 // day of `d`. Anchors the input in Asia/Manila via TZDate so the result
 // matches the venue's wall-clock, regardless of the host timezone.
 export function getDayOfWeekPht(d: Date = nowPht()): number {
-  return new TZDate(d.getTime(), TIME_ZONE).getUTCDay();
+  return new TZDate(d.getTime(), TIME_ZONE).getDay();
 }
 
 export function parsePhtTimeOfDay(timeStr: string): Date {
