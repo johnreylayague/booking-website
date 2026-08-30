@@ -16,11 +16,16 @@ export function getHourPhtFromTime(d: Date): number {
 }
 
 // Returns the current real-world hour in PHT (Asia/Manila). Use this for
-// "now" calculations (past hours, current time comparisons). `nowPht()`
-// returns a TZDate whose UTC fields carry the PHT wall-clock, so the
-// UTC accessor returns the PHT hour directly.
+// "now" calculations (past hours, current time comparisons).
+//
+// `nowPht()` returns a TZDate for the *current instant*, so its UTC fields
+// hold true UTC — at 14:00 PHT `getUTCHours()` is 6, not 14. TZDate overrides
+// only the local getters to render the target zone, so `getHours()` is the
+// PHT wall-clock hour. This is the opposite convention from
+// `getHourPhtFromTime` above, which reads Prisma `@db.Time` values whose UTC
+// fields really do carry the PHT hour.
 export function getCurrentPhtHour(): number {
-  return nowPht().getUTCHours();
+  return nowPht().getHours();
 }
 
 // Returns the day-of-week (0 = Sunday … 6 = Saturday) for the PHT calendar
