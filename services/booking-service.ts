@@ -42,12 +42,10 @@ import {
   findProfileIdByUserId,
   findOverlappingBookings,
   createBooking,
-  type CreateBookingInput,
 } from '@/data/booking-dto';
 import type { BookingConfirmationDTO, BookingDTO } from '@/data/booking-dto';
 import type { CustomerBookingDTO } from '@/data/booking-dto';
 import type { CashierFilterFacets } from '@/types/cashier';
-import { getNextReferenceNumber } from '@/data/reference-sequence-dto';
 import { getAvailableHoursForPhtDay } from '@/data/availability-dto';
 import { requirePermission } from '@/services/permission-service';
 import type {

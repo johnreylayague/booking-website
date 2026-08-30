@@ -23,32 +23,6 @@ import { ActionResult } from '@/utils/action-result';
 import { saveFile, validateImage, deleteFile } from '@/services/upload';
 import { ROUTES } from '@/constants/routes-paths';
 
-interface AddCourtData {
-  name: string;
-  sportTypeId: number;
-  venueId: number;
-  description: string;
-  pricePerHour: number;
-  images: string[];
-  amenities: string[];
-  rules: string[];
-  location: string;
-  coordinates?: { lat: number; lng: number };
-}
-
-interface UpdateCourtData {
-  name: string;
-  sportTypeId: number;
-  venueId: number;
-  description: string;
-  pricePerHour: number;
-  images: string[];
-  amenities: string[];
-  rules: string[];
-  location: string;
-  coordinates?: { lat: number; lng: number };
-}
-
 export async function addCourt(formData: FormData): Promise<CourtFormState> {
   const perm = await requirePermission(AUTH_PERMISSIONS.ADMIN_ACCESS);
   if (perm.type === ActionResult.UNAUTHORIZED) {
@@ -161,8 +135,6 @@ export async function addCourt(formData: FormData): Promise<CourtFormState> {
       : [];
     const rules = data.rules ? data.rules.split(',').map((s) => s.trim()) : [];
     const coordinates = parseCourtCoordinates(data);
-
-    const DEFAULT_HOURS = Array.from({ length: 17 }, (_, i) => i + 6); // 6..22
 
     const court = await createCourtForAdmin({
       name: data.name,

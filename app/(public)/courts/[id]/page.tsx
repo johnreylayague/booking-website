@@ -166,9 +166,7 @@ export default async function CourtDetailPage({
             </div>
           </div>
 
-          {isEligible && (
-            <ReviewSection courtId={court.courtId} courtName={court.name} />
-          )}
+          {isEligible && <ReviewSection courtName={court.name} />}
 
           {reviews.length > 0 && (
             <div>

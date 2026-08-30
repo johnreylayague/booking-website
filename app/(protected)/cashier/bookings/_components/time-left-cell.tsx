@@ -5,11 +5,9 @@ import { BookingStatus } from '@/prisma/generated/prisma/enums';
 import { isActivePlayStatus } from '../_lib/filter-helpers';
 
 export function TimeLeftCell({
-  startAt,
   endAt,
   status,
 }: {
-  startAt: string;
   endAt: string;
   status: BookingStatus;
 }) {

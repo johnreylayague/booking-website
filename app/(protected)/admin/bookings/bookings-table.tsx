@@ -4,7 +4,7 @@ import { useState } from 'react';
 import { format } from 'date-fns';
 import { TZDate } from '@date-fns/tz';
 import { TIME_ZONE } from '@/constants/timezone';
-import { CopyIcon, CheckIcon, EyeIcon } from 'lucide-react';
+import { EyeIcon } from 'lucide-react';
 
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';

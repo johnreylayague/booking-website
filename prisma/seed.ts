@@ -358,7 +358,7 @@ async function main() {
         },
       });
 
-      const walkinsGroup = await tx.group.upsert({
+      await tx.group.upsert({
         where: { slug: 'walkins' },
         update: {},
         create: {

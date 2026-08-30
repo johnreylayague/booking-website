@@ -13,7 +13,6 @@ import {
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Field, FieldLabel, FieldError } from '@/components/ui/field';
-import { showErrorToast } from '@/utils/toast-utils';
 import { PaymentMethod } from '@/prisma/generated/prisma/enums';
 import { PAYMENT_METHOD_LABELS } from '@/constants/booking';
 import {
@@ -65,7 +64,6 @@ export function PaymentDialog({
   });
 
   const cashTendered = watch('cashTendered');
-  const paymentReference = watch('paymentReference');
 
   const cashTenderedNum = Number(cashTendered) || 0;
   const change = cashTenderedNum - total;

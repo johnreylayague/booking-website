@@ -93,7 +93,7 @@ export async function signup(data: SignupFormData): Promise<SignupFormState> {
       email,
       phoneNumber: phone || '',
     });
-  } catch (error) {
+  } catch {
     profileFailed = true;
   }
 

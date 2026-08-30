@@ -1,7 +1,6 @@
 import 'server-only';
 
 import { prisma } from '@/lib/prisma';
-import type { Prisma } from '@/prisma/generated/prisma/client';
 import { requirePermission } from '@/services/permission-service';
 import { PERMISSIONS } from '@/constants/permissions';
 import {
@@ -19,7 +18,6 @@ import {
   updateRoleRecord,
   countUsersWithRole,
   countGroupsWithRole,
-  deleteRoleRecord,
   setRolePermissionsRecord,
   findPermissionsByIds,
 } from '@/data/role-dto';

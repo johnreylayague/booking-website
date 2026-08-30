@@ -14,8 +14,6 @@ import {
   findUserById,
   verifyGroupIdsExist,
   verifyRoleIdsExist,
-  setUserGroupsRecord,
-  setUserRolesRecord,
   setUserMembershipsRecord,
 } from '@/data/user-rbac-dto';
 

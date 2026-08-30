@@ -1,6 +1,5 @@
 import 'server-only';
 import { prisma } from '@/lib/prisma';
-import type { Prisma } from '@/prisma/generated/prisma/client';
 import { getDayOfWeekPht } from '@/utils/operating-hours-pht';
 import { todayYmdPht, nowPht } from '@/utils/date-format';
 import { getAvailableHoursForPhtDay } from '@/data/availability-dto';

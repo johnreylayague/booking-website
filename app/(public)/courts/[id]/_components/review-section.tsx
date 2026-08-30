@@ -5,11 +5,10 @@ import { ROUTES } from '@/constants/routes-paths';
 import { ReviewBanner } from './review-banner';
 
 interface ReviewSectionProps {
-  courtId: number;
   courtName: string;
 }
 
-export function ReviewSection({ courtId, courtName }: ReviewSectionProps) {
+export function ReviewSection({ courtName }: ReviewSectionProps) {
   return (
     <ReviewBanner
       courtName={courtName}

@@ -1,6 +1,5 @@
 import { z } from 'zod';
 import {
-  ActionResult,
   type SuccessResult,
   type ValidationResult,
   type UnauthorizedResult,

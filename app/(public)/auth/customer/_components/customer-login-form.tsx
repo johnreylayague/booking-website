@@ -14,7 +14,7 @@ import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
 import { EyeIcon, EyeOffIcon } from 'lucide-react';
 import { useState } from 'react';
-import { showErrorToast, showFormError } from '@/utils/toast-utils';
+import { showErrorToast } from '@/utils/toast-utils';
 
 export function CustomerLoginForm() {
   const {

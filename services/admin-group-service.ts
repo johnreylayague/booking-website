@@ -18,13 +18,10 @@ import {
   findGroupById,
   updateGroupRecord,
   countUsersInGroup,
-  deleteGroupRecord,
   findRolesByIds,
   setGroupRolesRecord,
   findUsersByIds,
   findCurrentGroupMemberIds,
-  addGroupMembers,
-  removeGroupMembers,
 } from '@/data/group-dto';
 
 function serviceError(err: unknown): RbacFormState {

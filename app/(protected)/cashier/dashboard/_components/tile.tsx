@@ -1,7 +1,6 @@
 'use client';
 
 import { Card, CardContent } from '@/components/ui/card';
-import { money } from '../_lib/report-formatters';
 import { Eyebrow } from './eyebrow';
 import { Figure } from './figure';
 

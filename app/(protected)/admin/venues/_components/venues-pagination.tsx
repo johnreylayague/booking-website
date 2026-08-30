@@ -57,12 +57,12 @@ export function VenuesPagination({
             </SelectTrigger>
             <SelectContent>
               {PAGE_SIZE_OPTIONS.map((size) => {
-  return (
-                <SelectItem key={size} value={String(size)}>
-                  {size}
-                </SelectItem>
-              );
-})}
+                return (
+                  <SelectItem key={size} value={String(size)}>
+                    {size}
+                  </SelectItem>
+                );
+              })}
             </SelectContent>
           </Select>
         </div>

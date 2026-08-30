@@ -1,7 +1,6 @@
 import 'server-only';
 
 import { prisma } from '@/lib/prisma';
-import type { Prisma } from '@/prisma/generated/prisma/client';
 
 export type RoleRecord = {
   id: number;

@@ -18,11 +18,7 @@ import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
 import { EyeIcon, EyeOffIcon } from 'lucide-react';
 import { useState } from 'react';
-import {
-  showErrorToast,
-  showFormError,
-  showSuccessToast,
-} from '@/utils/toast-utils';
+import { showErrorToast, showSuccessToast } from '@/utils/toast-utils';
 
 interface CustomerSignupFormProps {
   /** Called after a successful signup so the parent tabs can switch to Login. */

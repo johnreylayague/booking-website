@@ -2,9 +2,6 @@
 
 import { useState, useTransition } from 'react';
 import { useRouter, usePathname, useSearchParams } from 'next/navigation';
-import { format } from 'date-fns';
-import { TZDate } from '@date-fns/tz';
-import { TIME_ZONE } from '@/constants/timezone';
 import { formatPeso, formatPhtMonthDay } from '@/utils/date-format';
 import { RefreshCwIcon } from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
@@ -110,7 +107,7 @@ function BookingRow({ b }: { b: CashierBookingRowDTO }) {
         <StatusBadge status={b.status} />
       </TableCell>
       <TableCell>
-        <TimeLeftCell startAt={b.startAt} endAt={b.endAt} status={b.status} />
+        <TimeLeftCell endAt={b.endAt} status={b.status} />
       </TableCell>
       <TableCell className="text-right">
         {b.status === BookingStatus.CONFIRMED && (
