@@ -6,6 +6,7 @@ import {
   isPastHour,
 } from '@/utils/operating-hours-pht';
 import { todayYmdPht, nowPht } from '@/utils/date-format';
+import { logBlock } from '@/utils/log';
 import { TZDate } from '@date-fns/tz';
 import { TIME_ZONE } from '@/constants/timezone';
 import { translateCashierStatusFilter } from '@/utils/cashier-filter';
@@ -278,6 +279,13 @@ export async function getAvailableSlotsForDate(
 ): Promise<TimeSlot[]> {
   const date = new Date(`${dateStr}T00:00:00.000Z`);
   const dayOfWeek = getDayOfWeekPht(date);
+
+  logBlock({
+    fn: 'getAvailableSlotsForDate',
+    courtId,
+    dateStr,
+    dayOfWeek,
+  });
 
   const operatingHours = await findOperatingHoursForDay(courtId, dayOfWeek);
   if (!operatingHours || operatingHours.closed) {
