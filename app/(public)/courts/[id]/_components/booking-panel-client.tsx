@@ -119,10 +119,9 @@ export function BookingPanelClient({ court }: { court: CourtWithId }) {
     if (!slot.available) {
       return;
     }
-    // TESTING: past-time toggle guard disabled — re-enable before shipping.
-    // if (selectedDate && isSlotPastPht(selectedDate, slot.time, now)) {
-    //   return;
-    // }
+    if (selectedDate && isSlotPastPht(selectedDate, slot.time, now)) {
+      return;
+    }
 
     const slotHour = Number(slot.time.split(':')[0]);
 
@@ -281,11 +280,10 @@ export function BookingPanelClient({ court }: { court: CourtWithId }) {
               <h4 className="text-sm font-medium">Available Time Slots</h4>
               <div className="grid grid-cols-3 gap-2">
                 {slots.map((slot) => {
-                  // TESTING: past-time render guard disabled — re-enable before shipping.
-                  // const isPast =
-                  //   !!selectedDate &&
-                  //   isSlotPastPht(selectedDate, slot.time, now);
-                  const isDisabled = !slot.available; // || isPast
+                  const isPast =
+                    !!selectedDate &&
+                    isSlotPastPht(selectedDate, slot.time, now);
+                  const isDisabled = !slot.available || isPast;
                   return (
                     <Button
                       key={slot.time}
@@ -297,9 +295,9 @@ export function BookingPanelClient({ court }: { court: CourtWithId }) {
                       className={
                         !slot.available
                           ? 'border-border/50 bg-muted/50 text-muted-foreground line-through cursor-not-allowed'
-                          : // : isPast
-                            //   ? 'border-border/50 bg-muted/30 text-muted-foreground/70 cursor-not-allowed'
-                            ''
+                          : isPast
+                            ? 'border-border/50 bg-muted/30 text-muted-foreground/70 cursor-not-allowed'
+                            : ''
                       }
                       onClick={handleSlotToggle.bind(null, slot)}
                     >
