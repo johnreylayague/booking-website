@@ -722,11 +722,6 @@ export async function createBookingForUser(data: {
         message: 'Cannot book a date in the past.',
       };
     }
-    logBlock({
-      fn: 'createBookingForUser',
-      newStartHour: newStart.getUTCHours(),
-      currentPhtHour: getCurrentPhtHour(),
-    });
     if (
       data.date === todayYmd &&
       isPastHour(newStart.getUTCHours(), getCurrentPhtHour())
