@@ -1,4 +1,5 @@
 import { TZDate } from '@date-fns/tz';
+import { format } from 'date-fns';
 import type { TimeSlot } from '@/services/booking-service';
 import { TIME_ZONE } from '@/constants/timezone';
 import { nowPht } from '@/utils/date-format';
@@ -20,7 +21,7 @@ const pad = (n: number) => String(n).padStart(2, '0');
  * one for visitors east or west of Manila.
  */
 export function calendarCellYmd(d: Date): string {
-  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+  return format(d, 'yyyy-MM-dd');
 }
 
 /**
