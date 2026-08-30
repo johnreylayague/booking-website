@@ -7,7 +7,7 @@ import { Decimal } from '@prisma/client/runtime/client';
 import { formatDate, formatTime } from '@/utils/dto-helpers';
 import { getNextReferenceNumber } from '@/data/reference-sequence-dto';
 import { formatYmdPht, nowPht } from '@/utils/date-format';
-import { format, parseISO } from 'date-fns';
+import { addDays, format, parseISO } from 'date-fns';
 import { TZDate } from '@date-fns/tz';
 import { TIME_ZONE } from '@/constants/timezone';
 import type {
@@ -239,7 +239,7 @@ export async function findConfirmedBookingsForCourtDate(
   // range query [date, date+24h) instead of exact equality. This catches
   // both the new UTC-midnight writes AND any legacy PHT-midnight writes
   // (date stored as previous-day 16:00:00.000Z) within the same calendar day.
-  const nextDay = new Date(date.getTime() + 24 * 60 * 60 * 1000);
+  const nextDay = addDays(date, 1);
   const rows = await prisma.booking.findMany({
     where: {
       courtId,
