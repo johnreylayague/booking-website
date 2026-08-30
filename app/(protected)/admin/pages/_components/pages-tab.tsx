@@ -13,7 +13,7 @@ import { getPageIcon } from '@/utils/page-icons';
 import { PageFormDialog } from './page-form-dialog';
 import { PageActionsCell } from './page-actions-cell';
 import { PagesSearch } from './pages-search';
-import { PagesPaginationClient } from './pages-pagination-client';
+import { AdminPaginationClient } from '@/app/(protected)/admin/_components/admin-pagination-client';
 
 interface PagesTabProps {
   pages: PageDTO[];
@@ -139,7 +139,7 @@ export function PagesTab({
         </Table>
       </div>
 
-      <PagesPaginationClient
+      <AdminPaginationClient
         page={page}
         pageSize={pageSize}
         totalPages={totalPages}

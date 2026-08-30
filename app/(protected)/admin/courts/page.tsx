@@ -1,6 +1,6 @@
 import { Table, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { AddCourtDialog } from './_components/add-court-dialog';
-import { DataTablePagination } from '@/app/(protected)/admin/_components/data-table-pagination';
+import { AdminPaginationClient } from '@/app/(protected)/admin/_components/admin-pagination-client';
 import { CourtsSearch } from './_components/courts-search';
 import { CourtsTable } from './_components/courts-table';
 import { getAdminCourtsPageData } from '@/services/admin-court-service';
@@ -82,7 +82,7 @@ export default async function AdminCourtsPage({ searchParams }: PageProps) {
         </Table>
       </div>
 
-      <DataTablePagination
+      <AdminPaginationClient
         page={page}
         pageSize={pageSize}
         totalPages={totalPages}
