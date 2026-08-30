@@ -72,9 +72,10 @@ export function BookingPanelClient({ court }: { court: CourtWithId }) {
     watch,
     setValue,
     setError,
+    resetField,
     handleSubmit,
     reset,
-    formState: { isSubmitting },
+    formState: { isSubmitting, errors },
   } = methods;
 
   const selectedDate = watch('date');
@@ -96,7 +97,13 @@ export function BookingPanelClient({ court }: { court: CourtWithId }) {
   const total = subtotal + convenienceFee;
 
   const handleDateSelect = async (date: Date | undefined) => {
-    setValue('date', date, { shouldValidate: true });
+    // Deselecting clears the field back to its (empty) default rather than
+    // writing `undefined` into a now-required field.
+    if (date) {
+      setValue('date', date, { shouldValidate: true });
+    } else {
+      resetField('date');
+    }
     setValue('slot', undefined, { shouldValidate: true });
     setSelectedSlots([]);
     if (date) {
@@ -173,19 +180,11 @@ export function BookingPanelClient({ court }: { court: CourtWithId }) {
   };
 
   const onSubmit = handleSubmit(async (data: BookingFormData) => {
-    if (!data.date) {
-      showErrorToast('Date is required');
-      return;
-    }
+    // `date` and `paymentMethod` are gated by the resolver — handleSubmit only
+    // runs once both are present. Slots live outside the form (see
+    // `selectedSlots`), so they still need an explicit check here.
     if (selectedSlots.length === 0) {
       showErrorToast('Time slot is required');
-      return;
-    }
-    if (!data.paymentMethod) {
-      setError('paymentMethod', {
-        message: 'Payment method is required',
-        type: 'required',
-      });
       return;
     }
     try {
@@ -267,7 +266,13 @@ export function BookingPanelClient({ court }: { court: CourtWithId }) {
           disabled={pastDate}
           locale={enUS}
           className="w-full"
+          aria-invalid={!!errors.date}
         />
+        {errors.date && (
+          <p role="alert" className="text-destructive text-sm">
+            {errors.date.message}
+          </p>
+        )}
 
         {selectedDate && slots.length > 0 && (
           <>

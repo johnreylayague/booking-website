@@ -8,7 +8,10 @@ import {
 } from '@/utils/action-result';
 
 export const bookingFormSchema = z.object({
-  date: z.date({ message: 'Please select a date' }).optional(),
+  // Required: `bookCourt` cannot accept a missing date, so the resolver is the
+  // single gate. The form starts with `date: undefined` and the resolver
+  // surfaces this message on submit.
+  date: z.date({ message: 'Please select a date' }),
   slot: z
     .object({
       time: z.string(),
