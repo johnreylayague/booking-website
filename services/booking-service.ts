@@ -284,6 +284,7 @@ export async function getAvailableSlotsForDate(
     fn: 'getAvailableSlotsForDate',
     courtId,
     dateStr,
+    date,
     dayOfWeek,
   });
 
