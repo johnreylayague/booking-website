@@ -17,11 +17,11 @@ function Write-HookLog($level, $text) {
 
 function Get-NextJsMcpErrors {
     # Call the Next.js MCP JSON-RPC endpoint directly via HTTP from PowerShell.
-    # The MCP server on port 3001 exposes a JSON-RPC endpoint wrapped in SSE.
+    # The MCP server on port 3000 exposes a JSON-RPC endpoint wrapped in SSE.
     $body = '{"jsonrpc":"2.0","id":1,"method":"tools/call","params":{"name":"get_errors","arguments":{}}}'
 
     try {
-        $raw = Invoke-WebRequest -Uri "http://localhost:3001/_next/mcp" `
+        $raw = Invoke-WebRequest -Uri "http://localhost:3000/_next/mcp" `
             -Method Post `
             -Headers @{ "Content-Type" = "application/json"; "Accept" = "application/json, text/event-stream" } `
             -Body $body `
