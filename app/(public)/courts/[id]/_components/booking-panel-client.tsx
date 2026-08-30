@@ -109,7 +109,6 @@ export function BookingPanelClient({ court }: { court: CourtWithId }) {
     if (date) {
       const dateStr = formatYmdPht(date);
       const generatedSlots = await getAvailableSlots(court.courtId, dateStr);
-      console.log(generatedSlots);
       setSlots(generatedSlots);
     } else {
       setSlots([]);
