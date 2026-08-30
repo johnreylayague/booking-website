@@ -15,9 +15,9 @@ import { Card, CardContent, CardHeader } from '@/components/ui/card';
 import { Calendar } from '@/components/ui/calendar';
 import { Button } from '@/components/ui/button';
 import { Separator } from '@/components/ui/separator';
-import { format, isToday } from 'date-fns';
+import { format } from 'date-fns';
 import { formatPeso } from '@/utils/date-format';
-import { getCurrentPhtHour, isPastHour } from '@/utils/operating-hours-pht';
+import { nowPht } from '@/utils/date-format';
 import { enUS } from 'date-fns/locale';
 import { formatYmdPht } from '@/utils/date-format';
 import { todayYmdPht } from '@/utils/date-format';
@@ -39,7 +39,7 @@ import {
 import { useRouter } from 'next/navigation';
 import { CheckoutFormContent } from './booking-checkout-form';
 import { BookingConfirmation } from './booking-confirmation';
-import { getEndTimeFromSelection } from '../_lib/slot-helpers';
+import { getEndTimeFromSelection, isSlotPastPht } from '../_lib/slot-helpers';
 
 interface CourtWithId extends CourtDTO {
   courtId: number;
@@ -78,7 +78,9 @@ export function BookingPanelClient({ court }: { court: CourtWithId }) {
   } = methods;
 
   const selectedDate = watch('date');
-  const nowPhtHour = getCurrentPhtHour();
+  // One "now" per render so every slot in this pass is judged against the
+  // same instant. Resolved in PHT inside `isSlotPastPht`, never host-local.
+  const now = nowPht();
   const paymentMethod = watch('paymentMethod');
 
   const selectedSlotTimes = new Set(selectedSlots.map((s) => s.time));
@@ -110,14 +112,11 @@ export function BookingPanelClient({ court }: { court: CourtWithId }) {
     if (!slot.available) {
       return;
     }
-    const slotHour = Number(slot.time.split(':')[0]);
-    if (
-      selectedDate &&
-      isToday(selectedDate) &&
-      isPastHour(slotHour, nowPhtHour)
-    ) {
+    if (selectedDate && isSlotPastPht(selectedDate, slot.time, now)) {
       return;
     }
+
+    const slotHour = Number(slot.time.split(':')[0]);
 
     setSelectedSlots((prev) => {
       const times = prev.map((s) => s.time);
@@ -276,11 +275,9 @@ export function BookingPanelClient({ court }: { court: CourtWithId }) {
               <h4 className="text-sm font-medium">Available Time Slots</h4>
               <div className="grid grid-cols-3 gap-2">
                 {slots.map((slot) => {
-                  const slotHour = Number(slot.time.split(':')[0]);
                   const isPast =
                     !!selectedDate &&
-                    isToday(selectedDate) &&
-                    isPastHour(slotHour, nowPhtHour);
+                    isSlotPastPht(selectedDate, slot.time, now);
                   const isDisabled = !slot.available || isPast;
                   return (
                     <Button
