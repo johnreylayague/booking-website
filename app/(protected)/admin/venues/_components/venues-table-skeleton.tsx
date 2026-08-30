@@ -23,26 +23,26 @@ export function VenuesTableSkeleton() {
         </TableHeader>
         <TableBody>
           {Array.from({ length: 5 }).map((_, i) => {
-  return (
-            <TableRow key={i}>
-              <TableCell>
-                <Skeleton className="h-4 w-30" />
-              </TableCell>
-              <TableCell>
-                <Skeleton className="h-4 w-40" />
-              </TableCell>
-              <TableCell>
-                <Skeleton className="h-4 w-25" />
-              </TableCell>
-              <TableCell>
-                <Skeleton className="h-4 w-10" />
-              </TableCell>
-              <TableCell className="text-right">
-                <Skeleton className="h-4 w-15 ml-auto" />
-              </TableCell>
-            </TableRow>
-          );
-})}
+            return (
+              <TableRow key={i}>
+                <TableCell>
+                  <Skeleton className="h-4 w-30" />
+                </TableCell>
+                <TableCell>
+                  <Skeleton className="h-4 w-40" />
+                </TableCell>
+                <TableCell>
+                  <Skeleton className="h-4 w-25" />
+                </TableCell>
+                <TableCell>
+                  <Skeleton className="h-4 w-10" />
+                </TableCell>
+                <TableCell className="text-right">
+                  <Skeleton className="h-4 w-15 ml-auto" />
+                </TableCell>
+              </TableRow>
+            );
+          })}
         </TableBody>
       </Table>
     </div>

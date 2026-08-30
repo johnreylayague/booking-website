@@ -23,8 +23,7 @@ export function VenuesSearch() {
   }, [searchParams]);
 
   // Push to URL when debounced value changes (user stopped typing)
-   
-   
+
   useEffect(() => {
     const params = new URLSearchParams(searchParams);
     if (debouncedSearch) {
