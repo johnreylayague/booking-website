@@ -289,11 +289,6 @@ export async function getAvailableSlotsForDate(
     findConfirmedBookingsForCourtDate(courtId, date),
     findBlockedSlotsForCourt(courtId),
   ]);
-  logBlock({
-    fn: 'getAvailableSlotsForDate',
-    bookings,
-    blockedSlots,
-  });
 
   const dateOnly = date.toISOString().split('T')[0];
   const blockedTimes = blockedSlots
@@ -321,6 +316,11 @@ export async function getAvailableSlotsForDate(
     });
 
     return { time: timeStr, available: !isBooked && !isBlocked };
+  });
+
+  logBlock({
+    fn: 'getAvailableSlotsForDate',
+    slots,
   });
 
   return slots;
