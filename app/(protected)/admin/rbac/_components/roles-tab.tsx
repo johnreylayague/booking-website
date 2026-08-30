@@ -15,7 +15,7 @@ import type {
 import { RoleFormDialog } from './roles/role-form-dialog';
 import { RoleActionsCell } from './roles/role-actions-cell';
 import { RbacTabSearch } from './shared/rbac-tab-search';
-import { DataTablePagination } from '@/app/(protected)/admin/_components/data-table-pagination';
+import { AdminPaginationClient } from '@/app/(protected)/admin/_components/admin-pagination-client';
 
 interface RolesTabProps {
   roles: RoleListDTO[];
@@ -105,7 +105,7 @@ export function RolesTab({
         </Table>
       </div>
 
-      <DataTablePagination
+      <AdminPaginationClient
         page={page}
         pageSize={pageSize}
         totalPages={totalPages}

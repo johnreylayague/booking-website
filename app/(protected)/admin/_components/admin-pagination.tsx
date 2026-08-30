@@ -1,4 +1,4 @@
-﻿'use client';
+'use client';
 
 import {
   ChevronLeft,
@@ -15,7 +15,7 @@ import {
   SelectValue,
 } from '@/components/ui/select';
 
-interface PagesPaginationProps {
+interface AdminPaginationProps {
   page: number;
   pageSize: number;
   totalPages: number;
@@ -26,15 +26,15 @@ interface PagesPaginationProps {
 
 const PAGE_SIZE_OPTIONS = [10, 25, 50];
 
-export function PagesPagination({
+export function AdminPagination({
   page,
   pageSize,
   totalPages,
   total,
   onPageChange,
   onPageSizeChange,
-}: PagesPaginationProps) {
-  const startItem = (page - 1) * pageSize + 1;
+}: AdminPaginationProps) {
+  const startItem = total === 0 ? 0 : (page - 1) * pageSize + 1;
   const endItem = Math.min(page * pageSize, total);
 
   return (
@@ -57,12 +57,12 @@ export function PagesPagination({
             </SelectTrigger>
             <SelectContent>
               {PAGE_SIZE_OPTIONS.map((size) => {
-  return (
-                <SelectItem key={size} value={String(size)}>
-                  {size}
-                </SelectItem>
-              );
-})}
+                return (
+                  <SelectItem key={size} value={String(size)}>
+                    {size}
+                  </SelectItem>
+                );
+              })}
             </SelectContent>
           </Select>
         </div>

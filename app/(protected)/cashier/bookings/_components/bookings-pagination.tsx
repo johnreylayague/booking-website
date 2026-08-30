@@ -36,7 +36,7 @@ export function BookingsPagination({
 }: BookingsPaginationProps) {
   // Guard the empty case: the venues copy renders "Showing 1 to 0 of 0"
   // when a table is empty. The cashier tabs hit zero rows routinely, so
-  // follow DataTablePagination (data-table-pagination.tsx:79) instead.
+  // follow AdminPagination (admin-pagination.tsx:37) instead.
   const startItem = total === 0 ? 0 : (page - 1) * pageSize + 1;
   const endItem = Math.min(page * pageSize, total);
 

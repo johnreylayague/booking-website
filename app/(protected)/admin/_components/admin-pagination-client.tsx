@@ -1,26 +1,30 @@
 'use client';
 
 import { useRouter, usePathname } from 'next/navigation';
-import { PagesPagination } from './pages-pagination';
+import { AdminPagination } from './admin-pagination';
 
-interface PagesPaginationClientProps {
+interface AdminPaginationClientProps {
   page: number;
   pageSize: number;
   totalPages: number;
   total: number;
 }
 
-export function PagesPaginationClient({
+export function AdminPaginationClient({
   page,
   pageSize,
   totalPages,
   total,
-}: PagesPaginationClientProps) {
+}: AdminPaginationClientProps) {
   const router = useRouter();
   const pathname = usePathname();
 
   const updateParams = (updates: Record<string, string | undefined>) => {
-    const params = new URLSearchParams(window.location.search);
+    // Lazy — avoids SSR ReferenceError when `window` is absent.
+    const params =
+      typeof window !== 'undefined'
+        ? new URLSearchParams(window.location.search)
+        : new URLSearchParams();
     for (const [key, value] of Object.entries(updates)) {
       if (value !== undefined && value !== '') {
         params.set(key, value);
@@ -40,7 +44,7 @@ export function PagesPaginationClient({
   };
 
   return (
-    <PagesPagination
+    <AdminPagination
       page={page}
       pageSize={pageSize}
       totalPages={totalPages}

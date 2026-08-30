@@ -2,7 +2,7 @@ import { getAdminBookingsPage } from '@/services/booking-service';
 import { ActionResult } from '@/utils/action-result';
 import { BookingsTable } from './bookings-table';
 import { BookingsSearch } from './_components/bookings-search';
-import { DataTablePagination } from '@/app/(protected)/admin/_components/data-table-pagination';
+import { AdminPaginationClient } from '@/app/(protected)/admin/_components/admin-pagination-client';
 import { UnexpectedError } from '@/components/shared/error/unexpected-error';
 import { SessionExpired } from '@/components/shared/error/session-expired';
 import { AccessDenied } from '@/components/shared/error/access-denied';
@@ -64,7 +64,7 @@ export default async function AdminBookingsPage({ searchParams }: PageProps) {
 
       <BookingsSearch />
       <BookingsTable bookings={bookings} />
-      <DataTablePagination
+      <AdminPaginationClient
         page={page}
         pageSize={pageSize}
         totalPages={totalPages}

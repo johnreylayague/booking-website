@@ -16,7 +16,7 @@ import type {
 import { UserAccessDialog } from './users/user-access-dialog';
 import { AddUserDialog } from './users/add-user-dialog';
 import { RbacTabSearch } from './shared/rbac-tab-search';
-import { DataTablePagination } from '@/app/(protected)/admin/_components/data-table-pagination';
+import { AdminPaginationClient } from '@/app/(protected)/admin/_components/admin-pagination-client';
 
 interface UsersTabProps {
   page: number;
@@ -123,7 +123,7 @@ export function UsersTab({
         </Table>
       </div>
 
-      <DataTablePagination
+      <AdminPaginationClient
         page={page}
         pageSize={pageSize}
         totalPages={totalPages}
