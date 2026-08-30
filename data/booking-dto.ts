@@ -211,14 +211,11 @@ export async function findOperatingHoursForDay(
   const hours = row.slots.map((s) => s.hour);
   const minHour = hours[0] ?? 0;
   const maxHour = hours[hours.length - 1] ?? 0;
+  const t = new Date(0); // 1970-01-01T00:00:00Z
   return {
     closed: row.closed,
-    openTime: new Date(
-      '1970-01-01T' + String(minHour).padStart(2, '0') + ':00:00.000Z'
-    ),
-    closeTime: new Date(
-      '1970-01-01T' + String(maxHour + 1).padStart(2, '0') + ':00:00.000Z'
-    ),
+    openTime: new Date(t.setUTCHours(minHour, 0, 0, 0)),
+    closeTime: new Date(t.setUTCHours(maxHour + 1, 0, 0, 0)),
     hours,
   };
 }
