@@ -3,6 +3,7 @@ import { format } from 'date-fns';
 import type { TimeSlot } from '@/services/booking-service';
 import { TIME_ZONE } from '@/constants/timezone';
 import { formatYmdPht, nowPht } from '@/utils/date-format';
+import { logBlock } from '@/utils/log';
 
 export function getEndTimeFromSelection(sorted: TimeSlot[]): string {
   if (sorted.length === 0) return '';
@@ -40,6 +41,11 @@ export function isSlotPastPht(
 ): boolean {
   const nowInPht = new TZDate(now.getTime(), TIME_ZONE);
   const todayPhtYmd = formatYmdPht(now);
+  logBlock({
+    fn: 'isSlotPastPht',
+    nowInPht,
+    todayPhtYmd,
+  });
 
   if (calendarCellYmd(selectedDate) !== todayPhtYmd) return false;
 
