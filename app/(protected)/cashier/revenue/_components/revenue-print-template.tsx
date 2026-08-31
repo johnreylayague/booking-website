@@ -1,12 +1,7 @@
 ﻿import { format, parseISO } from 'date-fns';
-import {
-  formatPeso,
-  formatVenueDate,
-  formatVenueTime,
-  VENUE_LOCALE,
-} from '@/lib/utils/date-format';
-import type { CashierBookingRowDTO } from '@/lib/dto/booking';
-import type { RevenueTotals } from '@/actions/revenue-actions';
+import { formatPeso, formatPhtDate, formatPhtTime } from '@/utils/date-format';
+import type { CashierBookingRowDTO } from '@/types/booking';
+import type { RevenueTotals } from '@/types/cashier';
 
 // Paper-style report template rendered off-screen and only made visible by
 // `revenue-print.css` when the body has the `revenue-printing` class (set
@@ -46,6 +41,8 @@ function statusName(s: CashierBookingRowDTO['status']): string {
       return 'Refunded';
     case 'COMPLETED':
       return 'Completed';
+    default:
+      return s;
   }
 }
 
@@ -61,8 +58,8 @@ export function RevenuePrintTemplate({
   generatedAt,
 }: RevenuePrintTemplateProps) {
   // Pinned venue locale so the date strings are stable across server/client
-  // and across operator machines — same convention as `lib/utils/date-format.ts`.
-  const dateFormatter = new Intl.DateTimeFormat(VENUE_LOCALE, {
+  // and across operator machines — same convention as `utils/date-format.ts`.
+  const dateFormatter = new Intl.DateTimeFormat('en-PH', {
     timeZone: 'Asia/Manila',
     day: '2-digit',
     month: 'long',
@@ -88,8 +85,8 @@ export function RevenuePrintTemplate({
             Period: {fromLabel} &rarr; {toLabel}
           </span>
           <span>
-            Generated: {formatVenueDate(generatedAt)} &middot;{' '}
-            {formatVenueTime(generatedAt)}
+            Generated: {formatPhtDate(generatedAt)} &middot;{' '}
+            {formatPhtTime(generatedAt)}
           </span>
         </div>
       </header>
@@ -135,31 +132,31 @@ export function RevenuePrintTemplate({
             </tr>
           ) : (
             rows.map((b) => {
-  return (
-              <tr key={b.id}>
-                <td>{b.referenceNumber}</td>
-                <td>{format(parseISO(b.date), 'MMM d')}</td>
-                <td>
-                  {b.startTime}&ndash;{b.endTime}
-                </td>
-                <td>{b.customerName}</td>
-                <td>{channelName(b.channel)}</td>
-                <td>{b.courtName}</td>
-                <td className="revenue-print-num">{b.duration}</td>
-                <td className="revenue-print-num">
-                  &#8369;{formatPeso(b.subtotal)}
-                </td>
-                <td className="revenue-print-num">
-                  &#8369;{formatPeso(b.convenienceFee)}
-                </td>
-                <td className="revenue-print-num">
-                  &#8369;{formatPeso(b.total)}
-                </td>
-                <td>{paymentName(b.paymentMethod)}</td>
-                <td>{statusName(b.status)}</td>
-              </tr>
-            );
-})
+              return (
+                <tr key={b.uuid}>
+                  <td>{b.referenceNumber}</td>
+                  <td>{format(parseISO(b.date), 'MMM d')}</td>
+                  <td>
+                    {b.startTime}&ndash;{b.endTime}
+                  </td>
+                  <td>{b.customerName}</td>
+                  <td>{channelName(b.channel)}</td>
+                  <td>{b.courtName}</td>
+                  <td className="revenue-print-num">{b.duration}</td>
+                  <td className="revenue-print-num">
+                    &#8369;{formatPeso(b.subtotal)}
+                  </td>
+                  <td className="revenue-print-num">
+                    &#8369;{formatPeso(b.convenienceFee)}
+                  </td>
+                  <td className="revenue-print-num">
+                    &#8369;{formatPeso(b.total)}
+                  </td>
+                  <td>{paymentName(b.paymentMethod)}</td>
+                  <td>{statusName(b.status)}</td>
+                </tr>
+              );
+            })
           )}
         </tbody>
         <tfoot>
@@ -171,7 +168,9 @@ export function RevenuePrintTemplate({
               <td className="revenue-print-num">
                 &#8369;{formatPeso(pageSubtotal)}
               </td>
-              <td className="revenue-print-num">&#8369;{formatPeso(pageFee)}</td>
+              <td className="revenue-print-num">
+                &#8369;{formatPeso(pageFee)}
+              </td>
               <td className="revenue-print-num revenue-print-total-strong">
                 &#8369;{formatPeso(pageTotal)}
               </td>
