@@ -30,9 +30,11 @@ import {
 } from '../../bookings/_components/filter-strip';
 import { ReportsDateRange } from '../../dashboard/_components/reports-date-range';
 import { RevenuePrintTemplate } from './revenue-print-template';
-import { formatPeso } from '@/lib/utils/date-format';
+import { formatPeso } from '@/utils/date-format';
 import { cn } from '@/lib/utils';
-import type { RevenueTotals } from '@/actions/revenue-actions';
+import type { RevenueTotals } from '@/types/cashier';
+import { PaymentStatusCell } from '../../bookings/_components/payment-status-cell';
+import { BookingStatus } from '@/prisma/generated/prisma/enums';
 import '../revenue-print.css';
 
 interface RevenueClientProps {
@@ -361,7 +363,7 @@ export function RevenueClient({
                   </TableCell>
                 </TableRow>
               ) : (
-                rows.map((b) => <RevenueRow key={b.id} b={b} />)
+                rows.map((b) => <RevenueRow key={b.uuid} b={b} />)
               )}
             </TableBody>
             <TableFooter>
