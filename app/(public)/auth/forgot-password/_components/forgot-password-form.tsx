@@ -4,12 +4,15 @@ import { useState } from 'react';
 import { useForm, Controller } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useTransition } from 'react';
-import { forgotPasswordSchema, type ForgotPasswordFormData } from '@/lib/schemas/auth-schema';
+import {
+  forgotPasswordSchema,
+  type ForgotPasswordFormData,
+} from '@/app/(public)/auth/_schemas/auth-schema';
 import { forgotPassword } from '@/actions/auth-actions';
 import { Field, FieldLabel, FieldError } from '@/components/ui/field';
 import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
-import { showFormError, showSuccessToast } from '@/lib/utils/toast-utils';
+import { showFormError, showSuccessToast } from '@/utils/toast-utils';
 
 export function ForgotPasswordForm() {
   const [successMessage, setSuccessMessage] = useState<string | null>(null);
@@ -52,7 +55,10 @@ export function ForgotPasswordForm() {
       }
       if (result?.success) {
         showSuccessToast(result.message ?? 'Reset link sent.');
-        setSuccessMessage(result.message ?? 'If an account exists for that email, a reset link has been sent.');
+        setSuccessMessage(
+          result.message ??
+            'If an account exists for that email, a reset link has been sent.'
+        );
         reset();
       }
     });

@@ -4,13 +4,16 @@ import { useForm, Controller } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useTransition, useState } from 'react';
 import { useRouter } from 'next/navigation';
-import { resetPasswordSchema, type ResetPasswordFormData } from '@/lib/schemas/auth-schema';
+import {
+  resetPasswordSchema,
+  type ResetPasswordFormData,
+} from '@/app/(public)/auth/_schemas/auth-schema';
 import { resetPassword } from '@/actions/auth-actions';
 import { Field, FieldLabel, FieldError } from '@/components/ui/field';
 import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
 import { EyeIcon, EyeOffIcon } from 'lucide-react';
-import { showFormError, showSuccessToast } from '@/lib/utils/toast-utils';
+import { showFormError, showSuccessToast } from '@/utils/toast-utils';
 
 interface ResetPasswordFormProps {
   token: string;
@@ -87,7 +90,11 @@ export function ResetPasswordForm({ token }: ResetPasswordFormProps) {
                 className="absolute right-2 top-1/2 -translate-y-1/2 text-muted-foreground"
                 onClick={() => setShowPassword(!showPassword)}
               >
-                {showPassword ? <EyeOffIcon className="size-4" /> : <EyeIcon className="size-4" />}
+                {showPassword ? (
+                  <EyeOffIcon className="size-4" />
+                ) : (
+                  <EyeIcon className="size-4" />
+                )}
               </button>
             </div>
             {fieldState.invalid && <FieldError errors={[fieldState.error]} />}
