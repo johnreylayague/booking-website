@@ -1,17 +1,15 @@
-﻿import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from '@/components/ui/table';
+import { Table, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { AddVenueDialog } from './_components/add-venue-dialog';
-import { VenueActionsCell } from './_components/venue-actions-cell';
-import { getVenuesPaginated } from '@/lib/queries/venue';
-import { withErrorHandling } from '@/lib/queries/errors';
 import { VenuesPaginationClient } from './_components/venues-pagination-client';
 import { VenuesSearch } from './_components/venues-search';
+import { VenuesTable } from './_components/venues-table';
+import { getAdminVenuePageData } from '@/services/admin-venue-service';
+import { ActionResult } from '@/utils/action-result';
+import { UnexpectedError } from '@/components/shared/error/unexpected-error';
+import { SessionExpired } from '@/components/shared/error/session-expired';
+import { AccessDenied } from '@/components/shared/error/access-denied';
+import { ADMIN_LOGIN_HREF } from '@/constants/routes';
+import { DEFAULT_PAGE_SIZE, MAX_PAGE_SIZE } from '@/constants/pagination';
 
 interface PageProps {
   searchParams: Promise<{
@@ -20,8 +18,6 @@ interface PageProps {
     search?: string;
   }>;
 }
-
-const DEFAULT_PAGE_SIZE = 10;
 
 export default async function AdminVenuesPage({ searchParams }: PageProps) {
   // Page access is gated by the parent layout (app/(protected)/layout.tsx)
@@ -32,16 +28,24 @@ export default async function AdminVenuesPage({ searchParams }: PageProps) {
   const page = Math.max(1, parseInt(params.page ?? '1', 10));
   const pageSize = Math.max(
     DEFAULT_PAGE_SIZE,
-    Math.min(100, parseInt(params.pageSize ?? String(DEFAULT_PAGE_SIZE), 10))
+    Math.min(
+      MAX_PAGE_SIZE,
+      parseInt(params.pageSize ?? String(DEFAULT_PAGE_SIZE), 10)
+    )
   );
   const search = params.search ?? '';
 
-  const paginatedResult = await withErrorHandling(
-    () => getVenuesPaginated({ page, pageSize, search }),
-    'getVenuesPaginated'
-  );
-
-  const { items: venues, total, totalPages } = paginatedResult;
+  const result = await getAdminVenuePageData({ page, pageSize, search });
+  if (result.type === ActionResult.UNAUTHORIZED) {
+    return <SessionExpired loginHref={ADMIN_LOGIN_HREF} />;
+  }
+  if (result.type === ActionResult.FORBIDDEN) {
+    return <AccessDenied />;
+  }
+  if (result.type === ActionResult.UNEXPECTED) {
+    return <UnexpectedError message={result.message} />;
+  }
+  const { venues, total, totalPages } = result.data;
 
   return (
     <div className="space-y-6">
@@ -69,31 +73,7 @@ export default async function AdminVenuesPage({ searchParams }: PageProps) {
               <TableHead className="text-right">Actions</TableHead>
             </TableRow>
           </TableHeader>
-          <TableBody>
-            {venues.length === 0 ? (
-              <TableRow>
-                <TableCell colSpan={5} className="h-24 text-center">
-                  {search
-                    ? `No venues found for "${search}"`
-                    : 'No venues found'}
-                </TableCell>
-              </TableRow>
-            ) : (
-              venues.map((venue) => {
-  return (
-                <TableRow key={venue.id}>
-                  <TableCell className="font-medium">{venue.name}</TableCell>
-                  <TableCell>{venue.address}</TableCell>
-                  <TableCell>{venue.location}</TableCell>
-                  <TableCell>{venue.courtCount}</TableCell>
-                  <TableCell className="text-right">
-                    <VenueActionsCell venue={venue} />
-                  </TableCell>
-                </TableRow>
-              );
-})
-            )}
-          </TableBody>
+          <VenuesTable venues={venues} search={search} />
         </Table>
       </div>
 

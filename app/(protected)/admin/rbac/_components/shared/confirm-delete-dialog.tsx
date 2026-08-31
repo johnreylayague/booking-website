@@ -13,8 +13,9 @@ import {
   AlertDialogTrigger,
 } from '@/components/ui/alert-dialog';
 import { Button } from '@/components/ui/button';
-import { showErrorToast } from '@/lib/utils/toast-utils';
-import type { RbacFormState } from '@/lib/schemas/rbac-schema';
+import { showErrorToast } from '@/utils/toast-utils';
+import { ActionResult } from '@/utils/action-result';
+import type { RbacFormState } from '@/app/(protected)/admin/rbac/_schemas/rbac-schema';
 
 interface ConfirmDeleteDialogProps {
   /**
@@ -55,19 +56,38 @@ export function ConfirmDeleteDialog({
   const [isPending, startTransition] = useTransition();
 
   const handleConfirm = () => {
-    startTransition(async () => {
-      const result = await onConfirm();
-      if (result?.success) {
-        setOpen(false);
-        onDeleted?.();
-        return;
-      }
-      if (result && !result.success) {
-        showErrorToast(result.errors?.form?.join(' ') ?? `Failed to delete ${entity}.`);
-      } else {
-        showErrorToast(`Failed to delete ${entity}.`);
-      }
-    });
+    try {
+      startTransition(async () => {
+        const result = await onConfirm();
+        if (result.type === ActionResult.SUCCESS) {
+          setOpen(false);
+          onDeleted?.();
+          return;
+        }
+        if (result.type === ActionResult.VALIDATION) {
+          showErrorToast(
+            result.errors?.form?.join(' ') ?? `Failed to delete ${entity}.`
+          );
+          return;
+        }
+        if (result.type === ActionResult.UNAUTHORIZED) {
+          showErrorToast(result.message);
+          return;
+        }
+        if (result.type === ActionResult.FORBIDDEN) {
+          showErrorToast(result.message);
+          return;
+        }
+        if (result.type === ActionResult.UNEXPECTED) {
+          showErrorToast(result.message ?? `Failed to delete ${entity}.`);
+          return;
+        }
+      });
+    } catch (error) {
+      showErrorToast(
+        (error as Error)?.message ?? 'Action failed. Please try again.'
+      );
+    }
   };
 
   return (
@@ -90,8 +110,8 @@ export function ConfirmDeleteDialog({
         <AlertDialogHeader>
           <AlertDialogTitle>Delete {entity}?</AlertDialogTitle>
           <AlertDialogDescription>
-            This will permanently delete <strong>{label}</strong>.
-            This action cannot be undone.
+            This will permanently delete <strong>{label}</strong>. This action
+            cannot be undone.
           </AlertDialogDescription>
         </AlertDialogHeader>
         <AlertDialogFooter>

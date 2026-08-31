@@ -1,36 +1,48 @@
 import { type SessionUserDTO } from '@/data/auth';
-import { requirePageAccess } from '@/services/page-service';
-import { ForbiddenError, UnauthorizedError } from '@/lib/errors';
+import {
+  requirePageAccess,
+  getSidebarPagesForUserByPermission,
+} from '@/services/page-service';
+import { ActionResult } from '@/utils/action-result';
 import { PROTECTED_PREFIXES } from '@/constants/routes';
+import { PERMISSIONS } from '@/constants/permissions';
 import { GuestNavbar } from './guest-navbar';
 import { AuthedNavbar } from './authed-navbar';
+import type { PageNavDTO } from '@/types/page';
 
 export async function Navbar() {
   let user: SessionUserDTO | null = null;
+  let pages: PageNavDTO[] = [];
   let isGuest = false;
 
-  try {
-    // Same gate the protected layout runs, so the navbar can never advertise
-    // a link that the gate would then refuse. Returns the session it already
-    // resolved — no separate getSessionUserDTO call on this path.
-    // PROTECTED_PREFIXES.CUSTOMER is the same constant proxy.ts uses.
-    const access = await requirePageAccess(PROTECTED_PREFIXES.CUSTOMER);
-    user = access.user;
-  } catch (e) {
-    // No session, or signed in without customers.access — both render the
-    // guest navbar. Non-customers (admin, staff) are treated as visitors on
-    // the customer-facing chrome.
-    if (e instanceof UnauthorizedError || e instanceof ForbiddenError) {
-      isGuest = true;
-    } else {
-      // Anything else is a config error — NoMatchingPageError (page row
-      // missing or deactivated) propagates so misconfiguration fails loudly
-      // rather than silently hiding links.
-      throw e;
-    }
+  // Same gate the protected layout runs, so the navbar can never advertise
+  // a link that the gate would then refuse. Returns the session it already
+  // resolved — no separate getSessionUserDTO call on this path.
+  // PROTECTED_PREFIXES.CUSTOMER is the same constant proxy.ts uses.
+  const access = await requirePageAccess(PROTECTED_PREFIXES.CUSTOMER);
+
+  if (access.type === ActionResult.SUCCESS) {
+    // data is PageAccessData on SUCCESS — safe to assert.
+    user = access.data.user;
+  } else {
+    // UNAUTHORIZED / FORBIDDEN / NO_MATCHING_PAGE / UNEXPECTED — all render
+    // guest. The protected layout handles each denial type with its own
+    // inline component (SessionExpired / AccessDenied / NotFoundOrDashboard /
+    // UnexpectedError), so navbar just needs to not crash here.
+    isGuest = true;
   }
 
   if (isGuest || !user) return <GuestNavbar />;
 
-  return <AuthedNavbar user={user} />;
+  // Sidebar scope is keyed off the `pages.customer.*` permission namespace
+  // (see `getSidebarPagesForUserByPermission`), so renaming/moving a customer
+  // route does not silently drop its navbar entry.
+  const sidebar = await getSidebarPagesForUserByPermission(
+    PERMISSIONS.PAGES_CUSTOMER_NAMESPACE
+  );
+  if (sidebar.type === ActionResult.SUCCESS) {
+    pages = sidebar.data.pages;
+  }
+
+  return <AuthedNavbar user={user} pages={pages} />;
 }

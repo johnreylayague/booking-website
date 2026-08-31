@@ -2,8 +2,7 @@
 
 import { useState, useTransition } from 'react';
 import { useRouter, usePathname, useSearchParams } from 'next/navigation';
-import { format } from 'date-fns';
-import { formatPeso } from '@/lib/utils/date-format';
+import { formatPeso, formatPhtMonthDay } from '@/utils/date-format';
 import { RefreshCwIcon } from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -22,8 +21,8 @@ import {
 } from '@/components/ui/table';
 import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { BookingStatus } from '@/prisma/generated/prisma/enums';
-import type { CashierBookingRowDTO } from '@/lib/dto/booking';
-import type { CashierFilterFacets } from '@/data/booking-dto';
+import type { CashierBookingRowDTO } from '@/types/booking';
+import type { CashierFilterFacets } from '@/types/cashier';
 import { CheckInButton } from './check-in-button';
 import { NoShowButton } from './no-show-button';
 import { TimeLeftCell } from './time-left-cell';
@@ -39,6 +38,8 @@ const TAB_LABELS: Record<Tab, string> = {
   upcoming: 'Upcoming',
   today: "Today's",
 };
+
+const TAB_KEYS: Tab[] = Object.keys(TAB_LABELS) as Tab[];
 
 function StatusBadge({ status }: { status: BookingStatus }) {
   switch (status) {
@@ -60,7 +61,11 @@ function StatusBadge({ status }: { status: BookingStatus }) {
 // Solid filled badge matching the PaymentStatusCell vocabulary — bright
 // fill, light text, semantic colors. Online → scoreboard-blue (digital
 // register). Walk-in → oxblood (bold, in-person, high-contrast).
-function ChannelBadge({ channel }: { channel: CashierBookingRowDTO['channel'] }) {
+function ChannelBadge({
+  channel,
+}: {
+  channel: CashierBookingRowDTO['channel'];
+}) {
   const isOnline = channel === 'online';
   return (
     <Badge
@@ -80,7 +85,7 @@ function BookingRow({ b }: { b: CashierBookingRowDTO }) {
   return (
     <TableRow>
       <TableCell className="font-mono text-xs">{b.referenceNumber}</TableCell>
-      <TableCell>{format(new Date(b.date), 'MMM d')}</TableCell>
+      <TableCell>{formatPhtMonthDay(b.date)}</TableCell>
       <TableCell>
         {b.startTime} – {b.endTime}
       </TableCell>
@@ -102,7 +107,7 @@ function BookingRow({ b }: { b: CashierBookingRowDTO }) {
         <StatusBadge status={b.status} />
       </TableCell>
       <TableCell>
-        <TimeLeftCell startAt={b.startAt} endAt={b.endAt} status={b.status} />
+        <TimeLeftCell endAt={b.endAt} status={b.status} />
       </TableCell>
       <TableCell className="text-right">
         {b.status === BookingStatus.CONFIRMED && (
@@ -192,6 +197,8 @@ export function BookingsTabsClient({
     });
   }
 
+  const handleTabChange = (v: string) => switchTab(v as Tab);
+
   return (
     <div className="space-y-6">
       <div>
@@ -203,12 +210,9 @@ export function BookingsTabsClient({
 
       {/* Row 1: tab switcher (left) + refresh (right). */}
       <div className="flex items-center justify-between gap-4">
-        <Tabs
-          value={activeTab}
-          onValueChange={(v) => switchTab(v as Tab)}
-        >
+        <Tabs value={activeTab} onValueChange={handleTabChange}>
           <TabsList>
-            {(Object.keys(TAB_LABELS) as Tab[]).map((tab) => {
+            {TAB_KEYS.map((tab) => {
               return (
                 <TabsTrigger key={tab} value={tab}>
                   {TAB_LABELS[tab]}
@@ -282,7 +286,9 @@ export function BookingsTabsClient({
                 </TableCell>
               </TableRow>
             ) : (
-              rows.map((b) => <BookingRow key={b.id} b={b} />)
+              rows.map((b) => {
+                return <BookingRow key={b.uuid} b={b} />;
+              })
             )}
           </TableBody>
         </Table>

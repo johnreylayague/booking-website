@@ -1,9 +1,8 @@
 'use client';
 
 import { useForm, Controller } from 'react-hook-form';
-import { useTransition } from 'react';
 import { zodResolver } from '@hookform/resolvers/zod';
-import { showErrorToast, showVenueEditSuccess } from '@/lib/utils/toast-utils';
+import { showErrorToast, showVenueEditSuccess } from '@/utils/toast-utils';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import {
@@ -19,7 +18,8 @@ import {
   venueFormSchema,
   type VenueFormData,
 } from '@/lib/schemas/venue-schema';
-import type { Venue } from '@/lib/queries/venue';
+import type { Venue } from '@/data/venue-dto';
+import { ActionResult } from '@/utils/action-result';
 
 interface EditVenueDialogProps {
   venue: Venue;
@@ -32,63 +32,56 @@ export function EditVenueDialog({
   open,
   onOpenChange,
 }: EditVenueDialogProps) {
-  const { handleSubmit, control, setError } = useForm<VenueFormData>({
-    resolver: zodResolver(venueFormSchema),
-    defaultValues: {
-      name: venue.name,
-      address: venue.address,
-      location: venue.location,
-      coordinates: venue.coordinates
-        ? JSON.stringify(venue.coordinates)
-        : '',
-    },
-  });
-
-  const [isPending, startTransition] = useTransition();
+  const { handleSubmit, control, setError, formState } = useForm<VenueFormData>(
+    {
+      resolver: zodResolver(venueFormSchema),
+      defaultValues: {
+        name: venue.name,
+        address: venue.address,
+        location: venue.location,
+        coordinates: venue.coordinates ? JSON.stringify(venue.coordinates) : '',
+      },
+    }
+  );
 
   const onSubmit = handleSubmit(async (data: VenueFormData) => {
     try {
-      startTransition(async () => {
-        const result = await updateVenue(venue.uuid, data);
+      const result = await updateVenue(venue.uuid, data);
 
-        if (result.type === 'success') {
-          showVenueEditSuccess(data.name);
-          onOpenChange(false);
-          return;
-        }
+      if (result.type === ActionResult.SUCCESS) {
+        showVenueEditSuccess(data.name);
+        onOpenChange(false);
+        return;
+      }
 
-        if (result.type === 'validation') {
-          Object.entries(result.errors).forEach(([field, messages]) => {
-            if (Array.isArray(messages)) {
-              messages.forEach((message) => {
-                setError(field as keyof VenueFormData, {
-                  message,
-                  type: 'server',
-                });
+      if (result.type === ActionResult.VALIDATION) {
+        Object.entries(result.errors).forEach(([field, messages]) => {
+          if (Array.isArray(messages)) {
+            messages.forEach((message) => {
+              setError(field as keyof VenueFormData, {
+                message,
+                type: 'server',
               });
-            }
-          });
-          return;
-        }
+            });
+          }
+        });
+        return;
+      }
 
-        if (result.type === 'unauthorized') {
-          showErrorToast(result.message);
-          return;
-        }
+      if (result.type === ActionResult.UNAUTHORIZED) {
+        showErrorToast(result.message);
+        return;
+      }
 
-        if (result.type === 'forbidden') {
-          showErrorToast(result.message);
-          return;
-        }
-
-        if (result.type === 'unexpected') {
-          showErrorToast(result.message);
-          return;
-        }
-      });
+      if (result.type === ActionResult.UNEXPECTED) {
+        showErrorToast(result.message);
+        return;
+      }
     } catch (error) {
       showErrorToast(
-        error instanceof Error ? error.message : 'Action failed. Please try again.'
+        error instanceof Error
+          ? error.message
+          : 'Action failed. Please try again.'
       );
     }
   });
@@ -165,7 +158,9 @@ export function EditVenueDialog({
               <Field orientation="vertical" data-invalid={fieldState.invalid}>
                 <FieldLabel htmlFor={field.name}>
                   Coordinates{' '}
-                  <span className="text-muted-foreground text-xs">(optional)</span>
+                  <span className="text-muted-foreground text-xs">
+                    (optional)
+                  </span>
                 </FieldLabel>
                 <Input
                   {...field}
@@ -188,8 +183,8 @@ export function EditVenueDialog({
             >
               Cancel
             </Button>
-            <Button type="submit" disabled={isPending}>
-              {isPending ? (
+            <Button type="submit" disabled={formState.isSubmitting}>
+              {formState.isSubmitting ? (
                 <>
                   <Loader2 className="mr-2 size-4 animate-spin" />
                   Saving...

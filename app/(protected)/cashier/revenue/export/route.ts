@@ -1,15 +1,15 @@
 import type { NextRequest } from 'next/server';
 import { requirePageAccess } from '@/services/page-service';
-import {
-  findAllBookingsForExport,
-  getRevenueTotalsAction,
-} from '@/actions/revenue-actions';
-import { parseCashierFilterParams } from '@/lib/revenue/params';
+import { getRevenueTotals } from '@/services/cashier-revenue-service';
+import { findAllBookingsForExport } from '@/actions/revenue-actions';
+import { isISODate } from '@/app/(protected)/cashier/bookings/_lib/cashier-filters';
+import { parseCashierFilterParams } from '@/app/(protected)/cashier/revenue/_lib/revenue-params';
 import {
   buildRevenueWorkbook,
   revenueExportFilename,
-} from '@/lib/excel/revenue-export';
-import { isISODate } from '@/lib/parse/cashier-filters';
+} from '@/app/(protected)/cashier/revenue/_lib/revenue-export';
+import { todayYmdPht, monthAgoYmdPht } from '@/utils/date-format';
+import { ActionResult } from '@/utils/action-result';
 
 // GET /cashier/revenue/export?from=YYYY-MM-DD&to=YYYY-MM-DD[&channel=...&status=...&court=...]
 //
@@ -22,23 +22,6 @@ import { isISODate } from '@/lib/parse/cashier-filters';
 // runForce: `nodejs` — ExcelJS needs Node APIs (Buffer, fs) for
 // `xlsx.writeBuffer`; default edge runtime would error out.
 export const runtime = 'nodejs';
-
-function defaultFrom(): string {
-  const d = new Date();
-  d.setMonth(d.getMonth() - 1);
-  const y = d.getFullYear();
-  const m = String(d.getMonth() + 1).padStart(2, '0');
-  const day = String(d.getDate()).padStart(2, '0');
-  return `${y}-${m}-${day}`;
-}
-
-function defaultTo(): string {
-  const d = new Date();
-  const y = d.getFullYear();
-  const m = String(d.getMonth() + 1).padStart(2, '0');
-  const day = String(d.getDate()).padStart(2, '0');
-  return `${y}-${m}-${day}`;
-}
 
 export async function GET(req: NextRequest) {
   // Auth gate — same shape as the protected layout uses. The route is
@@ -54,8 +37,8 @@ export async function GET(req: NextRequest) {
   const sp = req.nextUrl.searchParams;
   const fromRaw = sp.get('from');
   const toRaw = sp.get('to');
-  const from = fromRaw && isISODate(fromRaw) ? fromRaw : defaultFrom();
-  const to = toRaw && isISODate(toRaw) ? toRaw : defaultTo();
+  const from = fromRaw && isISODate(fromRaw) ? fromRaw : monthAgoYmdPht();
+  const to = toRaw && isISODate(toRaw) ? toRaw : todayYmdPht();
   if (from > to) {
     return new Response('Invalid date range', { status: 400 });
   }
@@ -76,10 +59,20 @@ export async function GET(req: NextRequest) {
     statuses: statuses.length > 0 ? statuses : undefined,
     courtIds: courtIds.length > 0 ? courtIds : undefined,
   };
-  const [rows, totals] = await Promise.all([
+  const [rows, totalsResult] = await Promise.all([
     findAllBookingsForExport(exportArgs),
-    getRevenueTotalsAction(exportArgs),
+    getRevenueTotals({
+      from,
+      to,
+      channel: exportArgs.channel,
+      statuses: exportArgs.statuses,
+      courtIds: exportArgs.courtIds,
+    }),
   ]);
+  if (totalsResult.type !== ActionResult.SUCCESS) {
+    return new Response('Failed to load totals', { status: 500 });
+  }
+  const totals = totalsResult.data;
 
   const wb = buildRevenueWorkbook(rows, totals, {
     from,

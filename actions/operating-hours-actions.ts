@@ -1,21 +1,39 @@
 'use server';
 
-import { prisma } from '@/lib/prisma';
 import { revalidatePath } from 'next/cache';
 import { z } from 'zod';
 import {
   operatingHoursInputSchema,
   type OperatingHoursFormState,
-} from '@/lib/schemas/operating-hours-schema';
-import { requireAuth } from '@/actions/auth-actions';
-import { ActionResult } from '@/lib/utils/action-result';
-import { UnauthorizedError, ForbiddenError } from '@/lib/errors';
+} from '@/app/(protected)/admin/operating-hours/_schemas/operating-hours-schema';
+import { requirePermission } from '@/services/permission-service';
+import {
+  findOperatingHoursWithCourtUuid,
+  replaceOperatingHoursSlotsForAdmin,
+} from '@/services/admin-operating-hours-service';
+import { PERMISSIONS } from '@/constants/permissions';
+import { ActionResult } from '@/utils/action-result';
+import { ROUTES } from '@/constants/routes-paths';
 
 export async function updateOperatingHours(
   uuid: string,
   formData: FormData
 ): Promise<OperatingHoursFormState> {
-  await requireAuth();
+  const perm = await requirePermission(PERMISSIONS.AVAILABILITY_UPDATE);
+  if (perm.type === ActionResult.UNAUTHORIZED) {
+    return {
+      type: ActionResult.UNAUTHORIZED,
+      data: null,
+      message: perm.message,
+    };
+  }
+  if (perm.type === ActionResult.FORBIDDEN) {
+    return {
+      type: ActionResult.FORBIDDEN,
+      data: null,
+      message: perm.message,
+    };
+  }
 
   const rawInput = {
     courtUuid: formData.get('courtUuid'),
@@ -35,10 +53,7 @@ export async function updateOperatingHours(
 
   const data = parsed.data;
 
-  const oh = await prisma.operatingHours.findUnique({
-    where: { uuid },
-    select: { id: true, court: { select: { uuid: true } } },
-  });
+  const oh = await findOperatingHoursWithCourtUuid(uuid);
 
   if (!oh || oh.court.uuid !== data.courtUuid) {
     return {
@@ -49,43 +64,27 @@ export async function updateOperatingHours(
   }
 
   try {
-    await prisma.$transaction([
-      prisma.operatingHourSlot.deleteMany({
-        where: {
-          operatingHoursId: oh.id,
-          hour: { notIn: data.hours },
-        },
-      }),
-      ...(data.hours.length > 0
-        ? [
-            prisma.operatingHourSlot.createMany({
-              data: data.hours.map((hour) => ({
-                operatingHoursId: oh.id,
-                hour,
-              })),
-              skipDuplicates: true,
-            }),
-          ]
-        : []),
-      prisma.operatingHours.update({
-        where: { id: oh.id },
-        data: { closed: data.closed },
-      }),
-    ]);
+    await replaceOperatingHoursSlotsForAdmin({
+      operatingHoursId: oh.id,
+      hours: data.hours,
+      closed: data.closed,
+    });
   } catch (error) {
-    if (error instanceof UnauthorizedError) {
-      return { type: ActionResult.UNAUTHORIZED, message: 'Please log in to continue' };
-    }
-    if (error instanceof ForbiddenError) {
-      return { type: ActionResult.FORBIDDEN, message: error.message };
-    }
     console.error('updateOperatingHours failed:', error);
-    return { type: ActionResult.UNEXPECTED, message: 'An error occurred. Please try again.' };
+    return {
+      type: ActionResult.UNEXPECTED,
+      data: null,
+      message: 'An error occurred. Please try again.',
+    };
   }
 
-  revalidatePath('/admin/operating-hours');
-  revalidatePath('/cashier/pos');
-  revalidatePath('/cashier/bookings');
+  revalidatePath(ROUTES.ADMIN_OPERATING_HOURS);
+  revalidatePath(ROUTES.CASHIER_POS);
+  revalidatePath(ROUTES.CASHIER_BOOKINGS);
 
-  return { type: ActionResult.SUCCESS };
+  return {
+    type: ActionResult.SUCCESS,
+    data: null,
+    message: 'Operating hours updated.',
+  };
 }

@@ -1,8 +1,7 @@
 'use server';
 
 import { getReportOverview } from '@/services/report-service';
-import { ForbiddenError, UnauthorizedError } from '@/lib/errors';
-import { ActionResult } from '@/lib/utils/action-result';
+import { ActionResult } from '@/utils/action-result';
 import type { ReportOverview } from '@/services/report-service';
 
 export type ReportActionState =
@@ -16,15 +15,22 @@ export async function getReportOverviewAction(params: {
   to: string;
 }): Promise<ReportActionState> {
   try {
-    const data = await getReportOverview(params.from, params.to);
-    return { type: ActionResult.SUCCESS, data };
+    const result = await getReportOverview(params.from, params.to);
+    if ('type' in result) {
+      if (result.type === ActionResult.UNAUTHORIZED) {
+        return { type: ActionResult.UNAUTHORIZED, message: result.message };
+      }
+      if (result.type === ActionResult.FORBIDDEN) {
+        return { type: ActionResult.FORBIDDEN, message: result.message };
+      }
+      // `RequirePermissionResult.SUCCESS` shouldn't occur — parent layout already authenticated.
+      return {
+        type: ActionResult.UNEXPECTED,
+        message: 'An error occurred. Please try again.',
+      };
+    }
+    return { type: ActionResult.SUCCESS, data: result };
   } catch (error) {
-    if (error instanceof UnauthorizedError) {
-      return { type: ActionResult.UNAUTHORIZED, message: 'Session expired. Please sign in again.' };
-    }
-    if (error instanceof ForbiddenError) {
-      return { type: ActionResult.FORBIDDEN, message: "You don't have access to reports." };
-    }
     console.error('getReportOverviewAction failed:', error);
     return { type: ActionResult.UNEXPECTED, message: 'An error occurred. Please try again.' };
   }

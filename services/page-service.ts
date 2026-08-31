@@ -1,12 +1,18 @@
 import 'server-only';
 
 import { getSessionUserDTO, type SessionUserDTO } from '@/data/auth';
+export { getSessionUserDTO };
 import { getUserPermissions } from '@/data/permissions-dto';
-import { hasPermission } from '@/data/dto-helpers';
-import { can, requirePermission } from '@/services/permission-service';
-import { withErrorHandling } from '@/lib/queries/errors';
+import { hasPermission } from '@/utils/permissions';
+import {
+  can,
+  requirePermission,
+  type RequirePermissionResult,
+} from '@/services/permission-service';
 import {
   findActivePageByPath,
+  findActivePagesByPermissionKeyPrefix,
+  findActivePagesByPrefix,
   findAllActivePages,
   findAllPages,
   findPagesPaginated,
@@ -16,15 +22,17 @@ import type {
   PageNavByPath,
   PageNavDTO,
   PageRbacCapabilities,
-} from '@/lib/dto/page';
-import type { PermissionString } from '@/lib/auth/permissions-seed';
-import { PERMISSIONS } from '@/lib/auth/permissions-seed';
-import type { PaginatedResult } from '@/lib/types';
-import {
-  ForbiddenError,
-  NoMatchingPageError,
-  UnauthorizedError,
-} from '@/lib/errors';
+} from '@/types/page';
+import { PERMISSIONS } from '@/constants/permissions';
+import type { PaginatedResult } from '@/types/pagination';
+import { ActionResult } from '@/utils/action-result';
+import type {
+  SuccessResult,
+  UnauthorizedResult,
+  ForbiddenResult,
+  NoMatchingPageResult,
+  UnexpectedResult,
+} from '@/utils/action-result';
 
 /**
  * Page service — auth + business rules.
@@ -33,77 +41,135 @@ import {
  * (`getVisiblePagesForUser`), and RBAC capabilities
  * (`getPageRbacCapabilities`) live here. The DTO (`data/page-dto.ts`) is
  * pure data access — no auth, no throws.
- *
- * Permission keys. Keep these in sync with `auth_permission.key`.
  */
-const PAGE_KEYS = {
-  adminAll: 'pages.*' as PermissionString,
-  rbacAll: 'rbac.*' as PermissionString,
-} as const;
+
+export type PageAccessData = {
+  page: PageDTO;
+  user: SessionUserDTO;
+  perms: string[];
+};
 
 // ─────────────────────────────────────────────────────────────────────────────
 // Access gate
 // ─────────────────────────────────────────────────────────────────────────────
 
 /**
- * Pure data-access gate. Returns the matched page AND the session user on
- * success, so callers don't re-derive the session the gate already resolved.
- * Throws plain `Error` on deny — the caller (the protected layout) is
- * responsible for the actual HTTP redirect.
+ * Pure data-access gate. Returns a narrow union composed of shared
+ * per-branch result types — matching the shape of `getCustomerBookingsPageData`
+ * and other service functions.
  *
- * Throw contract (matched by `app/(protected)/layout.tsx`):
- *   - `'Unauthorized'` → caller redirects to per-prefix login.
- *   - `'No matching page'` → caller redirects to /forbidden.
- *   - `'Forbidden: missing permission "X"'` → caller redirects to /forbidden.
+ * Branch contract (matched by `app/(protected)/layout.tsx`):
+ *   - `SUCCESS`          → data: { page, user, perms }
+ *   - `UNAUTHORIZED`     → caller redirects to per-prefix login
+ *   - `NO_MATCHING_PAGE` → caller redirects to role dashboard; may carry `perms`
+ *   - `FORBIDDEN`        → caller redirects to /forbidden
  *
  * Check order (matches the project's "session before permission" pattern):
  *   1. Session check.
  *   2. Page check — exact `pathPattern` match against ACTIVE pages only.
  *      `pathPattern` is unique, so this is a single-row lookup; a missing
  *      row and a deactivated row are both treated as "no such page".
- *   3. Permission check via exact key match (`hasExactPermission`).
+ *   3. Permission check via exact key match (`hasPermission`).
  *
  * Invariant: callers must pass a pathname under a protected prefix
  * (`/admin/*`, `/staff/*`, `/customer/*`). The gate is only invoked from
  * `app/(protected)/layout.tsx`, which shares its matcher scope with
  * `proxy.ts`. Public paths are not gated.
  */
+export type RequirePageAccessResult =
+  | SuccessResult<PageAccessData>
+  | UnauthorizedResult
+  | NoMatchingPageResult<{ perms: string[] }>
+  | ForbiddenResult
+  | UnexpectedResult;
+
 export async function requirePageAccess(
   pathname: string
-): Promise<{ page: PageNavDTO; user: SessionUserDTO }> {
-  // 1. Session check (the project's "session before permission" pattern).
-  const user = await getSessionUserDTO();
-  if (!user) {
-    throw new UnauthorizedError();
-  }
+): Promise<RequirePageAccessResult> {
+  // ─── SIMULATION ──────────────────────────────────────────────────────────
+  // Uncomment ONE block below to force that result type, then comment it back
+  // out when done. Real logic lives in the `try` block further down.
+  //
+  // return {
+  //   type: ActionResult.SUCCESS,
+  //   data: { page: null as any, user: null as any, perms: [] },
+  //   message: 'simulated',
+  // };
+  // return {
+  //   type: ActionResult.UNAUTHORIZED,
+  //   data: null,
+  //   message: 'Simulated: please log in.',
+  // };
+  // return {
+  //   type: ActionResult.NO_MATCHING_PAGE,
+  //   data: { perms: [] },
+  //   message: 'Simulated: no active page matches this path.',
+  // };
+  // return {
+  //   type: ActionResult.FORBIDDEN,
+  //   data: null,
+  //   message: 'Simulated: missing permission.',
+  // };
+  // return {
+  //   type: ActionResult.UNEXPECTED,
+  //   data: null,
+  //   message: 'Simulated: unexpected error.',
+  // };
+  // ──────────────────────────────────────────────────────────────────────────
 
-  // 2. Page check. Single-row lookup — `pathPattern` is @unique, so loading
-  //    every active page to find one was unnecessary. The DTO also filters
-  //    `isActive`, so a deactivated page resolves to null and fails closed
-  //    through NoMatchingPageError, same as an unknown path.
-  const page = await findActivePageByPath(pathname);
-  if (!page) {
-    throw new NoMatchingPageError(pathname);
-  }
+  try {
+    // 1. Session check.
+    const user = await getSessionUserDTO();
 
-  // 3. Permission check. Exact key match — `page.requiredPermissionKey` is a
-  //    single concrete key, so no wildcard expansion is needed. Calls
-  //    `hasExactPermission` directly rather than `can()`, because `can()`
-  //    delegates to the wildcard-aware `hasPermission`
-  //    (permission-service.ts:33). `getUserPermissions` is cache()-wrapped
-  //    and already loaded for the sidebar, so this costs no extra query.
-  if (page.requiredPermissionKey) {
-    const key = page.requiredPermissionKey as PermissionString;
-    const perms = await getUserPermissions(user.id);
-    // hasExactPermission uses plain includes() — "pages.*" does not literally
-    // include "pages.courts", so wildcard grants are missed. Switch to
-    // hasPermission which walks prefix wildcards (e.g. "pages.*" satisfies "pages.courts").
-    if (!hasPermission(perms, key)) {
-      throw new ForbiddenError(`Forbidden: missing permission "${key}"`);
+    if (!user) {
+      return {
+        type: ActionResult.UNAUTHORIZED,
+        data: null,
+        message: 'Please log in.',
+      };
     }
-  }
 
-  return { page, user };
+    // 2. Permission check — `getUserPermissions` is `cache()`-wrapped.
+    const perms = await getUserPermissions(user.id);
+
+    // 3. Page check. Single-row lookup; `pathPattern` is @unique.
+    const page = await findActivePageByPath(pathname);
+
+    if (!page) {
+      return {
+        type: ActionResult.NO_MATCHING_PAGE,
+        data: { perms },
+        message: `No active page matches "${pathname}".`,
+      };
+    }
+
+    // 4. Capability check. Exact key match on `page.requiredPermissionKey`.
+    if (page.requiredPermissionKey) {
+      const key = page.requiredPermissionKey;
+      if (!hasPermission(perms, key)) {
+        return {
+          type: ActionResult.FORBIDDEN,
+          data: null,
+          message: `Missing permission "${key}".`,
+        };
+      }
+    }
+
+    return {
+      type: ActionResult.SUCCESS,
+      data: { page, user, perms },
+      message: 'Access granted.',
+    };
+  } catch (error) {
+    return {
+      type: ActionResult.UNEXPECTED,
+      data: null,
+      message:
+        error instanceof Error
+          ? error.message
+          : 'An unexpected error occurred.',
+    };
+  }
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -111,35 +177,144 @@ export async function requirePageAccess(
 // ─────────────────────────────────────────────────────────────────────────────
 
 /**
- * Sidebar helper: returns the active pages visible to the given user.
- * Used by the admin sidebar to render the nav.
+ * Sidebar helper: returns active pages visible to the given user, optionally
+ * scoped to a single path prefix (e.g. `/cashier`).
  *
- * Shares the same predicate as the gate (permission) so the sidebar
- * cannot drift from what the gate actually allows.
+ * Combines two filters:
+ *   1. Permission — same rule as the previous `getVisiblePagesForUser`:
+ *      a page appears iff the user has its required permission. Pages with
+ *      no `requiredPermissionKey` are hidden from all sidebars.
+ *   2. Prefix — when provided, restricts to pages whose `pathPattern` equals
+ *      the prefix or starts with `prefix + '/'`.
+ *
+ * Pass `prefix = undefined` for a global list (admin's case).
  */
-export async function getVisiblePagesForUser(userId: string | undefined) {
-  const pages = await findAllActivePages();
-
-  // Strict sidebar semantics: a page appears in the sidebar iff the user
-  // has its required permission. Pages with no `requiredPermissionKey`
-  // (null) are NOT shown to anyone — they remain reachable by direct URL
-  // through `requirePageAccess`, but the sidebar stops advertising them.
+export async function getSidebarPagesForUser(
+  userId: string | undefined,
+  prefix?: string
+): Promise<PageNavDTO[]> {
   if (!userId) return [];
 
-  const perms = await getUserPermissions(userId);
+  const [perms, pages] = await Promise.all([
+    getUserPermissions(userId),
+    prefix ? findActivePagesByPrefix(prefix) : findAllActivePages(),
+  ]);
 
   return pages.filter((p) => {
     if (!p.requiredPermissionKey) return false;
-    return hasPermission(perms, p.requiredPermissionKey as PermissionString);
+    return hasPermission(perms, p.requiredPermissionKey);
   });
+}
+
+/**
+ * Back-compat wrapper. Same as `getSidebarPagesForUser(id)` without prefix.
+ * Kept so existing callers (actions, admin Pages tab, anything we missed)
+ * don't break.
+ */
+export async function getVisiblePagesForUser(userId: string | undefined) {
+  return getSidebarPagesForUser(userId);
+}
+
+/**
+ * Sidebar helper (permission-namespace scoped): returns active pages
+ * whose `requiredPermissionKey` starts with the given prefix, further
+ * filtered by what the user can access.
+ *
+ * Use this instead of `getSidebarPagesForUser(userId, pathPrefix)` when
+ * the role layout wants the sidebar scope signal to be permission-based
+ * rather than URL-based.
+ *
+ * Mirrors the original `getSidebarPagesForUser` filter chain — pages
+ * with no `requiredPermissionKey` are hidden from all sidebars.
+ */
+type SidebarResult =
+  | SuccessResult<{ user: SessionUserDTO; pages: PageNavDTO[] }>
+  | UnauthorizedResult
+  | UnexpectedResult;
+
+export async function getSidebarPagesForUserByPermission(
+  permissionKeyPrefix: string
+): Promise<SidebarResult> {
+  // ─── SIMULATION ──────────────────────────────────────────────────────────
+  // Uncomment ONE block below to force that result type, then comment it back
+  // out when done. Real logic lives in the `try` block further down.
+  //
+  // return {
+  //   type: ActionResult.SUCCESS,
+  //   data: { user: null as any, pages: [] },
+  //   message: 'simulated',
+  // };
+  // return {
+  //   type: ActionResult.UNAUTHORIZED,
+  //   data: null,
+  //   message: 'Simulated: session expired before sidebar loaded.',
+  // };
+  // return {
+  //   type: ActionResult.UNEXPECTED,
+  //   data: null,
+  //   message: 'Simulated: sidebar fetch failed.',
+  // };
+  // ──────────────────────────────────────────────────────────────────────────
+
+  try {
+    const user = await getSessionUserDTO();
+    if (!user) {
+      // Defensive — parent layout should have gated this. Reachable only on
+      // contract drift (session expires between layout and sidebar fetch).
+      return {
+        type: ActionResult.UNAUTHORIZED,
+        data: null,
+        message: 'Session expired before sidebar could load.',
+      };
+    }
+
+    const [perms, pages] = await Promise.all([
+      getUserPermissions(user.id),
+      findActivePagesByPermissionKeyPrefix(permissionKeyPrefix),
+    ]);
+
+    const visible = pages.filter((p) => {
+      if (!p.requiredPermissionKey) return false;
+      return hasPermission(perms, p.requiredPermissionKey);
+    });
+
+    return {
+      type: ActionResult.SUCCESS,
+      data: { user, pages: visible },
+      message: 'Sidebar loaded.',
+    };
+  } catch (error) {
+    return {
+      type: ActionResult.UNEXPECTED,
+      data: null,
+      message:
+        error instanceof Error ? error.message : 'Failed to load sidebar.',
+    };
+  }
 }
 
 /**
  * Admin: full list of pages (for the Pages tab). Gated by `pages.*`.
  */
-export async function getAllPagesForAdmin(): Promise<PageDTO[]> {
-  await requirePermission(PAGE_KEYS.adminAll);
-  return findAllPages();
+export async function getAllPagesForAdmin(): Promise<
+  PageDTO[] | RequirePermissionResult
+> {
+  try {
+    const result = await requirePermission(PERMISSIONS.PAGES_ALL);
+    if (result.type !== ActionResult.SUCCESS) {
+      return result;
+    }
+    return findAllPages();
+  } catch (error) {
+    return {
+      type: ActionResult.UNEXPECTED,
+      data: null,
+      message:
+        error instanceof Error
+          ? `getAllPagesForAdmin: ${error.message}`
+          : 'An unexpected error occurred.',
+    };
+  }
 }
 
 /**
@@ -149,9 +324,12 @@ export async function getPagesForAdminPage(params: {
   page: number;
   pageSize: number;
   search?: string;
-}): Promise<PaginatedResult<PageDTO>> {
-  return withErrorHandling(async () => {
-    await requirePermission(PAGE_KEYS.adminAll);
+}): Promise<PaginatedResult<PageDTO> | RequirePermissionResult> {
+  try {
+    const result = await requirePermission(PERMISSIONS.PAGES_ALL);
+    if (result.type !== ActionResult.SUCCESS) {
+      return result;
+    }
     const { items, total } = await findPagesPaginated(params);
     return {
       items,
@@ -160,23 +338,53 @@ export async function getPagesForAdminPage(params: {
       pageSize: params.pageSize,
       totalPages: Math.max(1, Math.ceil(total / params.pageSize)),
     };
-  }, 'getPagesForAdminPage');
+  } catch (error) {
+    return {
+      type: ActionResult.UNEXPECTED,
+      data: null,
+      message:
+        error instanceof Error
+          ? `getPagesForAdminPage: ${error.message}`
+          : 'An unexpected error occurred.',
+    };
+  }
 }
 
 /**
  * Capabilities for managing the Pages tab (admin/RBAC).
  * Returns the user's ability to create / update / delete Page rows.
  */
+export type GetPageRbacCapabilitiesResult =
+  SuccessResult<PageRbacCapabilities> | RequirePermissionResult;
+
 export async function getPageRbacCapabilities(
   userId: string
-): Promise<PageRbacCapabilities> {
-  await requirePermission(PAGE_KEYS.rbacAll);
-  const [canCreate, canUpdate, canDelete] = await Promise.all([
-    can(userId, PERMISSIONS.RBAC_CREATE),
-    can(userId, PERMISSIONS.RBAC_UPDATE),
-    can(userId, PERMISSIONS.RBAC_DELETE),
-  ]);
-  return { canCreate, canUpdate, canDelete };
+): Promise<GetPageRbacCapabilitiesResult> {
+  try {
+    const result = await requirePermission(PERMISSIONS.RBAC_ALL);
+    if (result.type !== ActionResult.SUCCESS) {
+      return result;
+    }
+    const [canCreate, canUpdate, canDelete] = await Promise.all([
+      can(userId, PERMISSIONS.RBAC_CREATE),
+      can(userId, PERMISSIONS.RBAC_UPDATE),
+      can(userId, PERMISSIONS.RBAC_DELETE),
+    ]);
+    return {
+      type: ActionResult.SUCCESS,
+      data: { canCreate, canUpdate, canDelete },
+      message: 'Capabilities loaded.',
+    };
+  } catch (error) {
+    return {
+      type: ActionResult.UNEXPECTED,
+      data: null,
+      message:
+        error instanceof Error
+          ? `getPageRbacCapabilities: ${error.message}`
+          : 'An unexpected error occurred.',
+    };
+  }
 }
 
 /**

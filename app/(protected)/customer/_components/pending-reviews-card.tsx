@@ -11,7 +11,7 @@ interface PendingReviewsCardProps {
   /** Total count of distinct courts awaiting a review (past-completed bookings with no review yet). */
   count: number;
   /** The soonest court to review — drives the dialog's initial target. */
-  firstCourt?: { courtDbId: number; courtName: string } | null;
+  firstCourt?: { courtId: number; courtName: string; bookingId: string } | null;
   /** Path to navigate to after the review dialog reports success. */
   onReviewed?: () => void;
 }
@@ -40,6 +40,10 @@ export function PendingReviewsCard({
     }
   };
 
+  const handleOpenChange = () => {
+    setOpen(true);
+  };
+
   return (
     <Card>
       <CardHeader className="flex flex-row items-center justify-between pb-2">
@@ -53,7 +57,7 @@ export function PendingReviewsCard({
           <div className="text-3xl font-bold">{count}</div>
           <p className="mt-1 text-xs text-muted-foreground">
             {count === 0
-              ? 'No pending reviews — you\'re all caught up.'
+              ? "No pending reviews — you're all caught up."
               : count === 1
                 ? 'Court waiting for your review.'
                 : `Distinct courts waiting for your review.`}
@@ -63,7 +67,7 @@ export function PendingReviewsCard({
           <Button
             variant="default"
             size="sm"
-            onClick={() => setOpen(true)}
+            onClick={handleOpenChange}
             className="w-full"
           >
             <StarIcon className="size-4 mr-2" />
@@ -74,8 +78,9 @@ export function PendingReviewsCard({
           <ReviewDialog
             open={open}
             onOpenChange={setOpen}
-            courtDbId={firstCourt.courtDbId}
+            courtId={firstCourt.courtId}
             courtName={firstCourt.courtName}
+            bookingId={firstCourt.bookingId}
             onSubmitted={handleReviewed}
           />
         )}

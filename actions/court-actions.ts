@@ -1,8 +1,14 @@
 'use server';
 
-import { getSportTypeByUuid, getVenueByUuid } from '@/lib/queries/court';
-import { parseJsonStringArray } from '@/data/court-dto';
-import { prisma } from '@/lib/prisma';
+import {
+  getSportTypeByUuid,
+  getVenueByUuid,
+  parseJsonStringArray,
+  createCourtForAdmin,
+  updateCourtForAdmin,
+  findCourtImagesForAdmin,
+  deleteCourtForAdmin,
+} from '@/services/admin-court-service';
 import { revalidatePath } from 'next/cache';
 import { z } from 'zod';
 import {
@@ -10,40 +16,29 @@ import {
   parseCourtCoordinates,
   type CourtFormState,
   type CourtDeleteState,
-} from '@/lib/schemas/court-schema';
-import { requireAuth } from '@/actions/auth-actions';
-import { UnauthorizedError, ForbiddenError } from '@/lib/errors';
-import { ActionResult } from '@/lib/utils/action-result';
-import { saveFile, validateImage, deleteFile } from '@/lib/storage/upload';
-
-interface AddCourtData {
-  name: string;
-  sportTypeId: number;
-  venueId: number;
-  description: string;
-  pricePerHour: number;
-  images: string[];
-  amenities: string[];
-  rules: string[];
-  location: string;
-  coordinates?: { lat: number; lng: number };
-}
-
-interface UpdateCourtData {
-  name: string;
-  sportTypeId: number;
-  venueId: number;
-  description: string;
-  pricePerHour: number;
-  images: string[];
-  amenities: string[];
-  rules: string[];
-  location: string;
-  coordinates?: { lat: number; lng: number };
-}
+} from '@/app/(protected)/admin/courts/_schemas/court-schema';
+import { requirePermission } from '@/services/permission-service';
+import { AUTH_PERMISSIONS } from '@/constants/auth-permissions';
+import { ActionResult } from '@/utils/action-result';
+import { saveFile, validateImage, deleteFile } from '@/services/upload';
+import { ROUTES } from '@/constants/routes-paths';
 
 export async function addCourt(formData: FormData): Promise<CourtFormState> {
-  await requireAuth();
+  const perm = await requirePermission(AUTH_PERMISSIONS.ADMIN_ACCESS);
+  if (perm.type === ActionResult.UNAUTHORIZED) {
+    return {
+      type: ActionResult.UNAUTHORIZED,
+      data: null,
+      message: perm.message,
+    };
+  }
+  if (perm.type === ActionResult.FORBIDDEN) {
+    return {
+      type: ActionResult.FORBIDDEN,
+      data: null,
+      message: perm.message,
+    };
+  }
 
   const rawData = {
     name: formData.get('name'),
@@ -73,25 +68,25 @@ export async function addCourt(formData: FormData): Promise<CourtFormState> {
   const data = parsed.data;
 
   try {
-    const sportTypeDbRecord = await getSportTypeByUuid(data.sportTypeUuid);
-    if (!sportTypeDbRecord) {
+    const sportTypeRecord = await getSportTypeByUuid(data.sportTypeUuid);
+    if (!sportTypeRecord) {
       return {
         type: ActionResult.VALIDATION,
         message: 'Sport type not found',
         errors: { sportTypeUuid: ['Sport type not found'] },
       };
     }
-    const sportTypeId = sportTypeDbRecord.id;
+    const sportTypeId = sportTypeRecord.id;
 
-    const venueDbRecord = await getVenueByUuid(data.venueUuid);
-    if (!venueDbRecord) {
+    const venueRecord = await getVenueByUuid(data.venueUuid);
+    if (!venueRecord) {
       return {
         type: ActionResult.VALIDATION,
         message: 'Venue not found',
         errors: { venueUuid: ['Venue not found'] },
       };
     }
-    const venueId = venueDbRecord.id;
+    const venueId = venueRecord.id;
 
     const pricePerHour = parseFloat(data.pricePerHour);
 
@@ -100,14 +95,7 @@ export async function addCourt(formData: FormData): Promise<CourtFormState> {
     const rawJsonList = data.images;
     let parsedUrls: string[] = [];
     if (rawJsonList) {
-      try {
-        parsedUrls = JSON.parse(rawJsonList) as string[];
-      } catch {
-        parsedUrls = rawJsonList
-          .split(',')
-          .map((s) => s.trim())
-          .filter(Boolean);
-      }
+      parsedUrls = JSON.parse(rawJsonList) as string[];
     }
 
     const newUrls: string[] = [];
@@ -148,65 +136,43 @@ export async function addCourt(formData: FormData): Promise<CourtFormState> {
     const rules = data.rules ? data.rules.split(',').map((s) => s.trim()) : [];
     const coordinates = parseCourtCoordinates(data);
 
-    const DEFAULT_HOURS = Array.from({ length: 17 }, (_, i) => i + 6); // 6..22
-
-    const court = await prisma.court.create({
-      data: {
-        name: data.name,
-        sportTypeId,
-        venueId,
-        description: data.description,
-        pricePerHour,
-        images: JSON.stringify(images),
-        amenities: JSON.stringify(amenities),
-        rules: JSON.stringify(rules),
-        location: data.location,
-        ...(coordinates ? { coordinates: JSON.stringify(coordinates) } : {}),
-        operatingHours: {
-          create: [0, 1, 2, 3, 4, 5, 6].map((dayOfWeek) => ({
-            dayOfWeek,
-            closed: false,
-            slots: {
-              create: DEFAULT_HOURS.map((hour) => ({ hour })),
-            },
-          })),
-        },
-      },
-      include: { operatingHours: { include: { slots: true } } },
+    const court = await createCourtForAdmin({
+      name: data.name,
+      sportTypeId,
+      venueId,
+      description: data.description,
+      pricePerHour,
+      images,
+      amenities,
+      rules,
+      location: data.location,
+      coordinates,
     });
 
     if (court.operatingHours.length !== 7) {
       return {
         type: ActionResult.UNEXPECTED,
-        message: 'Court created with unexpected operating hours. Please contact support.',
+        data: null,
+        message:
+          'Court created with unexpected operating hours. Please contact support.',
       };
     }
 
-    revalidatePath('/admin/courts');
-    revalidatePath('/admin/operating-hours');
-    revalidatePath('/cashier/pos');
-    revalidatePath('/cashier/bookings');
+    revalidatePath(ROUTES.ADMIN_COURTS);
+    revalidatePath(ROUTES.ADMIN_OPERATING_HOURS);
+    revalidatePath(ROUTES.CASHIER_POS);
+    revalidatePath(ROUTES.CASHIER_BOOKINGS);
 
     return {
       type: ActionResult.SUCCESS,
-      court: { uuid: court.uuid, name: court.name },
+      data: { uuid: court.uuid, name: court.name },
+      message: `Court "${court.name}" created.`,
     };
   } catch (error) {
-    if (error instanceof UnauthorizedError) {
-      return {
-        type: ActionResult.UNAUTHORIZED,
-        message: 'Please log in to continue',
-      };
-    }
-    if (error instanceof ForbiddenError) {
-      return {
-        type: ActionResult.FORBIDDEN,
-        message: error.message,
-      };
-    }
     console.error('addCourt failed:', error);
     return {
       type: ActionResult.UNEXPECTED,
+      data: null,
       message: 'An error occurred. Please try again.',
     };
   }
@@ -216,7 +182,21 @@ export async function updateCourt(
   courtUuid: string,
   formData: FormData
 ): Promise<CourtFormState> {
-  await requireAuth();
+  const perm = await requirePermission(AUTH_PERMISSIONS.ADMIN_ACCESS);
+  if (perm.type === ActionResult.UNAUTHORIZED) {
+    return {
+      type: ActionResult.UNAUTHORIZED,
+      data: null,
+      message: perm.message,
+    };
+  }
+  if (perm.type === ActionResult.FORBIDDEN) {
+    return {
+      type: ActionResult.FORBIDDEN,
+      data: null,
+      message: perm.message,
+    };
+  }
 
   const rawData = {
     name: formData.get('name'),
@@ -246,25 +226,25 @@ export async function updateCourt(
   const data = parsed.data;
 
   try {
-    const sportTypeDbRecord = await getSportTypeByUuid(data.sportTypeUuid);
-    if (!sportTypeDbRecord) {
+    const sportTypeRecord = await getSportTypeByUuid(data.sportTypeUuid);
+    if (!sportTypeRecord) {
       return {
         type: ActionResult.VALIDATION,
         message: 'Sport type not found',
         errors: { sportTypeUuid: ['Sport type not found'] },
       };
     }
-    const sportTypeId = sportTypeDbRecord.id;
+    const sportTypeId = sportTypeRecord.id;
 
-    const venueDbRecord = await getVenueByUuid(data.venueUuid);
-    if (!venueDbRecord) {
+    const venueRecord = await getVenueByUuid(data.venueUuid);
+    if (!venueRecord) {
       return {
         type: ActionResult.VALIDATION,
         message: 'Venue not found',
         errors: { venueUuid: ['Venue not found'] },
       };
     }
-    const venueId = venueDbRecord.id;
+    const venueId = venueRecord.id;
 
     const pricePerHour = parseFloat(data.pricePerHour);
 
@@ -275,14 +255,7 @@ export async function updateCourt(
     const rawJsonList = data.images;
     let parsedUrls: string[] = [];
     if (rawJsonList) {
-      try {
-        parsedUrls = JSON.parse(rawJsonList) as string[];
-      } catch {
-        parsedUrls = rawJsonList
-          .split(',')
-          .map((s) => s.trim())
-          .filter(Boolean);
-      }
+      parsedUrls = JSON.parse(rawJsonList) as string[];
     }
 
     const newUrls: string[] = [];
@@ -311,10 +284,7 @@ export async function updateCourt(
     const images = [...existingImages, ...parsedUrls, ...newUrls];
 
     // Delete removed images from Cloudinary
-    const current = await prisma.court.findUnique({
-      where: { uuid: courtUuid },
-      select: { images: true },
-    });
+    const current = await findCourtImagesForAdmin(courtUuid);
     const currentImages = parseJsonStringArray(current?.images).filter(
       (u: string) => !images.includes(u)
     );
@@ -337,44 +307,31 @@ export async function updateCourt(
     const rules = data.rules ? data.rules.split(',').map((s) => s.trim()) : [];
     const coordinates = parseCourtCoordinates(data);
 
-    const court = await prisma.court.update({
-      where: { uuid: courtUuid },
-      data: {
-        name: data.name,
-        sportTypeId,
-        venueId,
-        description: data.description,
-        pricePerHour,
-        images: JSON.stringify(images),
-        amenities: JSON.stringify(amenities),
-        rules: JSON.stringify(rules),
-        location: data.location,
-        ...(coordinates ? { coordinates: JSON.stringify(coordinates) } : {}),
-      },
+    const court = await updateCourtForAdmin(courtUuid, {
+      name: data.name,
+      sportTypeId,
+      venueId,
+      description: data.description,
+      pricePerHour,
+      images,
+      amenities,
+      rules,
+      location: data.location,
+      coordinates,
     });
 
-    revalidatePath('/admin/courts');
+    revalidatePath(ROUTES.ADMIN_COURTS);
 
     return {
       type: ActionResult.SUCCESS,
-      court: { uuid: court.uuid, name: court.name },
+      data: { uuid: court.uuid, name: court.name },
+      message: `Court "${court.name}" updated.`,
     };
   } catch (error) {
-    if (error instanceof UnauthorizedError) {
-      return {
-        type: ActionResult.UNAUTHORIZED,
-        message: 'Please log in to continue',
-      };
-    }
-    if (error instanceof ForbiddenError) {
-      return {
-        type: ActionResult.FORBIDDEN,
-        message: error.message,
-      };
-    }
     console.error('updateCourt failed:', error);
     return {
       type: ActionResult.UNEXPECTED,
+      data: null,
       message: 'An error occurred. Please try again.',
     };
   }
@@ -383,41 +340,43 @@ export async function updateCourt(
 export async function deleteCourt(
   courtUuid: string
 ): Promise<CourtDeleteState> {
-  await requireAuth();
+  const perm = await requirePermission(AUTH_PERMISSIONS.ADMIN_ACCESS);
+  if (perm.type === ActionResult.UNAUTHORIZED) {
+    return {
+      type: ActionResult.UNAUTHORIZED,
+      data: null,
+      message: perm.message,
+    };
+  }
+  if (perm.type === ActionResult.FORBIDDEN) {
+    return {
+      type: ActionResult.FORBIDDEN,
+      data: null,
+      message: perm.message,
+    };
+  }
 
   try {
     // Fetch images before deleting the court so we can delete them from Cloudinary
-    const court = await prisma.court.findUnique({
-      where: { uuid: courtUuid },
-      select: { images: true },
-    });
+    const court = await findCourtImagesForAdmin(courtUuid);
 
     const urls = parseJsonStringArray(court?.images);
     await Promise.all(urls.map((u: string) => deleteFile(u).catch(() => {})));
 
-    await prisma.court.delete({
-      where: { uuid: courtUuid },
-    });
+    await deleteCourtForAdmin(courtUuid);
 
-    revalidatePath('/admin/courts');
+    revalidatePath(ROUTES.ADMIN_COURTS);
 
-    return { type: ActionResult.SUCCESS, uuid: courtUuid };
+    return {
+      type: ActionResult.SUCCESS,
+      data: { uuid: courtUuid },
+      message: 'Court deleted.',
+    };
   } catch (error) {
-    if (error instanceof UnauthorizedError) {
-      return {
-        type: ActionResult.UNAUTHORIZED,
-        message: 'Please log in to continue',
-      };
-    }
-    if (error instanceof ForbiddenError) {
-      return {
-        type: ActionResult.FORBIDDEN,
-        message: error.message,
-      };
-    }
     console.error('deleteCourt failed:', error);
     return {
       type: ActionResult.UNEXPECTED,
+      data: null,
       message: 'An error occurred. Please try again.',
     };
   }

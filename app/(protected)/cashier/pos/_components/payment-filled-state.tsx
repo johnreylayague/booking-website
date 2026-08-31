@@ -1,7 +1,10 @@
 'use client';
 
+import { PaymentMethod } from '@/prisma/generated/prisma/enums';
+import { PAYMENT_METHOD_LABELS } from '@/constants/booking';
+
 type Props = {
-  method: 'CASH' | 'GCASH' | 'MAYA' | 'CARD';
+  method: PaymentMethod;
   cashTendered?: number | null;
   cashChange?: number | null;
   paymentReference?: string | null;
@@ -15,26 +18,30 @@ export function PaymentFilledState({
   paymentReference,
   onOpenPayment,
 }: Props) {
-  const methodLabel = method === 'CASH' ? 'Cash' : method === 'GCASH' ? 'GCash' : method === 'MAYA' ? 'Maya' : 'Card';
+  const methodLabel = PAYMENT_METHOD_LABELS[method];
 
   return (
     <div className="flex flex-col gap-1">
       <p className="text-sm">
         <span className="font-medium">Method:</span> {methodLabel}
       </p>
-      {method === 'CASH' && cashTendered !== undefined && cashTendered !== null && (
-        <>
-          <p className="text-sm">
-            <span className="font-medium">Tendered:</span> ₱{cashTendered.toFixed(2)}
-          </p>
-          {cashChange !== undefined && cashChange !== null && (
+      {method === PaymentMethod.CASH &&
+        cashTendered !== undefined &&
+        cashTendered !== null && (
+          <>
             <p className="text-sm">
-              <span className="font-medium">Change:</span> ₱{cashChange.toFixed(2)}
+              <span className="font-medium">Tendered:</span> ₱
+              {cashTendered.toFixed(2)}
             </p>
-          )}
-        </>
-      )}
-      {method !== 'CASH' && paymentReference && (
+            {cashChange !== undefined && cashChange !== null && (
+              <p className="text-sm">
+                <span className="font-medium">Change:</span> ₱
+                {cashChange.toFixed(2)}
+              </p>
+            )}
+          </>
+        )}
+      {method !== PaymentMethod.CASH && paymentReference && (
         <p className="text-sm">
           <span className="font-medium">Ref:</span> {paymentReference}
         </p>
@@ -43,7 +50,7 @@ export function PaymentFilledState({
         type="button"
         onClick={onOpenPayment}
         data-testid="cashier-edit-payment-btn"
-        className="self-start p-0 h-auto text-sm font-medium text-blue-600 underline underline-offset-2 hover:text-blue-700"
+        className="self-start p-0 h-auto text-sm font-medium text-primary underline underline-offset-2 hover:text-primary/80"
       >
         Edit
       </button>

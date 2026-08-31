@@ -2,52 +2,20 @@
 
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
-import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip';
-import { getHourPhtFromTime, getCurrentPhtHour } from '@/lib/operating-hours';
+import {
+  Tooltip,
+  TooltipContent,
+  TooltipProvider,
+  TooltipTrigger,
+} from '@/components/ui/tooltip';
+import { getHourPhtFromTime } from '@/utils/operating-hours-pht';
+import { deriveStatus, outsideHoursReason } from '../_lib/derive-status';
+import type { CourtStatus } from '../_lib/derive-status';
 
-type CourtStatus = 'available' | 'booked' | 'in-use' | 'closed' | 'outside-hours';
-
-function deriveStatus(args: {
-  operatingHours: { availableHours: number[]; closed: boolean }[];
-  existingBookings: { startTime: Date; endTime: Date }[];
-  blockedSlots: { time: Date }[];
-}): CourtStatus {
-  const { operatingHours, existingBookings, blockedSlots } = args;
-  const oh = operatingHours[0];
-  if (!oh || oh.closed || oh.availableHours.length === 0) return 'closed';
-
-  const nowHour = getCurrentPhtHour();
-  const available = new Set(oh.availableHours);
-
-  // Outside operating hours
-  if (!available.has(nowHour)) return 'outside-hours';
-
-  // In-use check: now is inside any booking range
-  const isInUse = existingBookings.some((b) => {
-    const s = getHourPhtFromTime(b.startTime);
-    const e = getHourPhtFromTime(b.endTime);
-    return nowHour >= s && nowHour < e;
-  });
-  if (isInUse) return 'in-use';
-
-  // Count free hours
-  const bookedHours = new Set<number>();
-  existingBookings.forEach((b) => {
-    for (let h = getHourPhtFromTime(b.startTime); h < getHourPhtFromTime(b.endTime); h++) {
-      bookedHours.add(h);
-    }
-  });
-  const blockedHours = new Set<number>();
-  blockedSlots.forEach((b) => blockedHours.add(getHourPhtFromTime(b.time)));
-  let free = 0;
-  for (const h of oh.availableHours) {
-    if (!bookedHours.has(h) && !blockedHours.has(h)) free++;
-  }
-  if (free === 0) return 'booked';
-  return 'available';
-}
-
-const statusVariant: Record<CourtStatus, 'default' | 'secondary' | 'destructive' | 'outline'> = {
+const statusVariant: Record<
+  CourtStatus,
+  'default' | 'secondary' | 'destructive' | 'outline'
+> = {
   available: 'default',
   booked: 'outline',
   'in-use': 'secondary',
@@ -64,8 +32,6 @@ const statusLabel: Record<CourtStatus, string> = {
 };
 
 const closedReason = 'This court is closed today.';
-const outsideHoursReason = (firstHour: number): string =>
-  `Court opens at ${String(firstHour).padStart(2, '0')}:00.`;
 
 type CourtGridProps = {
   courts: {
@@ -93,8 +59,12 @@ export function CourtGrid({
     <TooltipProvider delay={0}>
       <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
         {courts.map((court) => {
-          const courtBookings = existingBookings.filter((b) => b.courtId === court.id);
-          const courtBlocked = blockedSlots.filter((b) => b.courtId === court.id);
+          const courtBookings = existingBookings.filter(
+            (b) => b.courtId === court.id
+          );
+          const courtBlocked = blockedSlots.filter(
+            (b) => b.courtId === court.id
+          );
 
           const status = deriveStatus({
             operatingHours: court.operatingHours,
@@ -110,10 +80,23 @@ export function CourtGrid({
             return acc + (e - s);
           }, 0);
           const blockedCount = courtBlocked.length;
-          const freeHours = Math.max(0, totalSlots - bookedCount - blockedCount);
+          const freeHours = Math.max(
+            0,
+            totalSlots - bookedCount - blockedCount
+          );
           const hasFreeHours = freeHours > 0;
 
           const isSelected = selectedCourtUuid === court.uuid;
+
+          const handleSelect = () => {
+            // Allow selection when the court is bookable at all today —
+            // `outside-hours` just means "venue isn't open right now",
+            // but later slots today can still be picked. `closed` and
+            // no-free-hours are genuinely unselectable.
+            if (status === 'closed') return;
+            if (!hasFreeHours) return;
+            onSelectCourt(court.uuid);
+          };
 
           const card = (
             <Card
@@ -126,15 +109,7 @@ export function CourtGrid({
                     : ''
               }
               aria-disabled={!hasFreeHours}
-              onClick={() => {
-                // Allow selection when the court is bookable at all today —
-                // `outside-hours` just means "venue isn't open right now",
-                // but later slots today can still be picked. `closed` and
-                // no-free-hours are genuinely unselectable.
-                if (status === 'closed') return;
-                if (!hasFreeHours) return;
-                onSelectCourt(court.uuid);
-              }}
+              onClick={handleSelect}
             >
               <CardHeader className="pb-2">
                 <div className="flex items-start justify-between gap-2">
@@ -169,7 +144,11 @@ export function CourtGrid({
             </Card>
           );
 
-          if (status === 'closed' || status === 'outside-hours' || !hasFreeHours) {
+          if (
+            status === 'closed' ||
+            status === 'outside-hours' ||
+            !hasFreeHours
+          ) {
             const reason =
               status === 'closed'
                 ? closedReason

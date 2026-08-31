@@ -1,6 +1,6 @@
-'use client';
+﻿'use client';
 
-import { useMemo, useState, useTransition } from 'react';
+import { useMemo, useState } from 'react';
 import { useForm, Controller, type Resolver } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { PlusIcon, Loader2 } from 'lucide-react';
@@ -33,12 +33,13 @@ import {
   type PageFormData,
   type PageUpdateData,
   type PageFormState,
-} from '@/lib/schemas/page-schema';
-import { addPage, updatePage } from '@/actions/rbac/page-actions';
-import { showSuccessToast, showErrorToast } from '@/lib/utils/toast-utils';
-import { PAGE_ICONS, getPageIcon } from '@/lib/icons/page-icons';
-import type { PageDTO } from '@/lib/dto/page';
-import type { PermissionOption } from '@/lib/dto/rbac';
+} from '@/app/(protected)/admin/pages/_schemas/page-schema';
+import { addPage, updatePage } from '@/actions/page-actions';
+import { ActionResult } from '@/utils/action-result';
+import { showSuccessToast, showErrorToast } from '@/utils/toast-utils';
+import { PAGE_ICONS, getPageIcon } from '@/utils/page-icons';
+import type { PageDTO } from '@/types/page';
+import type { PermissionOption } from '@/types/rbac';
 
 interface PageFormDialogProps {
   mode: 'add' | 'edit';
@@ -49,9 +50,12 @@ interface PageFormDialogProps {
   permissionsLookup: PermissionOption[];
 }
 
-export function PageFormDialog({ mode, page, permissionsLookup }: PageFormDialogProps) {
+export function PageFormDialog({
+  mode,
+  page,
+  permissionsLookup,
+}: PageFormDialogProps) {
   const [open, setOpen] = useState(false);
-  const [isPending, startTransition] = useTransition();
   const isAdd = mode === 'add';
 
   // Mirrors the item shape used by the /admin/rbac permissions modal
@@ -61,17 +65,19 @@ export function PageFormDialog({ mode, page, permissionsLookup }: PageFormDialog
   // server action already exchange keys, so this avoids any id↔key mapping.
   const permissionItems: AssignmentItem[] = useMemo(
     () =>
-      permissionsLookup.map((p) => ({
-        id: p.key,
-        label: `${p.resource}.${p.action}`,
-        secondary: p.key,
-        group: p.resource,
-      })),
+      permissionsLookup.map((p) => {
+        return {
+          id: p.key,
+          label: `${p.resource}.${p.action}`,
+          secondary: p.key,
+          group: p.resource,
+        };
+      }),
     [permissionsLookup]
   );
 
   // Single source of truth for icon choices: derives from PAGE_ICONS so
-  // adding a new key to lib/icons/page-icons.ts automatically appears
+  // adding a new key to lib/utils/page-icons.ts automatically appears
   // in the dropdown.
   const iconOptions = useMemo(() => Object.keys(PAGE_ICONS), []);
 
@@ -104,36 +110,8 @@ export function PageFormDialog({ mode, page, permissionsLookup }: PageFormDialog
     },
   });
 
-  const handleResult = (
-    result: PageFormState,
-    setError: (k: string, v: { type: string; message: string }) => void,
-    resetFn: () => void
-  ) => {
-    if (result?.success) {
-      showSuccessToast(result.message);
-      setOpen(false);
-      resetFn();
-      return;
-    }
-    if (result && !result.success) {
-      let applied = false;
-      for (const [key, messages] of Object.entries(result.errors ?? {})) {
-        if (!messages?.length) continue;
-        if (key === 'form') {
-          showErrorToast(messages.join(' '));
-          continue;
-        }
-        setError(key, { type: 'server', message: messages.join(' ') });
-        applied = true;
-      }
-      if (!applied && !result.errors?.form) showErrorToast('Unexpected error.');
-    } else {
-      showErrorToast('Unexpected response.');
-    }
-  };
-
-  const onAddSubmit = addForm.handleSubmit((data) => {
-    startTransition(async () => {
+  const onAddSubmit = addForm.handleSubmit(async (data) => {
+    try {
       const fd = new FormData();
       fd.set('pathPattern', data.pathPattern);
       fd.set('displayName', data.displayName);
@@ -143,14 +121,55 @@ export function PageFormDialog({ mode, page, permissionsLookup }: PageFormDialog
       fd.set('sortOrder', String(data.sortOrder));
       fd.set('isActive', data.isActive ? 'true' : 'false');
       fd.set('icon', data.icon ?? '');
-      const result = await addPage(fd);
-      handleResult(result, addForm.setError as never, () => addForm.reset());
-    });
+      const result: PageFormState = await addPage(fd);
+
+      if (result.type === ActionResult.SUCCESS) {
+        showSuccessToast('Page saved successfully.');
+        setOpen(false);
+        addForm.reset();
+        return;
+      }
+      if (result.type === ActionResult.VALIDATION) {
+        let applied = false;
+        for (const [key, messages] of Object.entries(result.errors ?? {})) {
+          if (!messages?.length) continue;
+          if (key === 'form') {
+            showErrorToast(messages.join(' '));
+            continue;
+          }
+          addForm.setError(key as keyof PageFormData, {
+            type: 'server',
+            message: messages.join(' '),
+          });
+          applied = true;
+        }
+        if (!applied && !result.errors?.form) showErrorToast(result.message);
+        return;
+      }
+      if (result.type === ActionResult.UNAUTHORIZED) {
+        showErrorToast(result.message);
+        return;
+      }
+      if (result.type === ActionResult.FORBIDDEN) {
+        showErrorToast(result.message);
+        return;
+      }
+      if (result.type === ActionResult.UNEXPECTED) {
+        showErrorToast(
+          result.message ?? 'An unexpected error occurred. Please try again.'
+        );
+        return;
+      }
+    } catch (error) {
+      showErrorToast(
+        (error as Error)?.message ?? 'Action failed. Please try again.'
+      );
+    }
   });
 
-  const onEditSubmit = editForm.handleSubmit((data) => {
+  const onEditSubmit = editForm.handleSubmit(async (data) => {
     if (!page) return;
-    startTransition(async () => {
+    try {
       const fd = new FormData();
       fd.set('displayName', data.displayName);
       fd.set('description', data.description ?? '');
@@ -159,9 +178,50 @@ export function PageFormDialog({ mode, page, permissionsLookup }: PageFormDialog
       fd.set('sortOrder', String(data.sortOrder));
       fd.set('isActive', data.isActive ? 'true' : 'false');
       fd.set('icon', data.icon ?? '');
-      const result = await updatePage(page.id, fd);
-      handleResult(result, editForm.setError as never, () => {});
-    });
+      const result: PageFormState = await updatePage(page.id, fd);
+
+      if (result.type === ActionResult.SUCCESS) {
+        showSuccessToast('Page saved successfully.');
+        setOpen(false);
+        editForm.reset();
+        return;
+      }
+      if (result.type === ActionResult.VALIDATION) {
+        let applied = false;
+        for (const [key, messages] of Object.entries(result.errors ?? {})) {
+          if (!messages?.length) continue;
+          if (key === 'form') {
+            showErrorToast(messages.join(' '));
+            continue;
+          }
+          editForm.setError(key as keyof PageUpdateData, {
+            type: 'server',
+            message: messages.join(' '),
+          });
+          applied = true;
+        }
+        if (!applied && !result.errors?.form) showErrorToast(result.message);
+        return;
+      }
+      if (result.type === ActionResult.UNAUTHORIZED) {
+        showErrorToast(result.message);
+        return;
+      }
+      if (result.type === ActionResult.FORBIDDEN) {
+        showErrorToast(result.message);
+        return;
+      }
+      if (result.type === ActionResult.UNEXPECTED) {
+        showErrorToast(
+          result.message ?? 'An unexpected error occurred. Please try again.'
+        );
+        return;
+      }
+    } catch (error) {
+      showErrorToast(
+        (error as Error)?.message ?? 'Action failed. Please try again.'
+      );
+    }
   });
 
   return (
@@ -205,7 +265,9 @@ export function PageFormDialog({ mode, page, permissionsLookup }: PageFormDialog
                     placeholder="/admin/example or /api/users/*"
                     aria-invalid={fieldState.invalid}
                   />
-                  {fieldState.invalid && <FieldError errors={[fieldState.error]} />}
+                  {fieldState.invalid && (
+                    <FieldError errors={[fieldState.error]} />
+                  )}
                 </Field>
               )}
             />
@@ -222,7 +284,9 @@ export function PageFormDialog({ mode, page, permissionsLookup }: PageFormDialog
                     placeholder="Example"
                     aria-invalid={fieldState.invalid}
                   />
-                  {fieldState.invalid && <FieldError errors={[fieldState.error]} />}
+                  {fieldState.invalid && (
+                    <FieldError errors={[fieldState.error]} />
+                  )}
                 </Field>
               )}
             />
@@ -275,7 +339,9 @@ export function PageFormDialog({ mode, page, permissionsLookup }: PageFormDialog
                       })}
                     </SelectContent>
                   </Select>
-                  {fieldState.invalid && <FieldError errors={[fieldState.error]} />}
+                  {fieldState.invalid && (
+                    <FieldError errors={[fieldState.error]} />
+                  )}
                 </Field>
               )}
             />
@@ -294,7 +360,9 @@ export function PageFormDialog({ mode, page, permissionsLookup }: PageFormDialog
                     onChange={(e) => field.onChange(Number(e.target.value))}
                     aria-invalid={fieldState.invalid}
                   />
-                  {fieldState.invalid && <FieldError errors={[fieldState.error]} />}
+                  {fieldState.invalid && (
+                    <FieldError errors={[fieldState.error]} />
+                  )}
                 </Field>
               )}
             />
@@ -312,7 +380,9 @@ export function PageFormDialog({ mode, page, permissionsLookup }: PageFormDialog
                     placeholder="What is this page for?"
                     aria-invalid={fieldState.invalid}
                   />
-                  {fieldState.invalid && <FieldError errors={[fieldState.error]} />}
+                  {fieldState.invalid && (
+                    <FieldError errors={[fieldState.error]} />
+                  )}
                 </Field>
               )}
             />
@@ -322,7 +392,9 @@ export function PageFormDialog({ mode, page, permissionsLookup }: PageFormDialog
               control={addForm.control}
               render={({ field, fieldState }) => (
                 <Field orientation="vertical" data-invalid={fieldState.invalid}>
-                  <FieldLabel htmlFor={field.name}>Required permission</FieldLabel>
+                  <FieldLabel htmlFor={field.name}>
+                    Required permission
+                  </FieldLabel>
                   <CheckboxAssignmentList
                     items={permissionItems}
                     selectionMode="single"
@@ -331,7 +403,9 @@ export function PageFormDialog({ mode, page, permissionsLookup }: PageFormDialog
                     searchPlaceholder="Search permissions…"
                     description="Pick one permission, or leave empty for no gate."
                   />
-                  {fieldState.invalid && <FieldError errors={[fieldState.error]} />}
+                  {fieldState.invalid && (
+                    <FieldError errors={[fieldState.error]} />
+                  )}
                 </Field>
               )}
             />
@@ -351,7 +425,9 @@ export function PageFormDialog({ mode, page, permissionsLookup }: PageFormDialog
                       <SelectItem value="API">API</SelectItem>
                     </SelectContent>
                   </Select>
-                  {fieldState.invalid && <FieldError errors={[fieldState.error]} />}
+                  {fieldState.invalid && (
+                    <FieldError errors={[fieldState.error]} />
+                  )}
                 </Field>
               )}
             />
@@ -361,12 +437,12 @@ export function PageFormDialog({ mode, page, permissionsLookup }: PageFormDialog
                 type="button"
                 variant="outline"
                 onClick={() => setOpen(false)}
-                disabled={isPending}
+                disabled={addForm.formState.isSubmitting}
               >
                 Cancel
               </Button>
-              <Button type="submit" disabled={isPending}>
-                {isPending ? (
+              <Button type="submit" disabled={addForm.formState.isSubmitting}>
+                {addForm.formState.isSubmitting ? (
                   <>
                     <Loader2 className="size-4 mr-2 animate-spin" />
                     Adding…
@@ -402,7 +478,9 @@ export function PageFormDialog({ mode, page, permissionsLookup }: PageFormDialog
                     id={field.name}
                     aria-invalid={fieldState.invalid}
                   />
-                  {fieldState.invalid && <FieldError errors={[fieldState.error]} />}
+                  {fieldState.invalid && (
+                    <FieldError errors={[fieldState.error]} />
+                  )}
                 </Field>
               )}
             />
@@ -454,7 +532,9 @@ export function PageFormDialog({ mode, page, permissionsLookup }: PageFormDialog
                       })}
                     </SelectContent>
                   </Select>
-                  {fieldState.invalid && <FieldError errors={[fieldState.error]} />}
+                  {fieldState.invalid && (
+                    <FieldError errors={[fieldState.error]} />
+                  )}
                 </Field>
               )}
             />
@@ -472,7 +552,9 @@ export function PageFormDialog({ mode, page, permissionsLookup }: PageFormDialog
                     onChange={(e) => field.onChange(Number(e.target.value))}
                     aria-invalid={fieldState.invalid}
                   />
-                  {fieldState.invalid && <FieldError errors={[fieldState.error]} />}
+                  {fieldState.invalid && (
+                    <FieldError errors={[fieldState.error]} />
+                  )}
                 </Field>
               )}
             />
@@ -489,7 +571,9 @@ export function PageFormDialog({ mode, page, permissionsLookup }: PageFormDialog
                     id={field.name}
                     aria-invalid={fieldState.invalid}
                   />
-                  {fieldState.invalid && <FieldError errors={[fieldState.error]} />}
+                  {fieldState.invalid && (
+                    <FieldError errors={[fieldState.error]} />
+                  )}
                 </Field>
               )}
             />
@@ -499,7 +583,9 @@ export function PageFormDialog({ mode, page, permissionsLookup }: PageFormDialog
               control={editForm.control}
               render={({ field, fieldState }) => (
                 <Field orientation="vertical" data-invalid={fieldState.invalid}>
-                  <FieldLabel htmlFor={field.name}>Required permission</FieldLabel>
+                  <FieldLabel htmlFor={field.name}>
+                    Required permission
+                  </FieldLabel>
                   <CheckboxAssignmentList
                     items={permissionItems}
                     selectionMode="single"
@@ -508,7 +594,9 @@ export function PageFormDialog({ mode, page, permissionsLookup }: PageFormDialog
                     searchPlaceholder="Search permissions…"
                     description="Pick one permission, or leave empty for no gate."
                   />
-                  {fieldState.invalid && <FieldError errors={[fieldState.error]} />}
+                  {fieldState.invalid && (
+                    <FieldError errors={[fieldState.error]} />
+                  )}
                 </Field>
               )}
             />
@@ -528,7 +616,9 @@ export function PageFormDialog({ mode, page, permissionsLookup }: PageFormDialog
                       <SelectItem value="API">API</SelectItem>
                     </SelectContent>
                   </Select>
-                  {fieldState.invalid && <FieldError errors={[fieldState.error]} />}
+                  {fieldState.invalid && (
+                    <FieldError errors={[fieldState.error]} />
+                  )}
                 </Field>
               )}
             />
@@ -538,12 +628,12 @@ export function PageFormDialog({ mode, page, permissionsLookup }: PageFormDialog
                 type="button"
                 variant="outline"
                 onClick={() => setOpen(false)}
-                disabled={isPending}
+                disabled={editForm.formState.isSubmitting}
               >
                 Cancel
               </Button>
-              <Button type="submit" disabled={isPending}>
-                {isPending ? (
+              <Button type="submit" disabled={editForm.formState.isSubmitting}>
+                {editForm.formState.isSubmitting ? (
                   <>
                     <Loader2 className="size-4 mr-2 animate-spin" />
                     Saving…

@@ -1,9 +1,9 @@
 'use client';
 
 import { useForm, Controller } from 'react-hook-form';
-import { useTransition } from 'react';
 import { zodResolver } from '@hookform/resolvers/zod';
-import { showErrorToast, showSuccessToast } from '@/lib/utils/toast-utils';
+import { showErrorToast, showSuccessToast } from '@/utils/toast-utils';
+import { ActionResult } from '@/utils/action-result';
 import { addVenue } from '@/actions/venue-actions';
 import {
   venueFormSchema,
@@ -19,61 +19,56 @@ interface AddVenueFormProps {
 }
 
 export function AddVenueForm({ onSuccess }: AddVenueFormProps) {
-  const { handleSubmit, control, setError } = useForm<VenueFormData>({
-    resolver: zodResolver(venueFormSchema),
-    defaultValues: {
-      name: '',
-      address: '',
-      location: '',
-      coordinates: '',
-    },
-  });
-
-  const [isPending, startTransition] = useTransition();
+  const { handleSubmit, control, setError, formState } = useForm<VenueFormData>(
+    {
+      resolver: zodResolver(venueFormSchema),
+      defaultValues: {
+        name: '',
+        address: '',
+        location: '',
+        coordinates: '',
+      },
+    }
+  );
 
   const onSubmit = handleSubmit(async (data: VenueFormData) => {
     try {
-      startTransition(async () => {
-        const result = await addVenue(data);
+      const result = await addVenue(data);
 
-        if (result.type === 'success') {
-          showSuccessToast(`Venue ${result.venue.name} created`);
-          onSuccess?.();
-          return;
-        }
+      if (result.type === ActionResult.SUCCESS) {
+        showSuccessToast(`Venue ${result.data.venue.name} created`);
+        onSuccess?.();
+        return;
+      }
 
-        if (result.type === 'validation') {
-          Object.entries(result.errors).forEach(([field, messages]) => {
-            if (Array.isArray(messages)) {
-              messages.forEach((message) => {
-                setError(field as keyof VenueFormData, {
-                  message,
-                  type: 'server',
-                });
+      if (result.type === ActionResult.VALIDATION) {
+        Object.entries(result.errors).forEach(([field, messages]) => {
+          if (Array.isArray(messages)) {
+            messages.forEach((message) => {
+              setError(field as keyof VenueFormData, {
+                message,
+                type: 'server',
               });
-            }
-          });
-          return;
-        }
+            });
+          }
+        });
+        return;
+      }
 
-        if (result.type === 'unauthorized') {
-          showErrorToast(result.message);
-          return;
-        }
+      if (result.type === ActionResult.UNAUTHORIZED) {
+        showErrorToast(result.message);
+        return;
+      }
 
-        if (result.type === 'forbidden') {
-          showErrorToast(result.message);
-          return;
-        }
-
-        if (result.type === 'unexpected') {
-          showErrorToast(result.message);
-          return;
-        }
-      });
+      if (result.type === ActionResult.UNEXPECTED) {
+        showErrorToast(result.message);
+        return;
+      }
     } catch (error) {
       showErrorToast(
-        error instanceof Error ? error.message : 'Action failed. Please try again.'
+        error instanceof Error
+          ? error.message
+          : 'Action failed. Please try again.'
       );
     }
   });
@@ -156,8 +151,8 @@ export function AddVenueForm({ onSuccess }: AddVenueFormProps) {
       />
 
       <div className="flex justify-end gap-2 pt-4">
-        <Button type="submit" disabled={isPending}>
-          {isPending ? (
+        <Button type="submit" disabled={formState.isSubmitting}>
+          {formState.isSubmitting ? (
             <>
               <Loader2 className="mr-2 size-4 animate-spin" />
               Adding...

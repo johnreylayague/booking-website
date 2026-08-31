@@ -1,18 +1,22 @@
 'use client';
 
-import { useMemo, useState, useTransition } from 'react';
+import { useState, useTransition } from 'react';
 import { useRouter } from 'next/navigation';
 import { CourtGrid } from './court-grid';
 import { TimeSlotPicker } from './time-slot-picker';
 import { InlineSelectionSummary } from './inline-selection-summary';
 import { CheckoutCard } from './checkout-card';
-import { WalkInDialog } from './modals/walk-in-dialog';
-import { PaymentDialog } from './modals/payment-dialog';
+import { WalkInDialog } from './walk-in-dialog';
+import { PaymentDialog } from './payment-dialog';
 import { createCashierBooking } from '@/actions/cashier-booking-actions';
-import { showSuccessToast, showErrorToast } from '@/lib/utils/toast-utils';
-import { getHourPhtFromTime, getCurrentPhtHour } from '@/lib/operating-hours';
-import { ActionResult } from '@/lib/utils/action-result';
-import type { PaymentFormData } from '@/lib/schemas/cashier-booking-schema';
+import { showSuccessToast, showErrorToast } from '@/utils/toast-utils';
+import {
+  getHourPhtFromTime,
+  getCurrentPhtHour,
+} from '@/utils/operating-hours-pht';
+import { ActionResult } from '@/utils/action-result';
+import type { PaymentFormData } from '@/app/(protected)/cashier/pos/_schemas/cashier-booking-schema';
+import { pad2 } from '@/utils/number-format';
 import type { CashierTodaySnapshot } from '@/data/cashier-booking-dto';
 
 type Props = {
@@ -23,16 +27,22 @@ type Props = {
 type Customer =
   | {
       kind: 'user';
-      data: { id: number; uuid: string; fullName: string; phoneNumber: string | null };
+      data: {
+        id: number;
+        uuid: string;
+        fullName: string;
+        phoneNumber: string | null;
+      };
     }
   | {
       kind: 'walkIn';
-      data: { id: number; uuid: string; fullName: string; phoneNumber: string | null };
+      data: {
+        id: number;
+        uuid: string;
+        fullName: string;
+        phoneNumber: string | null;
+      };
     };
-
-function pad(n: number): string {
-  return String(n).padStart(2, '0');
-}
 
 export function CashierDashboardClient({ snapshot }: Props) {
   const router = useRouter();
@@ -48,23 +58,20 @@ export function CashierDashboardClient({ snapshot }: Props) {
     null
   );
 
-  const selectedCourt = useMemo(
-    () => snapshot.courts.find((c) => c.uuid === selectedCourtUuid) ?? null,
-    [snapshot.courts, selectedCourtUuid]
+  const nowPhtHour = getCurrentPhtHour();
+
+  const selectedCourt =
+    snapshot.courts.find((c) => c.uuid === selectedCourtUuid) ?? null;
+
+  const courtBookings = snapshot.existingBookings.filter(
+    (b) => b.courtId === selectedCourt?.id
   );
 
-  const courtBookings = useMemo(
-    () =>
-      snapshot.existingBookings.filter((b) => b.courtId === selectedCourt?.id),
-    [snapshot.existingBookings, selectedCourt]
+  const courtBlocked = snapshot.blockedSlots.filter(
+    (b) => b.courtId === selectedCourt?.id
   );
 
-  const courtBlocked = useMemo(
-    () => snapshot.blockedSlots.filter((b) => b.courtId === selectedCourt?.id),
-    [snapshot.blockedSlots, selectedCourt]
-  );
-
-  const bookedHours = useMemo(() => {
+  const bookedHours = (() => {
     const set = new Set<number>();
     courtBookings.forEach((b) => {
       for (
@@ -76,22 +83,21 @@ export function CashierDashboardClient({ snapshot }: Props) {
       }
     });
     return set;
-  }, [courtBookings]);
+  })();
 
-  const blockedHours = useMemo(() => {
+  const blockedHours = (() => {
     const set = new Set<number>();
     courtBlocked.forEach((b) => set.add(getHourPhtFromTime(b.time)));
     return set;
-  }, [courtBlocked]);
+  })();
 
-  const nowPhtHour = getCurrentPhtHour();
-  const pastHours = useMemo(() => {
+  const pastHours = (() => {
     const set = new Set<number>();
     for (let h = 0; h < nowPhtHour; h++) set.add(h);
     return set;
-  }, [nowPhtHour]);
+  })();
 
-  const allClosedNow = useMemo(() => {
+  const allClosedNow = (() => {
     if (snapshot.courts.length === 0) return false;
     return snapshot.courts.every((c) => {
       const oh = c.operatingHours[0];
@@ -99,13 +105,42 @@ export function CashierDashboardClient({ snapshot }: Props) {
       const available = new Set(oh.availableHours);
       return !available.has(nowPhtHour);
     });
-  }, [snapshot.courts, nowPhtHour]);
+  })();
 
   const operatingHours = selectedCourt?.operatingHours[0];
 
   const canConfirm = Boolean(
     selectedCourt && selectedHours.length && customer && payment
   );
+
+  const customerForCheckout = customer
+    ? customer.kind === 'user'
+      ? {
+          type: 'registered' as const,
+          fullName: customer.data.fullName,
+          phoneNumber: customer.data.phoneNumber,
+        }
+      : {
+          type: 'walkin' as const,
+          fullName: customer.data.fullName,
+          phoneNumber: customer.data.phoneNumber,
+        }
+    : null;
+
+  const paymentForCheckout = payment
+    ? payment.method === 'CASH'
+      ? {
+          method: 'CASH' as const,
+          cashTendered: Number(payment.cashTendered),
+          cashChange:
+            Number(payment.cashTendered) -
+            Number(selectedCourt?.pricePerHour ?? 0) * selectedHours.length,
+        }
+      : {
+          method: payment.method,
+          paymentReference: payment.paymentReference ?? '',
+        }
+    : null;
 
   const bookingForPayment =
     selectedCourt && selectedHours.length > 0
@@ -116,8 +151,8 @@ export function CashierDashboardClient({ snapshot }: Props) {
           return {
             courtName: selectedCourt.name,
             date: snapshot.date,
-            startTime: `${pad(earliest)}:00`,
-            endTime: `${pad(latest + 1)}:00`,
+            startTime: `${pad2(earliest)}:00`,
+            endTime: `${pad2(latest + 1)}:00`,
             duration: selectedHours.length,
             ratePerHour: Number(selectedCourt.pricePerHour),
           };
@@ -204,27 +239,30 @@ export function CashierDashboardClient({ snapshot }: Props) {
         });
 
         if (result.type === ActionResult.SUCCESS) {
-          showSuccessToast(
-            `Booking ${result.booking.referenceNumber} confirmed`
-          );
+          showSuccessToast(`Booking ${result.data.referenceNumber} confirmed`);
           setSelectedCourtUuid(null);
           setSelectedHours([]);
           setCustomer(null);
           setPayment(null);
           router.refresh();
-        } else if (
+        }
+        if (
           result.type === ActionResult.VALIDATION ||
           result.type === ActionResult.UNEXPECTED
         ) {
           showErrorToast(result.message);
-        } else if (result.type === ActionResult.CONFLICT) {
+        }
+        if (result.type === ActionResult.CONFLICT) {
           showErrorToast(result.message);
           const conflicting = new Set(
-            (result.conflictingHours ?? []).map((h) => Number(h.split(':')[0]))
+            (result.errors.conflictingHours ?? []).map((h: string) =>
+              Number(h.split(':')[0])
+            )
           );
           setSelectedHours((prev) => prev.filter((h) => !conflicting.has(h)));
           router.refresh();
-        } else if (result.type === ActionResult.OUT_OF_HOURS) {
+        }
+        if (result.type === ActionResult.OUT_OF_HOURS) {
           showErrorToast(result.message);
           setSelectedHours([]);
           router.refresh();
@@ -248,8 +286,8 @@ export function CashierDashboardClient({ snapshot }: Props) {
               data-testid="cashier-all-closed-banner"
               className="rounded-md border border-dashed border-border bg-muted/30 px-4 py-3 text-sm text-muted-foreground"
             >
-              All courts are currently outside operating hours. New bookings will
-              be rejected until the venue opens.
+              All courts are currently outside operating hours. New bookings
+              will be rejected until the venue opens.
             </div>
           )}
           <CourtGrid
@@ -281,38 +319,8 @@ export function CashierDashboardClient({ snapshot }: Props) {
         </div>
         <aside className="lg:sticky lg:top-20 lg:self-start">
           <CheckoutCard
-            customer={
-              customer
-                ? customer.kind === 'user'
-                  ? {
-                      type: 'registered' as const,
-                      fullName: customer.data.fullName,
-                      phoneNumber: customer.data.phoneNumber,
-                    }
-                  : {
-                      type: 'walkin' as const,
-                      fullName: customer.data.fullName,
-                      phoneNumber: customer.data.phoneNumber,
-                    }
-                : null
-            }
-            payment={
-              payment
-                ? payment.method === 'CASH'
-                  ? {
-                      method: 'CASH',
-                      cashTendered: Number(payment.cashTendered),
-                      cashChange:
-                        Number(payment.cashTendered) -
-                        Number(selectedCourt?.pricePerHour ?? 0) *
-                          selectedHours.length,
-                    }
-                  : {
-                      method: payment.method,
-                      paymentReference: payment.paymentReference ?? '',
-                    }
-                : null
-            }
+            customer={customerForCheckout}
+            payment={paymentForCheckout}
             selection={{
               courtName: selectedCourt?.name ?? '',
               hours: selectedHours,

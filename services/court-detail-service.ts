@@ -1,0 +1,69 @@
+import 'server-only';
+import type { CourtDTO } from '@/data/court-dto';
+import type { ReviewDTO } from '@/data/review-dto';
+import { getCourtById } from '@/data/court-dto';
+import { getSessionUserDTO } from '@/data/auth';
+import { getReviewsDTO, findUserPastBookingsForCourt } from '@/data/review-dto';
+import { ActionResult } from '@/utils/action-result';
+import type {
+  SuccessResult,
+  NotFoundResult,
+  UnexpectedResult,
+} from '@/utils/action-result';
+
+export interface CourtDetailPageData {
+  court: CourtDTO;
+  isEligible: boolean;
+  reviews: ReviewDTO[];
+}
+
+/**
+ * Fetch all data for the public court detail page.
+ * Orchestrates court lookup, user eligibility, and reviews.
+ * Returns a narrow union so the page can unwrap inline with type guards.
+ */
+export type GetCourtDetailPageResult =
+  SuccessResult<CourtDetailPageData> | NotFoundResult | UnexpectedResult;
+
+export async function getCourtDetailPageData(
+  uuid: string
+): Promise<GetCourtDetailPageResult> {
+  try {
+    const court = await getCourtById(uuid);
+    if (!court) {
+      return {
+        type: ActionResult.NOT_FOUND,
+        data: null,
+        message: `Court not found: ${uuid}`,
+      };
+    }
+
+    const user = await getSessionUserDTO();
+    let isEligible = false;
+    if (user) {
+      const pastBookings = await findUserPastBookingsForCourt(
+        court.courtId,
+        user.id
+      );
+      isEligible = pastBookings.length > 0;
+    }
+
+    const rawReviews = await getReviewsDTO(court.courtId);
+    const reviews = rawReviews.map((r) => ({ ...r, comment: r.comment ?? '' }));
+
+    return {
+      type: ActionResult.SUCCESS,
+      data: { court, isEligible, reviews },
+      message: 'Court loaded.',
+    };
+  } catch (error) {
+    return {
+      type: ActionResult.UNEXPECTED,
+      data: null,
+      message:
+        error instanceof Error
+          ? error.message
+          : 'An unexpected error occurred.',
+    };
+  }
+}

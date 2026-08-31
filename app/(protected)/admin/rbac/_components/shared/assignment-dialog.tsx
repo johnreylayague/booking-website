@@ -11,8 +11,9 @@ import {
   DialogTitle,
   DialogTrigger,
 } from '@/components/ui/dialog';
-import { showSuccessToast, showErrorToast } from '@/lib/utils/toast-utils';
-import type { RbacFormState } from '@/lib/schemas/rbac-schema';
+import { showSuccessToast, showErrorToast } from '@/utils/toast-utils';
+import { ActionResult } from '@/utils/action-result';
+import type { RbacFormState } from '@/app/(protected)/admin/rbac/_schemas/rbac-schema';
 import {
   CheckboxAssignmentList,
   type AssignmentItem,
@@ -58,19 +59,40 @@ export function AssignmentDialog({
   };
 
   const handleSave = () => {
-    startTransition(async () => {
-      const result = await onSave(selected);
-      if (result?.success) {
-        showSuccessToast(result.message);
-        setOpen(false);
-        return;
-      }
-      if (result && !result.success) {
-        showErrorToast(result.errors?.form?.join(' ') ?? 'Failed to save changes.');
-        return;
-      }
-      showErrorToast('Unexpected response.');
-    });
+    try {
+      startTransition(async () => {
+        const result = await onSave(selected);
+        if (result.type === ActionResult.SUCCESS) {
+          showSuccessToast(result.message ?? 'Saved successfully.');
+          setOpen(false);
+          return;
+        }
+        if (result.type === ActionResult.VALIDATION) {
+          showErrorToast(
+            result.errors?.form?.join(' ') ?? 'Failed to save changes.'
+          );
+          return;
+        }
+        if (result.type === ActionResult.UNAUTHORIZED) {
+          showErrorToast(result.message);
+          return;
+        }
+        if (result.type === ActionResult.FORBIDDEN) {
+          showErrorToast(result.message);
+          return;
+        }
+        if (result.type === ActionResult.UNEXPECTED) {
+          showErrorToast(
+            result.message ?? 'An unexpected error occurred. Please try again.'
+          );
+          return;
+        }
+      });
+    } catch (error) {
+      showErrorToast(
+        (error as Error)?.message ?? 'Action failed. Please try again.'
+      );
+    }
   };
 
   return (

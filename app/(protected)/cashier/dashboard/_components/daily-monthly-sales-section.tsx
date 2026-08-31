@@ -1,7 +1,7 @@
 ﻿'use client';
 
-import { Bar, BarChart, CartesianGrid, Cell, XAxis, YAxis } from 'recharts';
-import { format } from 'date-fns';
+import { Bar, BarChart, CartesianGrid, XAxis, YAxis } from 'recharts';
+import { formatPhtMonthDay } from '@/utils/date-format';
 import {
   Card,
   CardAction,
@@ -26,7 +26,9 @@ import {
 } from '@/components/ui/table';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import type { DailySalesRow } from '@/data/report-dto';
-import { EmptyNote, Figure, money, moneyShort } from './report-primitives';
+import { Figure } from './figure';
+import { EmptyNote } from './empty-note';
+import { money, moneyShort } from '../_lib/report-formatters';
 
 // Color appears ONLY on the bar fill (amber→blue gradient) and the
 // best-day figure (oxblood). Card chrome and table styling stay neutral.
@@ -36,16 +38,21 @@ const chartConfig = {
 
 export function DailySalesSection({ rows }: { rows: DailySalesRow[] }) {
   const data = rows.map((r) => {
-  return ({
-    ...r,
-    label: format(new Date(r.date), 'MMM d'),
+    return {
+      ...r,
+      label: formatPhtMonthDay(r.date),
+    };
   });
-});
 
-  const best = data.reduce<(typeof data)[number] | null>(
-    (top, r) => (top === null || r.revenue > top.revenue ? r : top),
-    null
-  );
+  const best = data.reduce<(typeof data)[number] | null>((top, r) => {
+    if (top === null) {
+      return r;
+    }
+    if (r.revenue > top.revenue) {
+      return r;
+    }
+    return top;
+  }, null);
 
   return (
     <Tabs defaultValue="chart">
@@ -74,13 +81,16 @@ export function DailySalesSection({ rows }: { rows: DailySalesRow[] }) {
               <TabsContent value="chart">
                 <ChartContainer
                   config={chartConfig}
-                  className="aspect-auto h-[260px] w-full"
+                  className="aspect-auto h-65 w-full"
                 >
                   <BarChart data={data} margin={{ left: 4, right: 4, top: 8 }}>
                     <defs>
                       <linearGradient id="revGrad" x1="0" y1="0" x2="1" y2="0">
                         <stop offset="0%" stopColor="var(--chalk-amber)" />
-                        <stop offset="100%" stopColor="var(--scoreboard-blue)" />
+                        <stop
+                          offset="100%"
+                          stopColor="var(--scoreboard-blue)"
+                        />
                       </linearGradient>
                     </defs>
                     <CartesianGrid vertical={false} strokeDasharray="3 3" />
@@ -106,27 +116,47 @@ export function DailySalesSection({ rows }: { rows: DailySalesRow[] }) {
                         />
                       }
                     />
-                    <Bar dataKey="revenue" radius={[4, 4, 0, 0]} fill="url(#revGrad)">
-                      {best &&
-                        data.map((d) => {
-  return (
-                          <Cell
-                            key={d.date}
+                    <Bar
+                      dataKey="revenue"
+                      radius={[4, 4, 0, 0]}
+                      fill="url(#revGrad)"
+                      shape={(props: {
+                        x?: number;
+                        y?: number;
+                        width?: number;
+                        height?: number;
+                        fill?: string;
+                        date?: string;
+                      }) => {
+                        const {
+                          x = 0,
+                          y = 0,
+                          width = 0,
+                          height = 0,
+                          date,
+                        } = props;
+                        return (
+                          <rect
+                            x={x}
+                            y={y}
+                            width={width}
+                            height={height}
                             fill={
-                              d.date === best.date
+                              best && date === best.date
                                 ? 'var(--oxblood)'
                                 : 'url(#revGrad)'
                             }
+                            rx={4}
+                            ry={4}
                           />
                         );
-})}
-                    </Bar>
+                      }}
+                    />
                   </BarChart>
                 </ChartContainer>
               </TabsContent>
-
               <TabsContent value="table">
-                <div className="max-h-[300px] overflow-auto rounded-md border">
+                <div className="max-h-75 overflow-auto rounded-md border">
                   <Table>
                     <TableHeader className="sticky top-0 bg-muted">
                       <TableRow>
@@ -140,12 +170,20 @@ export function DailySalesSection({ rows }: { rows: DailySalesRow[] }) {
                         const isBest = best && d.date === best.date;
                         return (
                           <TableRow key={d.date}>
-                            <TableCell className="font-medium">{d.label}</TableCell>
+                            <TableCell className="font-medium">
+                              {d.label}
+                            </TableCell>
                             <TableCell className="text-right">
                               <Figure>{d.count}</Figure>
                             </TableCell>
                             <TableCell className="text-right font-medium">
-                              <Figure style={isBest ? { color: 'var(--oxblood)' } : undefined}>
+                              <Figure
+                                style={
+                                  isBest
+                                    ? { color: 'var(--oxblood)' }
+                                    : undefined
+                                }
+                              >
                                 {money(d.revenue)}
                               </Figure>
                             </TableCell>

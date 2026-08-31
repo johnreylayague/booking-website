@@ -18,7 +18,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "powershell.exe -NoProfile -ExecutionPolicy Bypass -File .claude/hooks/stop-force-hello.ps1"
+            "command": "powershell.exe -NoProfile -ExecutionPolicy Bypass -File .claude/hooks/stop-minimax-commit.ps1"
           }
         ]
       },
@@ -27,7 +27,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "powershell.exe -NoProfile -ExecutionPolicy Bypass -File .claude/hooks/stop-verify-prompt-report.ps1"
+            "command": "powershell.exe -NoProfile -ExecutionPolicy Bypass -File .claude/hooks/stop-nextjs-check.ps1"
           }
         ]
       }
@@ -39,6 +39,15 @@
           {
             "type": "command",
             "command": "powershell.exe -NoProfile -ExecutionPolicy Bypass -File .claude/hooks/pre-tool-block-destructive.ps1"
+          }
+        ]
+      },
+      {
+        "matcher": "Write|Edit|MultiEdit|Bash|PowerShell|Git",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "powershell.exe -NoProfile -ExecutionPolicy Bypass -File .claude/hooks/pre-tool-scope-guard.ps1"
           }
         ]
       }
@@ -57,12 +66,23 @@
           },
           {
             "type": "command",
-            "command": "powershell.exe -NoProfile -ExecutionPolicy Bypass -File .claude/hooks/post-tool-code-format.ps1"
+            "command": "powershell.exe -NoProfile -ExecutionPolicy Bypass -File .claude/hooks/post-tool-prettier.ps1"
           }
         ]
       }
     ],
-    "TaskCompleted": []
+    "TaskCompleted": [],
+    "UserPromptSubmit": [
+      {
+        "matcher": "",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "powershell.exe -NoProfile -ExecutionPolicy Bypass -File .claude/hooks/log-user-prompt.ps1"
+          }
+        ]
+      }
+    ]
   },
   "enabledPlugins": {
     "superpowers@claude-plugins-official": true

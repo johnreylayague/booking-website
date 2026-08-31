@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useState, useTransition } from 'react';
+import { useEffect, useState } from 'react';
 import { useForm, Controller, useWatch } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { PlusIcon, Loader2 } from 'lucide-react';
@@ -19,33 +19,35 @@ import {
   permissionFormSchema,
   type PermissionFormData,
   type RbacFormState,
-} from '@/lib/schemas/rbac-schema';
-import {
-  addPermission,
-  updatePermission,
-} from '@/actions/rbac/permission-actions';
-import { showSuccessToast, showErrorToast } from '@/lib/utils/toast-utils';
-import type { PermissionDTO } from '@/lib/dto/rbac';
+} from '@/app/(protected)/admin/rbac/_schemas/rbac-schema';
+import { addPermission, updatePermission } from '@/actions/permission-actions';
+import { showSuccessToast, showErrorToast } from '@/utils/toast-utils';
+import { ActionResult } from '@/utils/action-result';
+import type { PermissionDTO } from '@/types/rbac';
 
 interface PermissionFormDialogProps {
   mode: 'add' | 'edit';
   permission?: PermissionDTO;
 }
 
-export function PermissionFormDialog({ mode, permission }: PermissionFormDialogProps) {
+export function PermissionFormDialog({
+  mode,
+  permission,
+}: PermissionFormDialogProps) {
   const [open, setOpen] = useState(false);
-  const [isPending, startTransition] = useTransition();
 
   const initialKey =
-    mode === 'edit' && permission
-      ? permission.key
-      : 'example.view';
+    mode === 'edit' && permission ? permission.key : 'example.view';
 
   const form = useForm<PermissionFormData>({
     resolver: zodResolver(permissionFormSchema),
     defaultValues:
       mode === 'edit' && permission
-        ? { resource: permission.resource, action: permission.action, key: permission.key }
+        ? {
+            resource: permission.resource,
+            action: permission.action,
+            key: permission.key,
+          }
         : { resource: 'example', action: 'view', key: initialKey },
   });
 
@@ -63,8 +65,8 @@ export function PermissionFormDialog({ mode, permission }: PermissionFormDialogP
     setValue('key', derivedKey, { shouldValidate: true, shouldDirty: true });
   }, [derivedKey, setValue]);
 
-  const onSubmit = handleSubmit((data: PermissionFormData) => {
-    startTransition(async () => {
+  const onSubmit = handleSubmit(async (data: PermissionFormData) => {
+    try {
       const fd = new FormData();
       fd.set('resource', data.resource);
       fd.set('action', data.action);
@@ -75,14 +77,13 @@ export function PermissionFormDialog({ mode, permission }: PermissionFormDialogP
           ? await updatePermission(permission.id, fd)
           : await addPermission(fd);
 
-      if (result?.success) {
-        showSuccessToast(result.message);
+      if (result.type === ActionResult.SUCCESS) {
+        showSuccessToast(result.message ?? 'Permission saved successfully.');
         setOpen(false);
         reset();
         return;
       }
-
-      if (result && !result.success) {
+      if (result.type === ActionResult.VALIDATION) {
         let applied = false;
         for (const [key, messages] of Object.entries(result.errors ?? {})) {
           if (!messages?.length) continue;
@@ -96,13 +97,28 @@ export function PermissionFormDialog({ mode, permission }: PermissionFormDialogP
           });
           applied = true;
         }
-        if (!applied && !result.errors?.form) {
-          showErrorToast('Unexpected error.');
-        }
-      } else {
-        showErrorToast('Unexpected response.');
+        if (!applied && !result.errors?.form) showErrorToast(result.message);
+        return;
       }
-    });
+      if (result.type === ActionResult.UNAUTHORIZED) {
+        showErrorToast(result.message);
+        return;
+      }
+      if (result.type === ActionResult.FORBIDDEN) {
+        showErrorToast(result.message);
+        return;
+      }
+      if (result.type === ActionResult.UNEXPECTED) {
+        showErrorToast(
+          result.message ?? 'An unexpected error occurred. Please try again.'
+        );
+        return;
+      }
+    } catch (error) {
+      showErrorToast(
+        (error as Error)?.message ?? 'Action failed. Please try again.'
+      );
+    }
   });
 
   return (
@@ -148,7 +164,9 @@ export function PermissionFormDialog({ mode, permission }: PermissionFormDialogP
                   placeholder="example"
                   aria-invalid={fieldState.invalid}
                 />
-                {fieldState.invalid && <FieldError errors={[fieldState.error]} />}
+                {fieldState.invalid && (
+                  <FieldError errors={[fieldState.error]} />
+                )}
               </Field>
             )}
           />
@@ -165,7 +183,9 @@ export function PermissionFormDialog({ mode, permission }: PermissionFormDialogP
                   placeholder="view | create | update | delete | *"
                   aria-invalid={fieldState.invalid}
                 />
-                {fieldState.invalid && <FieldError errors={[fieldState.error]} />}
+                {fieldState.invalid && (
+                  <FieldError errors={[fieldState.error]} />
+                )}
               </Field>
             )}
           />
@@ -181,12 +201,12 @@ export function PermissionFormDialog({ mode, permission }: PermissionFormDialogP
               type="button"
               variant="outline"
               onClick={() => setOpen(false)}
-              disabled={isPending}
+              disabled={form.formState.isSubmitting}
             >
               Cancel
             </Button>
-            <Button type="submit" disabled={isPending}>
-              {isPending ? (
+            <Button type="submit" disabled={form.formState.isSubmitting}>
+              {form.formState.isSubmitting ? (
                 <>
                   <Loader2 className="mr-2 size-4 animate-spin" />
                   Saving…

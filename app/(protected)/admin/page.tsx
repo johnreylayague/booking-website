@@ -1,4 +1,6 @@
 import { format } from 'date-fns';
+import { TZDate } from '@date-fns/tz';
+import { TIME_ZONE } from '@/constants/timezone';
 import {
   CalendarIcon,
   DollarSignIcon,
@@ -16,40 +18,34 @@ import {
   TableHeader,
   TableRow,
 } from '@/components/ui/table';
-import { getAdminDashboardDataAction } from '@/actions/admin-actions';
-import { ForbiddenPageError, SessionExpiredError } from '@/lib/errors';
+import { getAdminDashboardData } from '@/services/booking-service';
+import { ActionResult } from '@/utils/action-result';
+import { ADMIN_LOGIN_HREF } from '@/constants/routes';
+import { SessionExpired } from '@/components/shared/error/session-expired';
+import { AccessDenied } from '@/components/shared/error/access-denied';
+import { UnexpectedError } from '@/components/shared/error/unexpected-error';
 import { StatCard } from './_components/stat-card';
 import { getStatusBadgeVariant } from './_lib/status-badge';
 
 export default async function AdminDashboardPage() {
-  const result = await getAdminDashboardDataAction();
+  const result = await getAdminDashboardData();
 
-  // Discriminated union narrowing — mirrors server-action-client-flow.md pattern.
-  if (result.type === 'unauthorized') {
-    // Throw typed error so error.tsx can branch on error.name and render
-    // "Session expired" with a "Sign in again" link (no retry — would fail the
-    // same way).
-    throw new SessionExpiredError(result.message);
+  // Per-case UI rendered inline (no throw, no error.tsx). See
+  // docs/notes/error-ui-pattern.md for why we switch instead of throwing.
+  if (result.type === ActionResult.UNAUTHORIZED) {
+    // Reachable only if the session expires between the layout's
+    // requirePageAccess and this call. Layout normally redirects first.
+    return <SessionExpired loginHref={ADMIN_LOGIN_HREF} />;
   }
-  if (result.type === 'forbidden') {
-    // Throw typed error so error.tsx can branch on error.name and render
-    // "Access denied" with a "Go home" link (no retry — permission won't change).
-    throw new ForbiddenPageError(result.message);
+  if (result.type === ActionResult.FORBIDDEN) {
+    // Defensive — layout redirects on FORBIDDEN. Kept for contract drift.
+    return <AccessDenied />;
   }
-  if (result.type === 'unexpected') {
-    // Throw with result.message so error.tsx logs the real reason to the
-    // server console and shows "Try Again" for potentially-transient failures.
-    throw new Error(result.message);
+  if (result.type === ActionResult.UNEXPECTED) {
+    return <UnexpectedError message={result.message} />;
   }
 
-  // ─── Simulate errors — uncomment to test error boundary UI ───
-  // throw new SessionExpiredError('Session expired. Please sign in again.');
-  // throw new ForbiddenPageError("You don't have access to this page.");
-  // throw new Error('An unexpected error occurred. Please try again.');
-  // NOTE: test will fail while any of the above are uncommented.
-  // ─────────────────────────────────────────────────────────────
-
-  const data = result.data;
+  const { data } = result;
 
   return (
     <div className="space-y-8">
@@ -64,7 +60,7 @@ export default async function AdminDashboardPage() {
         <StatCard
           title="Today's Bookings"
           value={data.todaysBookings}
-          subtitle={`${format(new Date(), 'MMMM d, yyyy')}`}
+          subtitle={`${format(new TZDate(new Date(), TIME_ZONE), 'MMMM d, yyyy')}`}
           icon={CalendarIcon}
         />
         <StatCard
@@ -105,13 +101,16 @@ export default async function AdminDashboardPage() {
             <TableBody>
               {data.recentBookings.map((booking) => {
                 return (
-                  <TableRow key={booking.id}>
+                  <TableRow key={booking.uuid}>
                     <TableCell className="font-medium">
                       {booking.referenceNumber}
                     </TableCell>
                     <TableCell>{booking.courtName}</TableCell>
                     <TableCell>
-                      {format(new Date(booking.date), 'MMM d, yyyy')}
+                      {format(
+                        new TZDate(booking.date, TIME_ZONE),
+                        'MMM d, yyyy'
+                      )}
                     </TableCell>
                     <TableCell>${booking.total.toFixed(2)}</TableCell>
                     <TableCell>

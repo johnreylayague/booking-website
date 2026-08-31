@@ -1,8 +1,10 @@
 'server-only';
 
+import { endOfDay } from 'date-fns';
 import { prisma } from '@/lib/prisma';
 import type { Prisma } from '@/prisma/generated/prisma/client';
 import { BookingStatus, PaymentMethod } from '@/prisma/generated/prisma/enums';
+import { phtMidnight, formatYmdPht } from '@/utils/date-format';
 
 // ─────────────────────────────────────────────────────────────────────────────
 // Result types
@@ -66,8 +68,8 @@ const REVENUE_STATUSES: BookingStatus[] = [
 
 /** Build the date-range where clause used by all report queries. */
 function dateRangeWhere(from: string, to: string): Prisma.BookingWhereInput {
-  const fromDate = new Date(`${from}T00:00:00+08:00`);
-  const toDate = new Date(`${to}T23:59:59+08:00`);
+  const fromDate = phtMidnight(from);
+  const toDate = endOfDay(phtMidnight(to));
   return { date: { gte: fromDate, lte: toDate } };
 }
 
@@ -129,20 +131,34 @@ export async function aggregateOnlineVsWalkin(
 
   const [online, walkin] = await Promise.all([
     prisma.booking.aggregate({
-      where: { ...where, profile: { userId: { not: null }, group: { slug: 'customers' } } },
+      where: {
+        ...where,
+        profile: { userId: { not: null }, group: { slug: 'customers' } },
+      },
       _sum: { total: true },
       _count: true,
     }),
     prisma.booking.aggregate({
-      where: { ...where, profile: { userId: null, group: { slug: 'walkins' } } },
+      where: {
+        ...where,
+        profile: { userId: null, group: { slug: 'walkins' } },
+      },
       _sum: { total: true },
       _count: true,
     }),
   ]);
 
   return [
-    { channel: 'online', count: online._count ?? 0, revenue: Number(online._sum?.total ?? 0) },
-    { channel: 'walkin', count: walkin._count ?? 0, revenue: Number(walkin._sum?.total ?? 0) },
+    {
+      channel: 'online',
+      count: online._count ?? 0,
+      revenue: Number(online._sum?.total ?? 0),
+    },
+    {
+      channel: 'walkin',
+      count: walkin._count ?? 0,
+      revenue: Number(walkin._sum?.total ?? 0),
+    },
   ];
 }
 
@@ -180,17 +196,19 @@ export async function aggregateCourtUtilization(
   from: string,
   to: string
 ): Promise<CourtUtilizationRow[]> {
-  const fromDate = new Date(`${from}T00:00:00+08:00`);
-  const toDate = new Date(`${to}T23:59:59+08:00`);
+  const fromDate = phtMidnight(from);
+  const toDate = endOfDay(phtMidnight(to));
   const totalDays = Math.max(
     1,
-    Math.round((toDate.getTime() - fromDate.getTime()) / (1000 * 60 * 60 * 24)) + 1
+    Math.round(
+      (toDate.getTime() - fromDate.getTime()) / (1000 * 60 * 60 * 24)
+    ) + 1
   );
   const totalHours = totalDays * 8; // baseline 8h/day
 
   const rows = await prisma.booking.findMany({
     where: {
-      date: { gte: fromDate, lte: toDate },
+      date: { gte: phtMidnight(from), lte: endOfDay(phtMidnight(to)) },
       status: { in: REVENUE_STATUSES },
     },
     select: {
@@ -247,7 +265,7 @@ export async function aggregateDailySales(
   });
 
   return rows.map((r) => ({
-    date: r.date.toISOString().split('T')[0],
+    date: formatYmdPht(r.date),
     revenue: Number(r._sum.total ?? 0),
     count: r._count ?? 0,
   }));

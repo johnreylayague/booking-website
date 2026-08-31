@@ -7,6 +7,7 @@ import { CalendarIcon } from 'lucide-react';
 import { type DateRange } from 'react-day-picker';
 
 import { Button } from '@/components/ui/button';
+import { parseISODate } from '../_lib/upcoming-range-helpers';
 import { Calendar } from '@/components/ui/calendar';
 import { Field, FieldLabel } from '@/components/ui/field';
 import {
@@ -24,12 +25,6 @@ const PRESETS: { label: string; days: number }[] = [
   { label: 'Next 30 days', days: 30 },
   { label: 'Next 90 days', days: 90 },
 ];
-
-function parseISODate(value: string): Date {
-  // yyyy-MM-dd → local Date (avoids the UTC shift of `new Date('2026-08-14')`).
-  const [y, m, d] = value.split('-').map(Number);
-  return new Date(y, m - 1, d);
-}
 
 export function UpcomingDateRange({ from, to }: { from: string; to: string }) {
   const router = useRouter();
@@ -63,6 +58,11 @@ export function UpcomingDateRange({ from, to }: { from: string; to: string }) {
   const dayCount =
     Math.round((toDate.getTime() - fromDate.getTime()) / 86_400_000) + 1;
 
+  const handleThisWeek = () => {
+    const start = startOfWeek(today, { weekStartsOn: 1 });
+    applyRange({ from: start, to: addDays(start, 6) });
+  };
+
   return (
     <Field className="w-full max-w-xs">
       <FieldLabel>Upcoming range</FieldLabel>
@@ -92,28 +92,25 @@ export function UpcomingDateRange({ from, to }: { from: string; to: string }) {
                 Jump to
               </span>
               {PRESETS.map((p) => {
-  return (
-                <Button
-                  key={p.label}
-                  variant="ghost"
-                  size="sm"
-                  className="justify-start font-normal"
-                  onClick={() =>
-                    applyRange({ from: today, to: addDays(today, p.days) })
-                  }
-                >
-                  {p.label}
-                </Button>
-              );
-})}
+                const handleClick = () =>
+                  applyRange({ from: today, to: addDays(today, p.days) });
+                return (
+                  <Button
+                    key={p.label}
+                    variant="ghost"
+                    size="sm"
+                    className="justify-start font-normal"
+                    onClick={handleClick}
+                  >
+                    {p.label}
+                  </Button>
+                );
+              })}
               <Button
                 variant="ghost"
                 size="sm"
                 className="justify-start font-normal"
-                onClick={() => {
-                  const start = startOfWeek(today, { weekStartsOn: 1 });
-                  applyRange({ from: start, to: addDays(start, 6) });
-                }}
+                onClick={handleThisWeek}
               >
                 This week
               </Button>

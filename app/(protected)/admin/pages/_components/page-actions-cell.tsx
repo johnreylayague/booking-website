@@ -1,10 +1,10 @@
 'use client';
 
-import { deletePage } from '@/actions/rbac/page-actions';
+import { deletePage } from '@/actions/page-actions';
 import { ConfirmDeleteDialog } from '@/app/(protected)/admin/rbac/_components/shared/confirm-delete-dialog';
 import { PageFormDialog } from './page-form-dialog';
-import type { PageDTO, PageRbacCapabilities } from '@/lib/dto/page';
-import type { PermissionOption } from '@/lib/dto/rbac';
+import type { PageDTO, PageRbacCapabilities } from '@/types/page';
+import type { PermissionOption } from '@/types/rbac';
 
 interface PageActionsCellProps {
   page: PageDTO;

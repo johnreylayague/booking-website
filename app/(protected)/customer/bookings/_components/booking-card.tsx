@@ -1,19 +1,35 @@
 import Link from 'next/link';
 import { format } from 'date-fns';
-import { formatPeso } from '@/lib/utils/date-format';
+import { formatPeso, phtMidnight } from '@/utils/date-format';
 import { CalendarIcon, ClockIcon, MapPinIcon } from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
-import type { CustomerBookingDTO } from '@/data/dto-types';
+import type { CustomerBookingDTO } from '@/data/booking-dto';
 import { BookingStatus } from '@/prisma/generated/prisma/enums';
+import { CancelBookingButton } from '@/app/(protected)/customer/_components/cancel-booking-button';
+import { formatBookingStatus } from '@/utils/booking-status-format';
 
 interface BookingCardProps {
   booking: CustomerBookingDTO;
   canReview?: boolean;
-  onReviewClick?: (courtDbId: number, courtName: string) => void;
+  onReviewClick?: (
+    courtId: number,
+    courtName: string,
+    bookingId: string
+  ) => void;
 }
 
-export function BookingCard({ booking, canReview, onReviewClick }: BookingCardProps) {
+export function BookingCard({
+  booking,
+  canReview,
+  onReviewClick,
+}: BookingCardProps) {
+  const handleLeaveReviewClick = () => {
+    onReviewClick?.(booking.courtId, booking.courtName, booking.uuid);
+  };
+
+  const canCancel = booking.status === BookingStatus.CONFIRMED;
+
   return (
     <div className="rounded-lg border bg-card p-4">
       <div className="flex items-start justify-between">
@@ -38,14 +54,14 @@ export function BookingCard({ booking, canReview, onReviewClick }: BookingCardPr
                 : 'destructive'
           }
         >
-          {booking.status.toString().toLowerCase()}
+          {formatBookingStatus(booking.status)}
         </Badge>
       </div>
 
       <div className="mt-4 grid grid-cols-2 gap-4 text-sm">
         <div className="flex items-center gap-2">
           <CalendarIcon className="size-4 text-muted-foreground" />
-          <span>{format(new Date(booking.date), 'MMM d, yyyy')}</span>
+          <span>{format(phtMidnight(booking.date), 'MMM d, yyyy')}</span>
         </div>
         <div className="flex items-center gap-2">
           <ClockIcon className="size-4 text-muted-foreground" />
@@ -65,10 +81,16 @@ export function BookingCard({ booking, canReview, onReviewClick }: BookingCardPr
             <Button
               variant="outline"
               size="sm"
-              onClick={() => onReviewClick?.(booking.courtDbId, booking.courtName)}
+              onClick={handleLeaveReviewClick}
             >
               Leave review
             </Button>
+          )}
+          {canCancel && (
+            <CancelBookingButton
+              referenceNumber={booking.referenceNumber}
+              courtName={booking.courtName}
+            />
           )}
           <div className="text-right">
             <p className="text-xs text-muted-foreground">Total</p>

@@ -13,27 +13,36 @@ import {
   SelectValue,
 } from '@/components/ui/select';
 import { Badge } from '@/components/ui/badge';
-import {
-  Card,
-  CardContent,
-  CardHeader,
-  CardTitle,
-} from '@/components/ui/card';
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Field, FieldError, FieldLabel } from '@/components/ui/field';
 import { cn } from '@/lib/utils';
-import { showErrorToast } from '@/lib/utils/toast-utils';
-import { ActionResult } from '@/lib/utils/action-result';
+import { showErrorToast } from '@/utils/toast-utils';
+import { ActionResult } from '@/utils/action-result';
 import {
   getCourtsAction,
   getBlockedSlotsAction,
   toggleBlockedSlotAction,
 } from '@/actions/availability-actions';
-import type { CourtDTO, BlockedSlotDTO } from '@/lib/dto/availability';
+import type { CourtDTO } from '@/types/availability';
 
 const TIME_SLOTS = [
-  '06:00', '07:00', '08:00', '09:00', '10:00', '11:00',
-  '12:00', '13:00', '14:00', '15:00', '16:00', '17:00',
-  '18:00', '19:00', '20:00', '21:00', '22:00',
+  '06:00',
+  '07:00',
+  '08:00',
+  '09:00',
+  '10:00',
+  '11:00',
+  '12:00',
+  '13:00',
+  '14:00',
+  '15:00',
+  '16:00',
+  '17:00',
+  '18:00',
+  '19:00',
+  '20:00',
+  '21:00',
+  '22:00',
 ];
 
 export function AvailabilityClient() {
@@ -53,12 +62,12 @@ export function AvailabilityClient() {
     (async () => {
       const result = await getCourtsAction();
       if (cancelled) return;
-      if (result.ok) {
+      if (result.type === ActionResult.SUCCESS) {
         setCourts(result.data);
         setCourtsError(null);
       } else {
         setCourts([]);
-        setCourtsError(result.error);
+        setCourtsError(result.message);
       }
       setIsLoadingCourts(false);
     })();
@@ -72,13 +81,19 @@ export function AvailabilityClient() {
 
     setIsLoadingSlots(true);
     const dateStr = format(selectedDate, 'yyyy-MM-dd');
-    const courtDbId = parseInt(selectedCourtId, 10);
+    const courtId = parseInt(selectedCourtId, 10);
 
-    getBlockedSlotsAction(courtDbId, dateStr)
-      .then((slots: BlockedSlotDTO[]) => {
-        const slotKeys = slots.map((s) => `${s.date}-${s.time}`);
-        setBlockedSlots(slotKeys);
-        setPendingBlockedSlots(slotKeys);
+    getBlockedSlotsAction(courtId, dateStr)
+      .then((result) => {
+        if (result.type === ActionResult.SUCCESS) {
+          const slotKeys = result.data.map((s) => `${s.date}-${s.time}`);
+          setBlockedSlots(slotKeys);
+          setPendingBlockedSlots(slotKeys);
+        } else {
+          setBlockedSlots([]);
+          setPendingBlockedSlots([]);
+          showErrorToast(result.message);
+        }
       })
       .finally(() => setIsLoadingSlots(false));
   }, [selectedCourtId, selectedDate]);
@@ -103,69 +118,97 @@ export function AvailabilityClient() {
     }
   };
 
-  const hasUnsavedChanges = JSON.stringify(pendingBlockedSlots.sort()) !== JSON.stringify(blockedSlots.sort());
+  const hasUnsavedChanges =
+    JSON.stringify(pendingBlockedSlots.sort()) !==
+    JSON.stringify(blockedSlots.sort());
 
   const handleSaveChanges = () => {
     if (!selectedCourtId || !selectedDate) return;
 
-    setIsSaving(true);
-    const dateStr = format(selectedDate, 'yyyy-MM-dd');
-    const courtDbId = parseInt(selectedCourtId, 10);
+    try {
+      setIsSaving(true);
+      const dateStr = format(selectedDate, 'yyyy-MM-dd');
+      const courtId = parseInt(selectedCourtId, 10);
 
-    const addedSlots = pendingBlockedSlots.filter(
-      (s) => !blockedSlots.includes(s)
-    );
-    const removedSlots = blockedSlots.filter(
-      (s) => !pendingBlockedSlots.includes(s)
-    );
+      const addedSlots = pendingBlockedSlots.filter(
+        (s) => !blockedSlots.includes(s)
+      );
+      const removedSlots = blockedSlots.filter(
+        (s) => !pendingBlockedSlots.includes(s)
+      );
 
-    const creates = addedSlots.map((key) => {
-      const parts = key.split('-');
-      return { time: parts[3] };
-    });
-    const deletes = removedSlots.map((key) => {
-      const parts = key.split('-');
-      return { time: parts[3] };
-    });
+      const creates = addedSlots.map((key) => {
+        const parts = key.split('-');
+        return { time: parts[3] };
+      });
+      const deletes = removedSlots.map((key) => {
+        const parts = key.split('-');
+        return { time: parts[3] };
+      });
 
-    startTransition(async () => {
-      // Deletes first
-      for (const { time } of deletes) {
-        const result = await toggleBlockedSlotAction(courtDbId, dateStr, time, false);
-        if (result.type === ActionResult.FORBIDDEN || result.type === ActionResult.UNAUTHORIZED) {
-          showErrorToast(result.message);
-          setIsSaving(false);
-          return;
+      startTransition(async () => {
+        // Deletes first
+        for (const { time } of deletes) {
+          const result = await toggleBlockedSlotAction(
+            courtId,
+            dateStr,
+            time,
+            false
+          );
+          if (
+            result.type === ActionResult.FORBIDDEN ||
+            result.type === ActionResult.UNAUTHORIZED
+          ) {
+            showErrorToast(result.message);
+            setIsSaving(false);
+            return;
+          }
+          if (result.type === ActionResult.UNEXPECTED) {
+            showErrorToast(result.message);
+            setIsSaving(false);
+            return;
+          }
         }
-        if (result.type === ActionResult.UNEXPECTED) {
-          showErrorToast(result.message);
-          setIsSaving(false);
-          return;
-        }
-      }
 
-      // Then creates
-      for (const { time } of creates) {
-        const result = await toggleBlockedSlotAction(courtDbId, dateStr, time, true);
-        if (result.type === ActionResult.FORBIDDEN || result.type === ActionResult.UNAUTHORIZED) {
-          showErrorToast(result.message);
-          setIsSaving(false);
-          return;
+        // Then creates
+        for (const { time } of creates) {
+          const result = await toggleBlockedSlotAction(
+            courtId,
+            dateStr,
+            time,
+            true
+          );
+          if (
+            result.type === ActionResult.FORBIDDEN ||
+            result.type === ActionResult.UNAUTHORIZED
+          ) {
+            showErrorToast(result.message);
+            setIsSaving(false);
+            return;
+          }
+          if (result.type === ActionResult.UNEXPECTED) {
+            showErrorToast(result.message);
+            setIsSaving(false);
+            return;
+          }
         }
-        if (result.type === ActionResult.UNEXPECTED) {
-          showErrorToast(result.message);
-          setIsSaving(false);
-          return;
-        }
-      }
 
-      // Refresh data on success
-      const updated = await getBlockedSlotsAction(courtDbId, dateStr);
-      const slotKeys = updated.map((s) => `${s.date}-${s.time}`);
-      setBlockedSlots(slotKeys);
-      setPendingBlockedSlots(slotKeys);
-      setIsSaving(false);
-    });
+        // Refresh data on success
+        const updated = await getBlockedSlotsAction(courtId, dateStr);
+        if (updated.type === ActionResult.SUCCESS) {
+          const slotKeys = updated.data.map((s) => `${s.date}-${s.time}`);
+          setBlockedSlots(slotKeys);
+          setPendingBlockedSlots(slotKeys);
+        } else {
+          showErrorToast(updated.message);
+        }
+        setIsSaving(false);
+      });
+    } catch (error) {
+      showErrorToast(
+        (error as Error)?.message ?? 'Action failed. Please try again.'
+      );
+    }
   };
 
   return (
@@ -202,12 +245,12 @@ export function AvailabilityClient() {
               </SelectTrigger>
               <SelectContent>
                 {courts.map((court) => {
-  return (
-                  <SelectItem key={court.id} value={court.id.toString()}>
-                    {court.name}
-                  </SelectItem>
-                );
-})}
+                  return (
+                    <SelectItem key={court.id} value={court.id.toString()}>
+                      {court.name}
+                    </SelectItem>
+                  );
+                })}
               </SelectContent>
             </Select>
             {courtsError && <FieldError errors={[{ message: courtsError }]} />}

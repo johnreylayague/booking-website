@@ -1,17 +1,16 @@
 'use server';
 
 import { createReviewForUser } from '@/services/review-service';
-import { UnauthorizedError, ForbiddenError } from '@/lib/errors';
-import { revalidatePath } from 'next/cache';
 import { z } from 'zod';
 import {
   reviewCreateSchema,
-  ReviewFormState,
-} from '@/lib/schemas/review-schema';
-import { ActionResult } from '@/lib/utils/action-result';
+  type ReviewFormState,
+} from '@/components/shared/_schemas/review-schema';
+import { ActionResult } from '@/utils/action-result';
 
 export async function submitReview(data: {
-  courtDbId: number;
+  courtId: number;
+  bookingId: string;
   rating: number;
   comment?: string;
 }): Promise<ReviewFormState> {
@@ -26,28 +25,21 @@ export async function submitReview(data: {
 
   try {
     const result = await createReviewForUser(parsed.data);
-    revalidatePath(`/courts/${parsed.data.courtDbId}`);
-    revalidatePath('/customer/bookings');
+
+    if (result.type !== ActionResult.SUCCESS) {
+      return result;
+    }
+
     return {
       type: ActionResult.SUCCESS,
-      reviewId: result.reviewId,
+      data: result.data,
+      message: 'Review submitted.',
     };
   } catch (error) {
-    if (error instanceof UnauthorizedError) {
-      return {
-        type: ActionResult.UNAUTHORIZED,
-        message: 'Please log in to continue',
-      };
-    }
-    if (error instanceof ForbiddenError) {
-      return {
-        type: ActionResult.FORBIDDEN,
-        message: 'You do not have permission to perform this action.',
-      };
-    }
     console.error('submitReview failed:', error);
     return {
       type: ActionResult.UNEXPECTED,
+      data: null,
       message: 'An error occurred. Please try again.',
     };
   }

@@ -1,17 +1,15 @@
-import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from '@/components/ui/table';
+import { Table, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { AddSportTypeDialog } from './_components/add-sport-type-dialog';
-import { SportTypeActionsCell } from './_components/sport-type-actions-cell';
-import { getSportTypesPaginated } from '@/lib/queries/sport-type';
-import { withErrorHandling } from '@/lib/queries/errors';
 import { SportTypesPaginationClient } from './_components/sport-types-pagination-client';
 import { SportTypesSearch } from './_components/sport-types-search';
+import { SportTypesTable } from './_components/sport-types-table';
+import { getAdminSportTypePageData } from '@/services/admin-sport-type-service';
+import { ActionResult } from '@/utils/action-result';
+import { UnexpectedError } from '@/components/shared/error/unexpected-error';
+import { SessionExpired } from '@/components/shared/error/session-expired';
+import { AccessDenied } from '@/components/shared/error/access-denied';
+import { ADMIN_LOGIN_HREF } from '@/constants/routes';
+import { DEFAULT_PAGE_SIZE, MAX_PAGE_SIZE } from '@/constants/pagination';
 
 interface PageProps {
   searchParams: Promise<{
@@ -20,8 +18,6 @@ interface PageProps {
     search?: string;
   }>;
 }
-
-const DEFAULT_PAGE_SIZE = 10;
 
 export default async function AdminSportTypesPage({ searchParams }: PageProps) {
   // Page access is gated by the parent layout (app/(protected)/layout.tsx)
@@ -32,16 +28,24 @@ export default async function AdminSportTypesPage({ searchParams }: PageProps) {
   const page = Math.max(1, parseInt(params.page ?? '1', 10));
   const pageSize = Math.max(
     DEFAULT_PAGE_SIZE,
-    Math.min(100, parseInt(params.pageSize ?? String(DEFAULT_PAGE_SIZE), 10))
+    Math.min(
+      MAX_PAGE_SIZE,
+      parseInt(params.pageSize ?? String(DEFAULT_PAGE_SIZE), 10)
+    )
   );
   const search = params.search ?? '';
 
-  const paginatedResult = await withErrorHandling(
-    () => getSportTypesPaginated({ page, pageSize, search }),
-    'getSportTypesPaginated'
-  );
-
-  const { items: sportTypes, total, totalPages } = paginatedResult;
+  const result = await getAdminSportTypePageData({ page, pageSize, search });
+  if (result.type === ActionResult.UNAUTHORIZED) {
+    return <SessionExpired loginHref={ADMIN_LOGIN_HREF} />;
+  }
+  if (result.type === ActionResult.FORBIDDEN) {
+    return <AccessDenied />;
+  }
+  if (result.type === ActionResult.UNEXPECTED) {
+    return <UnexpectedError message={result.message} />;
+  }
+  const { sportTypes, total, totalPages } = result.data;
 
   return (
     <div className="space-y-6">
@@ -68,30 +72,7 @@ export default async function AdminSportTypesPage({ searchParams }: PageProps) {
               <TableHead className="text-right">Actions</TableHead>
             </TableRow>
           </TableHeader>
-          <TableBody>
-            {sportTypes.length === 0 ? (
-              <TableRow>
-                <TableCell colSpan={4} className="h-24 text-center">
-                  {search
-                    ? `No sport types found for "${search}"`
-                    : 'No sport types found'}
-                </TableCell>
-              </TableRow>
-            ) : (
-              sportTypes.map((sportType) => {
-                return (
-                  <TableRow key={sportType.id}>
-                    <TableCell className="font-medium">{sportType.name}</TableCell>
-                    <TableCell>{sportType.description ?? '—'}</TableCell>
-                    <TableCell>{sportType.courtCount}</TableCell>
-                    <TableCell className="text-right">
-                      <SportTypeActionsCell sportType={sportType} />
-                    </TableCell>
-                  </TableRow>
-                );
-              })
-            )}
-          </TableBody>
+          <SportTypesTable sportTypes={sportTypes} search={search} />
         </Table>
       </div>
 

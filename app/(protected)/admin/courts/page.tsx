@@ -1,20 +1,15 @@
-﻿import { Badge } from '@/components/ui/badge';
-import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from '@/components/ui/table';
+import { Table, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { AddCourtDialog } from './_components/add-court-dialog';
-import { CourtActionsCell } from './_components/court-actions-cell';
-import { getCourts } from '@/lib/queries/court';
-import { getVenues } from '@/lib/queries/venue';
-import { getSportTypes } from '@/lib/queries/sport-type';
-import { withErrorHandling } from '@/lib/queries/errors';
-import { DataTablePagination } from '@/app/(protected)/admin/_components/pagination/data-table-pagination';
+import { AdminPaginationClient } from '@/app/(protected)/admin/_components/admin-pagination-client';
 import { CourtsSearch } from './_components/courts-search';
+import { CourtsTable } from './_components/courts-table';
+import { getAdminCourtsPageData } from '@/services/admin-court-service';
+import { ActionResult } from '@/utils/action-result';
+import { UnexpectedError } from '@/components/shared/error/unexpected-error';
+import { SessionExpired } from '@/components/shared/error/session-expired';
+import { AccessDenied } from '@/components/shared/error/access-denied';
+import { ADMIN_LOGIN_HREF } from '@/constants/routes';
+import { DEFAULT_PAGE_SIZE, MAX_PAGE_SIZE } from '@/constants/pagination';
 
 interface PageProps {
   searchParams: Promise<{
@@ -23,8 +18,6 @@ interface PageProps {
     search?: string;
   }>;
 }
-
-const DEFAULT_PAGE_SIZE = 10;
 
 export default async function AdminCourtsPage({ searchParams }: PageProps) {
   // Page access is gated by the parent layout (app/(protected)/layout.tsx)
@@ -35,17 +28,24 @@ export default async function AdminCourtsPage({ searchParams }: PageProps) {
   const page = Math.max(1, parseInt(params.page ?? '1', 10));
   const pageSize = Math.max(
     DEFAULT_PAGE_SIZE,
-    Math.min(100, parseInt(params.pageSize ?? String(DEFAULT_PAGE_SIZE), 10))
+    Math.min(
+      MAX_PAGE_SIZE,
+      parseInt(params.pageSize ?? String(DEFAULT_PAGE_SIZE), 10)
+    )
   );
   const search = params.search ?? '';
 
-  const [paginatedResult, venues, sportTypes] = await Promise.all([
-    withErrorHandling(() => getCourts({ page, pageSize, search }), 'getCourts'),
-    withErrorHandling(getVenues, 'getVenues'),
-    withErrorHandling(getSportTypes, 'getSportTypes'),
-  ]);
-
-  const { items: courts, total, totalPages } = paginatedResult;
+  const result = await getAdminCourtsPageData({ page, pageSize, search });
+  if (result.type === ActionResult.UNAUTHORIZED) {
+    return <SessionExpired loginHref={ADMIN_LOGIN_HREF} />;
+  }
+  if (result.type === ActionResult.FORBIDDEN) {
+    return <AccessDenied />;
+  }
+  if (result.type === ActionResult.UNEXPECTED) {
+    return <UnexpectedError message={result.message} />;
+  }
+  const { courts, total, totalPages, venues, sportTypes } = result.data;
 
   return (
     <div className="space-y-6">
@@ -73,44 +73,16 @@ export default async function AdminCourtsPage({ searchParams }: PageProps) {
               <TableHead className="text-right">Actions</TableHead>
             </TableRow>
           </TableHeader>
-          <TableBody>
-            {courts.length === 0 ? (
-              <TableRow>
-                <TableCell colSpan={5} className="h-24 text-center">
-                  {search
-                    ? `No courts found for "${search}"`
-                    : 'No courts found'}
-                </TableCell>
-              </TableRow>
-            ) : (
-              courts.map((court) => {
-                return (
-                  <TableRow key={court.id} data-court-id={court.id}>
-                    <TableCell className="font-medium">{court.name}</TableCell>
-                    <TableCell>
-                      <Badge variant="outline">{court.sport}</Badge>
-                    </TableCell>
-                    <TableCell>
-                      {venues.find((v) => v.uuid === court.venueUuid)?.name ||
-                        'Unknown'}
-                    </TableCell>
-                    <TableCell>${court.pricePerHour.toFixed(2)}/hr</TableCell>
-                    <TableCell className="text-right">
-                      <CourtActionsCell
-                        court={court}
-                        venues={venues}
-                        sportTypes={sportTypes}
-                      />
-                    </TableCell>
-                  </TableRow>
-                );
-              })
-            )}
-          </TableBody>
+          <CourtsTable
+            courts={courts}
+            venues={venues}
+            sportTypes={sportTypes}
+            search={search}
+          />
         </Table>
       </div>
 
-      <DataTablePagination
+      <AdminPaginationClient
         page={page}
         pageSize={pageSize}
         totalPages={totalPages}

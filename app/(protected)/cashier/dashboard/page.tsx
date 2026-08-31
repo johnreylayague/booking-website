@@ -1,24 +1,11 @@
 import { redirect } from 'next/navigation';
-import { getReportOverviewAction } from '@/actions/report-actions';
-import { VENUE_TZ_OFFSET_MINUTES } from '@/lib/dto/booking';
+import { getReportOverview } from '@/services/report-service';
+import { ActionResult } from '@/utils/action-result';
+import { defaultFrom, defaultTo } from './_lib/date-range';
 import { ReportsContent } from './_components/reports-content';
-
-// Venue-local "today" — the server runs in UTC but the venue is PHT (UTC+8),
-// so without shifting we'd report yesterday's date during PHT morning hours.
-function venueToday(): Date {
-  return new Date(Date.now() + VENUE_TZ_OFFSET_MINUTES * 60 * 1000);
-}
-
-// Default span: today minus 1 calendar month → today, in venue local time.
-// Uses setMonth so month-end overflow is handled by Date (Mar 31 → Feb 28/29).
-function defaultFrom(): string {
-  const d = venueToday();
-  d.setMonth(d.getMonth() - 1);
-  return d.toISOString().split('T')[0];
-}
-function defaultTo(): string {
-  return venueToday().toISOString().split('T')[0];
-}
+import { ReportsError } from './_components/reports-error';
+import { SessionExpired } from '@/components/shared/error/session-expired';
+import { CASHIER_LOGIN_HREF } from '@/constants/routes';
 
 interface PageProps {
   searchParams: Promise<{ from?: string; to?: string }>;
@@ -33,17 +20,20 @@ export default async function CashierReportsPage({ searchParams }: PageProps) {
     redirect(`/cashier/dashboard?from=${defaultFrom()}&to=${defaultTo()}`);
   }
 
-  const result = await getReportOverviewAction({ from, to });
+  const result = await getReportOverview(from, to);
 
-  if (result.type !== 'success') {
+  if (result.type === ActionResult.UNAUTHORIZED) {
+    return <SessionExpired loginHref={CASHIER_LOGIN_HREF} />;
+  }
+
+  if (result.type === ActionResult.FORBIDDEN) {
     return (
-      <div className="mx-auto flex max-w-6xl flex-col items-center gap-2 rounded-lg border border-dashed p-12 text-center">
-        <p className="text-sm font-medium">Reports could not be loaded</p>
-        <p className="text-sm text-muted-foreground">
-          Refresh the page, or pick a different date range.
-        </p>
-      </div>
+      <ReportsError message="You do not have permission to view reports." />
     );
+  }
+
+  if (result.type === ActionResult.UNEXPECTED) {
+    return <ReportsError message={result.message} />;
   }
 
   const { data } = result;

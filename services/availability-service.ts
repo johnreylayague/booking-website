@@ -1,14 +1,19 @@
 import 'server-only';
 
-import { parseLocalDate, parseTimeOfDay } from '@/data/dto-helpers';
-import { requirePermission } from '@/services/permission-service';
+import { parseLocalDate, parseTimeOfDay } from '@/utils/dto-helpers';
+import { ActionResult } from '@/utils/action-result';
+import {
+  requirePermission,
+  type RequirePermissionResult,
+} from '@/services/permission-service';
+import { PERMISSIONS } from '@/constants/permissions';
 import {
   createBlockedSlotRecord,
   deleteBlockedSlotRecord,
   findAllCourts,
   findBlockedSlotsForCourtOnDate,
 } from '@/data/availability-dto';
-import type { CourtDTO, BlockedSlotDTO } from '@/lib/dto/availability';
+import type { CourtDTO, BlockedSlotDTO } from '@/types/availability';
 
 /**
  * Availability service — auth layer.
@@ -17,30 +22,55 @@ import type { CourtDTO, BlockedSlotDTO } from '@/lib/dto/availability';
  * functions return typed DTOs (and accept string input for mutations,
  * parsing internally). This service adds `requirePermission(...)` and
  * delegates.
- *
- * Permission keys. Keep these in sync with `auth_permission.key`.
  */
-const AVAILABILITY_KEYS = {
-  admin: 'availability.*',
-} as const;
 
 // ─────────────────────────────────────────────────────────────────────────────
 // Read use-cases (one-liner: auth + delegate)
 // ─────────────────────────────────────────────────────────────────────────────
 
 /** Admin: list all courts with their venue name. */
-export async function getCourtsForAdmin(): Promise<CourtDTO[]> {
-  await requirePermission(AVAILABILITY_KEYS.admin);
-  return findAllCourts();
+export async function getCourtsForAdmin(): Promise<
+  CourtDTO[] | RequirePermissionResult
+> {
+  try {
+    const result = await requirePermission(PERMISSIONS.AVAILABILITY_ALL);
+    if (result.type !== ActionResult.SUCCESS) {
+      return result;
+    }
+    return findAllCourts();
+  } catch (error) {
+    return {
+      type: ActionResult.UNEXPECTED,
+      data: null,
+      message:
+        error instanceof Error
+          ? error.message
+          : 'An unexpected error occurred.',
+    };
+  }
 }
 
 /** Admin: list blocked slots for a court on a specific date string. */
 export async function getBlockedSlotsForAdmin(
   courtId: number,
   dateStr: string
-): Promise<BlockedSlotDTO[]> {
-  await requirePermission(AVAILABILITY_KEYS.admin);
-  return findBlockedSlotsForCourtOnDate(courtId, dateStr);
+): Promise<BlockedSlotDTO[] | RequirePermissionResult> {
+  try {
+    const result = await requirePermission(PERMISSIONS.AVAILABILITY_ALL);
+    if (result.type !== ActionResult.SUCCESS) {
+      return result;
+    }
+    return findBlockedSlotsForCourtOnDate(courtId, dateStr);
+  } catch (error) {
+    return {
+      type: ActionResult.UNEXPECTED,
+      data: null,
+      message:
+        error instanceof Error
+          ? error.message
+          : 'An unexpected error occurred.',
+    };
+  }
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -52,13 +82,27 @@ export async function createBlockedSlot(
   courtId: number,
   dateStr: string,
   timeStr: string
-): Promise<void> {
-  await requirePermission(AVAILABILITY_KEYS.admin);
-  await createBlockedSlotRecord({
-    courtId,
-    date: parseLocalDate(dateStr),
-    time: parseTimeOfDay(timeStr),
-  });
+): Promise<void | RequirePermissionResult> {
+  try {
+    const result = await requirePermission(PERMISSIONS.AVAILABILITY_ALL);
+    if (result.type !== ActionResult.SUCCESS) {
+      return result;
+    }
+    await createBlockedSlotRecord({
+      courtId,
+      date: parseLocalDate(dateStr),
+      time: parseTimeOfDay(timeStr),
+    });
+  } catch (error) {
+    return {
+      type: ActionResult.UNEXPECTED,
+      data: null,
+      message:
+        error instanceof Error
+          ? error.message
+          : 'An unexpected error occurred.',
+    };
+  }
 }
 
 /** Admin: delete a blocked slot for a court on a specific date + time. */
@@ -66,11 +110,25 @@ export async function deleteBlockedSlot(
   courtId: number,
   dateStr: string,
   timeStr: string
-): Promise<void> {
-  await requirePermission(AVAILABILITY_KEYS.admin);
-  await deleteBlockedSlotRecord({
-    courtId,
-    date: parseLocalDate(dateStr),
-    time: parseTimeOfDay(timeStr),
-  });
+): Promise<void | RequirePermissionResult> {
+  try {
+    const result = await requirePermission(PERMISSIONS.AVAILABILITY_ALL);
+    if (result.type !== ActionResult.SUCCESS) {
+      return result;
+    }
+    await deleteBlockedSlotRecord({
+      courtId,
+      date: parseLocalDate(dateStr),
+      time: parseTimeOfDay(timeStr),
+    });
+  } catch (error) {
+    return {
+      type: ActionResult.UNEXPECTED,
+      data: null,
+      message:
+        error instanceof Error
+          ? error.message
+          : 'An unexpected error occurred.',
+    };
+  }
 }

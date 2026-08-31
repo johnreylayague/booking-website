@@ -1,12 +1,20 @@
 'use client';
 
-import { Card, CardContent, CardFooter, CardHeader, CardTitle } from '@/components/ui/card';
+import {
+  Card,
+  CardContent,
+  CardFooter,
+  CardHeader,
+  CardTitle,
+} from '@/components/ui/card';
 import { Separator } from '@/components/ui/separator';
 import { Button } from '@/components/ui/button';
 import { CustomerFilledState } from './customer-filled-state';
 import { CustomerSearchPanel } from './customer-search-panel';
 import { PaymentEmptyState } from './payment-empty-state';
 import { PaymentFilledState } from './payment-filled-state';
+import { pad2 } from '@/utils/number-format';
+import { formatPhtDate, phtMidnight } from '@/utils/date-format';
 
 // ─── Types ───────────────────────────────────────────────────────────────────
 
@@ -31,7 +39,13 @@ type Props = {
   date: string;
   canConfirm: boolean;
   isPending?: boolean;
-  onSelectCustomer: (customer: { id: number; uuid: string; fullName: string; phoneNumber: string | null; groupSlug: 'customers' | 'walkins' }) => void;
+  onSelectCustomer: (customer: {
+    id: number;
+    uuid: string;
+    fullName: string;
+    phoneNumber: string | null;
+    groupSlug: 'customers' | 'walkins';
+  }) => void;
   onAddWalkIn: () => void;
   onClearCustomer: () => void;
   onOpenPayment: () => void;
@@ -40,20 +54,30 @@ type Props = {
 
 // ─── Helpers ─────────────────────────────────────────────────────────────────
 
-function pad(n: number): string {
-  return String(n).padStart(2, '0');
-}
-
-function Section({ title, children }: { title: string; children: React.ReactNode }) {
+function Section({
+  title,
+  children,
+}: {
+  title: string;
+  children: React.ReactNode;
+}) {
   return (
     <div className="space-y-2">
-      <p className="text-xs font-medium uppercase tracking-wider text-muted-foreground">{title}</p>
+      <p className="text-xs font-medium uppercase tracking-wider text-muted-foreground">
+        {title}
+      </p>
       {children}
     </div>
   );
 }
 
-function BookingDetails({ selection, date }: { selection: Selection; date: string }) {
+function BookingDetails({
+  selection,
+  date,
+}: {
+  selection: Selection;
+  date: string;
+}) {
   const { courtName, hours, ratePerHour } = selection;
   const sorted = [...hours].sort((a, b) => a - b);
   const start = sorted[0];
@@ -62,20 +86,18 @@ function BookingDetails({ selection, date }: { selection: Selection; date: strin
   const total = Number(ratePerHour) * duration;
   // Guard against the empty-hours case: without this, `start` is `undefined`
   // and `end` is `NaN`, rendering `undefined:00–NaN:00` in the time range.
-  const hasHours = hours.length > 0 && Number.isFinite(start) && Number.isFinite(end);
-  const timeRange = hasHours ? `${pad(start!)}:00–${pad(end!)}:00` : '—';
-  const durationLabel = hasHours ? `${duration} ${duration === 1 ? 'hour' : 'hours'}` : '—';
+  const hasHours =
+    hours.length > 0 && Number.isFinite(start) && Number.isFinite(end);
+  const timeRange =
+    hasHours && start != null && end != null
+      ? `${pad2(start)}:00–${pad2(end)}:00`
+      : '—';
+  const durationLabel = hasHours
+    ? `${duration} ${duration === 1 ? 'hour' : 'hours'}`
+    : '—';
   const rateLabel = `₱${Number(ratePerHour).toFixed(2)}`;
   const totalLabel = `₱${total.toFixed(2)}`;
-  const dateLabel = hasHours
-    ? new Date(`${date}T00:00:00Z`).toLocaleDateString('en-US', {
-        weekday: 'short',
-        month: 'short',
-        day: 'numeric',
-        year: 'numeric',
-        timeZone: 'UTC',
-      })
-    : '—';
+  const dateLabel = hasHours ? formatPhtDate(phtMidnight(date)) : '—';
 
   return (
     <dl className="grid grid-cols-[auto_1fr] gap-x-3 gap-y-1 text-sm">
@@ -156,13 +178,20 @@ export function CheckoutCard({
           {payment ? (
             <PaymentFilledState
               method={payment.method}
-              cashTendered={'cashTendered' in payment ? payment.cashTendered : null}
+              cashTendered={
+                'cashTendered' in payment ? payment.cashTendered : null
+              }
               cashChange={'cashChange' in payment ? payment.cashChange : null}
-              paymentReference={'paymentReference' in payment ? payment.paymentReference : null}
+              paymentReference={
+                'paymentReference' in payment ? payment.paymentReference : null
+              }
               onOpenPayment={onOpenPayment}
             />
           ) : (
-            <PaymentEmptyState onOpenPayment={onOpenPayment} disabled={!selection.hours.length} />
+            <PaymentEmptyState
+              onOpenPayment={onOpenPayment}
+              disabled={!selection.hours.length}
+            />
           )}
         </Section>
       </CardContent>

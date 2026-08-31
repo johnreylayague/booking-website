@@ -28,7 +28,7 @@ export default function GlobalError({
 }: {
   error: Error & { digest?: string };
 }) {
-  return (
+  return ( 
     <html
       lang="en"
       className={`${geistSans.variable} ${geistMono.variable} ${syne.variable} h-full antialiased`}

@@ -1,28 +1,54 @@
 'use server';
 
-import { prisma } from '@/lib/prisma';
 import { revalidatePath } from 'next/cache';
 import { z } from 'zod';
-import { UnauthorizedError, ForbiddenError } from '@/lib/errors';
-import { ActionResult } from '@/lib/utils/action-result';
+import { ActionResult } from '@/utils/action-result';
 import {
   sportTypeInputSchema,
   type SportTypeInput,
   type SportTypeFormState,
   type SportTypeDeleteState,
-} from '@/lib/schemas/sport-type-schema';
-import { requireAuth } from '@/actions/auth-actions';
+} from '@/app/(protected)/admin/sport-types/_schemas/sport-type-schema';
+import { requirePermission } from '@/services/permission-service';
+import {
+  findSportTypeIdByUuid,
+  createSportTypeForAdmin,
+  updateSportTypeForAdmin,
+  courtExistsForSportType,
+  deleteSportTypeForAdmin,
+} from '@/services/admin-sport-type-service';
+import { AUTH_PERMISSIONS } from '@/constants/auth-permissions';
+import { ROUTES } from '@/constants/routes-paths';
 
-async function getSportTypeDbId(uuid: string): Promise<number> {
-  const sportType = await prisma.sportType.findUnique({ where: { uuid } });
-  if (!sportType) throw new Error('Sport type not found');
-  return sportType.id;
+function isPrismaClientKnownRequestError(
+  error: unknown
+): error is { code: string; clientVersion: string } {
+  return (
+    typeof error === 'object' &&
+    error !== null &&
+    'code' in error &&
+    'clientVersion' in error
+  );
 }
 
 export async function addSportType(
   data: SportTypeInput
 ): Promise<SportTypeFormState> {
-  await requireAuth();
+  const perm = await requirePermission(AUTH_PERMISSIONS.ADMIN_ACCESS);
+  if (perm.type === ActionResult.UNAUTHORIZED) {
+    return {
+      type: ActionResult.UNAUTHORIZED,
+      data: null,
+      message: perm.message,
+    };
+  }
+  if (perm.type === ActionResult.FORBIDDEN) {
+    return {
+      type: ActionResult.FORBIDDEN,
+      data: null,
+      message: perm.message,
+    };
+  }
 
   const parsed = sportTypeInputSchema.safeParse(data);
   if (!parsed.success) {
@@ -34,39 +60,21 @@ export async function addSportType(
   }
 
   try {
-    const sportType = await prisma.sportType.create({
-      data: {
-        name: parsed.data.name,
-        description: parsed.data.description ?? null,
-      },
+    const sportType = await createSportTypeForAdmin({
+      name: parsed.data.name,
+      description: parsed.data.description ?? null,
     });
 
-    revalidatePath('/admin/sport-types');
+    revalidatePath(ROUTES.ADMIN_SPORT_TYPES);
 
     return {
       type: ActionResult.SUCCESS,
-      sportType: { uuid: sportType.uuid, name: sportType.name },
+      data: { uuid: sportType.uuid, name: sportType.name },
+      message: `Sport type "${sportType.name}" created.`,
     };
   } catch (error) {
-    if (error instanceof UnauthorizedError) {
-      return {
-        type: ActionResult.UNAUTHORIZED,
-        message: 'Please log in to continue',
-      };
-    }
-    if (error instanceof ForbiddenError) {
-      return {
-        type: ActionResult.FORBIDDEN,
-        message: error.message,
-      };
-    }
     // P2002 = unique constraint violation on name
-    if (
-      typeof error === 'object' &&
-      error !== null &&
-      'code' in error &&
-      (error as { code?: unknown }).code === 'P2002'
-    ) {
+    if (isPrismaClientKnownRequestError(error) && error.code === 'P2002') {
       return {
         type: ActionResult.VALIDATION,
         message: 'Please fix the highlighted fields',
@@ -76,6 +84,7 @@ export async function addSportType(
     console.error('addSportType failed:', error);
     return {
       type: ActionResult.UNEXPECTED,
+      data: null,
       message: 'An error occurred. Please try again.',
     };
   }
@@ -85,7 +94,21 @@ export async function updateSportType(
   sportTypeUuid: string,
   data: SportTypeInput
 ): Promise<SportTypeFormState> {
-  await requireAuth();
+  const perm = await requirePermission(AUTH_PERMISSIONS.ADMIN_ACCESS);
+  if (perm.type === ActionResult.UNAUTHORIZED) {
+    return {
+      type: ActionResult.UNAUTHORIZED,
+      data: null,
+      message: perm.message,
+    };
+  }
+  if (perm.type === ActionResult.FORBIDDEN) {
+    return {
+      type: ActionResult.FORBIDDEN,
+      data: null,
+      message: perm.message,
+    };
+  }
 
   const parsed = sportTypeInputSchema.safeParse(data);
   if (!parsed.success) {
@@ -97,40 +120,21 @@ export async function updateSportType(
   }
 
   try {
-    const sportType = await prisma.sportType.update({
-      where: { uuid: sportTypeUuid },
-      data: {
-        name: parsed.data.name,
-        description: parsed.data.description ?? null,
-      },
+    const sportType = await updateSportTypeForAdmin(sportTypeUuid, {
+      name: parsed.data.name,
+      description: parsed.data.description ?? null,
     });
 
-    revalidatePath('/admin/sport-types');
+    revalidatePath(ROUTES.ADMIN_SPORT_TYPES);
 
     return {
       type: ActionResult.SUCCESS,
-      sportType: { uuid: sportType.uuid, name: sportType.name },
+      data: { uuid: sportType.uuid, name: sportType.name },
+      message: `Sport type "${sportType.name}" updated.`,
     };
   } catch (error) {
-    if (error instanceof UnauthorizedError) {
-      return {
-        type: ActionResult.UNAUTHORIZED,
-        message: 'Please log in to continue',
-      };
-    }
-    if (error instanceof ForbiddenError) {
-      return {
-        type: ActionResult.FORBIDDEN,
-        message: error.message,
-      };
-    }
     // P2002 = unique constraint violation on name
-    if (
-      typeof error === 'object' &&
-      error !== null &&
-      'code' in error &&
-      (error as { code?: unknown }).code === 'P2002'
-    ) {
+    if (isPrismaClientKnownRequestError(error) && error.code === 'P2002') {
       return {
         type: ActionResult.VALIDATION,
         message: 'Please fix the highlighted fields',
@@ -140,6 +144,7 @@ export async function updateSportType(
     console.error('updateSportType failed:', error);
     return {
       type: ActionResult.UNEXPECTED,
+      data: null,
       message: 'An error occurred. Please try again.',
     };
   }
@@ -148,46 +153,60 @@ export async function updateSportType(
 export async function deleteSportType(
   sportTypeUuid: string
 ): Promise<SportTypeDeleteState> {
-  await requireAuth();
+  const perm = await requirePermission(AUTH_PERMISSIONS.ADMIN_ACCESS);
+  if (perm.type === ActionResult.UNAUTHORIZED) {
+    return {
+      type: ActionResult.UNAUTHORIZED,
+      data: null,
+      message: perm.message,
+    };
+  }
+  if (perm.type === ActionResult.FORBIDDEN) {
+    return {
+      type: ActionResult.FORBIDDEN,
+      data: null,
+      message: perm.message,
+    };
+  }
 
   try {
     // Pre-check: refuse if any court references this sport type
-    const sportTypeDbId = await getSportTypeDbId(sportTypeUuid);
-    const courtExists = await prisma.court.findFirst({
-      where: { sportTypeId: sportTypeDbId },
-    });
+    const sportType = await findSportTypeIdByUuid(sportTypeUuid);
+    if (!sportType) {
+      return {
+        type: ActionResult.UNEXPECTED,
+        data: null,
+        message: 'Sport type not found',
+      };
+    }
+    const courtExists = await courtExistsForSportType(sportType.id);
 
     if (courtExists) {
       return {
         type: ActionResult.VALIDATION,
         message: 'Cannot delete sport type with existing courts',
-        errors: { form: ['This sport type is assigned to one or more courts and cannot be deleted.'] },
+        errors: {
+          form: [
+            'This sport type is assigned to one or more courts and cannot be deleted.',
+          ],
+        },
       };
     }
 
-    await prisma.sportType.delete({
-      where: { uuid: sportTypeUuid },
-    });
+    await deleteSportTypeForAdmin(sportTypeUuid);
 
-    revalidatePath('/admin/sport-types');
+    revalidatePath(ROUTES.ADMIN_SPORT_TYPES);
 
-    return { type: ActionResult.SUCCESS, uuid: sportTypeUuid };
+    return {
+      type: ActionResult.SUCCESS,
+      data: { uuid: sportTypeUuid },
+      message: 'Sport type deleted.',
+    };
   } catch (error) {
-    if (error instanceof UnauthorizedError) {
-      return {
-        type: ActionResult.UNAUTHORIZED,
-        message: 'Please log in to continue',
-      };
-    }
-    if (error instanceof ForbiddenError) {
-      return {
-        type: ActionResult.FORBIDDEN,
-        message: error.message,
-      };
-    }
     console.error('deleteSportType failed:', error);
     return {
       type: ActionResult.UNEXPECTED,
+      data: null,
       message: 'An error occurred. Please try again.',
     };
   }

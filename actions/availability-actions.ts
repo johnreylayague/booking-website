@@ -7,47 +7,111 @@ import {
   createBlockedSlot,
   deleteBlockedSlot,
 } from '@/services/availability-service';
-import type { CourtDTO, BlockedSlotDTO } from '@/lib/dto/availability';
-import { requireAuth } from '@/actions/auth-actions';
-import { ForbiddenError, UnauthorizedError } from '@/lib/errors';
-import { ActionResult } from '@/lib/utils/action-result';
+import type { CourtDTO, BlockedSlotDTO } from '@/types/availability';
+import {
+  ActionResult,
+  type SuccessResult,
+  type UnauthorizedResult,
+  type ForbiddenResult,
+  type UnexpectedResult,
+} from '@/utils/action-result';
 
-/**
- * Discriminated result for read actions. Lets callers distinguish
- * "empty list" (real data shape) from "request failed" (silent failure).
- */
-export type ActionResult<T> =
-  | { ok: true; data: T }
-  | { ok: false; error: string };
+// Read-only actions: no VALIDATION branch — inputs are server-side primitives.
+type ReadCourtsResult =
+  | SuccessResult<CourtDTO[]>
+  | UnauthorizedResult
+  | ForbiddenResult
+  | UnexpectedResult;
 
-export async function getCourtsAction(): Promise<ActionResult<CourtDTO[]>> {
-  await requireAuth();
+type ReadBlockedSlotsResult =
+  | SuccessResult<BlockedSlotDTO[]>
+  | UnauthorizedResult
+  | ForbiddenResult
+  | UnexpectedResult;
+
+export async function getCourtsAction(): Promise<ReadCourtsResult> {
   try {
     const courts = await getCourtsForAdmin();
-    return { ok: true, data: courts };
-  } catch (error) {
-    if (error instanceof ForbiddenError) {
-      console.error('[getCourtsAction] ForbiddenError:', error.message);
+    if ('type' in courts) {
+      // Service returned a non-SUCCESS branch — map each to its canonical branch.
+      if (courts.type === ActionResult.UNAUTHORIZED) {
+        return {
+          type: ActionResult.UNAUTHORIZED,
+          data: null,
+          message: courts.message,
+        };
+      }
+      if (courts.type === ActionResult.FORBIDDEN) {
+        return {
+          type: ActionResult.FORBIDDEN,
+          data: null,
+          message: courts.message,
+        };
+      }
+      // SUCCESS branch from the service permission gate is unreachable here
+      // (success returns the array), so any other shape maps to UNEXPECTED.
       return {
-        ok: false,
-        error: 'You do not have permission to view courts.',
+        type: ActionResult.UNEXPECTED,
+        data: null,
+        message: 'Unexpected response from availability service.',
       };
     }
-    console.error('[getCourtsAction] Unexpected error:', error);
-    return { ok: false, error: 'Failed to load courts. Please try again.' };
+    return {
+      type: ActionResult.SUCCESS,
+      data: courts,
+      message: 'Courts loaded.',
+    };
+  } catch (error) {
+    console.error('getCourtsAction failed:', error);
+    return {
+      type: ActionResult.UNEXPECTED,
+      data: null,
+      message: 'Failed to load courts. Please try again.',
+    };
   }
 }
 
 export async function getBlockedSlotsAction(
   courtId: number,
   dateStr: string
-): Promise<BlockedSlotDTO[]> {
-  await requireAuth();
+): Promise<ReadBlockedSlotsResult> {
   try {
-    return await getBlockedSlotsForAdmin(courtId, dateStr);
+    const result = await getBlockedSlotsForAdmin(courtId, dateStr);
+    if ('type' in result) {
+      if (result.type === ActionResult.UNAUTHORIZED) {
+        return {
+          type: ActionResult.UNAUTHORIZED,
+          data: null,
+          message: result.message,
+        };
+      }
+      if (result.type === ActionResult.FORBIDDEN) {
+        return {
+          type: ActionResult.FORBIDDEN,
+          data: null,
+          message: result.message,
+        };
+      }
+      // SUCCESS branch from the service permission gate is unreachable here
+      // (success returns the array), so any other shape maps to UNEXPECTED.
+      return {
+        type: ActionResult.UNEXPECTED,
+        data: null,
+        message: 'Unexpected response from availability service.',
+      };
+    }
+    return {
+      type: ActionResult.SUCCESS,
+      data: result,
+      message: 'Blocked slots loaded.',
+    };
   } catch (error) {
-    console.error('Failed to fetch blocked slots:', error);
-    return [];
+    console.error('getBlockedSlotsAction failed:', error);
+    return {
+      type: ActionResult.UNEXPECTED,
+      data: null,
+      message: 'Failed to load blocked slots. Please try again.',
+    };
   }
 }
 
@@ -56,23 +120,26 @@ export async function toggleBlockedSlotAction(
   dateStr: string,
   timeStr: string,
   isBlocked: boolean
-): Promise<{ type: typeof ActionResult.SUCCESS } | { type: typeof ActionResult.FORBIDDEN; message: string } | { type: typeof ActionResult.UNAUTHORIZED; message: string } | { type: typeof ActionResult.UNEXPECTED; message: string }> {
+): Promise<
+  SuccessResult<null> | ForbiddenResult | UnauthorizedResult | UnexpectedResult
+> {
   try {
-    await requireAuth();
     if (isBlocked) {
       await createBlockedSlot(courtId, dateStr, timeStr);
     } else {
       await deleteBlockedSlot(courtId, dateStr, timeStr);
     }
-    return { type: ActionResult.SUCCESS };
+    return {
+      type: ActionResult.SUCCESS,
+      data: null,
+      message: isBlocked ? 'Slot blocked.' : 'Slot unblocked.',
+    };
   } catch (error) {
-    if (error instanceof UnauthorizedError) {
-      return { type: ActionResult.UNAUTHORIZED, message: 'Session expired. Please sign in again.' };
-    }
-    if (error instanceof ForbiddenError) {
-      return { type: ActionResult.FORBIDDEN, message: 'You do not have permission to manage availability.' };
-    }
     console.error('Failed to toggle blocked slot:', error);
-    return { type: ActionResult.UNEXPECTED, message: 'An error occurred. Please try again.' };
+    return {
+      type: ActionResult.UNEXPECTED,
+      data: null,
+      message: 'An error occurred. Please try again.',
+    };
   }
 }

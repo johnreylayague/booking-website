@@ -4,6 +4,7 @@ import { useState } from 'react';
 import { useRouter, usePathname, useSearchParams } from 'next/navigation';
 import type { DateRange } from 'react-day-picker';
 import { format, differenceInCalendarDays } from 'date-fns';
+import { TZDate } from '@date-fns/tz';
 import { CalendarIcon } from 'lucide-react';
 import { Button, buttonVariants } from '@/components/ui/button';
 import { Calendar } from '@/components/ui/calendar';
@@ -15,37 +16,31 @@ import {
 import { Separator } from '@/components/ui/separator';
 import { cn } from '@/lib/utils';
 
-/** yyyy-MM-dd → local Date (avoids the UTC shift of `new Date('2026-08-14')`). */
-function parseISODate(value: string): Date {
-  const [y, m, d] = value.split('-').map(Number);
-  return new Date(y, m - 1, d);
-}
-
-function toISODate(date: Date): string {
-  return format(date, 'yyyy-MM-dd');
-}
-
-function startOfToday(): Date {
-  const d = new Date();
-  d.setHours(0, 0, 0, 0);
-  return d;
-}
-
-function daysAgo(days: number): Date {
-  const d = startOfToday();
-  d.setDate(d.getDate() - days);
-  return d;
-}
+import { startOfToday, daysAgo } from '../_lib/reports-range-helpers';
+import { phtMidnight, formatYmdPht } from '@/utils/date-format';
+import { TIME_ZONE } from '@/constants/timezone';
 
 const PRESETS = [
-  { label: 'Last 7 days', range: () => ({ from: daysAgo(7), to: startOfToday() }) },
-  { label: 'Last 30 days', range: () => ({ from: daysAgo(30), to: startOfToday() }) },
-  { label: 'Last 90 days', range: () => ({ from: daysAgo(90), to: startOfToday() }) },
+  {
+    label: 'Last 7 days',
+    range: () => ({ from: daysAgo(7), to: startOfToday() }),
+  },
+  {
+    label: 'Last 30 days',
+    range: () => ({ from: daysAgo(30), to: startOfToday() }),
+  },
+  {
+    label: 'Last 90 days',
+    range: () => ({ from: daysAgo(90), to: startOfToday() }),
+  },
   {
     label: 'This month',
     range: () => {
       const now = startOfToday();
-      return { from: new Date(now.getFullYear(), now.getMonth(), 1), to: now };
+      return {
+        from: new TZDate(now.getFullYear(), now.getMonth(), 1, TIME_ZONE),
+        to: now,
+      };
     },
   },
   {
@@ -53,8 +48,8 @@ const PRESETS = [
     range: () => {
       const now = startOfToday();
       return {
-        from: new Date(now.getFullYear(), now.getMonth() - 1, 1),
-        to: new Date(now.getFullYear(), now.getMonth(), 0),
+        from: new TZDate(now.getFullYear(), now.getMonth() - 1, 1, TIME_ZONE),
+        to: new TZDate(now.getFullYear(), now.getMonth(), 0, TIME_ZONE),
       };
     },
   },
@@ -66,8 +61,8 @@ export function ReportsDateRange({ from, to }: { from: string; to: string }) {
   const searchParams = useSearchParams();
 
   const selected: DateRange = {
-    from: parseISODate(from),
-    to: parseISODate(to),
+    from: phtMidnight(from),
+    to: phtMidnight(to),
   };
 
   const [open, setOpen] = useState(false);
@@ -76,8 +71,8 @@ export function ReportsDateRange({ from, to }: { from: string; to: string }) {
   function applyRange(range: DateRange) {
     if (!range.from || !range.to) return;
     const params = new URLSearchParams(searchParams.toString());
-    params.set('from', toISODate(range.from));
-    params.set('to', toISODate(range.to));
+    params.set('from', formatYmdPht(range.from));
+    params.set('to', formatYmdPht(range.to));
     setOpen(false);
     router.push(`${pathname}?${params.toString()}`);
   }
@@ -93,18 +88,17 @@ export function ReportsDateRange({ from, to }: { from: string; to: string }) {
 
   const activePreset = PRESETS.find((p) => {
     const r = p.range();
-    return toISODate(r.from) === from && toISODate(r.to) === to;
+    return formatYmdPht(r.from) === from && formatYmdPht(r.to) === to;
   })?.label;
+
+  const handleOpenChange = (next: boolean) => {
+    setOpen(next);
+    if (next) setDraft(selected);
+  };
 
   return (
     <div className="flex flex-wrap items-center gap-3 rounded-lg border bg-card p-3">
-      <Popover
-        open={open}
-        onOpenChange={(next) => {
-          setOpen(next);
-          if (next) setDraft(selected);
-        }}
-      >
+      <Popover open={open} onOpenChange={handleOpenChange}>
         <PopoverTrigger
           className={cn(
             buttonVariants({ variant: 'outline' }),
@@ -132,21 +126,22 @@ export function ReportsDateRange({ from, to }: { from: string; to: string }) {
               Jump to
             </p>
             {PRESETS.map((p) => {
-  return (
-              <Button
-                key={p.label}
-                variant="ghost"
-                size="sm"
-                className={cn(
-                  'justify-start font-normal',
-                  activePreset === p.label && 'bg-accent font-medium'
-                )}
-                onClick={() => applyRange(p.range())}
-              >
-                {p.label}
-              </Button>
-            );
-})}
+              const handleClick = () => applyRange(p.range());
+              return (
+                <Button
+                  key={p.label}
+                  variant="ghost"
+                  size="sm"
+                  className={cn(
+                    'justify-start font-normal',
+                    activePreset === p.label && 'bg-accent font-medium'
+                  )}
+                  onClick={handleClick}
+                >
+                  {p.label}
+                </Button>
+              );
+            })}
           </div>
 
           <div className="p-2">

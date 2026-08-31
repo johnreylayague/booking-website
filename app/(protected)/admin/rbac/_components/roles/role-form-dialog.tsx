@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useTransition } from 'react';
+import { useState } from 'react';
 import { useForm, Controller } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { PlusIcon, Loader2 } from 'lucide-react';
@@ -22,13 +22,11 @@ import {
   type RoleFormData,
   type RoleEditData,
   type RbacFormState,
-} from '@/lib/schemas/rbac-schema';
-import {
-  addRole,
-  updateRole,
-} from '@/actions/rbac/role-actions';
-import { showSuccessToast, showErrorToast } from '@/lib/utils/toast-utils';
-import type { RoleListDTO } from '@/lib/dto/rbac';
+} from '@/app/(protected)/admin/rbac/_schemas/rbac-schema';
+import { addRole, updateRole } from '@/actions/role-actions';
+import { showSuccessToast, showErrorToast } from '@/utils/toast-utils';
+import { ActionResult } from '@/utils/action-result';
+import type { RoleListDTO } from '@/types/rbac';
 
 interface RoleFormDialogProps {
   mode: 'add' | 'edit';
@@ -37,7 +35,6 @@ interface RoleFormDialogProps {
 
 export function RoleFormDialog({ mode, role }: RoleFormDialogProps) {
   const [open, setOpen] = useState(false);
-  const [isPending, startTransition] = useTransition();
 
   // add mode uses RoleFormData (slug + name + desc)
   // edit mode uses RoleEditData (name + desc — slug is immutable)
@@ -59,58 +56,107 @@ export function RoleFormDialog({ mode, role }: RoleFormDialogProps) {
     },
   });
 
-  const onAddSubmit = addForm.handleSubmit((data) => {
-    startTransition(async () => {
+  const onAddSubmit = addForm.handleSubmit(async (data) => {
+    try {
       const fd = new FormData();
       fd.set('slug', data.slug);
       fd.set('name', data.name);
       fd.set('description', data.description ?? '');
-      const result = await addRole(fd);
-      handleResult(result, addForm.setError as never, () => addForm.reset());
-    });
+      const result: RbacFormState = await addRole(fd);
+
+      if (result.type === ActionResult.SUCCESS) {
+        showSuccessToast(result.message ?? 'Role saved successfully.');
+        setOpen(false);
+        addForm.reset();
+        return;
+      }
+      if (result.type === ActionResult.VALIDATION) {
+        let applied = false;
+        for (const [key, messages] of Object.entries(result.errors ?? {})) {
+          if (!messages?.length) continue;
+          if (key === 'form') {
+            showErrorToast(messages.join(' '));
+            continue;
+          }
+          addForm.setError(key as keyof RoleFormData, {
+            type: 'server',
+            message: messages.join(' '),
+          });
+          applied = true;
+        }
+        if (!applied && !result.errors?.form) showErrorToast(result.message);
+        return;
+      }
+      if (
+        result.type === ActionResult.UNAUTHORIZED ||
+        result.type === ActionResult.FORBIDDEN
+      ) {
+        showErrorToast(result.message);
+        return;
+      }
+      if (result.type === ActionResult.UNEXPECTED) {
+        showErrorToast(
+          result.message ?? 'An unexpected error occurred. Please try again.'
+        );
+        return;
+      }
+    } catch (error) {
+      showErrorToast(
+        (error as Error)?.message ?? 'Action failed. Please try again.'
+      );
+    }
   });
 
-  const onEditSubmit = editForm.handleSubmit((data) => {
+  const onEditSubmit = editForm.handleSubmit(async (data) => {
     if (!role) return;
-    startTransition(async () => {
+    try {
       const fd = new FormData();
       fd.set('name', data.name);
       fd.set('description', data.description ?? '');
-      const result = await updateRole(role.id, fd);
-      handleResult(result, editForm.setError as never, () => {});
-    });
-  });
+      const result: RbacFormState = await updateRole(role.id, fd);
 
-  const handleResult = (
-    result: RbacFormState,
-    setError: (k: string, v: { type: string; message: string }) => void,
-    resetFn: () => void
-  ) => {
-    if (result?.success) {
-      showSuccessToast(result.message);
-      setOpen(false);
-      resetFn();
-      return;
-    }
-    if (result && !result.success) {
-      const fieldErrors = result.errors;
-      let applied = false;
-      for (const [key, messages] of Object.entries(fieldErrors ?? {})) {
-        if (!messages?.length) continue;
-        if (key === 'form') {
-          showErrorToast(messages.join(' '));
-          continue;
+      if (result.type === ActionResult.SUCCESS) {
+        showSuccessToast(result.message ?? 'Role saved successfully.');
+        setOpen(false);
+        editForm.reset();
+        return;
+      }
+      if (result.type === ActionResult.VALIDATION) {
+        let applied = false;
+        for (const [key, messages] of Object.entries(result.errors ?? {})) {
+          if (!messages?.length) continue;
+          if (key === 'form') {
+            showErrorToast(messages.join(' '));
+            continue;
+          }
+          editForm.setError(key as keyof RoleEditData, {
+            type: 'server',
+            message: messages.join(' '),
+          });
+          applied = true;
         }
-        setError(key, { type: 'server', message: messages.join(' ') });
-        applied = true;
+        if (!applied && !result.errors?.form) showErrorToast(result.message);
+        return;
       }
-      if (!applied && !fieldErrors?.form) {
-        showErrorToast('Unexpected error.');
+      if (
+        result.type === ActionResult.UNAUTHORIZED ||
+        result.type === ActionResult.FORBIDDEN
+      ) {
+        showErrorToast(result.message);
+        return;
       }
-    } else {
-      showErrorToast('Unexpected response.');
+      if (result.type === ActionResult.UNEXPECTED) {
+        showErrorToast(
+          result.message ?? 'An unexpected error occurred. Please try again.'
+        );
+        return;
+      }
+    } catch (error) {
+      showErrorToast(
+        (error as Error)?.message ?? 'Action failed. Please try again.'
+      );
     }
-  };
+  });
 
   return (
     <Dialog
@@ -202,12 +248,12 @@ export function RoleFormDialog({ mode, role }: RoleFormDialogProps) {
                 type="button"
                 variant="outline"
                 onClick={() => setOpen(false)}
-                disabled={isPending}
+                disabled={addForm.formState.isSubmitting}
               >
                 Cancel
               </Button>
-              <Button type="submit" disabled={isPending}>
-                {isPending ? (
+              <Button type="submit" disabled={addForm.formState.isSubmitting}>
+                {addForm.formState.isSubmitting ? (
                   <>
                     <Loader2 className="mr-2 size-4 animate-spin" />
                     Adding…
@@ -263,12 +309,12 @@ export function RoleFormDialog({ mode, role }: RoleFormDialogProps) {
                 type="button"
                 variant="outline"
                 onClick={() => setOpen(false)}
-                disabled={isPending}
+                disabled={editForm.formState.isSubmitting}
               >
                 Cancel
               </Button>
-              <Button type="submit" disabled={isPending}>
-                {isPending ? (
+              <Button type="submit" disabled={editForm.formState.isSubmitting}>
+                {editForm.formState.isSubmitting ? (
                   <>
                     <Loader2 className="mr-2 size-4 animate-spin" />
                     Saving…

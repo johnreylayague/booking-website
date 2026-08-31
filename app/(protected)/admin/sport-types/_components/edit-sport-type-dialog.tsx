@@ -1,9 +1,8 @@
 'use client';
 
 import { useForm, Controller } from 'react-hook-form';
-import { useTransition } from 'react';
 import { zodResolver } from '@hookform/resolvers/zod';
-import { showErrorToast, showSportTypeEditSuccess } from '@/lib/utils/toast-utils';
+import { showErrorToast, showSportTypeEditSuccess } from '@/utils/toast-utils';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import {
@@ -18,8 +17,9 @@ import { updateSportType } from '@/actions/sport-type-actions';
 import {
   sportTypeFormSchema,
   type SportTypeFormData,
-} from '@/lib/schemas/sport-type-schema';
-import type { SportType } from '@/lib/queries/sport-type';
+} from '@/app/(protected)/admin/sport-types/_schemas/sport-type-schema';
+import type { SportType } from '@/data/sport-type-dto';
+import { ActionResult } from '@/utils/action-result';
 
 interface EditSportTypeDialogProps {
   sportType: SportType;
@@ -32,59 +32,58 @@ export function EditSportTypeDialog({
   open,
   onOpenChange,
 }: EditSportTypeDialogProps) {
-  const { handleSubmit, control, setError } = useForm<SportTypeFormData>({
-    resolver: zodResolver(sportTypeFormSchema),
-    defaultValues: {
-      name: sportType.name,
-      description: sportType.description ?? '',
-    },
-  });
-
-  const [isPending, startTransition] = useTransition();
+  const { handleSubmit, control, setError, formState } =
+    useForm<SportTypeFormData>({
+      resolver: zodResolver(sportTypeFormSchema),
+      defaultValues: {
+        name: sportType.name,
+        description: sportType.description ?? '',
+      },
+    });
 
   const onSubmit = handleSubmit(async (data: SportTypeFormData) => {
     try {
-      startTransition(async () => {
-        const result = await updateSportType(sportType.uuid, data);
+      const result = await updateSportType(sportType.uuid, data);
 
-        if (result.type === 'success') {
-          showSportTypeEditSuccess(data.name);
-          onOpenChange(false);
-          return;
-        }
+      if (result.type === ActionResult.SUCCESS) {
+        showSportTypeEditSuccess(data.name);
+        onOpenChange(false);
+        return;
+      }
 
-        if (result.type === 'validation') {
-          Object.entries(result.errors).forEach(([field, messages]) => {
-            if (Array.isArray(messages)) {
-              messages.forEach((message) => {
-                setError(field as keyof SportTypeFormData, {
-                  message,
-                  type: 'server',
-                });
+      if (result.type === ActionResult.VALIDATION) {
+        Object.entries(result.errors).forEach(([field, messages]) => {
+          if (Array.isArray(messages)) {
+            messages.forEach((message) => {
+              setError(field as keyof SportTypeFormData, {
+                message,
+                type: 'server',
               });
-            }
-          });
-          return;
-        }
+            });
+          }
+        });
+        return;
+      }
 
-        if (result.type === 'unauthorized') {
-          showErrorToast(result.message);
-          return;
-        }
+      if (result.type === ActionResult.UNAUTHORIZED) {
+        showErrorToast(result.message);
+        return;
+      }
 
-        if (result.type === 'forbidden') {
-          showErrorToast(result.message);
-          return;
-        }
+      if (result.type === ActionResult.FORBIDDEN) {
+        showErrorToast(result.message);
+        return;
+      }
 
-        if (result.type === 'unexpected') {
-          showErrorToast(result.message);
-          return;
-        }
-      });
+      if (result.type === ActionResult.UNEXPECTED) {
+        showErrorToast(result.message);
+        return;
+      }
     } catch (error) {
       showErrorToast(
-        error instanceof Error ? error.message : 'Action failed. Please try again.'
+        error instanceof Error
+          ? error.message
+          : 'Action failed. Please try again.'
       );
     }
   });
@@ -121,7 +120,9 @@ export function EditSportTypeDialog({
               <Field orientation="vertical" data-invalid={fieldState.invalid}>
                 <FieldLabel htmlFor={field.name}>
                   Description{' '}
-                  <span className="text-muted-foreground text-xs">(optional)</span>
+                  <span className="text-muted-foreground text-xs">
+                    (optional)
+                  </span>
                 </FieldLabel>
                 <Input
                   {...field}
@@ -143,8 +144,8 @@ export function EditSportTypeDialog({
             >
               Cancel
             </Button>
-            <Button type="submit" disabled={isPending}>
-              {isPending ? (
+            <Button type="submit" disabled={formState.isSubmitting}>
+              {formState.isSubmitting ? (
                 <>
                   <Loader2 className="mr-2 size-4 animate-spin" />
                   Saving...

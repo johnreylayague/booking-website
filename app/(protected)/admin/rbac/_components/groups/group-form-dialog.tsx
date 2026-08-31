@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useTransition } from 'react';
+import { useState } from 'react';
 import { useForm, Controller } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { PlusIcon, Loader2 } from 'lucide-react';
@@ -22,13 +22,11 @@ import {
   type GroupFormData,
   type GroupEditData,
   type RbacFormState,
-} from '@/lib/schemas/rbac-schema';
-import {
-  addGroup,
-  updateGroup,
-} from '@/actions/rbac/group-actions';
-import { showSuccessToast, showErrorToast } from '@/lib/utils/toast-utils';
-import type { GroupListDTO } from '@/lib/dto/rbac';
+} from '@/app/(protected)/admin/rbac/_schemas/rbac-schema';
+import { addGroup, updateGroup } from '@/actions/group-actions';
+import { showSuccessToast, showErrorToast } from '@/utils/toast-utils';
+import { ActionResult } from '@/utils/action-result';
+import type { GroupListDTO } from '@/types/rbac';
 
 interface GroupFormDialogProps {
   mode: 'add' | 'edit';
@@ -37,7 +35,6 @@ interface GroupFormDialogProps {
 
 export function GroupFormDialog({ mode, group }: GroupFormDialogProps) {
   const [open, setOpen] = useState(false);
-  const [isPending, startTransition] = useTransition();
   const isAdd = mode === 'add';
 
   const addForm = useForm<GroupFormData>({
@@ -53,55 +50,112 @@ export function GroupFormDialog({ mode, group }: GroupFormDialogProps) {
     },
   });
 
-  const onAddSubmit = addForm.handleSubmit((data) => {
-    startTransition(async () => {
+  const onAddSubmit = addForm.handleSubmit(async (data) => {
+    try {
       const fd = new FormData();
       fd.set('slug', data.slug);
       fd.set('name', data.name);
       fd.set('description', data.description ?? '');
-      const result = await addGroup(fd);
-      handleResult(result, addForm.setError as never, () => addForm.reset());
-    });
+      const result: RbacFormState = await addGroup(fd);
+
+      if (result.type === ActionResult.SUCCESS) {
+        showSuccessToast(result.message ?? 'Group saved successfully.');
+        setOpen(false);
+        addForm.reset();
+        return;
+      }
+      if (result.type === ActionResult.VALIDATION) {
+        let applied = false;
+        for (const [key, messages] of Object.entries(result.errors ?? {})) {
+          if (!messages?.length) continue;
+          if (key === 'form') {
+            showErrorToast(messages.join(' '));
+            continue;
+          }
+          addForm.setError(key as keyof GroupFormData, {
+            type: 'server',
+            message: messages.join(' '),
+          });
+          applied = true;
+        }
+        if (!applied && !result.errors?.form) showErrorToast(result.message);
+        return;
+      }
+      if (result.type === ActionResult.UNAUTHORIZED) {
+        showErrorToast(result.message);
+        return;
+      }
+      if (result.type === ActionResult.FORBIDDEN) {
+        showErrorToast(result.message);
+        return;
+      }
+      if (result.type === ActionResult.UNEXPECTED) {
+        showErrorToast(
+          result.message ?? 'An unexpected error occurred. Please try again.'
+        );
+        return;
+      }
+    } catch (error) {
+      showErrorToast(
+        (error as Error)?.message ?? 'Action failed. Please try again.'
+      );
+    }
   });
 
-  const onEditSubmit = editForm.handleSubmit((data) => {
+  const onEditSubmit = editForm.handleSubmit(async (data) => {
     if (!group) return;
-    startTransition(async () => {
+    try {
       const fd = new FormData();
       fd.set('name', data.name);
       fd.set('description', data.description ?? '');
-      const result = await updateGroup(group.id, fd);
-      handleResult(result, editForm.setError as never, () => {});
-    });
-  });
+      const result: RbacFormState = await updateGroup(group.id, fd);
 
-  const handleResult = (
-    result: RbacFormState,
-    setError: (k: string, v: { type: string; message: string }) => void,
-    resetFn: () => void
-  ) => {
-    if (result?.success) {
-      showSuccessToast(result.message);
-      setOpen(false);
-      resetFn();
-      return;
-    }
-    if (result && !result.success) {
-      let applied = false;
-      for (const [key, messages] of Object.entries(result.errors ?? {})) {
-        if (!messages?.length) continue;
-        if (key === 'form') {
-          showErrorToast(messages.join(' '));
-          continue;
-        }
-        setError(key, { type: 'server', message: messages.join(' ') });
-        applied = true;
+      if (result.type === ActionResult.SUCCESS) {
+        showSuccessToast(result.message ?? 'Group saved successfully.');
+        setOpen(false);
+        editForm.reset({
+          name: data.name,
+          description: data.description ?? '',
+        });
+        return;
       }
-      if (!applied && !result.errors?.form) showErrorToast('Unexpected error.');
-    } else {
-      showErrorToast('Unexpected response.');
+      if (result.type === ActionResult.VALIDATION) {
+        let applied = false;
+        for (const [key, messages] of Object.entries(result.errors ?? {})) {
+          if (!messages?.length) continue;
+          if (key === 'form') {
+            showErrorToast(messages.join(' '));
+            continue;
+          }
+          editForm.setError(key as keyof GroupEditData, {
+            type: 'server',
+            message: messages.join(' '),
+          });
+          applied = true;
+        }
+        if (!applied && !result.errors?.form) showErrorToast(result.message);
+        return;
+      }
+      if (result.type === ActionResult.UNAUTHORIZED) {
+        showErrorToast(result.message);
+        return;
+      }
+      if (result.type === ActionResult.FORBIDDEN) {
+        showErrorToast(result.message);
+        return;
+      }
+      if (result.type === ActionResult.UNEXPECTED) {
+        showErrorToast(
+          result.message ?? 'An unexpected error occurred. Please try again.'
+        );
+        return;
+      }
+    } catch (error) {
+      showErrorToast(
+        (error as Error)?.message ?? 'Action failed. Please try again.'
+      );
     }
-  };
+  });
 
   return (
     <Dialog
@@ -145,7 +199,9 @@ export function GroupFormDialog({ mode, group }: GroupFormDialogProps) {
                     placeholder="custom-group"
                     aria-invalid={fieldState.invalid}
                   />
-                  {fieldState.invalid && <FieldError errors={[fieldState.error]} />}
+                  {fieldState.invalid && (
+                    <FieldError errors={[fieldState.error]} />
+                  )}
                 </Field>
               )}
             />
@@ -161,7 +217,9 @@ export function GroupFormDialog({ mode, group }: GroupFormDialogProps) {
                     placeholder="Custom Group"
                     aria-invalid={fieldState.invalid}
                   />
-                  {fieldState.invalid && <FieldError errors={[fieldState.error]} />}
+                  {fieldState.invalid && (
+                    <FieldError errors={[fieldState.error]} />
+                  )}
                 </Field>
               )}
             />
@@ -178,7 +236,9 @@ export function GroupFormDialog({ mode, group }: GroupFormDialogProps) {
                     placeholder="What is this group for?"
                     aria-invalid={fieldState.invalid}
                   />
-                  {fieldState.invalid && <FieldError errors={[fieldState.error]} />}
+                  {fieldState.invalid && (
+                    <FieldError errors={[fieldState.error]} />
+                  )}
                 </Field>
               )}
             />
@@ -187,12 +247,12 @@ export function GroupFormDialog({ mode, group }: GroupFormDialogProps) {
                 type="button"
                 variant="outline"
                 onClick={() => setOpen(false)}
-                disabled={isPending}
+                disabled={addForm.formState.isSubmitting}
               >
                 Cancel
               </Button>
-              <Button type="submit" disabled={isPending}>
-                {isPending ? (
+              <Button type="submit" disabled={addForm.formState.isSubmitting}>
+                {addForm.formState.isSubmitting ? (
                   <>
                     <Loader2 className="mr-2 size-4 animate-spin" />
                     Adding…
@@ -219,7 +279,9 @@ export function GroupFormDialog({ mode, group }: GroupFormDialogProps) {
                     id={field.name}
                     aria-invalid={fieldState.invalid}
                   />
-                  {fieldState.invalid && <FieldError errors={[fieldState.error]} />}
+                  {fieldState.invalid && (
+                    <FieldError errors={[fieldState.error]} />
+                  )}
                 </Field>
               )}
             />
@@ -235,7 +297,9 @@ export function GroupFormDialog({ mode, group }: GroupFormDialogProps) {
                     id={field.name}
                     aria-invalid={fieldState.invalid}
                   />
-                  {fieldState.invalid && <FieldError errors={[fieldState.error]} />}
+                  {fieldState.invalid && (
+                    <FieldError errors={[fieldState.error]} />
+                  )}
                 </Field>
               )}
             />
@@ -244,12 +308,12 @@ export function GroupFormDialog({ mode, group }: GroupFormDialogProps) {
                 type="button"
                 variant="outline"
                 onClick={() => setOpen(false)}
-                disabled={isPending}
+                disabled={editForm.formState.isSubmitting}
               >
                 Cancel
               </Button>
-              <Button type="submit" disabled={isPending}>
-                {isPending ? (
+              <Button type="submit" disabled={editForm.formState.isSubmitting}>
+                {editForm.formState.isSubmitting ? (
                   <>
                     <Loader2 className="mr-2 size-4 animate-spin" />
                     Saving…

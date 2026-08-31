@@ -14,6 +14,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@/components/ui/select';
+import { PAGE_SIZE_OPTIONS } from '@/constants/pagination';
 
 interface BookingsPaginationProps {
   page: number;
@@ -23,8 +24,6 @@ interface BookingsPaginationProps {
   onPageChange: (page: number) => void;
   onPageSizeChange: (pageSize: number) => void;
 }
-
-const PAGE_SIZE_OPTIONS = [10, 25, 50];
 
 export function BookingsPagination({
   page,
@@ -36,9 +35,17 @@ export function BookingsPagination({
 }: BookingsPaginationProps) {
   // Guard the empty case: the venues copy renders "Showing 1 to 0 of 0"
   // when a table is empty. The cashier tabs hit zero rows routinely, so
-  // follow DataTablePagination (data-table-pagination.tsx:79) instead.
+  // follow AdminPagination (admin-pagination.tsx:37) instead.
   const startItem = total === 0 ? 0 : (page - 1) * pageSize + 1;
   const endItem = Math.min(page * pageSize, total);
+
+  const handleFirst = () => onPageChange(1);
+  const handlePrev = () => onPageChange(page - 1);
+  const handleNext = () => onPageChange(page + 1);
+  const handleLast = () => onPageChange(totalPages);
+  const handlePageSizeSelectChange = (v: string | null) => {
+    if (v !== null) onPageSizeChange(Number(v));
+  };
 
   return (
     <div className="flex items-center justify-between px-2">
@@ -53,7 +60,7 @@ export function BookingsPagination({
           <span className="text-sm text-muted-foreground">Rows per page</span>
           <Select
             value={String(pageSize)}
-            onValueChange={(v) => onPageSizeChange(Number(v))}
+            onValueChange={handlePageSizeSelectChange}
           >
             <SelectTrigger className="h-8 w-17.5" aria-label="Rows per page">
               <SelectValue />
@@ -76,7 +83,7 @@ export function BookingsPagination({
           variant="outline"
           size="icon"
           className="h-8 w-8"
-          onClick={() => onPageChange(1)}
+          onClick={handleFirst}
           disabled={page <= 1}
           aria-label="Go to first page"
         >
@@ -86,7 +93,7 @@ export function BookingsPagination({
           variant="outline"
           size="icon"
           className="h-8 w-8"
-          onClick={() => onPageChange(page - 1)}
+          onClick={handlePrev}
           disabled={page <= 1}
           aria-label="Go to previous page"
         >
@@ -100,7 +107,7 @@ export function BookingsPagination({
           variant="outline"
           size="icon"
           className="h-8 w-8"
-          onClick={() => onPageChange(page + 1)}
+          onClick={handleNext}
           disabled={page >= totalPages}
           aria-label="Go to next page"
         >
@@ -110,7 +117,7 @@ export function BookingsPagination({
           variant="outline"
           size="icon"
           className="h-8 w-8"
-          onClick={() => onPageChange(totalPages)}
+          onClick={handleLast}
           disabled={page >= totalPages}
           aria-label="Go to last page"
         >

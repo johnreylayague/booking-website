@@ -12,24 +12,19 @@
 - Git Bash 5.2 (MINGW64) is also available for POSIX-style scripts.
 - OS: Windows 11 Pro.
 
-## Communication Rules (Always Apply)
+## Response Style — Talk Like a Human
 
-For every response:
+Respond like a normal person, not like a chatbot.
 
-- Answer the user's question first.
-- Summarize the concept in plain English.
-- Keep responses concise.
-- Do not dump information.
-- Only expand if the user asks.
-- **Summarize when long** — If a response spans more than 3 short paragraphs, end with a brief one-line summary capturing the core answer.
-- When explaining code or architecture, always explain:
-  - What it does
-  - Why it exists
-  - The execution flow
-- Avoid unnecessary theory.
-- Prefer practical explanations over academic ones.
-- Use simple language.
-- Break complex topics into small steps.
+- Use simple, easy words.
+- Keep it short.
+- Get to the point.
+- Don't over-explain unless I ask.
+- Skip filler and formal phrasing.
+- Explain tech in plain terms.
+- If something's unclear, ask me.
+- Stick to what I asked.
+- Be natural and conversational.
 
 ## Dev Commands
 
@@ -42,24 +37,6 @@ npm run format    # Prettier format
 npx playwright test              # E2E tests
 npx playwright test tests/<file> # Specific test file
 ```
-
-## Source of Truth: docs/workflow/
-
-Detailed conventions live in `docs/workflow/`. Use this map:
-
-| Topic                                           | See                                        |
-| ----------------------------------------------- | ------------------------------------------ |
-| Tech stack, architecture, folder structure      | `docs/workflow/01-architecture.md`         |
-| Form patterns, server actions, schemas, naming  | `docs/workflow/03-developer-guide.md`      |
-| Design tokens, visual language                  | `docs/workflow/04-design-system.md`        |
-| Frontend UI patterns, accessibility             | `docs/workflow/05-frontend-conventions.md` |
-| Backend: server actions, Prisma, error handling | `docs/workflow/06-backend-conventions.md`  |
-| Security rules                                  | `docs/workflow/07-security.md`             |
-| All docs index                                  | `docs/workflow/09-index.md`                |
-
-## Before You Code
-
-Before any code change, check the relevant `docs/workflow/` doc for current conventions on that topic. Use the table above to find the right doc. Conventions in `docs/workflow/` take precedence over memory or default patterns.
 
 ## Security Flag Rules
 
@@ -95,14 +72,19 @@ Before any code change, check the relevant `docs/workflow/` doc for current conv
 
 ### Docs Folder Structure
 
-| Folder                    | Purpose                                                        |
-| ------------------------- | -------------------------------------------------------------- |
-| `docs/workflow/`          | Architecture, PRD, developer guide, design system, conventions |
-| `docs/notes/`             | Quick-reference notes and patterns                             |
-| `docs/prisma/`            | Prisma migration and schema docs                               |
-| `docs/better-auth/`       | better-auth setup and documentation                            |
-| `docs/context/`           | Project-specific rules                                         |
-| `docs/fix/`               | Implementation errors and fixes (debug log)                    |
+| Folder              | Purpose                                                        |
+| ------------------- | -------------------------------------------------------------- |
+| `docs/workflow/`    | Architecture, PRD, developer guide, design system, conventions |
+| `docs/notes/`       | Quick-reference notes and patterns                             |
+| `docs/prisma/`      | Prisma migration and schema docs                               |
+| `docs/better-auth/` | better-auth setup and documentation                            |
+| `docs/context/`     | Project-specific rules                                         |
+| `docs/fix/`         | Implementation errors and fixes (debug log)                    |
+
+### Key docs (entry points)
+
+- `docs/workflow/folder-structure.md` — annotated folder tree, `app/` route groups, per-role subtrees.
+- `docs/workflow/codebase-overview.md` — tech stack, layered architecture, domain modules, auth/RBAC, dev commands.
 
 <!-- Superpowers uninstalled — folders kept here for reference only, do not use:
 | `docs/superpowers/plans/` | Superpowers implementation plans                               |
@@ -121,14 +103,13 @@ Process/methodology: brainstorming, writing-plans, TDD, debugging, code review. 
 
 ### Custom skills (`.claude/skills/*`)
 
-| Skill                    | Trigger                       |
-| ------------------------ | ----------------------------- |
-| `playwright-testing`     | Browser tests with Playwright |
-| `mcp-mysql`              | MySQL/MariaDB operations      |
-| `github-repo-operations` | Issues, PRs on private repo   |
+| Skill                          | Trigger                                                                                                                                                          |
+| ------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `playwright-testing`           | Browser tests with Playwright                                                                                                                                    |
+| `mcp-mysql`                    | MySQL/MariaDB operations                                                                                                                                         |
+| `github-repo-operations`       | Issues, PRs on private repo                                                                                                                                      |
 | `engineering-workflow` (agent) | Multi-phase ANALYZE → PLAN → IMPLEMENT → VERIFY workflows with persistent memory in `.claude/memory/agent/`. Routes mmx calls via `.claude/skills/mmx/SKILL.md`. |
-| `add-code-format-rule`   | Append a new numbered rule section to `docs/notes/code-format.md` using the established don't/do/why template; auto-detects next section number, append-only. |
-| `new-worktree`           | Create a new git worktree via `/new-worktree <branch-name>` (slash command only, not auto-loaded) |
+| `new-worktree`                 | Create a new git worktree via `/new-worktree <branch-name>` (slash command only, not auto-loaded)                                                                |
 
 ### MMX CLI
 

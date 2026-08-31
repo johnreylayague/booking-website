@@ -5,31 +5,31 @@ import {
   createBookingForUser,
   cancelBookingForUser,
 } from '@/services/booking-service';
-import { UnauthorizedError, ForbiddenError } from '@/lib/errors';
+import { PERMISSIONS } from '@/constants/permissions';
+import { ROUTES } from '@/constants/routes-paths';
 import { PaymentMethod } from '@/prisma/generated/prisma/enums';
-import { TimeSlot } from '@/lib/types';
+import { TimeSlot } from '@/services/booking-service';
 import { revalidatePath } from 'next/cache';
 import { z } from 'zod';
 import {
   bookCourtSchema,
   BookCourtFormState,
-} from '@/lib/schemas/booking-schema';
+} from '@/app/(public)/courts/[id]/_schemas/booking-schema';
 import {
   cancelBookingInputSchema,
   CancelBookingFormState,
-} from '@/lib/schemas/cancel-booking-schema';
-import { ActionResult } from '@/lib/utils/action-result';
-import { requireAuth } from '@/actions/auth-actions';
+} from '@/app/(protected)/customer/_schemas/cancel-booking-schema';
+import { ActionResult } from '@/utils/action-result';
 
 export async function getAvailableSlots(
-  courtDbId: number,
+  courtId: number,
   dateStr: string
 ): Promise<TimeSlot[]> {
-  return getAvailableSlotsForDate(courtDbId, dateStr);
+  return getAvailableSlotsForDate(courtId, dateStr);
 }
 
 export async function bookCourt(data: {
-  courtDbId: number;
+  courtId: number;
   date: string;
   startTime: string;
   endTime: string;
@@ -41,8 +41,8 @@ export async function bookCourt(data: {
 }): Promise<BookCourtFormState> {
   // ── TEMP: branch simulators — uncomment ONE return to bypass everything below ──
   // return { type: ActionResult.SUCCESS, booking: { referenceNumber: 'TEST-12345' } };
-  // throw new UnauthorizedError('TEST: simulated unauthorized');   // hits UNAUTHORIZED branch
-  // throw new ForbiddenError('TEST: simulated missing permission'); // hits FORBIDDEN branch
+  // throw new Error('TEST: simulated unauthorized');   // hits UNAUTHORIZED branch
+  // throw new Error('TEST: simulated missing permission'); // hits FORBIDDEN branch
   // throw new Error('TEST: simulated DB failure');                // hits UNEXPECTED branch
   // return {
   //   type: ActionResult.VALIDATION,
@@ -59,32 +59,49 @@ export async function bookCourt(data: {
     };
   }
 
-  try {
-    const booking = await createBookingForUser(parsed.data);
-    revalidatePath('/bookings');
+  const result = await createBookingForUser({
+    permissionKey: PERMISSIONS.BOOKINGS_CREATE,
+    courtId: parsed.data.courtId,
+    date: parsed.data.date,
+    startTime: parsed.data.startTime,
+    endTime: parsed.data.endTime,
+    subtotal: parsed.data.subtotal,
+    convenienceFee: parsed.data.convenienceFee,
+    total: parsed.data.total,
+    paymentMethod: parsed.data.paymentMethod,
+    idempotencyKey: parsed.data.idempotencyKey,
+  });
+
+  if (result.type === ActionResult.SUCCESS) {
     return {
       type: ActionResult.SUCCESS,
-      booking: { referenceNumber: booking.referenceNumber },
-    };
-  } catch (error) {
-    if (error instanceof UnauthorizedError) {
-      return {
-        type: ActionResult.UNAUTHORIZED,
-        message: 'Please log in to continue',
-      };
-    }
-    if (error instanceof ForbiddenError) {
-      return {
-        type: ActionResult.FORBIDDEN,
-        message: error.message,
-      };
-    }
-    console.error('bookCourt failed:', error);
-    return {
-      type: ActionResult.UNEXPECTED,
-      message: 'An error occurred. Please try again.',
+      data: { referenceNumber: result.data.referenceNumber },
+      message: 'Booking confirmed.',
     };
   }
+  if (result.type === ActionResult.UNAUTHORIZED) {
+    return {
+      type: ActionResult.UNAUTHORIZED,
+      data: null,
+      message: result.message,
+    };
+  }
+  if (result.type === ActionResult.FORBIDDEN) {
+    return {
+      type: ActionResult.FORBIDDEN,
+      data: null,
+      message: result.message,
+    };
+  }
+  if (result.type === ActionResult.NOT_FOUND) {
+    return {
+      type: ActionResult.FORBIDDEN,
+      data: null,
+      message: result.message,
+    };
+  }
+  console.error('bookCourt failed:', result.message);
+  return { type: ActionResult.UNEXPECTED, data: null, message: result.message };
 }
 
 /**
@@ -92,11 +109,9 @@ export async function bookCourt(data: {
  * ownership and the cancel rule (CONFIRMED + future startTime) — any failure
  * is surfaced via the `FORBIDDEN` branch with a human-readable message.
  */
-export async function cancelBooking(
-  data: { referenceNumber: string }
-): Promise<CancelBookingFormState> {
-  const user = await requireAuth();
-
+export async function cancelBooking(data: {
+  referenceNumber: string;
+}): Promise<CancelBookingFormState> {
   const parsed = cancelBookingInputSchema.safeParse(data);
   if (!parsed.success) {
     return {
@@ -106,34 +121,40 @@ export async function cancelBooking(
     };
   }
 
-  try {
-    await cancelBookingForUser({
-      userId: user.id,
-      referenceNumber: parsed.data.referenceNumber,
-    });
-    revalidatePath('/customer');
-    revalidatePath('/customer/bookings');
+  const result = await cancelBookingForUser({
+    referenceNumber: parsed.data.referenceNumber,
+  });
+
+  if (result.type === ActionResult.SUCCESS) {
+    revalidatePath(ROUTES.CUSTOMER_HOME);
+    revalidatePath(ROUTES.CUSTOMER_BOOKINGS);
     return {
       type: ActionResult.SUCCESS,
       data: { referenceNumber: parsed.data.referenceNumber },
-    };
-  } catch (error) {
-    if (error instanceof UnauthorizedError) {
-      return {
-        type: ActionResult.UNAUTHORIZED,
-        message: 'Please log in to continue',
-      };
-    }
-    if (error instanceof ForbiddenError) {
-      return {
-        type: ActionResult.FORBIDDEN,
-        message: error.message,
-      };
-    }
-    console.error('cancelBooking failed:', error);
-    return {
-      type: ActionResult.UNEXPECTED,
-      message: 'An error occurred. Please try again.',
+      message: 'Booking cancelled.',
     };
   }
+  if (result.type === ActionResult.UNAUTHORIZED) {
+    return {
+      type: ActionResult.UNAUTHORIZED,
+      data: null,
+      message: result.message,
+    };
+  }
+  if (result.type === ActionResult.FORBIDDEN) {
+    return {
+      type: ActionResult.FORBIDDEN,
+      data: null,
+      message: result.message,
+    };
+  }
+  if (result.type === ActionResult.NOT_FOUND) {
+    return {
+      type: ActionResult.FORBIDDEN,
+      data: null,
+      message: result.message,
+    };
+  }
+  console.error('cancelBooking failed:', result.message);
+  return { type: ActionResult.UNEXPECTED, data: null, message: result.message };
 }

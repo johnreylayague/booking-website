@@ -21,12 +21,13 @@ import {
   TableRow,
   TableFooter,
 } from '@/components/ui/table';
-import { BookingStatus } from '@/prisma/generated/prisma/enums';
-import type { CashierBookingRowDTO } from '@/lib/dto/booking';
-import type { CashierFilterFacets } from '@/data/booking-dto';
+import type { CashierBookingRowDTO } from '@/types/booking';
+import type { CashierFilterFacets } from '@/types/cashier';
 import { BookingsPaginationClient } from '../../bookings/_components/bookings-pagination-client';
-import { FilterStrip, type ActiveFilters } from '../../bookings/_components/filter-strip';
-import { PaymentStatusCell } from '../../bookings/_components/payment-status-cell';
+import {
+  FilterStrip,
+  type ActiveFilters,
+} from '../../bookings/_components/filter-strip';
 import { ReportsDateRange } from '../../dashboard/_components/reports-date-range';
 import { RevenuePrintTemplate } from './revenue-print-template';
 import { formatPeso } from '@/lib/utils/date-format';
@@ -67,7 +68,11 @@ function StatusBadge({ status }: { status: BookingStatus }) {
 // Same channel-badge vocabulary as BookingsTabsClient (cashier/bookings/
 // _components/bookings-tabs-client.tsx:61-75) — the two pages render
 // channel the same way, so the cashiers' eyes don't have to relearn.
-function ChannelBadge({ channel }: { channel: CashierBookingRowDTO['channel'] }) {
+function ChannelBadge({
+  channel,
+}: {
+  channel: CashierBookingRowDTO['channel'];
+}) {
   const isOnline = channel === 'online';
   return (
     <Badge
@@ -240,26 +245,21 @@ export function RevenueClient({
   rangeTotals,
 }: RevenueClientProps) {
   const router = useRouter();
-  const pathname = usePathname();
   const [, startTransition] = useTransition();
 
   const [isRefreshing, setIsRefreshing] = useState(false);
 
   // Page-local totals — sums the rows the user can actually see right
-  // now, distinct from the hero's range-wide sums. Recomputed each
-  // render via useMemo because rows can change without page changing
-  // (filter strip writes ?status= etc.).
-  const pageTotals = useMemo(() => {
-    return rows.reduce(
-      (acc, row) => {
-        acc.subtotal += row.subtotal;
-        acc.convenienceFee += row.convenienceFee;
-        acc.total += row.total;
-        return acc;
-      },
-      { subtotal: 0, convenienceFee: 0, total: 0 }
-    );
-  }, [rows]);
+  // now, distinct from the hero's range-wide sums.
+  const pageTotals = rows.reduce(
+    (acc, row) => {
+      acc.subtotal += row.subtotal;
+      acc.convenienceFee += row.convenienceFee;
+      acc.total += row.total;
+      return acc;
+    },
+    { subtotal: 0, convenienceFee: 0, total: 0 }
+  );
 
   function handleRefresh() {
     setIsRefreshing(true);

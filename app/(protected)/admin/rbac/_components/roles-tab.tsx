@@ -7,11 +7,15 @@
   TableRow,
 } from '@/components/ui/table';
 import { Badge } from '@/components/ui/badge';
-import type { PermissionOption, RbacCapabilities, RoleListDTO } from '@/lib/dto/rbac';
+import type {
+  PermissionOption,
+  RbacCapabilities,
+  RoleListDTO,
+} from '@/types/rbac';
 import { RoleFormDialog } from './roles/role-form-dialog';
 import { RoleActionsCell } from './roles/role-actions-cell';
 import { RbacTabSearch } from './shared/rbac-tab-search';
-import { DataTablePagination } from '@/app/(protected)/admin/_components/pagination/data-table-pagination';
+import { AdminPaginationClient } from '@/app/(protected)/admin/_components/admin-pagination-client';
 
 interface RolesTabProps {
   roles: RoleListDTO[];
@@ -70,34 +74,38 @@ export function RolesTab({
               </TableRow>
             ) : (
               roles.map((r) => {
-  return (
-                <TableRow key={r.id}>
-                  <TableCell className="font-medium">{r.name}</TableCell>
-                  <TableCell>
-                    <Badge variant="outline" className="font-mono">{r.slug}</Badge>
-                  </TableCell>
-                  <TableCell className="text-muted-foreground text-sm">
-                    {r.description ?? '—'}
-                  </TableCell>
-                  <TableCell className="text-right">{r.permissionCount}</TableCell>
-                  <TableCell className="text-right">{r.userCount}</TableCell>
-                  <TableCell className="text-right">{r.groupCount}</TableCell>
-                  <TableCell className="text-right">
-                    <RoleActionsCell
-                      role={r}
-                      permissionsLookup={permissionsLookup}
-                      capabilities={capabilities}
-                    />
-                  </TableCell>
-                </TableRow>
-              );
-})
+                return (
+                  <TableRow key={r.id}>
+                    <TableCell className="font-medium">{r.name}</TableCell>
+                    <TableCell>
+                      <Badge variant="outline" className="font-mono">
+                        {r.slug}
+                      </Badge>
+                    </TableCell>
+                    <TableCell className="text-muted-foreground text-sm">
+                      {r.description ?? '—'}
+                    </TableCell>
+                    <TableCell className="text-right">
+                      {r.permissionCount}
+                    </TableCell>
+                    <TableCell className="text-right">{r.userCount}</TableCell>
+                    <TableCell className="text-right">{r.groupCount}</TableCell>
+                    <TableCell className="text-right">
+                      <RoleActionsCell
+                        role={r}
+                        permissionsLookup={permissionsLookup}
+                        capabilities={capabilities}
+                      />
+                    </TableCell>
+                  </TableRow>
+                );
+              })
             )}
           </TableBody>
         </Table>
       </div>
 
-      <DataTablePagination
+      <AdminPaginationClient
         page={page}
         pageSize={pageSize}
         totalPages={totalPages}

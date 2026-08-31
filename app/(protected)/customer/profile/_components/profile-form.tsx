@@ -1,18 +1,22 @@
 'use client';
 
 import { useForm, Controller } from 'react-hook-form';
-import { useTransition } from 'react';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { saveProfile } from '@/actions/profile-actions';
-import { showSuccessToast, showFormError } from '@/lib/utils/toast-utils';
+import {
+  showSuccessToast,
+  showErrorToast,
+  showFormError,
+} from '@/utils/toast-utils';
 import {
   profileFormSchema,
   type ProfileFormData,
-} from '@/lib/schemas/profile-schema';
+} from '@/app/(protected)/customer/profile/_schemas/profile-schema';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Field, FieldLabel, FieldError } from '@/components/ui/field';
 import { Loader2 } from 'lucide-react';
+import { ActionResult } from '@/utils/action-result';
 
 interface ProfileFormProps {
   initialData: {
@@ -24,7 +28,13 @@ interface ProfileFormProps {
 }
 
 export function ProfileForm({ initialData }: ProfileFormProps) {
-  const { handleSubmit, control, setError, reset } = useForm<ProfileFormData>({
+  const {
+    handleSubmit,
+    control,
+    setError,
+    reset,
+    formState: { isSubmitting },
+  } = useForm<ProfileFormData>({
     resolver: zodResolver(profileFormSchema),
     defaultValues: {
       fullName: initialData?.fullName ?? '',
@@ -33,45 +43,62 @@ export function ProfileForm({ initialData }: ProfileFormProps) {
     },
   });
 
-  const [isPending, startTransition] = useTransition();
-
   const onSubmit = handleSubmit(async (data: ProfileFormData) => {
     const formData = new FormData();
     formData.set('fullName', data.fullName);
     formData.set('email', data.email);
     formData.set('phoneNumber', data.phoneNumber);
 
-    startTransition(async () => {
-      const result = await saveProfile(null, formData);
+    try {
+      const result = await saveProfile(formData);
 
-      if (result?.errors?.form) {
-        showFormError(result.errors.form[0]);
-        return;
-      }
-
-      if (result?.errors) {
-        Object.entries(result.errors).forEach(([field, messages]) => {
-          if (Array.isArray(messages)) {
-            messages.forEach((message) => {
-              setError(field as keyof ProfileFormData, {
-                message,
-                type: 'server',
-              });
-            });
-          }
-        });
-        return;
-      }
-
-      if (result?.success) {
+      if (result.type === ActionResult.SUCCESS) {
         showSuccessToast('Profile updated successfully');
         reset({
           fullName: data.fullName,
           email: data.email,
           phoneNumber: data.phoneNumber,
         });
+        return;
       }
-    });
+
+      if (result.type === ActionResult.VALIDATION) {
+        Object.entries(result.errors).forEach(([field, messages]) => {
+          if (!Array.isArray(messages)) return;
+          messages.forEach((message) => {
+            setError(field as keyof ProfileFormData, {
+              message,
+              type: 'server',
+            });
+          });
+        });
+        showFormError(result.message);
+        return;
+      }
+
+      if (result.type === ActionResult.UNAUTHORIZED) {
+        showErrorToast(result.message);
+        return;
+      }
+
+      if (result.type === ActionResult.FORBIDDEN) {
+        showErrorToast(result.message);
+        return;
+      }
+
+      if (result.type === ActionResult.UNEXPECTED) {
+        showErrorToast(result.message);
+        return;
+      }
+    } catch (error) {
+      // Outer try/catch — only for browser/network failures.
+      // Across the server/client boundary, class identity is lost — fall back to `as Error`.
+      showErrorToast(
+        error instanceof Error
+          ? error.message
+          : 'Action failed. Please try again.'
+      );
+    }
   });
 
   return (
@@ -134,8 +161,8 @@ export function ProfileForm({ initialData }: ProfileFormProps) {
         )}
       />
 
-      <Button type="submit" disabled={isPending}>
-        {isPending ? (
+      <Button type="submit" disabled={isSubmitting}>
+        {isSubmitting ? (
           <>
             <Loader2 className="mr-2 size-4 animate-spin" />
             Saving...

@@ -1,7 +1,13 @@
-import { getAdminBookingsAction } from "@/actions/admin-bookings-actions";
-import { BookingsTable } from "./bookings-table";
-import { BookingsSearch } from "./_components/bookings-search";
-import { DataTablePagination } from "@/app/(protected)/admin/_components/pagination/data-table-pagination";
+import { getAdminBookingsPage } from '@/services/booking-service';
+import { ActionResult } from '@/utils/action-result';
+import { BookingsTable } from './bookings-table';
+import { BookingsSearch } from './_components/bookings-search';
+import { AdminPaginationClient } from '@/app/(protected)/admin/_components/admin-pagination-client';
+import { UnexpectedError } from '@/components/shared/error/unexpected-error';
+import { SessionExpired } from '@/components/shared/error/session-expired';
+import { AccessDenied } from '@/components/shared/error/access-denied';
+import { ADMIN_LOGIN_HREF } from '@/constants/routes';
+import { DEFAULT_PAGE_SIZE, MAX_PAGE_SIZE } from '@/constants/pagination';
 
 interface PageProps {
   searchParams: Promise<{
@@ -10,8 +16,6 @@ interface PageProps {
     search?: string;
   }>;
 }
-
-const DEFAULT_PAGE_SIZE = 10;
 
 export default async function AdminBookingsPage({ searchParams }: PageProps) {
   // Page access is gated by the parent layout (app/(protected)/layout.tsx)
@@ -22,15 +26,32 @@ export default async function AdminBookingsPage({ searchParams }: PageProps) {
   const page = Math.max(1, parseInt(params.page ?? '1', 10));
   const pageSize = Math.max(
     DEFAULT_PAGE_SIZE,
-    Math.min(100, parseInt(params.pageSize ?? String(DEFAULT_PAGE_SIZE), 10))
+    Math.min(
+      MAX_PAGE_SIZE,
+      parseInt(params.pageSize ?? String(DEFAULT_PAGE_SIZE), 10)
+    )
   );
   const search = params.search ?? '';
 
-  const { items: bookings, total, totalPages } = await getAdminBookingsAction({
+  const result = await getAdminBookingsPage({
     page,
     pageSize,
     search,
   });
+  if (result.type === ActionResult.UNEXPECTED) {
+    return <UnexpectedError message={result.message} />;
+  }
+  if (result.type === ActionResult.UNAUTHORIZED) {
+    return <SessionExpired loginHref={ADMIN_LOGIN_HREF} />;
+  }
+  if (result.type === ActionResult.FORBIDDEN) {
+    return <AccessDenied />;
+  }
+  const {
+    items: bookings,
+    total,
+    totalPages,
+  } = result.data ?? { items: [], total: 0, totalPages: 0 };
 
   return (
     <div className="space-y-6">
@@ -43,7 +64,7 @@ export default async function AdminBookingsPage({ searchParams }: PageProps) {
 
       <BookingsSearch />
       <BookingsTable bookings={bookings} />
-      <DataTablePagination
+      <AdminPaginationClient
         page={page}
         pageSize={pageSize}
         totalPages={totalPages}

@@ -7,13 +7,13 @@
   TableRow,
 } from '@/components/ui/table';
 import { Badge } from '@/components/ui/badge';
-import type { PageDTO, PageRbacCapabilities } from '@/lib/dto/page';
-import type { PermissionOption } from '@/lib/dto/rbac';
-import { getPageIcon } from '@/lib/icons/page-icons';
+import type { PageDTO, PageRbacCapabilities } from '@/types/page';
+import type { PermissionOption } from '@/types/rbac';
+import { getPageIcon } from '@/utils/page-icons';
 import { PageFormDialog } from './page-form-dialog';
 import { PageActionsCell } from './page-actions-cell';
 import { PagesSearch } from './pages-search';
-import { PagesPaginationClient } from './pages-pagination-client';
+import { AdminPaginationClient } from '@/app/(protected)/admin/_components/admin-pagination-client';
 
 interface PagesTabProps {
   pages: PageDTO[];
@@ -76,64 +76,70 @@ export function PagesTab({
             {pages.length === 0 ? (
               <TableRow>
                 <TableCell colSpan={8} className="h-24 text-center">
-                  {search ? `No pages found for "${search}"` : 'No pages found.'}
+                  {search
+                    ? `No pages found for "${search}"`
+                    : 'No pages found.'}
                 </TableCell>
               </TableRow>
             ) : (
               pages.map((p) => {
-  return (
-                <TableRow key={p.id}>
-                  <TableCell className="font-mono text-xs">
-                    {p.pathPattern}
-                  </TableCell>
-                  <TableCell className="font-medium">{p.displayName}</TableCell>
-                  <TableCell>
-                    {(() => {
-                      const Icon = getPageIcon(p.icon);
-                      return (
-                        <div className="flex items-center gap-2">
-                          <Icon className="size-4 text-muted-foreground" />
-                          <span className="font-mono text-xs text-muted-foreground">
-                            {p.icon ?? 'default'}
-                          </span>
-                        </div>
-                      );
-                    })()}
-                  </TableCell>
-                  <TableCell>
-                    {p.requiredPermissionKey ? (
-                      <Badge variant="outline" className="font-mono">
-                        {p.requiredPermissionKey}
+                return (
+                  <TableRow key={p.id}>
+                    <TableCell className="font-mono text-xs">
+                      {p.pathPattern}
+                    </TableCell>
+                    <TableCell className="font-medium">
+                      {p.displayName}
+                    </TableCell>
+                    <TableCell>
+                      {(() => {
+                        const Icon = getPageIcon(p.icon);
+                        return (
+                          <div className="flex items-center gap-2">
+                            <Icon className="size-4 text-muted-foreground" />
+                            <span className="font-mono text-xs text-muted-foreground">
+                              {p.icon ?? 'default'}
+                            </span>
+                          </div>
+                        );
+                      })()}
+                    </TableCell>
+                    <TableCell>
+                      {p.requiredPermissionKey ? (
+                        <Badge variant="outline" className="font-mono">
+                          {p.requiredPermissionKey}
+                        </Badge>
+                      ) : (
+                        <span className="text-xs text-muted-foreground">—</span>
+                      )}
+                    </TableCell>
+                    <TableCell>
+                      <Badge
+                        variant={p.routeType === 'API' ? 'default' : 'outline'}
+                      >
+                        {p.routeType}
                       </Badge>
-                    ) : (
-                      <span className="text-xs text-muted-foreground">—</span>
-                    )}
-                  </TableCell>
-                  <TableCell>
-                    <Badge variant={p.routeType === 'API' ? 'default' : 'outline'}>
-                      {p.routeType}
-                    </Badge>
-                  </TableCell>
-                  <TableCell className="text-right">{p.sortOrder}</TableCell>
-                  <TableCell className="text-right">
-                    {p.isActive ? '✓' : '—'}
-                  </TableCell>
-                  <TableCell className="text-right">
-                    <PageActionsCell
-                      page={p}
-                      permissionsLookup={permissionsLookup}
-                      capabilities={capabilities}
-                    />
-                  </TableCell>
-                </TableRow>
-              );
-})
+                    </TableCell>
+                    <TableCell className="text-right">{p.sortOrder}</TableCell>
+                    <TableCell className="text-right">
+                      {p.isActive ? '✓' : '—'}
+                    </TableCell>
+                    <TableCell className="text-right">
+                      <PageActionsCell
+                        page={p}
+                        permissionsLookup={permissionsLookup}
+                        capabilities={capabilities}
+                      />
+                    </TableCell>
+                  </TableRow>
+                );
+              })
             )}
           </TableBody>
         </Table>
       </div>
 
-      <PagesPaginationClient
+      <AdminPaginationClient
         page={page}
         pageSize={pageSize}
         totalPages={totalPages}

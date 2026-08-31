@@ -1,23 +1,19 @@
-import { requireActionPermission } from '@/actions/auth-actions';
-import { PERMISSIONS } from '@/lib/auth/permissions-seed';
-import { can } from '@/services/permission-service';
 import {
-  getGroups,
-  getPermissions,
-  getRoles,
-  getUsersWithAssignments,
-  getGroupsLookup,
-  getRolesLookup,
-  getPermissionsLookup,
-  getUsersLookup,
-} from '@/lib/queries/rbac';
-import { withErrorHandling } from '@/lib/queries/errors';
-import { parseRbacTab, DEFAULT_RBAC_TAB } from '@/lib/schemas/rbac-schema';
+  parseRbacTab,
+  DEFAULT_RBAC_TAB,
+} from '@/app/(protected)/admin/rbac/_schemas/rbac-schema';
 import { RbacTabs } from './_components/rbac-tabs';
 import { RolesTab } from './_components/roles-tab';
 import { PermissionsTab } from './_components/permissions-tab';
 import { GroupsTab } from './_components/groups-tab';
 import { UsersTab } from './_components/users-tab';
+import { getAdminRbacPageData } from '@/services/admin-rbac-service';
+import { ActionResult } from '@/utils/action-result';
+import { ADMIN_LOGIN_HREF } from '@/constants/routes';
+import { DEFAULT_PAGE_SIZE, MAX_PAGE_SIZE } from '@/constants/pagination';
+import { SessionExpired } from '@/components/shared/error/session-expired';
+import { AccessDenied } from '@/components/shared/error/access-denied';
+import { UnexpectedError } from '@/components/shared/error/unexpected-error';
 
 interface PageProps {
   searchParams: Promise<{
@@ -28,70 +24,41 @@ interface PageProps {
   }>;
 }
 
-const DEFAULT_PAGE_SIZE = 10;
-
 export default async function AdminRbacPage({ searchParams }: PageProps) {
   // Page access is gated by the parent layout (app/(protected)/layout.tsx)
   // via requirePageAccess('/admin/rbac') which checks the Page table row.
 
-  // Feature-level gate (RBAC view permission).
-  const user = await requireActionPermission(PERMISSIONS.RBAC_VIEW);
-
   const params = await searchParams;
   const tab = parseRbacTab(params.tab);
-
-  const userId = user.id;
-  const [canCreate, canUpdate, canDelete] = await Promise.all([
-    can(userId, PERMISSIONS.RBAC_CREATE),
-    can(userId, PERMISSIONS.RBAC_UPDATE),
-    can(userId, PERMISSIONS.RBAC_DELETE),
-  ]);
-
-  const capabilities = { canCreate, canUpdate, canDelete };
-
-  // Always fetch lookup data — needed by every tab's assignment dialogs.
-  const [permissionsLookup, rolesLookup, groupsLookup, usersLookup] =
-    await Promise.all([
-      withErrorHandling(getPermissionsLookup, 'getPermissionsLookup'),
-      withErrorHandling(getRolesLookup, 'getRolesLookup'),
-      withErrorHandling(getGroupsLookup, 'getGroupsLookup'),
-      withErrorHandling(getUsersLookup, 'getUsersLookup'),
-    ]);
-
   const page = Math.max(1, parseInt(params.page ?? '1', 10));
   const pageSize = Math.max(
     1,
-    Math.min(100, parseInt(params.pageSize ?? String(DEFAULT_PAGE_SIZE), 10))
+    Math.min(
+      MAX_PAGE_SIZE,
+      parseInt(params.pageSize ?? String(DEFAULT_PAGE_SIZE), 10)
+    )
   );
   const search = params.search ?? '';
 
-  // Per-tab fetch (active tab only — other tabs load on switch).
-  let rolesProps: Awaited<ReturnType<typeof getRoles>> | null = null;
-  let permissionsProps: Awaited<ReturnType<typeof getPermissions>> | null = null;
-  let groupsProps: Awaited<ReturnType<typeof getGroups>> | null = null;
-  let usersProps: Awaited<ReturnType<typeof getUsersWithAssignments>> | null = null;
-
-  if (tab === 'roles') {
-    rolesProps = await withErrorHandling(
-      () => getRoles({ page, pageSize, search }),
-      'getRoles'
-    );
-  } else if (tab === 'permissions') {
-    permissionsProps = await withErrorHandling(
-      () => getPermissions({ page, pageSize, search }),
-      'getPermissions'
-    );
-  } else if (tab === 'groups') {
-    groupsProps = await withErrorHandling(
-      () => getGroups({ page, pageSize, search }),
-      'getGroups'
-    );
-  } else if (tab === 'users') {
-    usersProps = await withErrorHandling(
-      () => getUsersWithAssignments({ page, pageSize, search }),
-      'getUsersWithAssignments'
-    );
+  const result = await getAdminRbacPageData({ tab, page, pageSize, search });
+  if (result.type === ActionResult.UNAUTHORIZED) {
+    return <SessionExpired loginHref={ADMIN_LOGIN_HREF} />;
   }
+  if (result.type === ActionResult.FORBIDDEN) {
+    return <AccessDenied />;
+  }
+  if (result.type === ActionResult.UNEXPECTED) {
+    return <UnexpectedError message={result.message} />;
+  }
+
+  const {
+    capabilities,
+    tabData,
+    permissionsLookup,
+    rolesLookup,
+    groupsLookup,
+    usersLookup,
+  } = result.data;
 
   return (
     <div className="space-y-6">
@@ -105,38 +72,38 @@ export default async function AdminRbacPage({ searchParams }: PageProps) {
 
       <RbacTabs activeTab={tab} />
 
-      {tab === 'roles' && rolesProps && (
+      {tab === 'roles' && tabData.roles && (
         <RolesTab
-          roles={rolesProps.items}
+          roles={tabData.roles.items}
           page={page}
           pageSize={pageSize}
-          total={rolesProps.total}
-          totalPages={rolesProps.totalPages}
+          total={tabData.roles.total}
+          totalPages={tabData.roles.totalPages}
           search={search}
           permissionsLookup={permissionsLookup}
           capabilities={capabilities}
         />
       )}
 
-      {tab === 'permissions' && permissionsProps && (
+      {tab === 'permissions' && tabData.permissions && (
         <PermissionsTab
-          permissions={permissionsProps.items}
+          permissions={tabData.permissions.items}
           page={page}
           pageSize={pageSize}
-          total={permissionsProps.total}
-          totalPages={permissionsProps.totalPages}
+          total={tabData.permissions.total}
+          totalPages={tabData.permissions.totalPages}
           search={search}
           capabilities={capabilities}
         />
       )}
 
-      {tab === 'groups' && groupsProps && (
+      {tab === 'groups' && tabData.groups && (
         <GroupsTab
-          groups={groupsProps.items}
+          groups={tabData.groups.items}
           page={page}
           pageSize={pageSize}
-          total={groupsProps.total}
-          totalPages={groupsProps.totalPages}
+          total={tabData.groups.total}
+          totalPages={tabData.groups.totalPages}
           search={search}
           rolesLookup={rolesLookup}
           usersLookup={usersLookup}
@@ -144,22 +111,19 @@ export default async function AdminRbacPage({ searchParams }: PageProps) {
         />
       )}
 
-      {tab === 'users' && usersProps && (
+      {tab === 'users' && tabData.users && (
         <UsersTab
-          page={usersProps.page}
-          pageSize={usersProps.pageSize}
-          total={usersProps.total}
-          totalPages={usersProps.totalPages}
+          page={tabData.users.page}
+          pageSize={tabData.users.pageSize}
+          total={tabData.users.total}
+          totalPages={tabData.users.totalPages}
           search={search}
-          users={usersProps.items}
+          users={tabData.users.items}
           groupsLookup={groupsLookup}
           rolesLookup={rolesLookup}
           capabilities={capabilities}
         />
       )}
-
-      {/* Hidden marker to keep the no-active-tab fallback covered during dev. */}
-      {tab === 'roles' && !rolesProps && null}
     </div>
   );
 }

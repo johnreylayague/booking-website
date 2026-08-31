@@ -2,26 +2,31 @@
 
 import { useState } from 'react';
 import { useRouter } from 'next/navigation';
-import type { CustomerBookingDTO } from '@/data/dto-types';
+import type { CustomerBookingDTO } from '@/data/booking-dto';
+import { BookingStatus } from '@/prisma/generated/prisma/enums';
 import { BookingCard } from './booking-card';
 import { ReviewDialog } from '@/components/shared/review-dialog';
+import { pastEndTime } from '../_lib/past-end-time';
 
 interface BookingsClientProps {
   allBookings: CustomerBookingDTO[];
-  reviewedSet: Set<number>;
 }
 
-function pastEndTime(b: CustomerBookingDTO): boolean {
-  return new Date(`${b.date}T${b.endTime}`) < new Date();
-}
-
-export function BookingsClient({ allBookings, reviewedSet }: BookingsClientProps) {
+export function BookingsClient({ allBookings }: BookingsClientProps) {
   const router = useRouter();
   const [dialogOpen, setDialogOpen] = useState(false);
-  const [courtContext, setCourtContext] = useState<{ courtDbId: number; courtName: string } | null>(null);
+  const [courtContext, setCourtContext] = useState<{
+    courtId: number;
+    courtName: string;
+    bookingId: string;
+  } | null>(null);
 
-  function handleReviewClick(courtDbId: number, courtName: string) {
-    setCourtContext({ courtDbId, courtName });
+  function handleReviewClick(
+    courtId: number,
+    courtName: string,
+    bookingId: string
+  ) {
+    setCourtContext({ courtId, courtName, bookingId });
     setDialogOpen(true);
   }
 
@@ -31,15 +36,15 @@ export function BookingsClient({ allBookings, reviewedSet }: BookingsClientProps
     router.refresh();
   }
 
-  const past = allBookings.filter((b) => b.status.toString().toUpperCase() === 'COMPLETED');
+  const past = allBookings.filter((b) => b.status === BookingStatus.COMPLETED);
 
   return (
     <>
       {past.map((booking) => {
-        const canReview = !reviewedSet.has(booking.courtDbId) && pastEndTime(booking);
+        const canReview = pastEndTime(booking) && !booking.hasReviewed;
         return (
           <BookingCard
-            key={booking.id}
+            key={booking.uuid}
             booking={booking}
             canReview={canReview}
             onReviewClick={handleReviewClick}
@@ -50,8 +55,9 @@ export function BookingsClient({ allBookings, reviewedSet }: BookingsClientProps
         <ReviewDialog
           open={dialogOpen}
           onOpenChange={setDialogOpen}
-          courtDbId={courtContext.courtDbId}
+          courtId={courtContext.courtId}
           courtName={courtContext.courtName}
+          bookingId={courtContext.bookingId}
           onSubmitted={handleSubmitted}
         />
       )}

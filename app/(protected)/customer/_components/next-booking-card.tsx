@@ -2,13 +2,16 @@
 
 import Link from 'next/link';
 import { format } from 'date-fns';
+import { TZDate } from '@date-fns/tz';
+import { TIME_ZONE } from '@/constants/timezone';
 import { CalendarIcon, ClockIcon, MapPinIcon } from 'lucide-react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { Empty, EmptyDescription, EmptyTitle } from '@/components/ui/empty';
-import type { CustomerBookingDTO } from '@/data/dto-types';
+import type { CustomerBookingDTO } from '@/data/booking-dto';
 import { BookingStatus } from '@/prisma/generated/prisma/enums';
 import { CancelBookingButton } from './cancel-booking-button';
+import { formatBookingStatus } from '@/utils/booking-status-format';
 
 interface NextBookingCardProps {
   booking: CustomerBookingDTO | null;
@@ -47,15 +50,18 @@ export function NextBookingCard({ booking }: NextBookingCardProps) {
                   <span className="truncate">{booking.venue}</span>
                 </div>
               </div>
-              <Badge>
-                {booking.status.toString().toLowerCase()}
-              </Badge>
+              <Badge>{formatBookingStatus(booking.status)}</Badge>
             </div>
 
             <div className="grid grid-cols-2 gap-4 text-sm">
               <div className="flex items-center gap-2">
                 <CalendarIcon className="size-4 text-muted-foreground" />
-                <span>{format(new Date(booking.date), 'EEE, MMM d, yyyy')}</span>
+                <span>
+                  {format(
+                    new TZDate(booking.date, TIME_ZONE),
+                    'EEE, MMM d, yyyy'
+                  )}
+                </span>
               </div>
               <div className="flex items-center gap-2">
                 <ClockIcon className="size-4 text-muted-foreground" />

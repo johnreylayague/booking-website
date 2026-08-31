@@ -1,10 +1,25 @@
 import 'server-only';
 
-import { Prisma } from '@/prisma/generated/prisma/client';
-import { prisma } from '@/lib/prisma';
-import { getDayOfWeekPht } from '@/lib/operating-hours';
-import { requirePermission } from '@/services/permission-service';
-import { ForbiddenError } from '@/lib/errors';
+import {
+  getCurrentPhtHour,
+  getDayOfWeekPht,
+  isPastHour,
+} from '@/utils/operating-hours-pht';
+import { todayYmdPht, nowPht } from '@/utils/date-format';
+import { logBlock } from '@/utils/log';
+import { TZDate } from '@date-fns/tz';
+import { TIME_ZONE } from '@/constants/timezone';
+import { translateCashierStatusFilter } from '@/utils/cashier-filter';
+import { sweepExpiredBookingsToNoShow } from '@/services/cashier-sweep-service';
+import {
+  ActionResult,
+  SuccessResult,
+  UnauthorizedResult,
+  ForbiddenResult,
+  NotFoundResult,
+  UnexpectedResult,
+} from '@/utils/action-result';
+import { addDays, parseISO } from 'date-fns';
 import {
   aggregateRevenueInRange,
   countAdminBookings,
@@ -19,26 +34,36 @@ import {
   findCashierBookingsForDate,
   findConfirmedBookingsForCourtDate,
   findCustomerBookingByRef,
-  findCustomerBookings,
   findOperatingHoursForDay,
   findRecentBookings,
   markBookingCheckedIn,
   markBookingNoShow,
   updateBookingStatus,
   countOutOfRangeUpcomingBookings,
-  type CashierFilterFacets,
+  findProfileIdByUserId,
+  findOverlappingBookings,
+  createBooking,
 } from '@/data/booking-dto';
-import type { BookingConfirmationDTO, BookingDTO, CustomerBookingDTO } from '@/data/dto-types';
-import { getNextReferenceNumber } from '@/data/reference-sequence-dto';
+import type { BookingConfirmationDTO, BookingDTO } from '@/data/booking-dto';
+import type { CustomerBookingDTO } from '@/data/booking-dto';
+import type { CashierFilterFacets } from '@/types/cashier';
+import { getAvailableHoursForPhtDay } from '@/data/availability-dto';
+import { requirePermission } from '@/services/permission-service';
 import type {
   AdminBookingDetailDTO,
   CashierBookingRowDTO,
   CashierRowStatus,
   DashboardDataDTO,
-} from '@/lib/dto/booking';
-import type { PermissionString } from '@/lib/auth/permissions-seed';
+} from '@/types/booking';
+import { PERMISSIONS } from '@/constants/permissions';
+
+/**
+ * Re-exports for the cashier booking action layer — keeps `actions/`
+ * from reaching into `data/`.
+ */
+export { getAvailableHoursForPhtDay, type CashierFilterFacets };
+import { AUTH_PERMISSIONS } from '@/constants/auth-permissions';
 import { BookingStatus, PaymentMethod } from '@/prisma/generated/prisma/enums';
-import type { TimeSlot } from '@/lib/types';
 
 /**
  * Booking service — auth + orchestration layer.
@@ -47,133 +72,222 @@ import type { TimeSlot } from '@/lib/types';
  * functions return typed DTOs. This service is the auth + orchestration
  * layer: it adds `requirePermission` (or session check) and orchestrates
  * multiple DTO calls.
- *
- * Permission keys. Keep these in sync with `auth_permission.key`.
- * Wildcards (`bookings.*`) cover all booking sub-actions.
  */
-const BOOKING_KEYS = {
-  view: 'bookings.view' as PermissionString,
-  create: 'bookings.create' as PermissionString,
-  update: 'bookings.update' as PermissionString,
-  // Gate contract: the layout at `app/(protected)/layout.tsx` already proves
-  // the caller has `admin.access` (exact match) before this service runs, so
-  // the service re-checks the same key to keep both gates in sync. The wider
-  // `bookings.*` grant still lives on the `admin` role so RBAC admins can
-  // scope reports-only roles later.
-  admin: 'admin.access' as PermissionString,
-} as const;
+// Permission keys come from @/constants/permissions — see PERMISSIONS.BOOKINGS_*. AUTH_PERMISSIONS.ADMIN_ACCESS for admin.access.
 
 // ─────────────────────────────────────────────────────────────────────────────
 // Read use-cases (one-liner: auth + delegate to DTO)
 // ─────────────────────────────────────────────────────────────────────────────
 
+/** Result union for `getBookingForView` — auth-gated booking lookup. */
+export type GetBookingForViewResult =
+  | SuccessResult<BookingConfirmationDTO>
+  | UnauthorizedResult
+  | ForbiddenResult
+  | NotFoundResult
+  | UnexpectedResult;
+
 /** Customer views their own booking by reference. */
 export async function getBookingForView(
   ref: string
-): Promise<BookingConfirmationDTO | null> {
-  await requirePermission(BOOKING_KEYS.view);
-  return findBookingByRef(ref);
+): Promise<GetBookingForViewResult> {
+  const perm = await requirePermission(PERMISSIONS.BOOKINGS_VIEW);
+  if (perm.type === ActionResult.UNAUTHORIZED) {
+    return {
+      type: ActionResult.UNAUTHORIZED,
+      data: null,
+      message: perm.message,
+    };
+  }
+  if (perm.type === ActionResult.FORBIDDEN) {
+    return { type: ActionResult.FORBIDDEN, data: null, message: perm.message };
+  }
+  try {
+    const booking = await findBookingByRef(ref);
+    if (!booking) {
+      return {
+        type: ActionResult.NOT_FOUND,
+        data: null,
+        message: `Booking ${ref} not found.`,
+      };
+    }
+    return {
+      type: ActionResult.SUCCESS,
+      data: booking,
+      message: 'Booking loaded.',
+    };
+  } catch (error) {
+    return {
+      type: ActionResult.UNEXPECTED,
+      data: null,
+      message:
+        error instanceof Error
+          ? error.message
+          : 'An unexpected error occurred.',
+    };
+  }
 }
 
-/** Customer views their own bookings list. Requires bookings.view permission. */
-export async function getCustomerBookings(): Promise<CustomerBookingDTO[]> {
-  const user = await requirePermission(BOOKING_KEYS.view);
-  return findCustomerBookings(user.id);
-}
-
+/** Result union for the admin dashboard — composed from per-branch types. */
+export type GetAdminDashboardResult =
+  | SuccessResult<DashboardDataDTO>
+  | UnauthorizedResult
+  | ForbiddenResult
+  | UnexpectedResult;
 
 /** Admin dashboard — orchestrates 5 DTO queries and composes the result. */
-export async function getAdminDashboardData(): Promise<DashboardDataDTO> {
-  await requirePermission(BOOKING_KEYS.admin);
+export async function getAdminDashboardData(): Promise<GetAdminDashboardResult> {
+  const perm = await requirePermission(AUTH_PERMISSIONS.ADMIN_ACCESS);
+  if (perm.type !== ActionResult.SUCCESS) return perm;
 
-  const today = new Date();
-  today.setHours(0, 0, 0, 0);
-  const tomorrow = new Date(today.getTime() + 24 * 60 * 60 * 1000);
-  const todayRange = { date: { gte: today, lt: tomorrow } };
+  try {
+    // DB column stores @db.Date as UTC-midnight DateTime matching the PHT
+    // calendar day. Build today/tomorrow from todayYmdPht() so the server's
+    // host TZ (which may not be UTC) cannot shift the range by a day.
+    const todayYmd = todayYmdPht();
+    const today = parseISO(`${todayYmd}T00:00:00.000Z`);
+    const todayEndExclusive = addDays(today, 1);
+    const todayRange = { date: { gte: today, lt: todayEndExclusive } };
 
-  const [
-    todaysBookingsCount,
-    todaysRevenueSum,
-    totalCourts,
-    upcomingCount,
-    recentBookings,
-  ] = await Promise.all([
-    countBookingsInRange(todayRange),
-    aggregateRevenueInRange(todayRange),
-    countTotalCourts(),
-    countBookingsInRange({
-      status: 'CONFIRMED' as const,
-      date: { gte: today },
-    }),
-    findRecentBookings(5), // already returns AdminBookingDTO[]
-  ]);
+    const [
+      todaysBookingsCount,
+      todaysRevenueSum,
+      totalCourts,
+      upcomingCount,
+      recentBookings,
+    ] = await Promise.all([
+      countBookingsInRange(todayRange),
+      aggregateRevenueInRange(todayRange),
+      countTotalCourts(),
+      countBookingsInRange({
+        status: 'CONFIRMED' as const,
+        date: { gte: today },
+      }),
+      findRecentBookings(5), // already returns AdminBookingDTO[]
+    ]);
 
-  return {
-    todaysBookings: todaysBookingsCount,
-    todaysRevenue: todaysRevenueSum._sum.total
-      ? Number(todaysRevenueSum._sum.total)
-      : 0,
-    totalCourts,
-    upcomingBookings: upcomingCount,
-    recentBookings, // pass through; DTO already mapped
-  };
+    return {
+      type: ActionResult.SUCCESS,
+      data: {
+        todaysBookings: todaysBookingsCount,
+        todaysRevenue: todaysRevenueSum._sum.total
+          ? Number(todaysRevenueSum._sum.total)
+          : 0,
+        totalCourts,
+        upcomingBookings: upcomingCount,
+        recentBookings, // pass through; DTO already mapped
+      },
+      message: 'Admin dashboard loaded.',
+    };
+  } catch (error) {
+    return {
+      type: ActionResult.UNEXPECTED,
+      data: null,
+      message:
+        error instanceof Error
+          ? error.message
+          : 'An unexpected error occurred.',
+    };
+  }
 }
 
 /** Paginated admin bookings list. */
+export type AdminBookingsPageData = {
+  items: AdminBookingDetailDTO[];
+  total: number;
+  totalPages: number;
+};
+
+export type GetAdminBookingsPageResult =
+  | SuccessResult<AdminBookingsPageData>
+  | UnauthorizedResult
+  | ForbiddenResult
+  | UnexpectedResult;
+
 export async function getAdminBookingsPage(params: {
   page: number;
   pageSize: number;
   search?: string;
-}): Promise<{
-  items: AdminBookingDetailDTO[];
-  total: number;
-  totalPages: number;
-}> {
-  await requirePermission(BOOKING_KEYS.admin);
+}): Promise<GetAdminBookingsPageResult> {
+  const perm = await requirePermission(AUTH_PERMISSIONS.ADMIN_ACCESS);
+  if (perm.type === ActionResult.UNAUTHORIZED) {
+    return {
+      type: ActionResult.UNAUTHORIZED,
+      data: null,
+      message: perm.message,
+    };
+  }
+  if (perm.type === ActionResult.FORBIDDEN) {
+    return { type: ActionResult.FORBIDDEN, data: null, message: perm.message };
+  }
 
-  const { page, pageSize, search } = params;
-  const skip = (page - 1) * pageSize;
+  try {
+    const { page, pageSize, search } = params;
+    const skip = (page - 1) * pageSize;
 
-  const where = search
-    ? {
-        OR: [
-          { referenceNumber: { contains: search } },
-          { user: { profile: { fullName: { contains: search } } } },
-          { user: { profile: { phoneNumber: { contains: search } } } },
-        ],
-      }
-    : {};
+    const where = search
+      ? {
+          OR: [
+            { referenceNumber: { contains: search } },
+            { user: { profile: { fullName: { contains: search } } } },
+            { user: { profile: { phoneNumber: { contains: search } } } },
+          ],
+        }
+      : {};
 
-  const [items, total] = await Promise.all([
-    findAdminBookings({ where, skip, take: pageSize }), // already returns AdminBookingDetailDTO[]
-    countAdminBookings(where),
-  ]);
+    const [items, total] = await Promise.all([
+      findAdminBookings({ where, skip, take: pageSize }), // already returns AdminBookingDetailDTO[]
+      countAdminBookings(where),
+    ]);
 
-  const totalPages = Math.ceil(total / pageSize);
+    const totalPages = Math.ceil(total / pageSize);
 
-  return { items, total, totalPages };
+    return {
+      type: ActionResult.SUCCESS,
+      data: { items, total, totalPages },
+      message: 'Admin bookings loaded.',
+    };
+  } catch (error) {
+    return {
+      type: ActionResult.UNEXPECTED,
+      data: null,
+      message:
+        error instanceof Error
+          ? error.message
+          : 'An unexpected error occurred.',
+    };
+  }
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
 // Orchestration (multi-call — body stays in the service)
 // ─────────────────────────────────────────────────────────────────────────────
 
+/**
+ * Available-slot row shape produced by `getAvailableSlotsForDate`.
+ * Mirrors the data shape consumed by the booking panel's slot toggle UI.
+ */
+export interface TimeSlot {
+  time: string;
+  available: boolean;
+}
+
 /** List available booking slots for a court on a date. Public. */
 export async function getAvailableSlotsForDate(
-  courtDbId: number,
+  courtId: number,
   dateStr: string
 ): Promise<TimeSlot[]> {
   const date = new Date(`${dateStr}T00:00:00.000Z`);
   const dayOfWeek = getDayOfWeekPht(date);
 
-  const operatingHours = await findOperatingHoursForDay(courtDbId, dayOfWeek);
+  const operatingHours = await findOperatingHoursForDay(courtId, dayOfWeek);
   if (!operatingHours || operatingHours.closed) {
     return [];
   }
 
   const [bookings, blockedSlots] = await Promise.all([
-    findConfirmedBookingsForCourtDate(courtDbId, date),
-    findBlockedSlotsForCourt(courtDbId),
+    findConfirmedBookingsForCourtDate(courtId, date),
+    findBlockedSlotsForCourt(courtId),
   ]);
 
   const dateOnly = date.toISOString().split('T')[0];
@@ -204,34 +318,17 @@ export async function getAvailableSlotsForDate(
     return { time: timeStr, available: !isBooked && !isBlocked };
   });
 
+  logBlock({
+    fn: 'getAvailableSlotsForDate',
+    slots,
+  });
+
   return slots;
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
 // Cashier read use-case
 // ─────────────────────────────────────────────────────────────────────────────
-
-const CASHIER_KEYS = {
-  view: 'bookings.view' as PermissionString,
-  update: 'bookings.update' as PermissionString,
-} as const;
-
-/**
- * Translate the UI status filter (which can be the derived 'upcoming'
- * or any BookingStatus) into the `statuses` array the DTO expects,
- * plus an optional `startAt > now` filter for the 'upcoming' case.
- */
-function translateCashierStatusFilter(
-  status: CashierRowStatus | 'all'
-): { statuses: BookingStatus[]; startAtFilter: Date | null } {
-  if (status === 'all') {
-    return { statuses: [], startAtFilter: null };
-  }
-  if (status === 'upcoming') {
-    return { statuses: [BookingStatus.CONFIRMED], startAtFilter: new Date() };
-  }
-  return { statuses: [status as BookingStatus], startAtFilter: null };
-}
 
 /**
  * Cashier bookings list — paginated by date with search, channel, status,
@@ -243,6 +340,32 @@ function translateCashierStatusFilter(
  * present, the user filter wins: the tab's `status` only sets the startAt
  * filter for 'upcoming' tabs.
  */
+export type CashierBookingsListData = {
+  items: Awaited<ReturnType<typeof findCashierBookingsForDate>>;
+  total: number;
+  totalPages: number;
+};
+
+export type GetCashierBookingsPageResult =
+  | SuccessResult<CashierBookingsListData>
+  | UnauthorizedResult
+  | ForbiddenResult
+  | UnexpectedResult;
+
+export interface CashierBookingsPageData {
+  items: CashierBookingRowDTO[];
+  total: number;
+  totalPages: number;
+  facets: CashierFilterFacets;
+  outOfRangeCount: number;
+}
+
+export type GetCashierBookingsPageDataResult =
+  | SuccessResult<CashierBookingsPageData>
+  | UnauthorizedResult
+  | ForbiddenResult
+  | UnexpectedResult;
+
 export async function getCashierBookingsPage(params: {
   date: string;
   dateFrom?: string;
@@ -253,67 +376,83 @@ export async function getCashierBookingsPage(params: {
   courtIds?: number[];
   page: number;
   pageSize: number;
-}): Promise<{
-  items: Awaited<ReturnType<typeof findCashierBookingsForDate>>;
-  total: number;
-  totalPages: number;
-}> {
-  await requirePermission(CASHIER_KEYS.view);
+}): Promise<GetCashierBookingsPageResult> {
+  const perm = await requirePermission(PERMISSIONS.BOOKINGS_VIEW);
+  if (perm.type !== ActionResult.SUCCESS) return perm;
 
-  const { startAtFilter } = translateCashierStatusFilter(params.status);
-  // User-provided statuses[] wins over the tab's translation. When the
-  // user hasn't picked any, the tab's translation still applies (empty
-  // array for 'all', [CONFIRMED] for 'upcoming').
-  const statuses: BookingStatus[] =
-    params.statuses && params.statuses.length > 0
-      ? params.statuses
-      : translateCashierStatusFilter(params.status).statuses;
+  try {
+    const { startAtFilter } = translateCashierStatusFilter(params.status);
+    // User-provided statuses[] wins over the tab's translation. When the
+    // user hasn't picked any, the tab's translation still applies (empty
+    // array for 'all', [CONFIRMED] for 'upcoming').
+    const statuses: BookingStatus[] =
+      params.statuses && params.statuses.length > 0
+        ? params.statuses
+        : translateCashierStatusFilter(params.status).statuses;
 
-  const whereWithDate = {
-    date: params.date,
-    dateFrom: params.dateFrom,
-    search: params.search,
-    statuses,
-    channel: params.channel,
-    courtIds: params.courtIds,
-    skip: (params.page - 1) * params.pageSize,
-    take: params.pageSize,
-  };
-
-  // The 'upcoming' extra filter must be applied after the base query
-  // because it is not expressible via the existing where-clause shape.
-  if (startAtFilter !== null) {
-    const baseItems = await findCashierBookingsForDate(whereWithDate);
-    const filtered = baseItems.filter((row) => {
-      return new Date(row.startAt) > startAtFilter;
-    });
-    // Pagination is post-filter for upcoming; total reflects filtered count.
-    const start = (params.page - 1) * params.pageSize;
-    const paged = filtered.slice(start, start + params.pageSize);
-    return {
-      items: paged,
-      total: filtered.length,
-      totalPages: Math.max(1, Math.ceil(filtered.length / params.pageSize)),
-    };
-  }
-
-  const [items, total] = await Promise.all([
-    findCashierBookingsForDate(whereWithDate),
-    countCashierBookingsForDate({
+    const whereWithDate = {
       date: params.date,
       dateFrom: params.dateFrom,
       search: params.search,
       statuses,
       channel: params.channel,
       courtIds: params.courtIds,
-    }),
-  ]);
+      skip: (params.page - 1) * params.pageSize,
+      take: params.pageSize,
+    };
 
-  return {
-    items,
-    total,
-    totalPages: Math.max(1, Math.ceil(total / params.pageSize)),
-  };
+    // The 'upcoming' extra filter must be applied after the base query
+    // because it is not expressible via the existing where-clause shape.
+    if (startAtFilter !== null) {
+      const baseItems = await findCashierBookingsForDate(whereWithDate);
+      const filtered = baseItems.filter((row) => {
+        return new Date(row.startAt).getTime() > startAtFilter.getTime();
+      });
+      // Pagination is post-filter for upcoming; total reflects filtered count.
+      const start = (params.page - 1) * params.pageSize;
+      const paged = filtered.slice(start, start + params.pageSize);
+      return {
+        type: ActionResult.SUCCESS,
+        data: {
+          items: paged,
+          total: filtered.length,
+          totalPages: Math.max(1, Math.ceil(filtered.length / params.pageSize)),
+        },
+        message: 'Cashier bookings loaded.',
+      };
+    }
+
+    const [items, total] = await Promise.all([
+      findCashierBookingsForDate(whereWithDate),
+      countCashierBookingsForDate({
+        date: params.date,
+        dateFrom: params.dateFrom,
+        search: params.search,
+        statuses,
+        channel: params.channel,
+        courtIds: params.courtIds,
+      }),
+    ]);
+
+    return {
+      type: ActionResult.SUCCESS,
+      data: {
+        items,
+        total,
+        totalPages: Math.max(1, Math.ceil(total / params.pageSize)),
+      },
+      message: 'Cashier bookings loaded.',
+    };
+  } catch (error) {
+    return {
+      type: ActionResult.UNEXPECTED,
+      data: null,
+      message:
+        error instanceof Error
+          ? error.message
+          : 'An unexpected error occurred.',
+    };
+  }
 }
 
 /**
@@ -322,21 +461,53 @@ export async function getCashierBookingsPage(params: {
  * currently-selected CHANNEL/STATUS/COURT filters, so the count badges stay
  * stable as the cashier toggles options.
  */
+export type GetCashierFilterFacetsResult =
+  | SuccessResult<CashierFilterFacets>
+  | UnauthorizedResult
+  | ForbiddenResult
+  | UnexpectedResult;
+
 export async function getCashierFilterFacets(params: {
   date: string;
   dateFrom?: string;
   dateTo?: string;
   status: CashierRowStatus | 'all';
-}): Promise<CashierFilterFacets> {
-  await requirePermission(CASHIER_KEYS.view);
+}): Promise<GetCashierFilterFacetsResult> {
+  const perm = await requirePermission(PERMISSIONS.BOOKINGS_VIEW);
+  if (perm.type === ActionResult.UNAUTHORIZED) {
+    return {
+      type: ActionResult.UNAUTHORIZED,
+      data: null,
+      message: perm.message,
+    };
+  }
+  if (perm.type === ActionResult.FORBIDDEN) {
+    return { type: ActionResult.FORBIDDEN, data: null, message: perm.message };
+  }
 
-  const { statuses } = translateCashierStatusFilter(params.status);
-  return countCashierFilterFacets({
-    date: params.date,
-    dateFrom: params.dateFrom,
-    dateTo: params.dateTo,
-    statuses,
-  });
+  try {
+    const { statuses } = translateCashierStatusFilter(params.status);
+    const facets = await countCashierFilterFacets({
+      date: params.date,
+      dateFrom: params.dateFrom,
+      dateTo: params.dateTo,
+      statuses,
+    });
+    return {
+      type: ActionResult.SUCCESS,
+      data: facets,
+      message: 'Filter facets loaded.',
+    };
+  } catch (error) {
+    return {
+      type: ActionResult.UNEXPECTED,
+      data: null,
+      message:
+        error instanceof Error
+          ? error.message
+          : 'An unexpected error occurred.',
+    };
+  }
 }
 
 /**
@@ -351,22 +522,154 @@ export async function getCashierFilterFacets(params: {
  * anything you should be seeing that's not showing?", not "is there
  * anything matching your current filter outside the window?".
  */
+export type GetOutOfRangeUpcomingCountResult =
+  | SuccessResult<number>
+  | UnauthorizedResult
+  | ForbiddenResult
+  | UnexpectedResult;
+
 export async function getOutOfRangeUpcomingCount(params: {
   today: string;
   dateFrom: string;
   dateTo: string;
-}): Promise<number> {
-  await requirePermission(CASHIER_KEYS.view);
-  return countOutOfRangeUpcomingBookings(params);
+}): Promise<GetOutOfRangeUpcomingCountResult> {
+  const perm = await requirePermission(PERMISSIONS.BOOKINGS_VIEW);
+  if (perm.type === ActionResult.UNAUTHORIZED) {
+    return {
+      type: ActionResult.UNAUTHORIZED,
+      data: null,
+      message: perm.message,
+    };
+  }
+  if (perm.type === ActionResult.FORBIDDEN) {
+    return { type: ActionResult.FORBIDDEN, data: null, message: perm.message };
+  }
+
+  try {
+    const count = await countOutOfRangeUpcomingBookings(params);
+    return {
+      type: ActionResult.SUCCESS,
+      data: count,
+      message: 'Out-of-range count loaded.',
+    };
+  } catch (error) {
+    return {
+      type: ActionResult.UNEXPECTED,
+      data: null,
+      message:
+        error instanceof Error
+          ? error.message
+          : 'An unexpected error occurred.',
+    };
+  }
+}
+
+/**
+ * Combined cashier bookings page data — runs the expired-booking sweep as a
+ * side effect, then fetches the bookings list, filter facets, and (for the
+ * Upcoming tab) the out-of-range count in parallel via Promise.all.
+ *
+ * Replaces the previous pattern of three separate calls from the page:
+ *   fetchTabRows()         → sweep + getCashierBookingsPage
+ *   getCashierFilterFacets()
+ *   getOutOfRangeUpcomingCount()
+ */
+export async function getCashierBookingsPageData(params: {
+  tab: 'upcoming' | 'all';
+  date: string;
+  dateFrom?: string;
+  dateTo?: string;
+  statuses?: BookingStatus[];
+  channel?: 'online' | 'walkin';
+  courtIds?: number[];
+}): Promise<GetCashierBookingsPageDataResult> {
+  const perm = await requirePermission(PERMISSIONS.BOOKINGS_VIEW);
+  if (perm.type !== ActionResult.SUCCESS) {
+    return perm;
+  }
+
+  try {
+    // Run sweep before fetching — its errors are returned as UnexpectedResult
+    // but swallowed here so the page still loads.
+    await sweepExpiredBookingsToNoShow();
+
+    const isUpcoming = params.tab === 'upcoming';
+
+    const [bookingsResult, facetsResult, outOfRangeResult] = await Promise.all([
+      getCashierBookingsPage({
+        date: params.date,
+        dateFrom: params.dateFrom,
+        statuses: params.statuses ?? [],
+        channel: params.channel,
+        courtIds: params.courtIds,
+        page: 1,
+        pageSize: 200,
+        status: params.tab,
+      }),
+      getCashierFilterFacets({
+        date: params.date,
+        dateFrom: params.dateFrom,
+        dateTo: params.dateTo,
+        status: params.tab,
+      }),
+      isUpcoming
+        ? getOutOfRangeUpcomingCount({
+            today: params.date,
+            dateFrom: params.dateFrom!,
+            dateTo: params.dateTo!,
+          })
+        : Promise.resolve({
+            type: ActionResult.SUCCESS,
+            data: 0,
+            message: 'N/A',
+          } as SuccessResult<number>),
+    ]);
+
+    // Propagate error branches.
+    if (bookingsResult.type !== ActionResult.SUCCESS) return bookingsResult;
+    if (facetsResult.type !== ActionResult.SUCCESS) return facetsResult;
+    if (isUpcoming && outOfRangeResult.type !== ActionResult.SUCCESS)
+      return outOfRangeResult;
+
+    return {
+      type: ActionResult.SUCCESS,
+      data: {
+        items: bookingsResult.data.items,
+        total: bookingsResult.data.total,
+        totalPages: bookingsResult.data.totalPages,
+        facets: facetsResult.data,
+        outOfRangeCount: isUpcoming ? (outOfRangeResult.data ?? 0) : 0,
+      },
+      message: 'Cashier bookings page data loaded.',
+    };
+  } catch (error) {
+    return {
+      type: ActionResult.UNEXPECTED,
+      data: null,
+      message:
+        error instanceof Error
+          ? error.message
+          : 'An unexpected error occurred.',
+    };
+  }
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
 // Write use-cases
 // ─────────────────────────────────────────────────────────────────────────────
 
-/** Customer creates a booking. Requires a session. */
+/** Result union for `createBookingForUser` — auth-gated booking creation. */
+export type CreateBookingResult =
+  | SuccessResult<BookingDTO>
+  | UnauthorizedResult
+  | ForbiddenResult
+  | NotFoundResult
+  | UnexpectedResult;
+
+/** Customer creates a booking. Auth is handled inline — no @/services/ imports. */
 export async function createBookingForUser(data: {
-  courtDbId: number;
+  permissionKey: string;
+  courtId: number;
   date: string;
   startTime: string;
   endTime: string;
@@ -375,125 +678,112 @@ export async function createBookingForUser(data: {
   total: number;
   paymentMethod: PaymentMethod;
   idempotencyKey: string;
-}): Promise<BookingDTO> {
-  const user = await requirePermission(BOOKING_KEYS.create);
-
-  // Resolve the customer's profile id (Int) from the authenticated user.
-  // Every booking is FK-linked to Profile, even for registered users.
-  const profile = await prisma.profile.findUnique({
-    where: { userId: user.id },
-    select: { id: true },
-  });
-  if (!profile) {
-    throw new Error('No profile linked to the current user.');
-  }
-
-  // ── Overlap detection: reject if any active booking occupies this interval ──
-  // Standard interval overlap: (startA < endB) AND (endA > startB).
-  // Anchor the date at UTC midnight and the times at UTC `HH:MM:SS.000Z` so
-  // the literal PHT-anchored hour matches the stored `@db.Time(0)` value
-  // (which is stored as `UTC midnight + PHT hour`). This mirrors the cashier
-  // overlap query at `actions/cashier-booking-actions.ts:236`.
-  const newStart = new Date(`1970-01-01T${data.startTime}:00.000Z`);
-  const newEnd   = new Date(`1970-01-01T${data.endTime}:00.000Z`);
-  const date = new Date(`${data.date}T00:00:00.000Z`);
-  const overlapping = await prisma.booking.findMany({
-    where: {
-      courtId: data.courtDbId,
-      date,
-      status: { in: ['CONFIRMED', 'CHECKED_IN', 'COMPLETED'] },
-      startTime: { lt: newEnd },
-      endTime:   { gt: newStart },
-    },
-    select: { startTime: true, endTime: true },
-  });
-
-  if (overlapping.length > 0) {
-    const conflictHours = overlapping.flatMap((o) => {
-      // Stored hours are PHT-anchored (UTC midnight + PHT hour).
-      const s = o.startTime.getUTCHours();
-      const e = o.endTime.getUTCHours();
-      return Array.from({ length: e - s }, (_, i) => `${s + i}:00`);
-    });
-    throw new ForbiddenError(
-      `Some hours were just booked (${conflictHours.join(', ')}). Please pick a different time.`
-    );
-  }
-  // ───────────────────────────────────────────────────────────────────────────
-
-  const booking = await createBooking({
-    profileId: profile.id,
-    idempotencyKey: data.idempotencyKey,
-    courtId: data.courtDbId,
-    date,
-    startTime: newStart,
-    endTime: newEnd,
-    subtotal: data.subtotal,
-    convenienceFee: data.convenienceFee,
-    total: data.total,
-    paymentMethod: data.paymentMethod,
-  });
-
-  return { referenceNumber: booking.referenceNumber };
-}
-
-type CreateBookingInput = {
-  profileId: number;
-  idempotencyKey: string;
-  courtId: number;
-  date: Date;
-  startTime: Date;
-  endTime: Date;
-  subtotal: number;
-  convenienceFee: number;
-  total: number;
-  paymentMethod: PaymentMethod;
-};
-
-export async function createBooking(input: CreateBookingInput) {
+}): Promise<CreateBookingResult> {
   try {
-    return await prisma.$transaction(async (tx) => {
-      const existing = await tx.booking.findUnique({
-        where: {
-          idempotencyKey: input.idempotencyKey,
-        },
-      });
-
-      if (existing) {
-        return existing;
+    const perm = await requirePermission(data.permissionKey);
+    if (perm.type !== ActionResult.SUCCESS) {
+      if (perm.type === ActionResult.UNAUTHORIZED) {
+        return {
+          type: ActionResult.UNAUTHORIZED,
+          data: null,
+          message: 'Please log in to book a court.',
+        };
       }
-
-      const referenceNumber = await getNextReferenceNumber(tx);
-
-      return tx.booking.create({
-        data: {
-          profileId: input.profileId,
-          idempotencyKey: input.idempotencyKey,
-          courtId: input.courtId,
-          date: input.date,
-          startTime: input.startTime,
-          endTime: input.endTime,
-          subtotal: input.subtotal,
-          convenienceFee: input.convenienceFee,
-          total: input.total,
-          paymentMethod: input.paymentMethod,
-          referenceNumber,
-        },
-      });
-    });
-  } catch (error) {
-    if (
-      error instanceof Prisma.PrismaClientKnownRequestError &&
-      error.code === 'P2002'
-    ) {
-      const existing = await prisma.booking.findUnique({
-        where: { idempotencyKey: input.idempotencyKey },
-      });
-      if (existing) {
-        return existing;
-      }
+      return perm;
     }
-    throw error;
+    const session = perm.data;
+
+    // Resolve profile id — null means the user record exists but has no
+    // linked Profile row, which is a deterministic "no row" condition, not
+    // an unexpected runtime failure. Surface as NOT_FOUND.
+    const profileId = await findProfileIdByUserId(session.id);
+    if (profileId === null) {
+      return {
+        type: ActionResult.NOT_FOUND,
+        data: null,
+        message: 'No profile linked to your account.',
+      };
+    }
+
+    // ── Parse booking time fields (PHT-verbatim) ──────────────────────────────
+    const newStart = parseISO(`1970-01-01T${data.startTime}:00.000Z`);
+    const newEnd = parseISO(`1970-01-01T${data.endTime}:00.000Z`);
+    const date = parseISO(`${data.date}T00:00:00.000Z`);
+
+    // ── Past-time guard ───────────────────────────────────────────────────────
+    // Mirrors the UI rule in booking-panel-client.tsx: a slot is unbookable
+    // once its start hour has already passed today PHT. The server enforces
+    // this so a stale or modified client can't bypass the disabled buttons.
+    const todayYmd = todayYmdPht();
+    if (data.date < todayYmd) {
+      return {
+        type: ActionResult.FORBIDDEN,
+        data: null,
+        message: 'Cannot book a date in the past.',
+      };
+    }
+    if (
+      data.date === todayYmd &&
+      isPastHour(newStart.getUTCHours(), getCurrentPhtHour())
+    ) {
+      return {
+        type: ActionResult.FORBIDDEN,
+        data: null,
+        message: `Cannot book a time slot that has already started (${data.startTime}). Please pick a future time.`,
+      };
+    }
+
+    // ── Overlap detection ──────────────────────────────────────────────────────
+    const overlapping = await findOverlappingBookings({
+      courtId: data.courtId,
+      date,
+      startTime: newStart,
+      endTime: newEnd,
+    });
+
+    if (overlapping.length > 0) {
+      const conflictHours = overlapping.flatMap((o) => {
+        const s = o.startTime.getUTCHours();
+        const e = o.endTime.getUTCHours();
+        return Array.from({ length: e - s }, (_, i) => `${s + i}:00`);
+      });
+      // Slot conflict — surface as FORBIDDEN with the conflicting hours in
+      // the message. The user can re-pick; we don't lose the conflict detail.
+      return {
+        type: ActionResult.FORBIDDEN,
+        data: null,
+        message: `Some hours were just booked (${conflictHours.join(', ')}). Please pick a different time.`,
+      };
+    }
+    // ─────────────────────────────────────────────────────────────────────────
+
+    const booking = await createBooking({
+      profileId,
+      idempotencyKey: data.idempotencyKey,
+      courtId: data.courtId,
+      date,
+      startTime: newStart,
+      endTime: newEnd,
+      subtotal: data.subtotal,
+      convenienceFee: data.convenienceFee,
+      total: data.total,
+      paymentMethod: data.paymentMethod,
+    });
+
+    return {
+      type: ActionResult.SUCCESS,
+      data: { referenceNumber: booking.referenceNumber },
+      message: 'Booking created.',
+    };
+  } catch (error) {
+    return {
+      type: ActionResult.UNEXPECTED,
+      data: null,
+      message:
+        error instanceof Error
+          ? error.message
+          : 'An unexpected error occurred.',
+    };
   }
 }
 
@@ -504,39 +794,79 @@ export async function createBooking(input: CreateBookingInput) {
  * Ownership is enforced in two layers:
  *   1. `findCustomerBookingByRef(referenceNumber, userId)` — returns null for
  *      references that don't exist OR belong to someone else. We surface this
- *      as a 404-style forbidden so we don't leak existence.
+ *      as a NOT_FOUND branch so we don't leak existence.
  *   2. The status + startTime guard enforces the cancel rule:
  *        status === CONFIRMED && startTime > now
- *      Anything else throws `ForbiddenError` with a human-readable message.
+ *      Anything else returns `FORBIDDEN` with a human-readable message.
  */
+export type CancelBookingResult =
+  | SuccessResult<CustomerBookingDTO>
+  | UnauthorizedResult
+  | ForbiddenResult
+  | NotFoundResult
+  | UnexpectedResult;
+
 export async function cancelBookingForUser(input: {
-  userId: string;
   referenceNumber: string;
-}): Promise<CustomerBookingDTO> {
-  await requirePermission(BOOKING_KEYS.update);
+}): Promise<CancelBookingResult> {
+  const perm = await requirePermission(PERMISSIONS.BOOKINGS_UPDATE);
+  if (perm.type !== ActionResult.SUCCESS) return perm;
 
-  const booking = await findCustomerBookingByRef(
-    input.referenceNumber,
-    input.userId
-  );
-  if (!booking) {
-    throw new ForbiddenError('Booking not found');
+  try {
+    const userId = perm.data.id;
+    const booking = await findCustomerBookingByRef(
+      input.referenceNumber,
+      userId
+    );
+    if (!booking) {
+      return {
+        type: ActionResult.NOT_FOUND,
+        data: null,
+        message: 'Booking not found.',
+      };
+    }
+
+    if (booking.status !== BookingStatus.CONFIRMED) {
+      return {
+        type: ActionResult.FORBIDDEN,
+        data: null,
+        message: 'Only confirmed bookings can be cancelled.',
+      };
+    }
+
+    const startAt = new TZDate(
+      `${booking.date}T${booking.startTime}`,
+      TIME_ZONE
+    );
+    if (Number.isNaN(startAt.getTime()) || startAt <= nowPht()) {
+      return {
+        type: ActionResult.FORBIDDEN,
+        data: null,
+        message: 'Only future bookings can be cancelled.',
+      };
+    }
+
+    const updated = await updateBookingStatus(
+      input.referenceNumber,
+      userId,
+      BookingStatus.CANCELLED
+    );
+
+    return {
+      type: ActionResult.SUCCESS,
+      data: updated,
+      message: 'Booking cancelled.',
+    };
+  } catch (error) {
+    return {
+      type: ActionResult.UNEXPECTED,
+      data: null,
+      message:
+        error instanceof Error
+          ? error.message
+          : 'An unexpected error occurred.',
+    };
   }
-
-  if (booking.status !== BookingStatus.CONFIRMED) {
-    throw new ForbiddenError('Only confirmed bookings can be cancelled');
-  }
-
-  const startAt = new Date(`${booking.date}T${booking.startTime}`);
-  if (Number.isNaN(startAt.getTime()) || startAt <= new Date()) {
-    throw new ForbiddenError('Only future bookings can be cancelled');
-  }
-
-  return updateBookingStatus(
-    input.referenceNumber,
-    input.userId,
-    BookingStatus.CANCELLED
-  );
 }
 
 /**
@@ -545,40 +875,84 @@ export async function cancelBookingForUser(input: {
  *   2. The booking is currently CONFIRMED.
  *   3. now >= startAt (the play window has opened).
  *   4. now < endAt (the play window has not yet closed).
- * Throws ForbiddenError with a human-readable message on any failure.
+ * Returns FORBIDDEN with a human-readable message on any rule failure.
  */
+export type CheckInBookingResult =
+  | SuccessResult<CashierBookingRowDTO>
+  | UnauthorizedResult
+  | ForbiddenResult
+  | NotFoundResult
+  | UnexpectedResult;
+
 export async function checkInBooking(input: {
   referenceNumber: string;
-}): Promise<CashierBookingRowDTO> {
-  await requirePermission(CASHIER_KEYS.update);
-
-  const booking = await findCashierBookingByRef(input.referenceNumber);
-  if (!booking) {
-    throw new ForbiddenError(`Booking ${input.referenceNumber} not found`);
+}): Promise<CheckInBookingResult> {
+  const perm = await requirePermission(PERMISSIONS.BOOKINGS_UPDATE);
+  if (perm.type === ActionResult.UNAUTHORIZED) {
+    return {
+      type: ActionResult.UNAUTHORIZED,
+      data: null,
+      message: perm.message,
+    };
+  }
+  if (perm.type === ActionResult.FORBIDDEN) {
+    return { type: ActionResult.FORBIDDEN, data: null, message: perm.message };
   }
 
-  if (booking.status !== BookingStatus.CONFIRMED) {
-    throw new ForbiddenError(
-      `Cannot check in a booking with status ${booking.status}`
-    );
-  }
+  try {
+    const booking = await findCashierBookingByRef(input.referenceNumber);
+    if (!booking) {
+      return {
+        type: ActionResult.NOT_FOUND,
+        data: null,
+        message: `Booking ${input.referenceNumber} not found.`,
+      };
+    }
 
-  const now = new Date();
-  const startAt = new Date(booking.startAt);
-  const endAt = new Date(booking.endAt);
+    if (booking.status !== BookingStatus.CONFIRMED) {
+      return {
+        type: ActionResult.FORBIDDEN,
+        data: null,
+        message: `Cannot check in a booking with status ${booking.status}.`,
+      };
+    }
 
-  if (now < startAt) {
-    throw new ForbiddenError(
-      `Check-in opens at ${booking.startTime}. Please wait.`
-    );
-  }
-  if (now >= endAt) {
-    throw new ForbiddenError(
-      `Booking ended at ${booking.endTime}. Mark as No Show instead.`
-    );
-  }
+    const now = nowPht();
+    const startAt = new Date(booking.startAt);
+    const endAt = new Date(booking.endAt);
 
-  return markBookingCheckedIn(input.referenceNumber);
+    if (now < startAt) {
+      return {
+        type: ActionResult.FORBIDDEN,
+        data: null,
+        message: `Check-in opens at ${booking.startTime}. Please wait.`,
+      };
+    }
+    if (now >= endAt) {
+      return {
+        type: ActionResult.FORBIDDEN,
+        data: null,
+        message: `Booking ended at ${booking.endTime}. Mark as No Show instead.`,
+      };
+    }
+
+    const updated = await markBookingCheckedIn(input.referenceNumber);
+
+    return {
+      type: ActionResult.SUCCESS,
+      data: updated,
+      message: `Checked in ${input.referenceNumber}.`,
+    };
+  } catch (error) {
+    return {
+      type: ActionResult.UNEXPECTED,
+      data: null,
+      message:
+        error instanceof Error
+          ? error.message
+          : 'An unexpected error occurred.',
+    };
+  }
 }
 
 /**
@@ -586,23 +960,63 @@ export async function checkInBooking(input: {
  * Validates:
  *   1. The caller has bookings.update permission.
  *   2. The booking is currently CONFIRMED.
- * Throws ForbiddenError with a human-readable message on failure.
+ * Returns FORBIDDEN with a human-readable message on rule failure.
  */
+export type MarkNoShowResult =
+  | SuccessResult<CashierBookingRowDTO>
+  | UnauthorizedResult
+  | ForbiddenResult
+  | NotFoundResult
+  | UnexpectedResult;
+
 export async function markNoShow(input: {
   referenceNumber: string;
-}): Promise<CashierBookingRowDTO> {
-  await requirePermission(CASHIER_KEYS.update);
-
-  const booking = await findCashierBookingByRef(input.referenceNumber);
-  if (!booking) {
-    throw new ForbiddenError(`Booking ${input.referenceNumber} not found`);
+}): Promise<MarkNoShowResult> {
+  const perm = await requirePermission(PERMISSIONS.BOOKINGS_UPDATE);
+  if (perm.type === ActionResult.UNAUTHORIZED) {
+    return {
+      type: ActionResult.UNAUTHORIZED,
+      data: null,
+      message: perm.message,
+    };
+  }
+  if (perm.type === ActionResult.FORBIDDEN) {
+    return { type: ActionResult.FORBIDDEN, data: null, message: perm.message };
   }
 
-  if (booking.status !== BookingStatus.CONFIRMED) {
-    throw new ForbiddenError(
-      `Cannot mark as No Show a booking with status ${booking.status}`
-    );
-  }
+  try {
+    const booking = await findCashierBookingByRef(input.referenceNumber);
+    if (!booking) {
+      return {
+        type: ActionResult.NOT_FOUND,
+        data: null,
+        message: `Booking ${input.referenceNumber} not found.`,
+      };
+    }
 
-  return markBookingNoShow(input.referenceNumber);
+    if (booking.status !== BookingStatus.CONFIRMED) {
+      return {
+        type: ActionResult.FORBIDDEN,
+        data: null,
+        message: `Cannot mark as No Show a booking with status ${booking.status}.`,
+      };
+    }
+
+    const updated = await markBookingNoShow(input.referenceNumber);
+
+    return {
+      type: ActionResult.SUCCESS,
+      data: updated,
+      message: `Marked ${input.referenceNumber} as no-show.`,
+    };
+  } catch (error) {
+    return {
+      type: ActionResult.UNEXPECTED,
+      data: null,
+      message:
+        error instanceof Error
+          ? error.message
+          : 'An unexpected error occurred.',
+    };
+  }
 }

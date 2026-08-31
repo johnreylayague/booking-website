@@ -1,10 +1,11 @@
-import { OperatingHoursCard } from './_components/operating-hours-card';
-import { withErrorHandling } from '@/lib/queries/errors';
-import { getOperatingHoursGroupedByCourt } from '@/lib/queries/operating-hours';
-import { prisma } from '@/lib/prisma';
-import { ensureOperatingHoursInvariant } from '@/data/operating-hours-invariant';
 import { OperatingHoursSearch } from './_components/operating-hours-search';
-import Link from 'next/link';
+import { OperatingHoursGrid } from './_components/operating-hours-grid';
+import { getAdminOperatingHoursPageData } from '@/services/admin-operating-hours-service';
+import { ActionResult } from '@/utils/action-result';
+import { UnexpectedError } from '@/components/shared/error/unexpected-error';
+import { SessionExpired } from '@/components/shared/error/session-expired';
+import { AccessDenied } from '@/components/shared/error/access-denied';
+import { ADMIN_LOGIN_HREF } from '@/constants/routes';
 
 interface PageProps {
   searchParams: Promise<{ search?: string }>;
@@ -16,19 +17,20 @@ export default async function AdminOperatingHoursPage({
   // Page access is gated by the parent layout (app/(protected)/layout.tsx)
   // via requirePageAccess('/admin/operating-hours') which checks the Page table row.
 
-  await ensureOperatingHoursInvariant(prisma);
-
   const params = await searchParams;
   const search = (params.search ?? '').trim().toLowerCase();
 
-  const groupedResult = await withErrorHandling(
-    getOperatingHoursGroupedByCourt,
-    'getOperatingHoursGroupedByCourt'
-  );
-
-  const filtered = search
-    ? groupedResult.filter((c) => c.courtName.toLowerCase().includes(search))
-    : groupedResult;
+  const result = await getAdminOperatingHoursPageData(search);
+  if (result.type === ActionResult.UNAUTHORIZED) {
+    return <SessionExpired loginHref={ADMIN_LOGIN_HREF} />;
+  }
+  if (result.type === ActionResult.FORBIDDEN) {
+    return <AccessDenied />;
+  }
+  if (result.type === ActionResult.UNEXPECTED) {
+    return <UnexpectedError message={result.message} />;
+  }
+  const { grouped, filtered } = result.data;
 
   return (
     <div className="space-y-6">
@@ -42,32 +44,11 @@ export default async function AdminOperatingHoursPage({
         <OperatingHoursSearch />
       </div>
 
-      {groupedResult.length === 0 ? (
-        <p className="text-sm text-muted-foreground">No operating hours yet.</p>
-      ) : filtered.length === 0 ? (
-        <div className="flex flex-col items-center justify-center py-12 text-center gap-2">
-          <p className="text-sm text-muted-foreground">
-            No courts match &quot;{params.search ?? ''}&quot;.
-          </p>
-          <Link
-            href="/admin/operating-hours"
-            className="text-sm text-primary underline underline-offset-4"
-          >
-            Clear search
-          </Link>
-        </div>
-      ) : (
-        <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
-          {filtered.map((courtData) => {
-            return (
-              <OperatingHoursCard
-                key={courtData.courtUuid}
-                courtData={courtData}
-              />
-            );
-          })}
-        </div>
-      )}
+      <OperatingHoursGrid
+        grouped={grouped}
+        filtered={filtered}
+        searchValue={params.search ?? ''}
+      />
     </div>
   );
 }

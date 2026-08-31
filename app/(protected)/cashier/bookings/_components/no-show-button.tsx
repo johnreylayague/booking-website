@@ -20,8 +20,8 @@ import {
   TooltipTrigger,
 } from '@/components/ui/tooltip';
 import { markBookingNoShowAction } from '@/actions/cashier-booking-actions';
-import { ActionResult } from '@/lib/utils/action-result';
-import { showSuccessToast, showFormError } from '@/lib/utils/toast-utils';
+import { ActionResult } from '@/utils/action-result';
+import { showSuccessToast, showFormError } from '@/utils/toast-utils';
 
 export function NoShowButton({
   referenceNumber,
@@ -38,16 +38,15 @@ export function NoShowButton({
       const result = await markBookingNoShowAction({
         referenceNumber,
       });
-      switch (result.type) {
-        case ActionResult.SUCCESS:
-          showSuccessToast(`Marked ${referenceNumber} as no-show`);
-          setOpen(false);
-          break;
-        case ActionResult.FORBIDDEN:
-        case ActionResult.UNAUTHORIZED:
-        case ActionResult.UNEXPECTED:
-          showFormError(result.message);
-          break;
+      if (result.type === ActionResult.SUCCESS) {
+        showSuccessToast(`Marked ${referenceNumber} as no-show`);
+        setOpen(false);
+      } else if (
+        result.type === ActionResult.FORBIDDEN ||
+        result.type === ActionResult.UNAUTHORIZED ||
+        result.type === ActionResult.UNEXPECTED
+      ) {
+        showFormError(result.message);
       }
     });
   }

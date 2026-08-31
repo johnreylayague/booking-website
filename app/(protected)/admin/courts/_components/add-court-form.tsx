@@ -1,15 +1,15 @@
 ﻿'use client';
 
-import { useState, useTransition } from 'react';
+import { useState } from 'react';
 import { useForm, Controller } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { addCourt } from '@/actions/court-actions';
-import { showErrorToast, showSuccessToast } from '@/lib/utils/toast-utils';
-import { ActionResult } from '@/lib/utils/action-result';
+import { showErrorToast, showSuccessToast } from '@/utils/toast-utils';
+import { ActionResult } from '@/utils/action-result';
 import {
   courtFormSchema,
   type CourtFormData,
-} from '@/lib/schemas/court-schema';
+} from '@/app/(protected)/admin/courts/_schemas/court-schema';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
@@ -22,8 +22,8 @@ import {
 } from '@/components/ui/select';
 import { Field, FieldLabel, FieldError } from '@/components/ui/field';
 import { Loader2 } from 'lucide-react';
-import type { VenueOption } from '@/lib/queries/venue';
-import type { SportTypeOption } from '@/lib/queries/sport-type';
+import type { VenueOption } from '@/data/venue-dto';
+import type { SportTypeOption } from '@/data/sport-type-dto';
 import { ImageUploadField } from './image-upload-field';
 
 interface AddCourtFormProps {
@@ -37,31 +37,34 @@ export function AddCourtForm({
   sportTypes,
   onSuccess,
 }: AddCourtFormProps) {
-  const { handleSubmit, control, setError } = useForm<CourtFormData>({
-    resolver: zodResolver(courtFormSchema),
-    defaultValues: {
-      name: 'Court 1 - Basketball',
-      sportTypeUuid: sportTypes[0]?.uuid ?? '',
-      venueUuid: venues[0]?.uuid ?? '',
-      description: 'Full-court basketball court with indoor lighting',
-      pricePerHour: '50',
-      images: '',
-      amenities: 'Parking, Restroom, Lighting, Water Fountain',
-      rules: 'No food, No smoking, Wear athletic shoes',
-      location: '',
-    },
-  });
+  const { handleSubmit, control, setError, formState } = useForm<CourtFormData>(
+    {
+      resolver: zodResolver(courtFormSchema),
+      defaultValues: {
+        name: 'Court 1 - Basketball',
+        sportTypeUuid: sportTypes[0]?.uuid ?? '',
+        venueUuid: venues[0]?.uuid ?? '',
+        description: 'Full-court basketball court with indoor lighting',
+        pricePerHour: '50',
+        images: '',
+        amenities: 'Parking, Restroom, Lighting, Water Fountain',
+        rules: 'No food, No smoking, Wear athletic shoes',
+        location: '',
+      },
+    }
+  );
 
-  const [isPending, startTransition] = useTransition();
   // Track selected images so the form can append them to FormData on submit
-  const [selectedImages, setSelectedImages] = useState<{ kept: string[]; new: File[] }>({
+  const [selectedImages, setSelectedImages] = useState<{
+    kept: string[];
+    new: File[];
+  }>({
     kept: [],
     new: [],
   });
 
-  // eslint-disable-next-line react-hooks/exhaustive-deps
   const onSubmit = handleSubmit(async (data: CourtFormData) => {
-    startTransition(async () => {
+    try {
       const formData = new FormData();
       // Set non-image fields
       Object.entries(data).forEach(([key, value]) => {
@@ -85,7 +88,7 @@ export function AddCourtForm({
       const result = await addCourt(formData);
 
       if (result.type === ActionResult.SUCCESS) {
-        showSuccessToast(`Court ${result.court.name} created`);
+        showSuccessToast(`Court ${result.data.name} created`);
         setSelectedImages({ kept: [], new: [] });
         onSuccess?.();
         return;
@@ -117,7 +120,11 @@ export function AddCourtForm({
         showErrorToast(result.message);
         return;
       }
-    });
+    } catch (error) {
+      showErrorToast(
+        (error as Error)?.message ?? 'Action failed. Please try again.'
+      );
+    }
   });
 
   return (
@@ -164,12 +171,12 @@ export function AddCourtForm({
                 </SelectTrigger>
                 <SelectContent>
                   {sportTypes.map((sport) => {
-  return (
-                    <SelectItem key={sport.uuid} value={sport.uuid}>
-                      {sport.name}
-                    </SelectItem>
-                  );
-})}
+                    return (
+                      <SelectItem key={sport.uuid} value={sport.uuid}>
+                        {sport.name}
+                      </SelectItem>
+                    );
+                  })}
                 </SelectContent>
               </Select>
               {fieldState.invalid && <FieldError errors={[fieldState.error]} />}
@@ -202,12 +209,12 @@ export function AddCourtForm({
                 </SelectTrigger>
                 <SelectContent>
                   {venues.map((venue) => {
-  return (
-                    <SelectItem key={venue.uuid} value={venue.uuid}>
-                      {venue.name}
-                    </SelectItem>
-                  );
-})}
+                    return (
+                      <SelectItem key={venue.uuid} value={venue.uuid}>
+                        {venue.name}
+                      </SelectItem>
+                    );
+                  })}
                 </SelectContent>
               </Select>
               {fieldState.invalid && <FieldError errors={[fieldState.error]} />}
@@ -303,8 +310,8 @@ export function AddCourtForm({
       />
 
       <div className="flex justify-end gap-2 pt-4">
-        <Button type="submit" disabled={isPending}>
-          {isPending ? (
+        <Button type="submit" disabled={formState.isSubmitting}>
+          {formState.isSubmitting ? (
             <>
               <Loader2 className="mr-2 size-4 animate-spin" />
               Adding...

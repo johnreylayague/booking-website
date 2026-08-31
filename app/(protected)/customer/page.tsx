@@ -3,66 +3,59 @@ import { SearchIcon, UserIcon } from 'lucide-react';
 
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
-import { getSessionUserDTO } from '@/data/auth';
-import { getCustomerBookings } from '@/services/booking-service';
-import { findUserReviewedCourtIds } from '@/data/review-dto';
-import { BookingStatus } from '@/prisma/generated/prisma/enums';
+import { LOGIN_ROUTES } from '@/constants/routes';
+import { SessionExpired } from '@/components/shared/error/session-expired';
+import { AccessDenied } from '@/components/shared/error/access-denied';
+import { UnexpectedError } from '@/components/shared/error/unexpected-error';
+import { getCustomerDashboardData } from '@/services/customer-dashboard-service';
 import { NextBookingCard } from './_components/next-booking-card';
 import { PendingReviewsCard } from './_components/pending-reviews-card';
+import { ActionResult } from '@/utils/action-result';
+
+// Login route for the customer prefix — typed lookup of the existing constant.
+// Resolves to `/auth/customer` (constants/routes.ts:22). Kept inline to avoid
+// importing PROTECTED_PREFIXES just for this one access.
+const CUSTOMER_LOGIN_HREF = LOGIN_ROUTES['/customer'];
 
 export default async function CustomerDashboardPage() {
-  const user = await getSessionUserDTO();
-  const allBookings = await getCustomerBookings();
+  const result = await getCustomerDashboardData();
 
-  // Next booking — soonest CONFIRMED booking (date ASC, startTime ASC tiebreak).
-  const nextBooking = allBookings
-    .filter((b) => b.status === BookingStatus.CONFIRMED)
-    .sort((a, b) => {
-      if (a.date === b.date) {
-        return a.startTime.localeCompare(b.startTime);
-      }
-      return a.date.localeCompare(b.date);
-    })[0] ?? null;
+  // Per-case UI rendered inline (no throw, no error.tsx). See
+  // docs/notes/error-ui-pattern.md for why we switch instead of throwing.
+  //
+  // ── SIMULATION MODE ──
+  // Uncomment ONE block below to force a specific return and check the UI.
+  // Leave all three commented to use the real `result.type` flow.
 
-  // Pending review count — distinct courts with a past-completed booking
-  // (endTime < now) and no review yet. Mirrors bookings-client.tsx logic.
-  const now = new Date();
-  const reviewedSet = await findUserReviewedCourtIds(
-    user?.id ?? '',
-    [...new Set(allBookings.map((b) => b.courtDbId))]
-  );
-  const pendingReviewCourts = new Map<number, { courtDbId: number; courtName: string }>();
-  for (const b of allBookings) {
-    if (b.status !== BookingStatus.COMPLETED) continue;
-    const endAt = new Date(`${b.date}T${b.endTime}`);
-    if (Number.isNaN(endAt.getTime()) || endAt >= now) continue;
-    if (reviewedSet.has(b.courtDbId)) continue;
-    if (!pendingReviewCourts.has(b.courtDbId)) {
-      pendingReviewCourts.set(b.courtDbId, {
-        courtDbId: b.courtDbId,
-        courtName: b.courtName,
-      });
-    }
+  // [1] UNAUTHORIZED — session expired
+  // return <SessionExpired loginHref={CUSTOMER_LOGIN_HREF} />;
+
+  // [2] FORBIDDEN — access denied
+  // return <AccessDenied />;
+
+  // [3] UNEXPECTED — generic error with a custom message
+  // return <UnexpectedError message="Simulated unexpected error from page.tsx" />;
+
+  if (result.type === ActionResult.UNAUTHORIZED) {
+    // Reachable only if the session expires between the layout's
+    // requirePageAccess and this call. Layout normally redirects first.
+    return <SessionExpired loginHref={CUSTOMER_LOGIN_HREF} />;
   }
-  const pendingReviewCount = pendingReviewCourts.size;
-  // Pick the soonest pending review (by booking date) so the "Review now"
-  // CTA opens the most stale one first.
-  const pendingReviewsList = allBookings.filter(
-    (b) =>
-      b.status === BookingStatus.COMPLETED &&
-      pendingReviewCourts.has(b.courtDbId)
-  );
-  const firstPendingReview = pendingReviewsList
-    .slice()
-    .sort((a, b) => a.date.localeCompare(b.date))[0];
-  const firstCourt = firstPendingReview
-    ? {
-        courtDbId: firstPendingReview.courtDbId,
-        courtName: firstPendingReview.courtName,
-      }
-    : null;
+  if (result.type === ActionResult.FORBIDDEN) {
+    // Defensive — layout redirects on FORBIDDEN. Kept for contract drift.
+    return <AccessDenied />;
+  }
+  if (result.type === ActionResult.UNEXPECTED) {
+    return <UnexpectedError message={result.message} />;
+  }
 
-  const firstName = user?.name?.split(' ')[0] ?? 'there';
+  const {
+    nextBooking,
+    pendingReviewCount,
+    firstCourt,
+    firstName,
+    userFullName,
+  } = result.data;
 
   return (
     <div className="container space-y-8 py-8">
@@ -97,9 +90,17 @@ export default async function CustomerDashboardPage() {
           <CardContent className="space-y-3">
             <div>
               <p className="text-xs text-muted-foreground">Name</p>
-              <p className="text-sm font-medium">{user?.name ?? 'Unknown user'}</p>
+              <p className="text-sm font-medium">
+                {userFullName ?? 'Unknown user'}
+              </p>
             </div>
-            <Button variant="outline" size="sm" className="w-full" nativeButton={false} render={<Link href="/customer/profile">Edit profile</Link>} />
+            <Button
+              variant="outline"
+              size="sm"
+              className="w-full"
+              nativeButton={false}
+              render={<Link href="/customer/profile">Edit profile</Link>}
+            />
           </CardContent>
         </Card>
       </div>
@@ -121,7 +122,12 @@ export default async function CustomerDashboardPage() {
               Browse available courts and book a slot.
             </p>
           </div>
-          <Button nativeButton={false} render={<Link href="/">Browse courts</Link>} />
+          <Button
+            nativeButton={false}
+            render={<Link href="/">Browse courts</Link>}
+          >
+            Browse courts
+          </Button>
         </CardContent>
       </Card>
     </div>

@@ -1,50 +1,26 @@
 import { headers } from 'next/headers';
-import { redirect } from 'next/navigation';
+import { AccessDenied } from '@/components/shared/error/access-denied';
+import { NotFoundOrDashboard } from '@/components/shared/error/not-found-or-dashboard';
+import { SessionExpired } from '@/components/shared/error/session-expired';
+import { UnexpectedError } from '@/components/shared/error/unexpected-error';
+import { AppLayout } from '@/components/shared/app-layout';
 import { FORBIDDEN_PATH, loginRouteFor } from '@/constants/routes';
-import { AUTH_DASHBOARDS } from '@/constants/auth-dashboards';
-import { AUTH_PERMISSIONS } from '@/constants/auth-permissions';
 import { requirePageAccess } from '@/services/page-service';
-import { getUserPermissions } from '@/data/permissions-dto';
-import { hasPermission } from '@/data/dto-helpers';
-import { getSessionUserDTO } from '@/data/auth';
-import {
-  ForbiddenError,
-  NoMatchingPageError,
-  UnauthorizedError,
-} from '@/lib/errors';
-
-/**
- * Pick the right dashboard for a signed-in user based on their permissions.
- * Priority (first match wins): admin > staff > cashier > customer.
- * Returns null when the user has none of the four access keys (defensive —
- * callers should send that case to /forbidden).
- */
-async function dashboardForUser(userId: string): Promise<string | null> {
-  const perms = await getUserPermissions(userId);
-  if (hasPermission(perms, AUTH_PERMISSIONS.ADMIN_ACCESS)) return AUTH_DASHBOARDS.ADMIN;
-  if (hasPermission(perms, AUTH_PERMISSIONS.STAFF_ACCESS)) return AUTH_DASHBOARDS.STAFF;
-  if (hasPermission(perms, AUTH_PERMISSIONS.CASHIER_ACCESS)) return AUTH_DASHBOARDS.CASHIER;
-  if (hasPermission(perms, AUTH_PERMISSIONS.CUSTOMER_ACCESS)) return AUTH_DASHBOARDS.CUSTOMER;
-  return null;
-}
+import { ActionResult } from '@/utils/action-result';
 
 /**
  * Single shared layout for all protected sections (/admin/**, /staff/**, /customer/**).
  *
  * Reads the URL pathname (injected by proxy.ts as the `x-pathname` header) and
- * runs `requirePageAccess(pathname)`, which:
- *   1. checks the session,
- *   2. finds the ACTIVE Page row for that exact pathname,
- *   3. checks the user has that page's required permission,
- *   4. throws a plain `Error` on deny.
+ * runs `requirePageAccess(pathname)`. Renders an inline message component per
+ * result type so users see *why* they can't access the page instead of being
+ * silently redirected:
  *
- * This layout owns the HTTP outcome — it maps that throw contract to a real
- * redirect:
- *   - `'Unauthorized'`     → per-prefix login route, with `callbackUrl`.
- *   - `'No matching page'` → /forbidden (fail closed on unknown paths).
- *   - `'Forbidden: …'`     → /forbidden.
- *
- * The sublayouts (admin, staff, customer) handle chrome (sidebar, navbar).
+ *   - `'success'`           → render children
+ *   - `'unauthorized'`      → SessionExpired with per-prefix login link
+ *   - `'no_matching_page'`  → NotFoundOrDashboard (links to role dashboard)
+ *   - `'forbidden'`         → AccessDenied
+ *   - default (unexpected)  → UnexpectedError — fail closed
  *
  * Invariant: `proxy.ts` always sets `x-pathname` for any request the protected
  * layout processes (both share the same matcher scope), so the header is
@@ -57,39 +33,44 @@ export default async function ProtectedLayout({
 }) {
   const h = await headers();
   const pathname = h.get('x-pathname')!;
+  const result = await requirePageAccess(pathname);
 
-  // Grab user early so it's available in catch block for NoMatchingPageError handling
-  const user = await getSessionUserDTO();
+  switch (result.type) {
+    case ActionResult.SUCCESS:
+      return <>{children}</>;
 
-  // `redirect()` signals by throwing NEXT_REDIRECT, so it must be called
-  // OUTSIDE the try block — inside, this catch would swallow the navigation.
-  // Record the destination here, redirect after.
-  let denyRedirect: string | null = null;
-  try {
-    await requirePageAccess(pathname);
-  } catch (error) {
-    if (error instanceof UnauthorizedError) {
-      const login = loginRouteFor(pathname)!;
-      denyRedirect = `${login}?callbackUrl=${encodeURIComponent(pathname)}`;
-    } else if (error instanceof NoMatchingPageError) {
-      // A known-case path that is not in the page table but should still work
-      // (e.g. /auth/admin/login — that's in (public) so never reaches this
-      // layout, but the fallback is kept defensive). Send signed-in users to
-      // THEIR role dashboard — not blindly to /admin, which would only deny
-      // non-admin users and land on /forbidden anyway.
-      denyRedirect = user
-        ? ((await dashboardForUser(user.id)) ?? FORBIDDEN_PATH)
-        : FORBIDDEN_PATH;
-    } else if (error instanceof ForbiddenError) {
-      denyRedirect = FORBIDDEN_PATH;
-    } else {
-      throw error;
+    case ActionResult.UNAUTHORIZED: {
+      const login = loginRouteFor(pathname) ?? FORBIDDEN_PATH;
+      const loginHref = `${login}?callbackUrl=${encodeURIComponent(pathname)}`;
+      return (
+        <AppLayout>
+          <SessionExpired loginHref={loginHref} />
+        </AppLayout>
+      );
     }
-  }
 
-  if (denyRedirect) {
-    redirect(denyRedirect);
-  }
+    case ActionResult.NO_MATCHING_PAGE:
+      return (
+        <AppLayout>
+          <NotFoundOrDashboard
+            pathname={pathname}
+            userPerms={result.data.perms}
+          />
+        </AppLayout>
+      );
 
-  return <>{children}</>;
+    case ActionResult.FORBIDDEN:
+      return (
+        <AppLayout>
+          <AccessDenied />
+        </AppLayout>
+      );
+
+    default:
+      return (
+        <AppLayout>
+          <UnexpectedError message="Access check returned an unexpected result." />
+        </AppLayout>
+      );
+  }
 }

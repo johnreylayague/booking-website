@@ -12,11 +12,11 @@ import type {
   RbacCapabilities,
   RoleOption,
   UserAssignmentsDTO,
-} from '@/lib/dto/rbac';
+} from '@/types/rbac';
 import { UserAccessDialog } from './users/user-access-dialog';
 import { AddUserDialog } from './users/add-user-dialog';
 import { RbacTabSearch } from './shared/rbac-tab-search';
-import { DataTablePagination } from '@/app/(protected)/admin/_components/pagination/data-table-pagination';
+import { AdminPaginationClient } from '@/app/(protected)/admin/_components/admin-pagination-client';
 
 interface UsersTabProps {
   page: number;
@@ -47,7 +47,8 @@ export function UsersTab({
         <div>
           <h2 className="text-lg font-semibold">Users</h2>
           <p className="text-sm text-muted-foreground">
-            Each user inherits roles from their groups. Direct roles are exceptional overrides.
+            Each user inherits roles from their groups. Direct roles are
+            exceptional overrides.
           </p>
         </div>
         {capabilities.canCreate && (
@@ -58,7 +59,10 @@ export function UsersTab({
         )}
       </div>
 
-      <RbacTabSearch placeholder="Search by email or name…" ariaLabel="Search users" />
+      <RbacTabSearch
+        placeholder="Search by email or name…"
+        ariaLabel="Search users"
+      />
 
       <div className="rounded-md border">
         <Table>
@@ -77,49 +81,49 @@ export function UsersTab({
             {users.length === 0 ? (
               <TableRow>
                 <TableCell colSpan={7} className="h-24 text-center">
-                  {search
-                    ? `No users match "${search}"`
-                    : 'No users yet.'}
+                  {search ? `No users match "${search}"` : 'No users yet.'}
                 </TableCell>
               </TableRow>
             ) : (
               users.map((u) => {
-  return (
-                <TableRow key={u.id}>
-                  <TableCell className="font-medium">{u.email}</TableCell>
-                  <TableCell>{u.name}</TableCell>
-                  <TableCell className="text-right">
-                    <Badge variant="outline">{u.directGroupIds.length}</Badge>
-                  </TableCell>
-                  <TableCell className="text-right">
-                    <Badge variant="outline">{u.directRoleIds.length}</Badge>
-                  </TableCell>
-                  <TableCell className="text-right">
-                    <Badge variant="secondary">{u.inheritedRoleIds.length}</Badge>
-                  </TableCell>
-                  <TableCell className="text-right">
-                    {u.effectivePermissionCount}
-                  </TableCell>
-                  <TableCell className="text-right">
-                    {capabilities.canUpdate ? (
-                      <UserAccessDialog
-                        user={u}
-                        groupsLookup={groupsLookup}
-                        rolesLookup={rolesLookup}
-                      />
-                    ) : (
-                      <span className="text-xs text-muted-foreground">—</span>
-                    )}
-                  </TableCell>
-                </TableRow>
-              );
-})
+                return (
+                  <TableRow key={u.id}>
+                    <TableCell className="font-medium">{u.email}</TableCell>
+                    <TableCell>{u.name}</TableCell>
+                    <TableCell className="text-right">
+                      <Badge variant="outline">{u.directGroupIds.length}</Badge>
+                    </TableCell>
+                    <TableCell className="text-right">
+                      <Badge variant="outline">{u.directRoleIds.length}</Badge>
+                    </TableCell>
+                    <TableCell className="text-right">
+                      <Badge variant="secondary">
+                        {u.inheritedRoleIds.length}
+                      </Badge>
+                    </TableCell>
+                    <TableCell className="text-right">
+                      {u.effectivePermissionCount}
+                    </TableCell>
+                    <TableCell className="text-right">
+                      {capabilities.canUpdate ? (
+                        <UserAccessDialog
+                          user={u}
+                          groupsLookup={groupsLookup}
+                          rolesLookup={rolesLookup}
+                        />
+                      ) : (
+                        <span className="text-xs text-muted-foreground">—</span>
+                      )}
+                    </TableCell>
+                  </TableRow>
+                );
+              })
             )}
           </TableBody>
         </Table>
       </div>
 
-      <DataTablePagination
+      <AdminPaginationClient
         page={page}
         pageSize={pageSize}
         totalPages={totalPages}

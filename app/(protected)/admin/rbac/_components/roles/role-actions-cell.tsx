@@ -1,9 +1,13 @@
 'use client';
 
 import { useEffect, useState } from 'react';
-import { deleteRole } from '@/actions/rbac/role-actions';
-import { fetchRoleDetailAction } from '@/actions/rbac/rbac-read';
-import type { PermissionOption, RbacCapabilities, RoleListDTO } from '@/lib/dto/rbac';
+import { deleteRole } from '@/actions/role-actions';
+import { fetchRoleDetailAction } from '@/actions/rbac-read';
+import type {
+  PermissionOption,
+  RbacCapabilities,
+  RoleListDTO,
+} from '@/types/rbac';
 import { ConfirmDeleteDialog } from '../shared/confirm-delete-dialog';
 import { RoleFormDialog } from './role-form-dialog';
 import { RolePermissionsDialog } from './role-permissions-dialog';
@@ -25,8 +29,14 @@ interface RoleActionsCellProps {
  * `selectedPermissionIds` is null until the first fetch resolves —
  * the assign-permissions button only renders once we have a snapshot.
  */
-export function RoleActionsCell({ role, permissionsLookup, capabilities }: RoleActionsCellProps) {
-  const [selectedPermissionIds, setSelectedPermissionIds] = useState<number[] | null>(null);
+export function RoleActionsCell({
+  role,
+  permissionsLookup,
+  capabilities,
+}: RoleActionsCellProps) {
+  const [selectedPermissionIds, setSelectedPermissionIds] = useState<
+    number[] | null
+  >(null);
 
   useEffect(() => {
     let cancelled = false;
@@ -41,9 +51,7 @@ export function RoleActionsCell({ role, permissionsLookup, capabilities }: RoleA
 
   return (
     <div className="flex justify-end gap-2">
-      {capabilities.canUpdate && (
-        <RoleFormDialog mode="edit" role={role} />
-      )}
+      {capabilities.canUpdate && <RoleFormDialog mode="edit" role={role} />}
       {capabilities.canUpdate && selectedPermissionIds !== null && (
         <RolePermissionsDialog
           role={role}

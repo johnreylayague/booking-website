@@ -1,10 +1,10 @@
 ﻿'use client';
 
-import { useState, useRef, useTransition } from 'react';
+import { useState, useRef } from 'react';
 import { useForm, Controller } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
-import { showEditSuccess, showErrorToast } from '@/lib/utils/toast-utils';
-import { ActionResult } from '@/lib/utils/action-result';
+import { showEditSuccess, showErrorToast } from '@/utils/toast-utils';
+import { ActionResult } from '@/utils/action-result';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
@@ -27,14 +27,14 @@ import { updateCourt } from '@/actions/court-actions';
 import {
   courtFormSchema,
   type CourtFormData,
-} from '@/lib/schemas/court-schema';
-import type { Court } from '@/lib/types';
-import type { VenueOption } from '@/lib/queries/venue';
-import type { SportTypeOption } from '@/lib/queries/sport-type';
+} from '@/app/(protected)/admin/courts/_schemas/court-schema';
+import type { CourtDTO } from '@/data/court-dto';
+import type { VenueOption } from '@/data/venue-dto';
+import type { SportTypeOption } from '@/data/sport-type-dto';
 import { ImageUploadField } from './image-upload-field';
 
 interface EditCourtDialogProps {
-  court: Court;
+  court: CourtDTO;
   venues: VenueOption[];
   sportTypes: SportTypeOption[];
   open: boolean;
@@ -54,22 +54,23 @@ export function EditCourtDialog({
 }: EditCourtDialogProps) {
   const [mapOpen, setMapOpen] = useState(false);
 
-  const { handleSubmit, control, watch, setError } = useForm<CourtFormData>({
-    resolver: zodResolver(courtFormSchema),
-    defaultValues: {
-      name: court.name,
-      sportTypeUuid: court.sportTypeUuid,
-      venueUuid: court.venueUuid,
-      description: court.description,
-      pricePerHour: court.pricePerHour.toString(),
-      images: '',
-      amenities: court.amenities.join(', '),
-      rules: court.rules.join(', '),
-      location: court.location,
-      latitude: court.coordinates?.lat?.toString() ?? '',
-      longitude: court.coordinates?.lng?.toString() ?? '',
-    },
-  });
+  const { handleSubmit, control, watch, setError, formState } =
+    useForm<CourtFormData>({
+      resolver: zodResolver(courtFormSchema),
+      defaultValues: {
+        name: court.name,
+        sportTypeUuid: court.sportTypeUuid,
+        venueUuid: court.venueUuid,
+        description: court.description,
+        pricePerHour: court.pricePerHour.toString(),
+        images: '',
+        amenities: court.amenities.join(', '),
+        rules: court.rules.join(', '),
+        location: court.location,
+        latitude: court.coordinates?.lat?.toString() ?? '',
+        longitude: court.coordinates?.lng?.toString() ?? '',
+      },
+    });
 
   const watchedLat = watch('latitude');
   const watchedLng = watch('longitude');
@@ -77,16 +78,25 @@ export function EditCourtDialog({
   const parsedLng = parseFloat(watchedLng ?? '');
   const hasCoords = !isNaN(parsedLat) && !isNaN(parsedLng);
 
-  const [isPending, startTransition] = useTransition();
   // Track selected images via state (drives JSX thumbnails) and a ref (read in onSubmit)
-  const [selectedImages, _setSelectedImages] = useState<{ kept: string[]; new: File[] }>({
+  const [selectedImages, _setSelectedImages] = useState<{
+    kept: string[];
+    new: File[];
+  }>({
     kept: court.images,
     new: [],
   });
   const selectedImagesRef = useRef(selectedImages);
   selectedImagesRef.current = selectedImages;
 
-  const setSelectedImages = (updater: { kept: string[]; new: File[] } | ((prev: { kept: string[]; new: File[] }) => { kept: string[]; new: File[] })) => {
+  const setSelectedImages = (
+    updater:
+      | { kept: string[]; new: File[] }
+      | ((prev: { kept: string[]; new: File[] }) => {
+          kept: string[];
+          new: File[];
+        })
+  ) => {
     _setSelectedImages((prev) => {
       const next = typeof updater === 'function' ? updater(prev) : updater;
       selectedImagesRef.current = next;
@@ -95,7 +105,7 @@ export function EditCourtDialog({
   };
 
   const onSubmit = handleSubmit(async (data: CourtFormData) => {
-    startTransition(async () => {
+    try {
       const formData = new FormData();
       Object.entries(data).forEach(([key, value]) => {
         if (value !== undefined) formData.set(key, value);
@@ -117,7 +127,7 @@ export function EditCourtDialog({
       const result = await updateCourt(court.uuid, formData);
 
       if (result.type === ActionResult.SUCCESS) {
-        showEditSuccess(result.court.name);
+        showEditSuccess(result.data.name);
         setSelectedImages({ kept: court.images, new: [] });
         onOpenChange(false);
         return;
@@ -149,7 +159,11 @@ export function EditCourtDialog({
         showErrorToast(result.message);
         return;
       }
-    });
+    } catch (error) {
+      showErrorToast(
+        (error as Error)?.message ?? 'Action failed. Please try again.'
+      );
+    }
   });
 
   return (
@@ -204,12 +218,12 @@ export function EditCourtDialog({
                     </SelectTrigger>
                     <SelectContent>
                       {sportTypes.map((sport) => {
-  return (
-                        <SelectItem key={sport.uuid} value={sport.uuid}>
-                          {sport.name}
-                        </SelectItem>
-                      );
-})}
+                        return (
+                          <SelectItem key={sport.uuid} value={sport.uuid}>
+                            {sport.name}
+                          </SelectItem>
+                        );
+                      })}
                     </SelectContent>
                   </Select>
                   {fieldState.invalid && (
@@ -244,12 +258,12 @@ export function EditCourtDialog({
                     </SelectTrigger>
                     <SelectContent>
                       {venues.map((venue) => {
-  return (
-                        <SelectItem key={venue.uuid} value={venue.uuid}>
-                          {venue.name}
-                        </SelectItem>
-                      );
-})}
+                        return (
+                          <SelectItem key={venue.uuid} value={venue.uuid}>
+                            {venue.name}
+                          </SelectItem>
+                        );
+                      })}
                     </SelectContent>
                   </Select>
                   {fieldState.invalid && (
@@ -307,7 +321,9 @@ export function EditCourtDialog({
               name="images"
               defaultUrls={court.images}
               maxFiles={8}
-              onChange={(kept, newFiles) => setSelectedImages({ kept, new: newFiles })}
+              onChange={(kept, newFiles) =>
+                setSelectedImages({ kept, new: newFiles })
+              }
             />
           </Field>
 
@@ -447,11 +463,8 @@ export function EditCourtDialog({
             >
               Cancel
             </Button>
-            <Button
-              type="submit"
-              disabled={isPending}
-            >
-              {isPending ? (
+            <Button type="submit" disabled={formState.isSubmitting}>
+              {formState.isSubmitting ? (
                 <>
                   <Loader2 className="mr-2 size-4 animate-spin" />
                   Saving...

@@ -1,4 +1,4 @@
-'use client';
+﻿'use client';
 
 import { useEffect, useState, useTransition } from 'react';
 import { Loader2 } from 'lucide-react';
@@ -12,10 +12,11 @@ import {
   DialogTrigger,
 } from '@/components/ui/dialog';
 import { Tabs, TabsList, TabsTrigger, TabsContent } from '@/components/ui/tabs';
-import { setUserGroups, setUserRoles } from '@/actions/rbac/user-rbac-actions';
-import { fetchUserDirectAccessAction } from '@/actions/rbac/rbac-read';
-import { showSuccessToast, showErrorToast } from '@/lib/utils/toast-utils';
-import type { GroupOption, RoleOption, UserAssignmentsDTO } from '@/lib/dto/rbac';
+import { setUserGroups, setUserRoles } from '@/actions/user-rbac-actions';
+import { fetchUserDirectAccessAction } from '@/actions/rbac-read';
+import { showSuccessToast, showErrorToast } from '@/utils/toast-utils';
+import { ActionResult } from '@/utils/action-result';
+import type { GroupOption, RoleOption, UserAssignmentsDTO } from '@/types/rbac';
 import {
   CheckboxAssignmentList,
   type AssignmentItem,
@@ -61,44 +62,88 @@ export function UserAccessDialog({
     };
   }, [open, user.id]);
 
-  const groupItems: AssignmentItem[] = groupsLookup.map((g) => ({
-    id: g.id,
-    label: g.name,
-    secondary: g.slug,
-  }));
+  const groupItems: AssignmentItem[] = groupsLookup.map((g) => {
+    return {
+      id: g.id,
+      label: g.name,
+      secondary: g.slug,
+    };
+  });
 
-  const roleItems: AssignmentItem[] = rolesLookup.map((r) => ({
-    id: r.id,
-    label: r.name,
-    secondary: r.slug,
-  }));
+  const roleItems: AssignmentItem[] = rolesLookup.map((r) => {
+    return {
+      id: r.id,
+      label: r.name,
+      secondary: r.slug,
+    };
+  });
 
   const handleSave = () => {
     if (!access) return;
     const groups = access.groupIds;
     const roles = access.roleIds;
-    startTransition(async () => {
-      const fdG = new FormData();
-      fdG.set('userId', user.id);
-      for (const id of groups) fdG.append('groupIds', String(id));
-      const groupResult = await setUserGroups(fdG);
-      if (groupResult && !groupResult.success) {
-        showErrorToast(groupResult.errors?.form?.join(' ') ?? 'Failed to update groups.');
-        return;
-      }
+    try {
+      startTransition(async () => {
+        const fdG = new FormData();
+        fdG.set('userId', user.id);
+        for (const id of groups) fdG.append('groupIds', String(id));
+        const groupResult = await setUserGroups(fdG);
+        if (groupResult.type === ActionResult.VALIDATION) {
+          showErrorToast(
+            groupResult.errors?.form?.join(' ') ?? 'Failed to update groups.'
+          );
+          return;
+        }
+        if (groupResult.type === ActionResult.UNAUTHORIZED) {
+          showErrorToast(groupResult.message);
+          return;
+        }
+        if (groupResult.type === ActionResult.FORBIDDEN) {
+          showErrorToast(groupResult.message);
+          return;
+        }
+        if (groupResult.type === ActionResult.UNEXPECTED) {
+          showErrorToast(
+            groupResult.message ??
+              'An unexpected error occurred. Please try again.'
+          );
+          return;
+        }
 
-      const fdR = new FormData();
-      fdR.set('userId', user.id);
-      for (const id of roles) fdR.append('roleIds', String(id));
-      const roleResult = await setUserRoles(fdR);
-      if (roleResult && !roleResult.success) {
-        showErrorToast(roleResult.errors?.form?.join(' ') ?? 'Failed to update roles.');
-        return;
-      }
+        const fdR = new FormData();
+        fdR.set('userId', user.id);
+        for (const id of roles) fdR.append('roleIds', String(id));
+        const roleResult = await setUserRoles(fdR);
+        if (roleResult.type === ActionResult.VALIDATION) {
+          showErrorToast(
+            roleResult.errors?.form?.join(' ') ?? 'Failed to update roles.'
+          );
+          return;
+        }
+        if (roleResult.type === ActionResult.UNAUTHORIZED) {
+          showErrorToast(roleResult.message);
+          return;
+        }
+        if (roleResult.type === ActionResult.FORBIDDEN) {
+          showErrorToast(roleResult.message);
+          return;
+        }
+        if (roleResult.type === ActionResult.UNEXPECTED) {
+          showErrorToast(
+            roleResult.message ??
+              'An unexpected error occurred. Please try again.'
+          );
+          return;
+        }
 
-      showSuccessToast('Access updated successfully');
-      setOpen(false);
-    });
+        showSuccessToast('Access updated successfully');
+        setOpen(false);
+      });
+    } catch (error) {
+      showErrorToast(
+        (error as Error)?.message ?? 'Action failed. Please try again.'
+      );
+    }
   };
 
   const loaded = access !== null;
@@ -134,8 +179,12 @@ export function UserAccessDialog({
         ) : (
           <Tabs defaultValue="groups">
             <TabsList>
-              <TabsTrigger value="groups">Groups ({access.groupIds.length})</TabsTrigger>
-              <TabsTrigger value="roles">Direct Roles ({access.roleIds.length})</TabsTrigger>
+              <TabsTrigger value="groups">
+                Groups ({access.groupIds.length})
+              </TabsTrigger>
+              <TabsTrigger value="roles">
+                Direct Roles ({access.roleIds.length})
+              </TabsTrigger>
             </TabsList>
             <TabsContent value="groups">
               <CheckboxAssignmentList
@@ -144,7 +193,9 @@ export function UserAccessDialog({
                 onChange={(next) =>
                   setAccess({
                     ...access,
-                    groupIds: next.filter((id): id is number => typeof id === 'number'),
+                    groupIds: next.filter(
+                      (id): id is number => typeof id === 'number'
+                    ),
                   })
                 }
                 searchPlaceholder="Search groups…"
@@ -158,7 +209,9 @@ export function UserAccessDialog({
                 onChange={(next) =>
                   setAccess({
                     ...access,
-                    roleIds: next.filter((id): id is number => typeof id === 'number'),
+                    roleIds: next.filter(
+                      (id): id is number => typeof id === 'number'
+                    ),
                   })
                 }
                 searchPlaceholder="Search roles…"
@@ -177,7 +230,11 @@ export function UserAccessDialog({
           >
             Cancel
           </Button>
-          <Button type="button" onClick={handleSave} disabled={isPending || !loaded}>
+          <Button
+            type="button"
+            onClick={handleSave}
+            disabled={isPending || !loaded}
+          >
             {isPending ? (
               <>
                 <Loader2 className="mr-2 size-4 animate-spin" />

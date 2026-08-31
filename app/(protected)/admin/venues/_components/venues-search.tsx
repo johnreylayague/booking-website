@@ -4,7 +4,7 @@ import { Search } from 'lucide-react';
 import { Input } from '@/components/ui/input';
 import { useEffect, useState } from 'react';
 import { useRouter, usePathname, useSearchParams } from 'next/navigation';
-import { useDebounce } from '@/lib/hooks';
+import { useDebounce } from '@/hooks/use-debounce';
 
 export function VenuesSearch() {
   const router = useRouter();
@@ -23,8 +23,7 @@ export function VenuesSearch() {
   }, [searchParams]);
 
   // Push to URL when debounced value changes (user stopped typing)
-  // eslint-disable-next-line react-hooks/set-state-in-effect -- router.push updates URL state, not component state
-  // eslint-disable-next-line react-hooks/exhaustive-deps -- pathname/router are stable; debouncedSearch is the only trigger
+
   useEffect(() => {
     const params = new URLSearchParams(searchParams);
     if (debouncedSearch) {

@@ -3,9 +3,8 @@
 import { useState, useRef, useCallback } from 'react';
 import { X, ImageIcon, Plus } from 'lucide-react';
 import { Button } from '@/components/ui/button';
-import { showErrorToast } from '@/lib/utils/toast-utils';
-
-const MAX_BYTES = 5 * 1024 * 1024; // 5 MB per file
+import { showErrorToast } from '@/utils/toast-utils';
+import { MAX_FILE_SIZE, MAX_FILE_SIZE_LABEL } from '@/constants/upload';
 
 interface ImageUploadFieldProps {
   /** Hidden input name for existingImages (kept URLs). Value is JSON-stringified string[]. */
@@ -36,7 +35,9 @@ export function ImageUploadField({
     onChange?.(existingUrlsRef.current, newFilesRef.current);
   }, [onChange]);
 
-  const setExistingUrls = (updater: string[] | ((prev: string[]) => string[])) => {
+  const setExistingUrls = (
+    updater: string[] | ((prev: string[]) => string[])
+  ) => {
     _setExistingUrls((prev) => {
       const next = typeof updater === 'function' ? updater(prev) : updater;
       existingUrlsRef.current = next;
@@ -91,8 +92,8 @@ export function ImageUploadField({
     for (const file of files) {
       if (!file.type.startsWith('image/')) {
         invalid.push(`${file.name} is not an image.`);
-      } else if (file.size > MAX_BYTES) {
-        invalid.push(`${file.name} exceeds the 5 MB limit.`);
+      } else if (file.size > MAX_FILE_SIZE) {
+        invalid.push(`${file.name} exceeds the ${MAX_FILE_SIZE_LABEL} limit.`);
       } else {
         valid.push(file);
       }
@@ -148,10 +149,10 @@ export function ImageUploadField({
       {/* Hidden inputs */}
       {/* existingImages: one input per kept URL — server reads formData.getAll('existingImages') */}
       {existingUrls.map((url) => {
-  return (
-        <input key={url} type="hidden" name="existingImages" value={url} />
-      );
-})}
+        return (
+          <input key={url} type="hidden" name="existingImages" value={url} />
+        );
+      })}
       {/* images: the actual <input type=file> — state-driven via onChange; no name attr to avoid RHF field capture */}
       <input
         type="file"
@@ -166,30 +167,30 @@ export function ImageUploadField({
       {existingUrls.length > 0 && (
         <div className="flex flex-wrap gap-2">
           {existingUrls.map((url) => {
-  return (
-            <div
-              key={url}
-              className="relative group w-20 h-20 rounded-lg overflow-hidden border bg-muted"
-            >
-              <img
-                src={url}
-                alt=""
-                className="w-full h-full object-cover"
-                onError={(e) => {
-                  (e.target as HTMLImageElement).src = '/file.svg';
-                }}
-              />
-              <button
-                type="button"
-                onClick={() => removeExisting(url)}
-                className="absolute top-0.5 right-0.5 rounded-full bg-black/60 text-white p-0.5 opacity-0 group-hover:opacity-100 transition-opacity"
-                aria-label="Remove image"
+            return (
+              <div
+                key={url}
+                className="relative group w-20 h-20 rounded-lg overflow-hidden border bg-muted"
               >
-                <X className="size-3" />
-              </button>
-            </div>
-          );
-})}
+                <img
+                  src={url}
+                  alt=""
+                  className="w-full h-full object-cover"
+                  onError={(e) => {
+                    (e.target as HTMLImageElement).src = '/file.svg';
+                  }}
+                />
+                <button
+                  type="button"
+                  onClick={() => removeExisting(url)}
+                  className="absolute top-0.5 right-0.5 rounded-full bg-black/60 text-white p-0.5 opacity-0 group-hover:opacity-100 transition-opacity"
+                  aria-label="Remove image"
+                >
+                  <X className="size-3" />
+                </button>
+              </div>
+            );
+          })}
         </div>
       )}
 
@@ -197,33 +198,33 @@ export function ImageUploadField({
       {newFiles.length > 0 && (
         <div className="flex flex-wrap gap-2">
           {newFiles.map((file, i) => {
-  return (
-            <div
-              key={i}
-              className="relative group w-20 h-20 rounded-lg overflow-hidden border bg-muted"
-            >
-              {previews[i] ? (
-                <img
-                  src={previews[i]}
-                  alt={file.name}
-                  className="w-full h-full object-cover"
-                />
-              ) : (
-                <div className="flex items-center justify-center w-full h-full">
-                  <ImageIcon className="size-6 text-muted-foreground" />
-                </div>
-              )}
-              <button
-                type="button"
-                onClick={() => removeNew(i)}
-                className="absolute top-0.5 right-0.5 rounded-full bg-black/60 text-white p-0.5 opacity-0 group-hover:opacity-100 transition-opacity"
-                aria-label="Remove image"
+            return (
+              <div
+                key={i}
+                className="relative group w-20 h-20 rounded-lg overflow-hidden border bg-muted"
               >
-                <X className="size-3" />
-              </button>
-            </div>
-          );
-})}
+                {previews[i] ? (
+                  <img
+                    src={previews[i]}
+                    alt={file.name}
+                    className="w-full h-full object-cover"
+                  />
+                ) : (
+                  <div className="flex items-center justify-center w-full h-full">
+                    <ImageIcon className="size-6 text-muted-foreground" />
+                  </div>
+                )}
+                <button
+                  type="button"
+                  onClick={() => removeNew(i)}
+                  className="absolute top-0.5 right-0.5 rounded-full bg-black/60 text-white p-0.5 opacity-0 group-hover:opacity-100 transition-opacity"
+                  aria-label="Remove image"
+                >
+                  <X className="size-3" />
+                </button>
+              </div>
+            );
+          })}
         </div>
       )}
 

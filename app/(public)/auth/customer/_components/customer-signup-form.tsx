@@ -1,21 +1,24 @@
-"use client";
+'use client';
 
-import { useForm, Controller } from "react-hook-form";
-import { zodResolver } from "@hookform/resolvers/zod";
-import { useTransition } from "react";
-import { signupSchema, type SignupFormData } from "@/lib/schemas/auth-schema";
-import { signup } from "@/actions/auth-actions";
+import { useForm, Controller } from 'react-hook-form';
+import { zodResolver } from '@hookform/resolvers/zod';
+import { signup } from '@/actions/auth-actions';
+import {
+  signupSchema,
+  type SignupFormData,
+} from '@/app/(public)/auth/_schemas/auth-schema';
+import { ActionResult } from '@/utils/action-result';
 import {
   Field,
   FieldLabel,
   FieldError,
   FieldDescription,
-} from "@/components/ui/field";
-import { Input } from "@/components/ui/input";
-import { Button } from "@/components/ui/button";
-import { EyeIcon, EyeOffIcon } from "lucide-react";
-import { useState } from "react";
-import { showFormError, showSuccessToast } from "@/lib/utils/toast-utils";
+} from '@/components/ui/field';
+import { Input } from '@/components/ui/input';
+import { Button } from '@/components/ui/button';
+import { EyeIcon, EyeOffIcon } from 'lucide-react';
+import { useState } from 'react';
+import { showErrorToast, showSuccessToast } from '@/utils/toast-utils';
 
 interface CustomerSignupFormProps {
   /** Called after a successful signup so the parent tabs can switch to Login. */
@@ -29,59 +32,67 @@ interface CustomerSignupFormProps {
  * tab shell is asked to switch to Login — `lib/auth.ts` has `autoSignIn: false`,
  * so the user must sign in manually.
  */
-export function CustomerSignupForm({ onSignupSuccess }: CustomerSignupFormProps) {
+export function CustomerSignupForm({
+  onSignupSuccess,
+}: CustomerSignupFormProps) {
   const {
     handleSubmit,
     control,
     setError,
     reset,
-    formState: { errors },
+    formState: { isSubmitting },
   } = useForm<SignupFormData>({
     resolver: zodResolver(signupSchema),
     defaultValues: {
-      email: "",
-      password: "",
-      name: "",
-      phone: "",
+      email: '',
+      password: '',
+      name: '',
+      phone: '',
     },
   });
 
-  const [isPending, startTransition] = useTransition();
   const [showPassword, setShowPassword] = useState(false);
 
   const onSubmit = handleSubmit(async (data: SignupFormData) => {
-    startTransition(async () => {
-      const formData = new FormData();
-      Object.entries(data).forEach(([key, value]) => {
-        if (value != null) formData.set(key, value);
-      });
+    try {
+      const result = await signup(data);
 
-      const result = await signup(formData);
-
-      if (result?.errors?.form) {
-        const msgs = result.errors?.form;
-        if (msgs?.length) showFormError(msgs.join(" "));
+      if (result.type === ActionResult.SUCCESS) {
+        showSuccessToast('Account created. Please sign in.');
+        reset();
+        onSignupSuccess();
         return;
       }
 
-      if (result?.errors) {
+      if (result.type === ActionResult.VALIDATION) {
         Object.entries(result.errors).forEach(([field, messages]) => {
-          if (Array.isArray(messages)) {
-            messages.forEach((message) => {
-              setError(field as keyof SignupFormData, {
-                message,
-                type: "server",
-              });
+          if (!Array.isArray(messages)) return;
+          messages.forEach((message) => {
+            setError(field as keyof SignupFormData, {
+              message,
+              type: 'server',
             });
-          }
+          });
         });
         return;
       }
 
-      showSuccessToast("Account created. Please sign in.");
-      reset();
-      onSignupSuccess();
-    });
+      if (result.type === ActionResult.UNAUTHORIZED) {
+        showErrorToast(result.message);
+        return;
+      }
+
+      if (result.type === ActionResult.UNEXPECTED) {
+        showErrorToast(result.message);
+        return;
+      }
+    } catch (error) {
+      // Reaches here only for browser/network failures (the action won't catch them).
+      // Across the server/client boundary, class identity is lost — use `as Error` and fall back.
+      showErrorToast(
+        (error as Error)?.message ?? 'Signup failed. Please try again.'
+      );
+    }
   });
 
   return (
@@ -94,7 +105,7 @@ export function CustomerSignupForm({ onSignupSuccess }: CustomerSignupFormProps)
             <FieldLabel htmlFor={field.name}>Full Name</FieldLabel>
             <Input
               {...field}
-              value={field.value ?? ""}
+              value={field.value ?? ''}
               id={field.name}
               type="text"
               placeholder="Juan Dela Cruz"
@@ -113,7 +124,7 @@ export function CustomerSignupForm({ onSignupSuccess }: CustomerSignupFormProps)
             <FieldLabel htmlFor={field.name}>Email</FieldLabel>
             <Input
               {...field}
-              value={field.value ?? ""}
+              value={field.value ?? ''}
               id={field.name}
               type="email"
               placeholder="customer@example.com"
@@ -132,7 +143,7 @@ export function CustomerSignupForm({ onSignupSuccess }: CustomerSignupFormProps)
             <FieldLabel htmlFor={field.name}>Phone</FieldLabel>
             <Input
               {...field}
-              value={field.value ?? ""}
+              value={field.value ?? ''}
               id={field.name}
               type="tel"
               placeholder="+63 9XX XXX XXXX"
@@ -153,9 +164,9 @@ export function CustomerSignupForm({ onSignupSuccess }: CustomerSignupFormProps)
             <div className="relative">
               <Input
                 {...field}
-                value={field.value ?? ""}
+                value={field.value ?? ''}
                 id={field.name}
-                type={showPassword ? "text" : "password"}
+                type={showPassword ? 'text' : 'password'}
                 placeholder="At least 8 characters"
                 autoComplete="new-password"
               />
@@ -176,8 +187,8 @@ export function CustomerSignupForm({ onSignupSuccess }: CustomerSignupFormProps)
         )}
       />
 
-      <Button type="submit" disabled={isPending} className="w-full">
-        {isPending ? "Creating account..." : "Create Account"}
+      <Button type="submit" disabled={isSubmitting} className="w-full">
+        {isSubmitting ? 'Creating account...' : 'Create Account'}
       </Button>
     </form>
   );

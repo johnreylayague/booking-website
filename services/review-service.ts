@@ -1,62 +1,91 @@
 import 'server-only';
 
-import { Prisma } from '@/prisma/generated/prisma/client';
-import { prisma } from '@/lib/prisma';
 import { requirePermission } from '@/services/permission-service';
-import type { PermissionString } from '@/lib/auth/permissions-seed';
-
-export const REVIEW_KEYS = {
-  view: 'reviews.view' as PermissionString,
-  create: 'reviews.create' as PermissionString,
-} as const;
+import { PERMISSIONS } from '@/constants/permissions';
+import { ActionResult } from '@/utils/action-result';
+import { createReviewWithCourtUpdate } from '@/data/review-dto';
+import {
+  findProfileIdByUserId,
+  findCustomerBookingById,
+} from '@/data/booking-dto';
+import { type ReviewFormState } from '@/components/shared/_schemas/review-schema';
 
 /**
  * Review service — auth + orchestration layer.
  *
  * The DTO (`data/review-dto.ts`) handles pure data access.
- * This service adds `requirePermission` and orchestrates the transaction.
+ * This service adds `requirePermission` and delegates the transaction.
  */
 export async function createReviewForUser(data: {
-  courtDbId: number;
+  courtId: number;
+  bookingId: string;
   rating: number;
   comment?: string;
-}): Promise<{ reviewId: string }> {
-  const user = await requirePermission(REVIEW_KEYS.create);
+}): Promise<ReviewFormState> {
+  try {
+    const result = await requirePermission(PERMISSIONS.REVIEWS_CREATE);
+    if (result.type === ActionResult.UNAUTHORIZED) {
+      return {
+        type: ActionResult.UNAUTHORIZED,
+        data: null,
+        message: 'Please log in to continue',
+      };
+    }
+    if (result.type === ActionResult.FORBIDDEN) {
+      return {
+        type: ActionResult.FORBIDDEN,
+        data: null,
+        message: result.message,
+      };
+    }
+    if (!result.data) {
+      return {
+        type: ActionResult.UNEXPECTED,
+        data: null,
+        message: 'An unexpected error occurred.',
+      };
+    }
+    const user = result.data;
 
-  return prisma.$transaction(async (tx) => {
-    // Dup guard: fail if user already reviewed this court
-    const existing = await tx.review.findFirst({
-      where: { courtId: data.courtDbId, userId: user.id },
-    });
-    if (existing) {
-      throw new Error('You have already reviewed this court.');
+    const profileId = await findProfileIdByUserId(user.id);
+    if (profileId === null) {
+      return {
+        type: ActionResult.UNEXPECTED,
+        data: null,
+        message: 'No profile linked to your account.',
+      };
     }
 
-    // Create the review
-    const review = await tx.review.create({
-      data: {
-        courtId: data.courtDbId,
-        userId: user.id,
-        rating: data.rating,
-        comment: data.comment ?? '',
-      },
+    const booking = await findCustomerBookingById(data.bookingId, user.id);
+    if (!booking) {
+      return {
+        type: ActionResult.FORBIDDEN,
+        data: null,
+        message: 'Booking not found.',
+      };
+    }
+
+    const { reviewId } = await createReviewWithCourtUpdate({
+      courtId: data.courtId,
+      bookingId: data.bookingId,
+      profileId,
+      rating: data.rating,
+      comment: data.comment ?? '',
     });
 
-    // Recompute court aggregate
-    const agg = await tx.review.aggregate({
-      where: { courtId: data.courtDbId },
-      _avg: { rating: true },
-      _count: { rating: true },
-    });
-
-    await tx.court.update({
-      where: { id: data.courtDbId },
-      data: {
-        rating: agg._avg.rating ?? 0,
-        reviewCount: agg._count.rating,
-      },
-    });
-
-    return { reviewId: review.uuid };
-  });
+    return {
+      type: ActionResult.SUCCESS,
+      data: { reviewId },
+      message: 'Review submitted.',
+    };
+  } catch (error) {
+    return {
+      type: ActionResult.UNEXPECTED,
+      data: null,
+      message:
+        error instanceof Error
+          ? `createReviewForUser: ${error.message}`
+          : 'An unexpected error occurred.',
+    };
+  }
 }

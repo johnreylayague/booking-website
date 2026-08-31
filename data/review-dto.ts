@@ -1,47 +1,66 @@
 import 'server-only';
 import { prisma } from '@/lib/prisma';
 import { BookingStatus } from '@/prisma/generated/prisma/enums';
-import { formatTimeOfDay } from './dto-helpers';
-import { getYmdPht } from '@/lib/operating-hours';
+import { formatYmdPht } from '@/utils/date-format';
+import { formatTimeOfDay } from '@/utils/date-pht';
+import { TZDate } from '@date-fns/tz';
+import { TIME_ZONE } from '@/constants/timezone';
 
-export async function getReviewsDTO(courtDbId: number) {
+/**
+ * Result of `data/review-dto.ts:getReviewsDTO` — one review per
+ * `prisma.review.findMany` row, mapped to the DTO shape consumers expect.
+ */
+export interface ReviewDTO {
+  uuid: string;
+  bookingId: string | null;
+  profileId: number | null;
+  userName: string;
+  rating: number;
+  comment: string | null;
+  createdAt: string;
+}
+
+export async function getReviewsDTO(courtId: number) {
   const reviews = await prisma.review.findMany({
-    where: { courtId: courtDbId },
-    include: { user: true },
+    where: { courtId },
+    include: { profile: { include: { user: true } } },
     orderBy: { createdAt: 'desc' },
   });
 
   return reviews.map((r) => ({
-    id: r.uuid,
-    courtId: r.courtId.toString(),
-    userId: r.userId,
-    userName: r.user.name,
+    uuid: r.uuid,
+    bookingId: r.bookingId,
+    profileId: r.profileId,
+    userName: r.profile?.user?.name ?? 'Unknown',
     rating: Number(r.rating),
     comment: r.comment,
     createdAt: r.createdAt.toISOString(),
   }));
 }
 
-export async function hasUserReviewedCourt(
-  courtDbId: number,
-  userId: string
-): Promise<boolean> {
-  const review = await prisma.review.findFirst({
-    where: { courtId: courtDbId, userId },
-  });
-  return !!review;
+/**
+ * Input shape for `data/review-dto.ts:createReviewRecord`.
+ */
+export interface CreateReviewRecordInput {
+  courtId: number;
+  profileId: number;
+  bookingId: string;
+  rating: number;
+  comment: string;
 }
 
 export async function createReviewRecord(data: {
   courtId: number;
-  userId: string;
+  profileId: number;
+  bookingId: string;
   rating: number;
   comment: string;
 }): Promise<{ reviewId: string }> {
   const review = await prisma.review.create({
     data: {
       courtId: data.courtId,
-      userId: data.userId,
+      profileId: data.profileId,
+      bookingId: data.bookingId,
       rating: data.rating,
       comment: data.comment,
     },
@@ -50,18 +69,18 @@ export async function createReviewRecord(data: {
 }
 
 export async function findUserPastBookingsForCourt(
-  courtDbId: number,
-  userId: string,
-  now: Date
+  courtId: number,
+  userId: string
 ): Promise<{ id: string; date: string; endTime: string }[]> {
+  const now = new TZDate(new Date(), TIME_ZONE);
+
   const rows = await prisma.booking.findMany({
     where: {
-      courtId: courtDbId,
+      courtId,
       profile: { userId },
-      status: { in: [BookingStatus.CONFIRMED, BookingStatus.COMPLETED] },
-      AND: [
-        { date: { lt: now } },
-      ],
+      status: BookingStatus.COMPLETED,
+      review: null,
+      AND: [{ date: { lt: now } }],
     },
     select: {
       id: true,
@@ -69,30 +88,61 @@ export async function findUserPastBookingsForCourt(
       endTime: true,
     },
   });
-  return rows
-    .filter((b) => {
-      const dateStr = getYmdPht(b.date);
-      const timeStr = formatTimeOfDay(b.endTime);
-      const bookingEnd = new Date(`${dateStr}T${timeStr}:00+08:00`);
-      return bookingEnd < now;
-    })
-    .map((b) => ({
-      id: b.id,
-      date: getYmdPht(b.date),
-      endTime: formatTimeOfDay(b.endTime),
-    }));
+
+  const pastBookings: { id: string; date: string; endTime: string }[] = [];
+
+  for (const b of rows) {
+    const dateStr = formatYmdPht(b.date);
+    const timeStr = formatTimeOfDay(b.endTime);
+    const bookingEnd = new TZDate(`${dateStr}T${timeStr}`, TIME_ZONE);
+    if (bookingEnd < now) {
+      pastBookings.push({
+        id: b.id,
+        date: dateStr,
+        endTime: timeStr,
+      });
+    }
+  }
+
+  return pastBookings;
 }
 
-export async function findUserReviewedCourtIds(
-  userId: string,
-  courtDbIds: number[]
-): Promise<Set<number>> {
-  const rows = await prisma.review.findMany({
-    where: {
-      userId,
-      courtId: { in: courtDbIds },
-    },
-    select: { courtId: true },
+/**
+ * Creates a review and recomputes the court's aggregate rating/count in one
+ * transaction.
+ */
+export async function createReviewWithCourtUpdate(data: {
+  courtId: number;
+  profileId: number;
+  bookingId: string;
+  rating: number;
+  comment: string;
+}): Promise<{ reviewId: string }> {
+  return prisma.$transaction(async (tx) => {
+    const review = await tx.review.create({
+      data: {
+        courtId: data.courtId,
+        profileId: data.profileId,
+        bookingId: data.bookingId,
+        rating: data.rating,
+        comment: data.comment,
+      },
+    });
+
+    const agg = await tx.review.aggregate({
+      where: { courtId: data.courtId },
+      _avg: { rating: true },
+      _count: { rating: true },
+    });
+
+    await tx.court.update({
+      where: { id: data.courtId },
+      data: {
+        rating: agg._avg.rating ?? 0,
+        reviewCount: agg._count.rating,
+      },
+    });
+
+    return { reviewId: review.uuid };
   });
-  return new Set(rows.map((r) => r.courtId));
 }

@@ -1,6 +1,6 @@
-'use client';
+﻿'use client';
 
-import { useState, useTransition } from 'react';
+import { useState } from 'react';
 import { useForm, Controller, type Resolver } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { PlusIcon, Loader2 } from 'lucide-react';
@@ -16,32 +16,37 @@ import {
 } from '@/components/ui/dialog';
 import { Field, FieldLabel, FieldError } from '@/components/ui/field';
 import { Tabs, TabsList, TabsTrigger, TabsContent } from '@/components/ui/tabs';
-import { showSuccessToast, showErrorToast } from '@/lib/utils/toast-utils';
+import { showSuccessToast, showErrorToast } from '@/utils/toast-utils';
+import { ActionResult } from '@/utils/action-result';
 import {
   adminCreateUserSchema,
   type AdminCreateUserData,
   type RbacFormState,
-} from '@/lib/schemas/rbac-schema';
-import { createUserAsAdmin } from '@/actions/rbac/user-rbac-actions';
+} from '@/app/(protected)/admin/rbac/_schemas/rbac-schema';
+import { createUserAsAdmin } from '@/actions/user-rbac-actions';
 import {
   CheckboxAssignmentList,
   type AssignmentItem,
 } from '../shared/checkbox-assignment-list';
-import type { GroupOption, RoleOption } from '@/lib/dto/rbac';
+import type { GroupOption, RoleOption } from '@/types/rbac';
 
 interface AddUserDialogProps {
   groupsLookup: GroupOption[];
   rolesLookup: RoleOption[];
 }
 
-export function AddUserDialog({ groupsLookup, rolesLookup }: AddUserDialogProps) {
+export function AddUserDialog({
+  groupsLookup,
+  rolesLookup,
+}: AddUserDialogProps) {
   const [open, setOpen] = useState(false);
-  const [isPending, startTransition] = useTransition();
   const [groupIds, setGroupIds] = useState<number[]>([]);
   const [roleIds, setRoleIds] = useState<number[]>([]);
 
   const form = useForm<AdminCreateUserData>({
-    resolver: zodResolver(adminCreateUserSchema) as Resolver<AdminCreateUserData>,
+    resolver: zodResolver(
+      adminCreateUserSchema
+    ) as Resolver<AdminCreateUserData>,
     defaultValues: {
       email: '',
       name: '',
@@ -51,10 +56,10 @@ export function AddUserDialog({ groupsLookup, rolesLookup }: AddUserDialogProps)
     },
   });
 
-  const { control, handleSubmit, setError, reset } = form;
+  const { control, handleSubmit, setError, reset, formState } = form;
 
-  const onSubmit = handleSubmit((data) => {
-    startTransition(async () => {
+  const onSubmit = handleSubmit(async (data) => {
+    try {
       const fd = new FormData();
       fd.set('email', data.email);
       fd.set('name', data.name);
@@ -64,15 +69,15 @@ export function AddUserDialog({ groupsLookup, rolesLookup }: AddUserDialogProps)
 
       const result: RbacFormState = await createUserAsAdmin(fd);
 
-      if (result?.success) {
-        showSuccessToast(result.message);
+      if (result.type === ActionResult.SUCCESS) {
+        showSuccessToast(result.message ?? 'User created.');
         setOpen(false);
         reset();
         setGroupIds([]);
         setRoleIds([]);
         return;
       }
-      if (result && !result.success) {
+      if (result.type === ActionResult.VALIDATION) {
         let applied = false;
         for (const [key, messages] of Object.entries(result.errors ?? {})) {
           if (!messages?.length) continue;
@@ -89,23 +94,44 @@ export function AddUserDialog({ groupsLookup, rolesLookup }: AddUserDialogProps)
         if (!applied && !result.errors?.form) {
           showErrorToast('Unexpected error.');
         }
-      } else {
-        showErrorToast('Unexpected response.');
+        return;
       }
-    });
+      if (result.type === ActionResult.UNAUTHORIZED) {
+        showErrorToast(result.message);
+        return;
+      }
+      if (result.type === ActionResult.FORBIDDEN) {
+        showErrorToast(result.message);
+        return;
+      }
+      if (result.type === ActionResult.UNEXPECTED) {
+        showErrorToast(
+          result.message ?? 'An unexpected error occurred. Please try again.'
+        );
+        return;
+      }
+    } catch (error) {
+      showErrorToast(
+        (error as Error)?.message ?? 'Action failed. Please try again.'
+      );
+    }
   });
 
-  const groupItems: AssignmentItem[] = groupsLookup.map((g) => ({
-    id: g.id,
-    label: g.name,
-    secondary: g.slug,
-  }));
+  const groupItems: AssignmentItem[] = groupsLookup.map((g) => {
+    return {
+      id: g.id,
+      label: g.name,
+      secondary: g.slug,
+    };
+  });
 
-  const roleItems: AssignmentItem[] = rolesLookup.map((r) => ({
-    id: r.id,
-    label: r.name,
-    secondary: r.slug,
-  }));
+  const roleItems: AssignmentItem[] = rolesLookup.map((r) => {
+    return {
+      id: r.id,
+      label: r.name,
+      secondary: r.slug,
+    };
+  });
 
   return (
     <Dialog
@@ -146,7 +172,9 @@ export function AddUserDialog({ groupsLookup, rolesLookup }: AddUserDialogProps)
                   placeholder="user@example.com"
                   aria-invalid={fieldState.invalid}
                 />
-                {fieldState.invalid && <FieldError errors={[fieldState.error]} />}
+                {fieldState.invalid && (
+                  <FieldError errors={[fieldState.error]} />
+                )}
               </Field>
             )}
           />
@@ -163,7 +191,9 @@ export function AddUserDialog({ groupsLookup, rolesLookup }: AddUserDialogProps)
                   placeholder="Full name"
                   aria-invalid={fieldState.invalid}
                 />
-                {fieldState.invalid && <FieldError errors={[fieldState.error]} />}
+                {fieldState.invalid && (
+                  <FieldError errors={[fieldState.error]} />
+                )}
               </Field>
             )}
           />
@@ -173,9 +203,7 @@ export function AddUserDialog({ groupsLookup, rolesLookup }: AddUserDialogProps)
             control={control}
             render={({ field, fieldState }) => (
               <Field orientation="vertical" data-invalid={fieldState.invalid}>
-                <FieldLabel htmlFor={field.name}>
-                  Initial password
-                </FieldLabel>
+                <FieldLabel htmlFor={field.name}>Initial password</FieldLabel>
                 <Input
                   {...field}
                   id={field.name}
@@ -183,7 +211,9 @@ export function AddUserDialog({ groupsLookup, rolesLookup }: AddUserDialogProps)
                   placeholder="At least 8 characters"
                   aria-invalid={fieldState.invalid}
                 />
-                {fieldState.invalid && <FieldError errors={[fieldState.error]} />}
+                {fieldState.invalid && (
+                  <FieldError errors={[fieldState.error]} />
+                )}
                 <p className="text-xs text-muted-foreground">
                   Share this out-of-band — no email is sent.
                 </p>
@@ -193,8 +223,12 @@ export function AddUserDialog({ groupsLookup, rolesLookup }: AddUserDialogProps)
 
           <Tabs defaultValue="groups">
             <TabsList>
-              <TabsTrigger value="groups">Groups ({groupIds.length})</TabsTrigger>
-              <TabsTrigger value="roles">Direct Roles ({roleIds.length})</TabsTrigger>
+              <TabsTrigger value="groups">
+                Groups ({groupIds.length})
+              </TabsTrigger>
+              <TabsTrigger value="roles">
+                Direct Roles ({roleIds.length})
+              </TabsTrigger>
             </TabsList>
             <TabsContent value="groups">
               <CheckboxAssignmentList
@@ -229,12 +263,12 @@ export function AddUserDialog({ groupsLookup, rolesLookup }: AddUserDialogProps)
               type="button"
               variant="outline"
               onClick={() => setOpen(false)}
-              disabled={isPending}
+              disabled={formState.isSubmitting}
             >
               Cancel
             </Button>
-            <Button type="submit" disabled={isPending}>
-              {isPending ? (
+            <Button type="submit" disabled={formState.isSubmitting}>
+              {formState.isSubmitting ? (
                 <>
                   <Loader2 className="mr-2 size-4 animate-spin" />
                   Creating…

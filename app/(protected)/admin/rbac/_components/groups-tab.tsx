@@ -12,11 +12,11 @@ import type {
   RbacCapabilities,
   RoleOption,
   UserLookupDTO,
-} from '@/lib/dto/rbac';
+} from '@/types/rbac';
 import { GroupFormDialog } from './groups/group-form-dialog';
 import { GroupActionsCell } from './groups/group-actions-cell';
 import { RbacTabSearch } from './shared/rbac-tab-search';
-import { DataTablePagination } from '@/app/(protected)/admin/_components/pagination/data-table-pagination';
+import { AdminPaginationClient } from '@/app/(protected)/admin/_components/admin-pagination-client';
 
 interface GroupsTabProps {
   groups: GroupListDTO[];
@@ -76,34 +76,36 @@ export function GroupsTab({
               </TableRow>
             ) : (
               groups.map((g) => {
-  return (
-                <TableRow key={g.id}>
-                  <TableCell className="font-medium">{g.name}</TableCell>
-                  <TableCell>
-                    <Badge variant="outline" className="font-mono">{g.slug}</Badge>
-                  </TableCell>
-                  <TableCell className="text-muted-foreground text-sm">
-                    {g.description ?? '—'}
-                  </TableCell>
-                  <TableCell className="text-right">{g.userCount}</TableCell>
-                  <TableCell className="text-right">{g.roleCount}</TableCell>
-                  <TableCell className="text-right">
-                    <GroupActionsCell
-                      group={g}
-                      rolesLookup={rolesLookup}
-                      usersLookup={usersLookup}
-                      capabilities={capabilities}
-                    />
-                  </TableCell>
-                </TableRow>
-              );
-})
+                return (
+                  <TableRow key={g.id}>
+                    <TableCell className="font-medium">{g.name}</TableCell>
+                    <TableCell>
+                      <Badge variant="outline" className="font-mono">
+                        {g.slug}
+                      </Badge>
+                    </TableCell>
+                    <TableCell className="text-muted-foreground text-sm">
+                      {g.description ?? '—'}
+                    </TableCell>
+                    <TableCell className="text-right">{g.userCount}</TableCell>
+                    <TableCell className="text-right">{g.roleCount}</TableCell>
+                    <TableCell className="text-right">
+                      <GroupActionsCell
+                        group={g}
+                        rolesLookup={rolesLookup}
+                        usersLookup={usersLookup}
+                        capabilities={capabilities}
+                      />
+                    </TableCell>
+                  </TableRow>
+                );
+              })
             )}
           </TableBody>
         </Table>
       </div>
 
-      <DataTablePagination
+      <AdminPaginationClient
         page={page}
         pageSize={pageSize}
         totalPages={totalPages}
