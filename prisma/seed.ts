@@ -477,24 +477,6 @@ async function main() {
           icon: 'dashboard',
         },
         {
-          pathPattern: '/admin/courts',
-          displayName: 'Manage Courts',
-          requiredPermissionId:
-            permissionIdByKey.get('pages.admin.courts') ?? null,
-          routeType: 'UI',
-          sortOrder: 20,
-          icon: 'settings',
-        },
-        {
-          pathPattern: '/admin/courts/*',
-          displayName: 'Court Detail',
-          requiredPermissionId:
-            permissionIdByKey.get('pages.admin.courts') ?? null,
-          routeType: 'UI',
-          sortOrder: 21,
-          icon: 'settings',
-        },
-        {
           pathPattern: '/admin/venues',
           displayName: 'Manage Venues',
           requiredPermissionId:
