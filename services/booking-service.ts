@@ -318,11 +318,6 @@ export async function getAvailableSlotsForDate(
     return { time: timeStr, available: !isBooked && !isBlocked };
   });
 
-  logBlock({
-    fn: 'getAvailableSlotsForDate',
-    slots,
-  });
-
   return slots;
 }
 
