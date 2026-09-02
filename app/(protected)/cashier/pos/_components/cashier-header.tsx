@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from 'react';
 import { Badge } from '@/components/ui/badge';
-import { formatPhtDate, formatPhtTime } from '@/utils/date-format';
+import { formatPhtDate, nowHmsPht } from '@/utils/date-format';
 
 export function CashierHeader() {
   // The date is deterministic once locale and timezone are pinned, so the
@@ -15,8 +15,8 @@ export function CashierHeader() {
   const [time, setTime] = useState<string | null>(null);
 
   useEffect(() => {
-    setTime(formatPhtTime(new Date())); // eslint-disable-line react-hooks/set-state-in-effect -- intentionally seeds clock immediately
-    const id = setInterval(() => setTime(formatPhtTime(new Date())), 30_000);
+    setTime(nowHmsPht()); // eslint-disable-line react-hooks/set-state-in-effect -- intentionally seeds clock immediately
+    const id = setInterval(() => setTime(nowHmsPht()), 1_000);
     return () => clearInterval(id);
   }, []);
 
@@ -41,7 +41,7 @@ export function CashierHeader() {
             data-testid="cashier-now-clock"
             // Reserves the clock's width so the header does not shift when
             // the time appears after mount.
-            style={{ minWidth: '5ch' }}
+            style={{ minWidth: '8ch' }}
           >
             {time ?? ''}
           </span>
