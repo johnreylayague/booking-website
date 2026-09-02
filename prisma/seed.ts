@@ -539,14 +539,6 @@ async function main() {
           sortOrder: 60,
           icon: 'file-text',
         },
-        {
-          pathPattern: '/admin/*',
-          displayName: 'Admin Catch-all',
-          requiredPermissionId: permissionIdByKey.get('pages.admin.*') ?? null,
-          routeType: 'UI',
-          sortOrder: 65,
-          icon: 'shield',
-        },
         // Staff
         {
           pathPattern: '/staff',
