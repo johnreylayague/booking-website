@@ -1,7 +1,0 @@
-﻿{
-    "include":  [
-                    "next-env.d.ts",
-                    "utils/date-format.ts"
-                ],
-    "extends":  "./tsconfig.json"
-}
