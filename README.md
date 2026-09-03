@@ -30,8 +30,10 @@ npx prisma generate
 # 3. Set up environment variables
 # Copy .env.example to .env and configure database connection
 
-# 4. Run database migrations
-npx prisma migrate dev
+# 4. Push schema to database (no migrations)
+# We use `prisma db push` instead of `prisma migrate dev` — schema changes
+# are applied directly without migration files.
+npx prisma db push
 
 # 5. Seed the database (RBAC + catalog, in order)
 npm run db:seed
@@ -74,7 +76,7 @@ npx playwright test tests/<file> # Run specific test file
 ## Notes
 
 - The project uses Tailwind CSS 4 with the new CSS-based configuration
-- Database migrations use Prisma with the MariaDB adapter
+- Database schema is managed with `prisma db push` (no migration files)
 - All external IDs use UUIDs; internal DB IDs use auto-increment
 - [Next.js v16.2.10](https://github.com/vercel/next.js/blob/v16.2.10)
 
@@ -115,10 +117,10 @@ ran in (`preserved` vs `FORCE-RESET`) so the destructive path is never silent.
 
 What each seed creates:
 
-| Seed | Creates |
-| --- | --- |
-| `prisma/seed.ts` | `auth_permission` rows (incl. `pages.<route>` per-page keys), `auth_role`, `auth_group`, `auth_role_permission`, `auth_group_role`, `auth_user_group`, the admin/staff/customer user accounts (gated by `ADMIN_EMAIL`/`ADMIN_PASSWORD`/`STAFF_EMAIL`/`STAFF_PASSWORD` env vars), and every row in the `page` table — including the `icon` column for the admin sidebar. Run with `npx prisma db seed`. Pages seeded: `/` (Home), `/auth/customer` (Customer Login), `/admin` (Dashboard), `/admin/courts` (Manage Courts), `/admin/courts/*` (Court Detail), `/admin/availability` (Availability), `/admin/operating-hours` (Operating Hours), `/admin/bookings` (Bookings), `/admin/rbac` (Roles & Permissions), `/admin/pages` (Pages), `/staff` (Staff Home), `/customer` (Account), `/customer/bookings` (My Bookings), `/customer/profile` (Profile), `/api/auth/**` (Better Auth Routes) |
-| `prisma/court-seed.ts` | Demo catalog: sport types (Tennis, Basketball, etc.), venues, courts, operating hours, sample reviews |
+| Seed                   | Creates                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                        |
+| ---------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `prisma/seed.ts`       | `auth_permission` rows (incl. `pages.<route>` per-page keys), `auth_role`, `auth_group`, `auth_role_permission`, `auth_group_role`, `auth_user_group`, the admin/staff/customer user accounts (gated by `ADMIN_EMAIL`/`ADMIN_PASSWORD`/`STAFF_EMAIL`/`STAFF_PASSWORD` env vars), and every row in the `page` table — including the `icon` column for the admin sidebar. Run with `npx prisma db seed`. Pages seeded: `/` (Home), `/auth/customer` (Customer Login), `/admin` (Dashboard), `/admin/courts` (Manage Courts), `/admin/courts/*` (Court Detail), `/admin/availability` (Availability), `/admin/operating-hours` (Operating Hours), `/admin/bookings` (Bookings), `/admin/rbac` (Roles & Permissions), `/admin/pages` (Pages), `/staff` (Staff Home), `/customer` (Account), `/customer/bookings` (My Bookings), `/customer/profile` (Profile), `/api/auth/**` (Better Auth Routes) |
+| `prisma/court-seed.ts` | Demo catalog: sport types (Tennis, Basketball, etc.), venues, courts, operating hours, sample reviews                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                          |
 
 If you only run one, run `prisma/seed.ts` first — the court seed depends
 on sport types existing in the DB.
