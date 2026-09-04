@@ -433,47 +433,6 @@ async function main() {
          */
         icon: string | null;
       }> = [
-        // Public
-        {
-          pathPattern: '/',
-          displayName: 'Home',
-          requiredPermissionId: null,
-          routeType: 'UI',
-          sortOrder: 0,
-          icon: 'home',
-        },
-        {
-          pathPattern: '/auth/customer',
-          displayName: 'Customer Login',
-          requiredPermissionId: permissionIdByKey.get('pages.customer') ?? null,
-          routeType: 'UI',
-          sortOrder: 1,
-          icon: 'log-in',
-        },
-        {
-          pathPattern: '/auth/admin/login',
-          displayName: 'Admin Login',
-          requiredPermissionId: permissionIdByKey.get('pages.admin') ?? null,
-          routeType: 'UI',
-          sortOrder: 5,
-          icon: 'log-in',
-        },
-        {
-          pathPattern: '/auth/staff/login',
-          displayName: 'Staff Login',
-          requiredPermissionId: permissionIdByKey.get('pages.staff') ?? null,
-          routeType: 'UI',
-          sortOrder: 7,
-          icon: 'log-in',
-        },
-        {
-          pathPattern: '/auth/cashier/login',
-          displayName: 'Cashier Login',
-          requiredPermissionId: permissionIdByKey.get('pages.cashier') ?? null,
-          routeType: 'UI',
-          sortOrder: 8,
-          icon: 'log-in',
-        },
         // Admin
         {
           pathPattern: '/admin',
@@ -482,6 +441,15 @@ async function main() {
           routeType: 'UI',
           sortOrder: 10,
           icon: 'dashboard',
+        },
+        {
+          pathPattern: '/admin/courts',
+          displayName: 'Courts',
+          requiredPermissionId:
+            permissionIdByKey.get('pages.admin.courts') ?? null,
+          routeType: 'UI',
+          sortOrder: 21,
+          icon: 'building',
         },
         {
           pathPattern: '/admin/venues',
@@ -621,32 +589,6 @@ async function main() {
           sortOrder: 82,
           icon: 'user',
         },
-        // Public
-        {
-          pathPattern: '/courts/*',
-          displayName: 'Court Detail',
-          requiredPermissionId: permissionIdByKey.get('pages.courts') ?? null,
-          routeType: 'UI',
-          sortOrder: 90,
-          icon: 'building',
-        },
-        {
-          pathPattern: '/forbidden',
-          displayName: 'Forbidden',
-          requiredPermissionId: null,
-          routeType: 'UI',
-          sortOrder: 100,
-          icon: 'ban',
-        },
-        // API (excluded from the gate; better-auth handles its own auth)
-        {
-          pathPattern: '/api/auth/**',
-          displayName: 'Better Auth Routes',
-          requiredPermissionId: null,
-          routeType: 'API',
-          sortOrder: 999,
-          icon: 'key-round',
-        },
       ];
 
       for (const page of pageSeeds) {
@@ -708,44 +650,24 @@ async function main() {
       const pageByPath = new Map(allPages.map((p) => [p.pathPattern, p]));
 
       const groupPageSeeds: Array<[string, string[]]> = [
-        // administrators — admin + all auth login pages + root
+        // administrators — all admin pages
+        ['administrators', ['/admin', '/admin/*']],
+        // staff-team — staff pages
+        ['staff-team', ['/staff']],
+        // cashier-team — cashier pages
         [
-          'administrators',
+          'cashier-team',
           [
-            '/',
-            '/auth/admin/login',
-            '/auth/staff/login',
-            '/auth/cashier/login',
-            '/admin',
-            '/admin/*',
+            '/cashier/dashboard',
+            '/cashier/pos',
+            '/cashier/bookings',
+            '/cashier/revenue',
           ],
         ],
-        // staff-team — staff pages + root + auth login pages
-        [
-          'staff-team',
-          ['/', '/auth/staff/login', '/auth/cashier/login', '/staff'],
-        ],
-        // cashier-team — cashier pages + root + cashier auth login
-        ['cashier-team', ['/', '/auth/cashier/login']],
-        // customers — customer portal + root + public pages
-        [
-          'customers',
-          [
-            '/',
-            '/auth/customer',
-            '/customer',
-            '/customer/bookings',
-            '/customer/profile',
-            '/courts/*',
-            '/forbidden',
-            '/api/auth/**',
-          ],
-        ],
-        // walkins — public-only pages
-        [
-          'walkins',
-          ['/', '/auth/customer', '/courts/*', '/forbidden', '/api/auth/**'],
-        ],
+        // customers — customer portal
+        ['customers', ['/customer', '/customer/bookings', '/customer/profile']],
+        // walkins — no protected pages
+        ['walkins', []],
       ];
 
       for (const [groupSlug, pathPatterns] of groupPageSeeds) {
