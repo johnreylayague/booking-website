@@ -53,7 +53,6 @@ export async function addPage(formData: FormData): Promise<PageFormState> {
     displayName: formData.get('displayName'),
     description: formData.get('description') ?? '',
     requiredPermission: formData.get('requiredPermission') ?? '',
-    routeType: formData.get('routeType') ?? 'UI',
     parentId: formData.get('parentId') ?? null,
     sortOrder: formData.get('sortOrder') ?? 0,
     isActive: formData.get('isActive') ?? true,
@@ -85,7 +84,6 @@ export async function addPage(formData: FormData): Promise<PageFormState> {
       displayName: data.displayName,
       description: data.description?.trim() ? data.description : null,
       requiredPermissionId,
-      routeType: data.routeType,
       parentId: data.parentId ?? null,
       sortOrder: data.sortOrder,
       isActive: data.isActive,
@@ -121,7 +119,6 @@ export async function updatePage(
     displayName: formData.get('displayName'),
     description: formData.get('description') ?? '',
     requiredPermission: formData.get('requiredPermission') ?? '',
-    routeType: formData.get('routeType') ?? 'UI',
     parentId: formData.get('parentId') ?? null,
     sortOrder: formData.get('sortOrder') ?? 0,
     isActive: formData.get('isActive') ?? true,
@@ -152,12 +149,46 @@ export async function updatePage(
       displayName: data.displayName,
       description: data.description?.trim() ? data.description : null,
       requiredPermissionId,
-      routeType: data.routeType,
       parentId: data.parentId ?? null,
       sortOrder: data.sortOrder,
       isActive: data.isActive,
       icon: data.icon?.trim() ? data.icon : null,
     });
+    revalidatePath(ROUTES.ADMIN_PAGES);
+    return buildSuccess();
+  } catch (err) {
+    return mapErrorToFormState(err);
+  }
+}
+
+export async function assignPageToGroups(
+  pageId: number,
+  groupIds: number[]
+): Promise<PageFormState> {
+  const perm = await requirePermission(PERMISSIONS.RBAC_UPDATE);
+  if (perm.type === ActionResult.UNAUTHORIZED) {
+    return { type: ActionResult.UNAUTHORIZED, message: perm.message };
+  }
+  if (perm.type === ActionResult.FORBIDDEN) {
+    return { type: ActionResult.FORBIDDEN, message: perm.message };
+  }
+
+  if (!pageId) {
+    return {
+      type: ActionResult.VALIDATION,
+      message: 'Missing page id',
+      errors: {},
+    };
+  }
+
+  try {
+    const { prisma } = await import('@/lib/prisma');
+    await prisma.$transaction([
+      prisma.groupPage.deleteMany({ where: { pageId } }),
+      ...groupIds.map((groupId) =>
+        prisma.groupPage.create({ data: { groupId, pageId } })
+      ),
+    ]);
     revalidatePath(ROUTES.ADMIN_PAGES);
     return buildSuccess();
   } catch (err) {

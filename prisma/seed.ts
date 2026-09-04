@@ -1,8 +1,5 @@
 import 'dotenv/config';
-import {
-  PrismaClient,
-  type PageRouteType,
-} from '../prisma/generated/prisma/client';
+import { PrismaClient } from '../prisma/generated/prisma/client';
 import { PrismaMariaDb } from '@prisma/adapter-mariadb';
 import { ensureOperatingHoursInvariant } from '../data/operating-hours-invariant';
 
@@ -424,7 +421,6 @@ async function main() {
         pathPattern: string;
         displayName: string;
         requiredPermissionId: number | null;
-        routeType: PageRouteType;
         sortOrder: number;
         /**
          * Lucide-react icon key. Resolved client-side by
@@ -438,7 +434,6 @@ async function main() {
           pathPattern: '/admin',
           displayName: 'Dashboard',
           requiredPermissionId: permissionIdByKey.get('pages.admin.*') ?? null,
-          routeType: 'UI',
           sortOrder: 10,
           icon: 'dashboard',
         },
@@ -447,7 +442,6 @@ async function main() {
           displayName: 'Courts',
           requiredPermissionId:
             permissionIdByKey.get('pages.admin.courts') ?? null,
-          routeType: 'UI',
           sortOrder: 21,
           icon: 'building',
         },
@@ -456,7 +450,6 @@ async function main() {
           displayName: 'Manage Venues',
           requiredPermissionId:
             permissionIdByKey.get('pages.admin.venues') ?? null,
-          routeType: 'UI',
           sortOrder: 22,
           icon: 'map-pin',
         },
@@ -465,7 +458,6 @@ async function main() {
           displayName: 'Manage Sport Types',
           requiredPermissionId:
             permissionIdByKey.get('pages.admin.sport-types') ?? null,
-          routeType: 'UI',
           sortOrder: 23,
           icon: 'tag',
         },
@@ -474,7 +466,6 @@ async function main() {
           displayName: 'Availability',
           requiredPermissionId:
             permissionIdByKey.get('pages.admin.availability') ?? null,
-          routeType: 'UI',
           sortOrder: 30,
           icon: 'calendar',
         },
@@ -483,7 +474,6 @@ async function main() {
           displayName: 'Operating Hours',
           requiredPermissionId:
             permissionIdByKey.get('pages.admin.operating-hours') ?? null,
-          routeType: 'UI',
           sortOrder: 31,
           icon: 'clock',
         },
@@ -492,7 +482,6 @@ async function main() {
           displayName: 'Bookings',
           requiredPermissionId:
             permissionIdByKey.get('pages.admin.bookings') ?? null,
-          routeType: 'UI',
           sortOrder: 40,
           icon: 'list-ordered',
         },
@@ -501,7 +490,6 @@ async function main() {
           displayName: 'Roles & Permissions',
           requiredPermissionId:
             permissionIdByKey.get('pages.admin.rbac') ?? null,
-          routeType: 'UI',
           sortOrder: 50,
           icon: 'shield',
         },
@@ -510,7 +498,6 @@ async function main() {
           displayName: 'Pages',
           requiredPermissionId:
             permissionIdByKey.get('pages.admin.pages') ?? null,
-          routeType: 'UI',
           sortOrder: 60,
           icon: 'file-text',
         },
@@ -520,7 +507,6 @@ async function main() {
           displayName: 'Staff Home',
           requiredPermissionId:
             permissionIdByKey.get('pages.staff.dashboard') ?? null,
-          routeType: 'UI',
           sortOrder: 70,
           icon: 'briefcase',
         },
@@ -530,7 +516,6 @@ async function main() {
           displayName: 'Dashboard',
           requiredPermissionId:
             permissionIdByKey.get('pages.cashier.dashboard') ?? null,
-          routeType: 'UI',
           sortOrder: 71,
           icon: 'bar-chart',
         },
@@ -539,7 +524,6 @@ async function main() {
           displayName: 'POS',
           requiredPermissionId:
             permissionIdByKey.get('pages.cashier.pos') ?? null,
-          routeType: 'UI',
           sortOrder: 72,
           icon: 'plus-circle',
         },
@@ -548,7 +532,6 @@ async function main() {
           displayName: 'Bookings',
           requiredPermissionId:
             permissionIdByKey.get('pages.cashier.bookings') ?? null,
-          routeType: 'UI',
           sortOrder: 73,
           icon: 'list-ordered',
         },
@@ -557,7 +540,6 @@ async function main() {
           displayName: 'Revenue',
           requiredPermissionId:
             permissionIdByKey.get('pages.cashier.revenue') ?? null,
-          routeType: 'UI',
           sortOrder: 74,
           icon: 'credit-card',
         },
@@ -567,7 +549,6 @@ async function main() {
           displayName: 'Account',
           requiredPermissionId:
             permissionIdByKey.get('pages.customer.dashboard') ?? null,
-          routeType: 'UI',
           sortOrder: 80,
           icon: 'user',
         },
@@ -576,7 +557,6 @@ async function main() {
           displayName: 'My Bookings',
           requiredPermissionId:
             permissionIdByKey.get('pages.customer.bookings') ?? null,
-          routeType: 'UI',
           sortOrder: 81,
           icon: 'calendar',
         },
@@ -585,7 +565,6 @@ async function main() {
           displayName: 'Profile',
           requiredPermissionId:
             permissionIdByKey.get('pages.customer.profile') ?? null,
-          routeType: 'UI',
           sortOrder: 82,
           icon: 'user',
         },
@@ -597,7 +576,6 @@ async function main() {
           update: {
             displayName: page.displayName,
             requiredPermissionId: page.requiredPermissionId,
-            routeType: page.routeType,
             sortOrder: page.sortOrder,
             icon: page.icon,
           },
@@ -605,7 +583,6 @@ async function main() {
             pathPattern: page.pathPattern,
             displayName: page.displayName,
             requiredPermissionId: page.requiredPermissionId,
-            routeType: page.routeType,
             sortOrder: page.sortOrder,
             icon: page.icon,
           },

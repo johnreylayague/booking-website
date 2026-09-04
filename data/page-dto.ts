@@ -1,8 +1,7 @@
 import 'server-only';
-import type { PageRouteType } from '@/prisma/generated/prisma/enums';
 import { cache } from 'react';
 import { prisma } from '@/lib/prisma';
-import type { PageDTO, PageNavDTO, PageRouteTypeDTO } from '@/types/page';
+import type { PageDTO, PageNavDTO } from '@/types/page';
 
 /**
  * Page DTO — pure data access.
@@ -31,7 +30,6 @@ export const findAllActivePages = cache(async (): Promise<PageNavDTO[]> => {
       id: true,
       pathPattern: true,
       displayName: true,
-      routeType: true,
       sortOrder: true,
       icon: true,
       requiredPermissionId: true,
@@ -45,7 +43,6 @@ export const findAllActivePages = cache(async (): Promise<PageNavDTO[]> => {
     displayName: row.displayName,
     requiredPermissionId: row.requiredPermissionId,
     requiredPermissionKey: row.requiredPerm?.key ?? null,
-    routeType: row.routeType as PageRouteTypeDTO,
     sortOrder: row.sortOrder,
     icon: row.icon,
   }));
@@ -76,7 +73,6 @@ export const findActivePagesByPrefix = cache(
         id: true,
         pathPattern: true,
         displayName: true,
-        routeType: true,
         sortOrder: true,
         icon: true,
         requiredPermissionId: true,
@@ -90,7 +86,6 @@ export const findActivePagesByPrefix = cache(
       displayName: row.displayName,
       requiredPermissionId: row.requiredPermissionId,
       requiredPermissionKey: row.requiredPerm?.key ?? null,
-      routeType: row.routeType as PageRouteTypeDTO,
       sortOrder: row.sortOrder,
       icon: row.icon,
     }));
@@ -119,7 +114,6 @@ export const findActivePagesByPermissionKeyPrefix = cache(
         id: true,
         pathPattern: true,
         displayName: true,
-        routeType: true,
         sortOrder: true,
         icon: true,
         requiredPermissionId: true,
@@ -133,7 +127,6 @@ export const findActivePagesByPermissionKeyPrefix = cache(
       displayName: row.displayName,
       requiredPermissionId: row.requiredPermissionId,
       requiredPermissionKey: row.requiredPerm?.key ?? null,
-      routeType: row.routeType as PageRouteTypeDTO,
       sortOrder: row.sortOrder,
       icon: row.icon,
     }));
@@ -150,7 +143,6 @@ export const findAllPages = cache(async (): Promise<PageDTO[]> => {
       pathPattern: true,
       displayName: true,
       description: true,
-      routeType: true,
       parentId: true,
       sortOrder: true,
       isActive: true,
@@ -159,6 +151,7 @@ export const findAllPages = cache(async (): Promise<PageDTO[]> => {
       updatedAt: true,
       requiredPermissionId: true,
       requiredPerm: { select: { key: true } },
+      groupPages: { select: { groupId: true } },
     },
     orderBy: [{ sortOrder: 'asc' }, { displayName: 'asc' }],
   });
@@ -169,11 +162,11 @@ export const findAllPages = cache(async (): Promise<PageDTO[]> => {
     description: row.description,
     requiredPermissionId: row.requiredPermissionId,
     requiredPermissionKey: row.requiredPerm?.key ?? null,
-    routeType: row.routeType as PageRouteTypeDTO,
     parentId: row.parentId,
     sortOrder: row.sortOrder,
     isActive: row.isActive,
     icon: row.icon,
+    groupIds: row.groupPages.map((gp) => gp.groupId),
     createdAt: row.createdAt.toISOString(),
     updatedAt: row.updatedAt.toISOString(),
   }));
@@ -206,7 +199,6 @@ export async function findPagesPaginated(params: {
         pathPattern: true,
         displayName: true,
         description: true,
-        routeType: true,
         parentId: true,
         sortOrder: true,
         isActive: true,
@@ -215,6 +207,7 @@ export async function findPagesPaginated(params: {
         updatedAt: true,
         requiredPermissionId: true,
         requiredPerm: { select: { key: true } },
+        groupPages: { select: { groupId: true } },
       },
       orderBy: [{ sortOrder: 'asc' }, { displayName: 'asc' }],
       skip,
@@ -229,11 +222,11 @@ export async function findPagesPaginated(params: {
     description: row.description,
     requiredPermissionId: row.requiredPermissionId,
     requiredPermissionKey: row.requiredPerm?.key ?? null,
-    routeType: row.routeType as PageRouteTypeDTO,
     parentId: row.parentId,
     sortOrder: row.sortOrder,
     isActive: row.isActive,
     icon: row.icon,
+    groupIds: row.groupPages.map((gp) => gp.groupId),
     createdAt: row.createdAt.toISOString(),
     updatedAt: row.updatedAt.toISOString(),
   }));
@@ -260,7 +253,6 @@ export const findActivePageByPath = cache(
         pathPattern: true,
         displayName: true,
         description: true,
-        routeType: true,
         parentId: true,
         sortOrder: true,
         isActive: true,
@@ -269,6 +261,7 @@ export const findActivePageByPath = cache(
         updatedAt: true,
         requiredPermissionId: true,
         requiredPerm: { select: { key: true } },
+        groupPages: { select: { groupId: true } },
       },
     });
     return row
@@ -279,11 +272,11 @@ export const findActivePageByPath = cache(
           description: row.description,
           requiredPermissionId: row.requiredPermissionId,
           requiredPermissionKey: row.requiredPerm?.key ?? null,
-          routeType: row.routeType as PageRouteTypeDTO,
           parentId: row.parentId,
           sortOrder: row.sortOrder,
           isActive: row.isActive,
           icon: row.icon,
+          groupIds: row.groupPages.map((gp) => gp.groupId),
           createdAt: row.createdAt.toISOString(),
           updatedAt: row.updatedAt.toISOString(),
         }
@@ -303,7 +296,6 @@ export async function findPageById(id: number): Promise<PageDTO | null> {
       pathPattern: true,
       displayName: true,
       description: true,
-      routeType: true,
       parentId: true,
       sortOrder: true,
       isActive: true,
@@ -312,6 +304,7 @@ export async function findPageById(id: number): Promise<PageDTO | null> {
       updatedAt: true,
       requiredPermissionId: true,
       requiredPerm: { select: { key: true } },
+      groupPages: { select: { groupId: true } },
     },
   });
   return row
@@ -322,11 +315,11 @@ export async function findPageById(id: number): Promise<PageDTO | null> {
         description: row.description,
         requiredPermissionId: row.requiredPermissionId,
         requiredPermissionKey: row.requiredPerm?.key ?? null,
-        routeType: row.routeType as PageRouteTypeDTO,
         parentId: row.parentId,
         sortOrder: row.sortOrder,
         isActive: row.isActive,
         icon: row.icon,
+        groupIds: row.groupPages.map((gp) => gp.groupId),
         createdAt: row.createdAt.toISOString(),
         updatedAt: row.updatedAt.toISOString(),
       }
@@ -349,7 +342,6 @@ export interface CreatePageInput {
   displayName: string;
   description: string | null;
   requiredPermissionId: number | null;
-  routeType: PageRouteType;
   parentId: number | null;
   sortOrder: number;
   isActive: boolean;
@@ -363,7 +355,6 @@ export async function createPageRecord(input: CreatePageInput) {
       displayName: input.displayName,
       description: input.description,
       requiredPermissionId: input.requiredPermissionId,
-      routeType: input.routeType,
       parentId: input.parentId,
       sortOrder: input.sortOrder,
       isActive: input.isActive,
@@ -376,7 +367,6 @@ export interface UpdatePageInput {
   displayName: string;
   description: string | null;
   requiredPermissionId: number | null;
-  routeType: PageRouteType;
   parentId: number | null;
   sortOrder: number;
   isActive: boolean;
@@ -390,7 +380,6 @@ export async function updatePageRecord(id: number, input: UpdatePageInput) {
       displayName: input.displayName,
       description: input.description,
       requiredPermissionId: input.requiredPermissionId,
-      routeType: input.routeType,
       parentId: input.parentId,
       sortOrder: input.sortOrder,
       isActive: input.isActive,

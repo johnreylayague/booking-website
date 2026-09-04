@@ -3,8 +3,9 @@
 import { deletePage } from '@/actions/page-actions';
 import { ConfirmDeleteDialog } from '@/app/(protected)/admin/rbac/_components/shared/confirm-delete-dialog';
 import { PageFormDialog } from './page-form-dialog';
+import { PageGroupsDialog } from './page-groups-dialog';
 import type { PageDTO, PageRbacCapabilities } from '@/types/page';
-import type { PermissionOption } from '@/types/rbac';
+import type { GroupOption, PermissionOption } from '@/types/rbac';
 
 interface PageActionsCellProps {
   page: PageDTO;
@@ -12,12 +13,17 @@ interface PageActionsCellProps {
    * All permissions, for the selectable list in the Edit dialog.
    */
   permissionsLookup: PermissionOption[];
+  /**
+   * All groups, for the page-groups assignment dialog.
+   */
+  groupsLookup: GroupOption[];
   capabilities: PageRbacCapabilities;
 }
 
 export function PageActionsCell({
   page,
   permissionsLookup,
+  groupsLookup,
   capabilities,
 }: PageActionsCellProps) {
   return (
@@ -28,6 +34,9 @@ export function PageActionsCell({
           page={page}
           permissionsLookup={permissionsLookup}
         />
+      )}
+      {capabilities.canUpdate && (
+        <PageGroupsDialog page={page} groupsLookup={groupsLookup} />
       )}
       {capabilities.canDelete && (
         <ConfirmDeleteDialog

@@ -88,7 +88,6 @@ export function PageFormDialog({
       displayName: '',
       description: '',
       requiredPermission: '',
-      routeType: 'UI',
       sortOrder: 0,
       isActive: true,
       icon: '',
@@ -103,7 +102,6 @@ export function PageFormDialog({
       // Form input is the permission key (natural string the admin
       // recognizes). The server action translates it to the surrogate id.
       requiredPermission: page?.requiredPermissionKey ?? '',
-      routeType: page?.routeType ?? 'UI',
       sortOrder: page?.sortOrder ?? 0,
       isActive: page?.isActive ?? true,
       icon: page?.icon ?? '',
@@ -117,7 +115,6 @@ export function PageFormDialog({
       fd.set('displayName', data.displayName);
       fd.set('description', data.description ?? '');
       fd.set('requiredPermission', data.requiredPermission ?? '');
-      fd.set('routeType', data.routeType);
       fd.set('sortOrder', String(data.sortOrder));
       fd.set('isActive', data.isActive ? 'true' : 'false');
       fd.set('icon', data.icon ?? '');
@@ -174,7 +171,6 @@ export function PageFormDialog({
       fd.set('displayName', data.displayName);
       fd.set('description', data.description ?? '');
       fd.set('requiredPermission', data.requiredPermission ?? '');
-      fd.set('routeType', data.routeType);
       fd.set('sortOrder', String(data.sortOrder));
       fd.set('isActive', data.isActive ? 'true' : 'false');
       fd.set('icon', data.icon ?? '');
@@ -410,28 +406,6 @@ export function PageFormDialog({
               )}
             />
 
-            <Controller
-              name="routeType"
-              control={addForm.control}
-              render={({ field, fieldState }) => (
-                <Field orientation="vertical" data-invalid={fieldState.invalid}>
-                  <FieldLabel htmlFor={field.name}>Route type</FieldLabel>
-                  <Select value={field.value} onValueChange={field.onChange}>
-                    <SelectTrigger id={field.name}>
-                      <SelectValue />
-                    </SelectTrigger>
-                    <SelectContent>
-                      <SelectItem value="UI">UI</SelectItem>
-                      <SelectItem value="API">API</SelectItem>
-                    </SelectContent>
-                  </Select>
-                  {fieldState.invalid && (
-                    <FieldError errors={[fieldState.error]} />
-                  )}
-                </Field>
-              )}
-            />
-
             <div className="flex justify-end gap-2 pt-4">
               <Button
                 type="button"
@@ -594,28 +568,6 @@ export function PageFormDialog({
                     searchPlaceholder="Search permissions…"
                     description="Pick one permission, or leave empty for no gate."
                   />
-                  {fieldState.invalid && (
-                    <FieldError errors={[fieldState.error]} />
-                  )}
-                </Field>
-              )}
-            />
-
-            <Controller
-              name="routeType"
-              control={editForm.control}
-              render={({ field, fieldState }) => (
-                <Field orientation="vertical" data-invalid={fieldState.invalid}>
-                  <FieldLabel htmlFor={field.name}>Route type</FieldLabel>
-                  <Select value={field.value} onValueChange={field.onChange}>
-                    <SelectTrigger id={field.name}>
-                      <SelectValue />
-                    </SelectTrigger>
-                    <SelectContent>
-                      <SelectItem value="UI">UI</SelectItem>
-                      <SelectItem value="API">API</SelectItem>
-                    </SelectContent>
-                  </Select>
                   {fieldState.invalid && (
                     <FieldError errors={[fieldState.error]} />
                   )}

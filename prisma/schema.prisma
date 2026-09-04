@@ -376,7 +376,6 @@ model Page {
   pathPattern          String        @unique
   displayName          String
   description          String?
-  routeType            PageRouteType @default(UI)
   /// Optional parent for grouping: /admin (parent) → /admin/rbac (child).
   parentId             Int?
   sortOrder            Int           @default(0)
@@ -430,7 +429,3 @@ enum PaymentMethod {
   CASH
 }
 
-enum PageRouteType {
-  UI
-  API
-}

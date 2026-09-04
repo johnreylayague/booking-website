@@ -1,8 +1,8 @@
 import 'server-only';
 import type { PageDTO } from '@/types/page';
-import type { PermissionOption } from '@/types/rbac';
+import type { GroupOption, PermissionOption } from '@/types/rbac';
 import { getPagesForAdminPage } from '@/services/page-service';
-import { getPermissionsLookup } from '@/data/permissions-dto';
+import { getPermissionsLookup, getGroupsLookup } from '@/data/permissions-dto';
 import {
   findPermissionIdByKey,
   createPageRecord,
@@ -20,6 +20,7 @@ export interface AdminPageServiceData {
   total: number;
   totalPages: number;
   permissionsLookup: PermissionOption[];
+  groupsLookup: GroupOption[];
 }
 
 export type GetAdminPageServiceDataResult =
@@ -43,6 +44,7 @@ export async function getAdminPageServiceData(params: {
   try {
     const pagesResult = await getPagesForAdminPage(params);
     const permissionsLookup = await getPermissionsLookup();
+    const groupsLookup = await getGroupsLookup();
 
     // Permission denied at the inner layer — parent layout already gated, so
     // returning an empty page set is the safe degradation.
@@ -58,6 +60,7 @@ export async function getAdminPageServiceData(params: {
           total: 0,
           totalPages: 0,
           permissionsLookup,
+          groupsLookup,
         },
         message: 'Pages unavailable.',
       };
@@ -73,6 +76,7 @@ export async function getAdminPageServiceData(params: {
           total: 0,
           totalPages: 0,
           permissionsLookup,
+          groupsLookup,
         },
         message: 'Pages unavailable.',
       };
@@ -85,6 +89,7 @@ export async function getAdminPageServiceData(params: {
         total: pagesResult.total,
         totalPages: pagesResult.totalPages,
         permissionsLookup,
+        groupsLookup,
       },
       message: 'Pages loaded.',
     };

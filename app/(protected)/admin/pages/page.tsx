@@ -48,7 +48,8 @@ export default async function AdminPagesPage({ searchParams }: PageProps) {
   if (result.type === ActionResult.UNEXPECTED) {
     return <UnexpectedError message={result.message} />;
   }
-  const { pages, total, totalPages, permissionsLookup } = result.data;
+  const { pages, total, totalPages, permissionsLookup, groupsLookup } =
+    result.data;
 
   // getPageRbacCapabilities returns SuccessResult<PageRbacCapabilities> |
   // RequirePermissionResult. Guards follow the standard error-ui-pattern.
@@ -86,6 +87,7 @@ export default async function AdminPagesPage({ searchParams }: PageProps) {
         totalPages={totalPages}
         search={search}
         permissionsLookup={permissionsLookup}
+        groupsLookup={groupsLookup}
         capabilities={capabilities}
       />
     </div>

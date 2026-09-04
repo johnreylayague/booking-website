@@ -23,7 +23,6 @@ import type {
   PageNavByPath,
   PageNavDTO,
   PageRbacCapabilities,
-  PageRouteTypeDTO,
 } from '@/types/page';
 import { PERMISSIONS } from '@/constants/permissions';
 import type { PaginatedResult } from '@/types/pagination';
@@ -217,7 +216,6 @@ export async function getSidebarPagesForUser(
           id: true,
           pathPattern: true,
           displayName: true,
-          routeType: true,
           sortOrder: true,
           icon: true,
           requiredPermissionId: true,
@@ -240,7 +238,6 @@ export async function getSidebarPagesForUser(
       displayName: p.displayName,
       requiredPermissionId: p.requiredPermissionId,
       requiredPermissionKey: p.requiredPerm?.key ?? null,
-      routeType: p.routeType as PageRouteTypeDTO,
       sortOrder: p.sortOrder,
       icon: p.icon,
     }));

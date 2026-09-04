@@ -86,11 +86,6 @@ export const isActiveSchema = z.preprocess(
   z.boolean()
 );
 
-/**
- * Route type enum.
- */
-export const routeTypeSchema = z.enum(['UI', 'API']);
-
 // ─────────────────────────────────────────────────────────────────────────────
 // Forms
 // ─────────────────────────────────────────────────────────────────────────────
@@ -100,7 +95,6 @@ export const pageFormSchema = z.object({
   displayName: displayNameSchema,
   description: descriptionSchema,
   requiredPermission: requiredPermissionSchema,
-  routeType: routeTypeSchema,
   parentId: parentIdSchema,
   sortOrder: sortOrderSchema,
   isActive: isActiveSchema,
@@ -113,7 +107,6 @@ export const pageUpdateSchema = z.object({
   displayName: displayNameSchema,
   description: descriptionSchema,
   requiredPermission: requiredPermissionSchema,
-  routeType: routeTypeSchema,
   parentId: parentIdSchema,
   sortOrder: sortOrderSchema,
   isActive: isActiveSchema,

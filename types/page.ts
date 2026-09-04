@@ -1,7 +1,5 @@
 // page — sidebar/nav page DTOs
 
-export type PageRouteTypeDTO = 'UI' | 'API';
-
 export interface PageDTO {
   id: number;
   pathPattern: string;
@@ -18,7 +16,6 @@ export interface PageDTO {
    * is null or the related permission no longer exists.
    */
   requiredPermissionKey: string | null;
-  routeType: PageRouteTypeDTO;
   parentId: number | null;
   sortOrder: number;
   isActive: boolean;
@@ -28,6 +25,10 @@ export interface PageDTO {
    * `LayoutDashboard` in the sidebar.
    */
   icon: string | null;
+  /**
+   * Auth groups this page belongs to — controls sidebar visibility.
+   */
+  groupIds: number[];
   createdAt: string;
   updatedAt: string;
 }
@@ -41,7 +42,6 @@ export interface PageNavDTO {
   displayName: string;
   requiredPermissionId: number | null;
   requiredPermissionKey: string | null;
-  routeType: PageRouteTypeDTO;
   sortOrder: number;
   icon: string | null;
 }

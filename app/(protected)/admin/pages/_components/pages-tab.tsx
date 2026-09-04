@@ -8,7 +8,7 @@
 } from '@/components/ui/table';
 import { Badge } from '@/components/ui/badge';
 import type { PageDTO, PageRbacCapabilities } from '@/types/page';
-import type { PermissionOption } from '@/types/rbac';
+import type { GroupOption, PermissionOption } from '@/types/rbac';
 import { getPageIcon } from '@/utils/page-icons';
 import { PageFormDialog } from './page-form-dialog';
 import { PageActionsCell } from './page-actions-cell';
@@ -26,6 +26,10 @@ interface PagesTabProps {
    * All permissions, for the selectable list in the Add/Edit dialog.
    */
   permissionsLookup: PermissionOption[];
+  /**
+   * All groups, for the page-groups assignment dialog.
+   */
+  groupsLookup: GroupOption[];
   capabilities: PageRbacCapabilities;
 }
 
@@ -37,6 +41,7 @@ export function PagesTab({
   totalPages,
   search,
   permissionsLookup,
+  groupsLookup,
   capabilities,
 }: PagesTabProps) {
   return (
@@ -66,7 +71,6 @@ export function PagesTab({
               <TableHead>Name</TableHead>
               <TableHead>Icon</TableHead>
               <TableHead>Permission</TableHead>
-              <TableHead>Type</TableHead>
               <TableHead className="text-right">Order</TableHead>
               <TableHead className="text-right">Active</TableHead>
               <TableHead className="text-right">Actions</TableHead>
@@ -113,13 +117,6 @@ export function PagesTab({
                         <span className="text-xs text-muted-foreground">—</span>
                       )}
                     </TableCell>
-                    <TableCell>
-                      <Badge
-                        variant={p.routeType === 'API' ? 'default' : 'outline'}
-                      >
-                        {p.routeType}
-                      </Badge>
-                    </TableCell>
                     <TableCell className="text-right">{p.sortOrder}</TableCell>
                     <TableCell className="text-right">
                       {p.isActive ? '✓' : '—'}
@@ -128,6 +125,7 @@ export function PagesTab({
                       <PageActionsCell
                         page={p}
                         permissionsLookup={permissionsLookup}
+                        groupsLookup={groupsLookup}
                         capabilities={capabilities}
                       />
                     </TableCell>
