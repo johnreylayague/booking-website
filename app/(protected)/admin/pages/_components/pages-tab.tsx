@@ -59,7 +59,7 @@ export function PagesTab({
         )}
       </div>
 
-      <div className="flex justify-end">
+      <div className="flex items-center gap-4">
         <PagesSearch defaultValue={search} />
       </div>
 
