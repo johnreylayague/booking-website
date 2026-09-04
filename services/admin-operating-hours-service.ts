@@ -29,6 +29,9 @@ export type GetAdminOperatingHoursPageDataResult =
 export async function getAdminOperatingHoursPageData(
   search: string
 ): Promise<GetAdminOperatingHoursPageDataResult> {
+  const perm = await requirePermission(PERMISSIONS.PAGES_ADMIN_OPERATING_HOURS);
+  if (perm.type !== ActionResult.SUCCESS) return perm;
+
   try {
     // Ensure invariant rows exist before querying
     await ensureOperatingHoursInvariant(prisma);
