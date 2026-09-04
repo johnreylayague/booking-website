@@ -716,6 +716,8 @@ async function main() {
             '/auth/admin/login',
             '/auth/staff/login',
             '/auth/cashier/login',
+            '/admin',
+            '/admin/*',
           ],
         ],
         // staff-team — staff pages + root + auth login pages
