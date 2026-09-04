@@ -719,6 +719,7 @@ async function main() {
             id: generateId(),
             email: adminEmail,
             name: 'Admin',
+            emailVerified: true,
             userGroups: {
               create: {
                 group: { connect: { slug: 'administrators' } },
@@ -755,6 +756,7 @@ async function main() {
             id: generateId(),
             email: staffEmail,
             name: 'Staff',
+            emailVerified: true,
             userGroups: {
               create: {
                 group: { connect: { slug: 'staff-team' } },
@@ -787,6 +789,7 @@ async function main() {
             id: 'cashier-test-id-001',
             email: cashierEmail,
             name: 'Test Cashier',
+            emailVerified: true,
             userGroups: {
               create: {
                 group: { connect: { slug: 'cashier-team' } },
@@ -817,6 +820,7 @@ async function main() {
             id: 'user-1',
             email: 'test@example.com',
             name: 'Test User',
+            emailVerified: true,
             userGroups: {
               create: {
                 group: { connect: { slug: 'customers' } },
@@ -838,6 +842,7 @@ async function main() {
             id: generateId(),
             email: reviewerEmail,
             name: 'Review Tester',
+            emailVerified: true,
             userGroups: {
               create: {
                 group: { connect: { slug: 'customers' } },
