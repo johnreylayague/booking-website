@@ -133,12 +133,12 @@ model Profile {
   password      String?
   emailVerified DateTime?
   profileStatus ProfileStatus @default(ACTIVE)
+  channel       ProfileChannel @default(ONLINE)
   createdAt     DateTime      @default(now())
   updatedAt     DateTime      @updatedAt
   image         String?       @db.Text
 
   user     User?     @relation(fields: [userId], references: [id], onDelete: Cascade)
-  group    Group?    @relation(fields: [groupId], references: [id], onDelete: SetNull)
   bookings Booking[]
   reviews  Review[]
 
@@ -173,7 +173,6 @@ model Group {
   createdAt   DateTime    @default(now())
   updatedAt   DateTime    @updatedAt
   groupRoles  GroupRole[]
-  profiles    Profile[]
   userGroups  UserGroup[]
 
   @@map("auth_group")
@@ -391,6 +390,11 @@ model Page {
 enum ProfileStatus {
   ACTIVE
   SUSPENDED
+}
+
+enum ProfileChannel {
+  ONLINE
+  WALKIN
 }
 
 enum BookingStatus {

@@ -88,7 +88,7 @@ export interface BlockedTimeDTO {
  */
 export type CashierRowStatus = BookingStatus | 'upcoming';
 
-/** How the customer arrived — derived from profile.user + profile.group.slug. */
+/** How the customer arrived — derived from profile.channel. */
 export type CashierChannel = 'online' | 'walkin';
 
 /**

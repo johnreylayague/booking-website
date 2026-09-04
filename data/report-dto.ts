@@ -96,7 +96,7 @@ export async function aggregateRevenueByRange(
     prisma.booking.aggregate({
       where: {
         ...where,
-        profile: { userId: { not: null }, group: { slug: 'customers' } },
+        profile: { channel: 'ONLINE' },
       },
       _sum: { total: true },
       _count: true,
@@ -104,7 +104,7 @@ export async function aggregateRevenueByRange(
     prisma.booking.aggregate({
       where: {
         ...where,
-        profile: { userId: null, group: { slug: 'walkins' } },
+        profile: { channel: 'WALKIN' },
       },
       _sum: { total: true },
       _count: true,
@@ -133,7 +133,7 @@ export async function aggregateOnlineVsWalkin(
     prisma.booking.aggregate({
       where: {
         ...where,
-        profile: { userId: { not: null }, group: { slug: 'customers' } },
+        profile: { channel: 'ONLINE' },
       },
       _sum: { total: true },
       _count: true,
@@ -141,7 +141,7 @@ export async function aggregateOnlineVsWalkin(
     prisma.booking.aggregate({
       where: {
         ...where,
-        profile: { userId: null, group: { slug: 'walkins' } },
+        profile: { channel: 'WALKIN' },
       },
       _sum: { total: true },
       _count: true,

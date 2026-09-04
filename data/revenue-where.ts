@@ -22,9 +22,7 @@ export interface BuildRevenueWhereArgs {
 export interface RevenueWhereInput {
   date: { gte: Date; lt?: Date };
   status?: { in: BookingStatus[] };
-  profile?:
-    | { userId: { not: null }; group: { slug: 'customers' } }
-    | { userId: null; group: { slug: 'walkins' } };
+  profile?: { channel: 'ONLINE' | 'WALKIN' };
   courtId?: { in: number[] };
 }
 
@@ -38,9 +36,9 @@ export function buildRevenueWhere(
     where.status = { in: args.statuses };
   }
   if (args.channel === 'online') {
-    where.profile = { userId: { not: null }, group: { slug: 'customers' } };
+    where.profile = { channel: 'ONLINE' };
   } else if (args.channel === 'walkin') {
-    where.profile = { userId: null, group: { slug: 'walkins' } };
+    where.profile = { channel: 'WALKIN' };
   }
   if (args.courtIds && args.courtIds.length > 0) {
     where.courtId = { in: args.courtIds };
@@ -59,9 +57,9 @@ export function buildRevenuePrismaWhere(args: BuildRevenueWhereArgs) {
     where.status = { in: args.statuses };
   }
   if (args.channel === 'online') {
-    where.profile = { userId: { not: null }, group: { slug: 'customers' } };
+    where.profile = { channel: 'ONLINE' };
   } else if (args.channel === 'walkin') {
-    where.profile = { userId: null, group: { slug: 'walkins' } };
+    where.profile = { channel: 'WALKIN' };
   }
   if (args.courtIds && args.courtIds.length > 0) {
     where.courtId = { in: args.courtIds };

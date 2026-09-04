@@ -42,11 +42,6 @@ export async function setupCustomerProfile(
         update: {},
         create: { userId, groupId: customersGroup.id },
       });
-
-      await tx.profile.update({
-        where: { uuid: profile.uuid },
-        data: { groupId: customersGroup.id },
-      });
     }
 
     return profile;

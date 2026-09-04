@@ -1,6 +1,10 @@
 import 'server-only';
 import { prisma } from '@/lib/prisma';
-import { BookingStatus, PaymentMethod } from '@/prisma/generated/prisma/enums';
+import {
+  BookingStatus,
+  PaymentMethod,
+  ProfileChannel,
+} from '@/prisma/generated/prisma/enums';
 import type { Prisma } from '@/prisma/generated/prisma/client';
 import { Prisma as PrismaClient } from '@/prisma/generated/prisma/client';
 import { Decimal } from '@prisma/client/runtime/client';
@@ -738,7 +742,7 @@ function toCashierRowDTO(b: {
     fullName: string;
     phoneNumber: string | null;
     user: { email: string } | null;
-    group: { slug: string } | null;
+    channel: ProfileChannel | null;
   } | null;
   subtotal: Decimalish;
   convenienceFee: Decimalish;
@@ -754,12 +758,9 @@ function toCashierRowDTO(b: {
   const [endH] = endHHmm.split(':').map(Number);
   const derivedDuration = (endH - startH + 24) % 24 || 24;
   // Channel mirrors the Channel filter and reports — same definition everywhere:
-  // online iff the profile has a linked auth user AND is in the customers group;
-  // everything else (no user, or walkins group) counts as walk-in.
+  // online iff the profile has channel ONLINE (user signed up); walk-in otherwise.
   const channel: CashierChannel =
-    b.profile?.user !== null && b.profile?.group?.slug === 'customers'
-      ? 'online'
-      : 'walkin';
+    b.profile?.channel === 'ONLINE' ? 'online' : 'walkin';
   return {
     uuid: b.id,
     referenceNumber: b.referenceNumber,
@@ -866,7 +867,7 @@ export async function findCashierBookingsForDate(params: {
           fullName: true,
           phoneNumber: true,
           user: { select: { email: true } },
-          group: { select: { slug: true } },
+          channel: true,
         },
       },
     },
@@ -981,13 +982,13 @@ export async function countCashierFilterFacets(params: {
       prisma.booking.count({
         where: {
           ...baseWhere,
-          profile: { userId: { not: null }, group: { slug: 'customers' } },
+          profile: { channel: 'ONLINE' },
         },
       }),
       prisma.booking.count({
         where: {
           ...baseWhere,
-          profile: { userId: null, group: { slug: 'walkins' } },
+          profile: { channel: 'WALKIN' },
         },
       }),
       prisma.booking.groupBy({
@@ -1049,7 +1050,7 @@ export async function findCashierBookingByRef(
           fullName: true,
           phoneNumber: true,
           user: { select: { email: true } },
-          group: { select: { slug: true } },
+          channel: true,
         },
       },
     },

@@ -36,7 +36,6 @@ import { type CashierFilterFacets } from '@/services/booking-service';
 import {
   searchCustomersForCashier as searchCustomersForCashierData,
   listTopCustomersForCashier as listTopCustomersForCashierData,
-  findWalkinsGroup,
   createWalkInProfileRecord,
   createCashierBookingRecord,
   findBookingByIdempotencyKey,
@@ -96,20 +95,9 @@ export async function createWalkInProfile(
   }
 
   try {
-    const walkinsGroup = await findWalkinsGroup();
-    if (!walkinsGroup) {
-      console.error('createWalkInProfile failed: walkins group not seeded');
-      return {
-        type: ActionResult.UNEXPECTED,
-        data: null,
-        message: 'Walk-in group is not configured.',
-      };
-    }
-
     const created = await createWalkInProfileRecord(
       parsed.data.fullName,
-      parsed.data.phoneNumber || null,
-      walkinsGroup.id
+      parsed.data.phoneNumber || null
     );
     return {
       type: ActionResult.SUCCESS,

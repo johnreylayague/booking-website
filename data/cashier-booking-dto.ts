@@ -145,32 +145,44 @@ export async function searchCustomersForCashier(
 ): Promise<CashierCustomerRow[]> {
   const rows = await prisma.profile.findMany({
     where: {
-      group: { slug: { in: ['customers', 'walkins'] } },
-      OR: [{ fullName: { contains: q } }, { phoneNumber: { contains: q } }],
+      OR: [
+        // online customers: has userId (has auth account)
+        { userId: { not: null }, channel: 'ONLINE', fullName: { contains: q } },
+        // walk-ins: no userId, channel WALKIN
+        { userId: null, channel: 'WALKIN', fullName: { contains: q } },
+        // also search by phone
+        {
+          userId: { not: null },
+          channel: 'ONLINE',
+          phoneNumber: { contains: q },
+        },
+        { userId: null, channel: 'WALKIN', phoneNumber: { contains: q } },
+      ],
     },
-    include: { group: { select: { slug: true } } },
     take: 10,
     orderBy: { fullName: 'asc' },
   });
-  return rows
-    .filter((r) => r.group !== null)
-    .map((r) => ({
-      id: r.id,
-      uuid: r.uuid,
-      fullName: r.fullName,
-      phoneNumber: r.phoneNumber,
-      email: r.email,
-      groupSlug: r.group!.slug as 'customers' | 'walkins',
-    }));
+  return rows.map((r) => ({
+    id: r.id,
+    uuid: r.uuid,
+    fullName: r.fullName,
+    phoneNumber: r.phoneNumber,
+    email: r.email,
+    groupSlug: r.channel === 'ONLINE' ? 'customers' : 'walkins',
+  }));
 }
 
 export async function listTopCustomersForCashier(): Promise<
   CashierCustomerRow[]
 > {
   const rows = await prisma.profile.findMany({
-    where: { group: { slug: { in: ['customers', 'walkins'] } } },
+    where: {
+      OR: [
+        { userId: { not: null }, channel: 'ONLINE' },
+        { userId: null, channel: 'WALKIN' },
+      ],
+    },
     include: {
-      group: { select: { slug: true } },
       bookings: {
         orderBy: { createdAt: 'desc' },
         take: 1,
@@ -193,7 +205,7 @@ export async function listTopCustomersForCashier(): Promise<
     fullName: r.fullName,
     phoneNumber: r.phoneNumber,
     email: r.email,
-    groupSlug: r.group!.slug as 'customers' | 'walkins',
+    groupSlug: r.channel === 'ONLINE' ? 'customers' : 'walkins',
   }));
 }
 
@@ -208,23 +220,15 @@ export type WalkInProfileCreated = {
   phoneNumber: string | null;
 };
 
-export async function findWalkinsGroup(): Promise<{ id: number } | null> {
-  return prisma.group.findUnique({
-    where: { slug: 'walkins' },
-    select: { id: true },
-  });
-}
-
 export async function createWalkInProfileRecord(
   fullName: string,
-  phoneNumber: string | null,
-  groupId: number
+  phoneNumber: string | null
 ): Promise<WalkInProfileCreated> {
   return prisma.profile.create({
     data: {
       fullName,
       phoneNumber,
-      groupId,
+      channel: 'WALKIN',
     },
     select: { id: true, uuid: true, fullName: true, phoneNumber: true },
   });
