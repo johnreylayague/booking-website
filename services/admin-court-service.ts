@@ -42,9 +42,6 @@ export type GetAdminCourtsPageDataResult =
 export async function getAdminCourtsPageData(
   params: PaginationParams
 ): Promise<GetAdminCourtsPageDataResult> {
-  const perm = await requirePermission(AUTH_PERMISSIONS.ADMIN_ACCESS);
-  if (perm.type !== ActionResult.SUCCESS) return perm;
-
   try {
     const [courtsResult, venues, sportTypes] = await Promise.all([
       getCourts(params),

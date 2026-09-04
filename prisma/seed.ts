@@ -635,6 +635,7 @@ async function main() {
         [
           'cashier-team',
           [
+            '/admin/operating-hours',
             '/cashier/dashboard',
             '/cashier/pos',
             '/cashier/bookings',
