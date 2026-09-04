@@ -1,8 +1,9 @@
 import 'server-only';
 
+import { prisma } from '@/lib/prisma';
 import { getSessionUserDTO, type SessionUserDTO } from '@/data/auth';
 export { getSessionUserDTO };
-import { getUserPermissions } from '@/data/permissions-dto';
+import { getUserPermissions, getUserGroupIds } from '@/data/permissions-dto';
 import { hasPermission } from '@/utils/permissions';
 import {
   can,
@@ -22,6 +23,7 @@ import type {
   PageNavByPath,
   PageNavDTO,
   PageRbacCapabilities,
+  PageRouteTypeDTO,
 } from '@/types/page';
 import { PERMISSIONS } from '@/constants/permissions';
 import type { PaginatedResult } from '@/types/pagination';
@@ -143,7 +145,22 @@ export async function requirePageAccess(
       };
     }
 
-    // 4. Capability check. Exact key match on `page.requiredPermissionKey`.
+    // 4. Group-page check — user must belong to a group that has this page assigned.
+    const userGroupIds = await getUserGroupIds(user.id);
+    if (userGroupIds.length > 0) {
+      const groupPage = await prisma.groupPage.findFirst({
+        where: { pageId: page.id, groupId: { in: userGroupIds } },
+      });
+      if (!groupPage) {
+        return {
+          type: ActionResult.FORBIDDEN,
+          data: null,
+          message: 'Your role does not have access to this page.',
+        };
+      }
+    }
+
+    // 5. Capability check. Exact key match on `page.requiredPermissionKey`.
     if (page.requiredPermissionKey) {
       const key = page.requiredPermissionKey;
       if (!hasPermission(perms, key)) {
@@ -177,33 +194,56 @@ export async function requirePageAccess(
 // ─────────────────────────────────────────────────────────────────────────────
 
 /**
- * Sidebar helper: returns active pages visible to the given user, optionally
- * scoped to a single path prefix (e.g. `/cashier`).
+ * Sidebar helper: returns active pages visible to the given user based on
+ * their group membership (auth_group_page table).
  *
- * Combines two filters:
- *   1. Permission — same rule as the previous `getVisiblePagesForUser`:
- *      a page appears iff the user has its required permission. Pages with
- *      no `requiredPermissionKey` are hidden from all sidebars.
- *   2. Prefix — when provided, restricts to pages whose `pathPattern` equals
- *      the prefix or starts with `prefix + '/'`.
- *
- * Pass `prefix = undefined` for a global list (admin's case).
+ * Each page a user can see in the sidebar must have an entry in auth_group_page
+ * linking to one of the user's groups. No permission key namespace filtering.
  */
 export async function getSidebarPagesForUser(
   userId: string | undefined,
-  prefix?: string
+  _prefix?: string
 ): Promise<PageNavDTO[]> {
   if (!userId) return [];
 
-  const [perms, pages] = await Promise.all([
-    getUserPermissions(userId),
-    prefix ? findActivePagesByPrefix(prefix) : findAllActivePages(),
-  ]);
+  const groupIds = await getUserGroupIds(userId);
+  if (!groupIds.length) return [];
 
-  return pages.filter((p) => {
-    if (!p.requiredPermissionKey) return false;
-    return hasPermission(perms, p.requiredPermissionKey);
+  const groupPages = await prisma.groupPage.findMany({
+    where: { groupId: { in: groupIds }, page: { isActive: true } },
+    include: {
+      page: {
+        select: {
+          id: true,
+          pathPattern: true,
+          displayName: true,
+          routeType: true,
+          sortOrder: true,
+          icon: true,
+          requiredPermissionId: true,
+          requiredPerm: { select: { key: true } },
+        },
+      },
+    },
   });
+
+  return groupPages
+    .map((gp) => gp.page)
+    .filter((p) => p != null)
+    .sort(
+      (a, b) =>
+        a.sortOrder - b.sortOrder || a.displayName.localeCompare(b.displayName)
+    )
+    .map((p) => ({
+      id: p.id,
+      pathPattern: p.pathPattern,
+      displayName: p.displayName,
+      requiredPermissionId: p.requiredPermissionId,
+      requiredPermissionKey: p.requiredPerm?.key ?? null,
+      routeType: p.routeType as PageRouteTypeDTO,
+      sortOrder: p.sortOrder,
+      icon: p.icon,
+    }));
 }
 
 /**

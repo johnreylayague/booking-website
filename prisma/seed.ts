@@ -328,16 +328,6 @@ async function main() {
         },
       });
 
-      const superAdminGroup = await tx.group.upsert({
-        where: { slug: 'super-admins' },
-        update: {},
-        create: {
-          slug: 'super-admins',
-          name: 'Super Admins',
-          description: 'Super admin users',
-        },
-      });
-
       const staffGroup = await tx.group.upsert({
         where: { slug: 'staff-team' },
         update: {},
@@ -345,6 +335,16 @@ async function main() {
           slug: 'staff-team',
           name: 'Staff Team',
           description: 'Staff users',
+        },
+      });
+
+      const cashierTeamGroup = await tx.group.upsert({
+        where: { slug: 'cashier-team' },
+        update: {},
+        create: {
+          slug: 'cashier-team',
+          name: 'Cashier Team',
+          description: 'Cashier users',
         },
       });
 
@@ -371,9 +371,8 @@ async function main() {
       // 0d. Seed RBAC — GroupRoles
       for (const [group, role] of [
         [adminGroup, adminRole],
-        [superAdminGroup, superAdminRole],
         [staffGroup, staffRole],
-        [staffGroup, cashierRole],
+        [cashierTeamGroup, cashierRole],
         [customerGroup, customerRole],
       ]) {
         await tx.groupRole.upsert({
@@ -465,6 +464,14 @@ async function main() {
           requiredPermissionId: permissionIdByKey.get('pages.staff') ?? null,
           routeType: 'UI',
           sortOrder: 7,
+          icon: 'log-in',
+        },
+        {
+          pathPattern: '/auth/cashier/login',
+          displayName: 'Cashier Login',
+          requiredPermissionId: permissionIdByKey.get('pages.cashier') ?? null,
+          routeType: 'UI',
+          sortOrder: 8,
           icon: 'log-in',
         },
         // Admin
@@ -695,7 +702,83 @@ async function main() {
         data: { isActive: false },
       });
 
-      // 0f. Seed admin user
+      // 0f. Seed group-page assignments (auth_group_page)
+      // Each group sees only the pages explicitly assigned to it.
+      const allPages = await tx.page.findMany({ where: { isActive: true } });
+      const pageByPath = new Map(allPages.map((p) => [p.pathPattern, p]));
+
+      const groupPageSeeds: Array<[string, string[]]> = [
+        // administrators — admin + all auth login pages + root
+        [
+          'administrators',
+          [
+            '/',
+            '/auth/admin/login',
+            '/auth/staff/login',
+            '/auth/cashier/login',
+          ],
+        ],
+        // staff-team — staff pages + root + auth login pages
+        [
+          'staff-team',
+          ['/', '/auth/staff/login', '/auth/cashier/login', '/staff'],
+        ],
+        // cashier-team — cashier pages + root + cashier auth login
+        ['cashier-team', ['/', '/auth/cashier/login']],
+        // customers — customer portal + root + public pages
+        [
+          'customers',
+          [
+            '/',
+            '/auth/customer',
+            '/customer',
+            '/customer/bookings',
+            '/customer/profile',
+            '/courts/*',
+            '/forbidden',
+            '/api/auth/**',
+          ],
+        ],
+        // walkins — public-only pages
+        [
+          'walkins',
+          ['/', '/auth/customer', '/courts/*', '/forbidden', '/api/auth/**'],
+        ],
+      ];
+
+      for (const [groupSlug, pathPatterns] of groupPageSeeds) {
+        const group = await tx.group.findUnique({ where: { slug: groupSlug } });
+        if (!group) continue;
+
+        for (const pattern of pathPatterns) {
+          if (pattern.includes('*')) {
+            // Wildcard: match all pages whose pathPattern starts with the prefix (strip trailing *)
+            const prefix = pattern.replace(/\*/g, '');
+            const matchedPages = allPages.filter((p) =>
+              p.pathPattern.startsWith(prefix)
+            );
+            for (const page of matchedPages) {
+              await tx.groupPage.upsert({
+                where: {
+                  groupId_pageId: { groupId: group.id, pageId: page.id },
+                },
+                update: {},
+                create: { groupId: group.id, pageId: page.id },
+              });
+            }
+          } else {
+            const page = pageByPath.get(pattern);
+            if (!page) continue;
+            await tx.groupPage.upsert({
+              where: { groupId_pageId: { groupId: group.id, pageId: page.id } },
+              update: {},
+              create: { groupId: group.id, pageId: page.id },
+            });
+          }
+        }
+      }
+
+      // 0f-2. Seed admin user
       const adminEmail = process.env.ADMIN_EMAIL;
       const adminPassword = process.env.ADMIN_PASSWORD;
 
@@ -782,7 +865,7 @@ async function main() {
             name: 'Test Cashier',
             userGroups: {
               create: {
-                group: { connect: { slug: 'staff-team' } },
+                group: { connect: { slug: 'cashier-team' } },
               },
             },
           },

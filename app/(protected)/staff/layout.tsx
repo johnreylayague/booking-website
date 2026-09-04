@@ -1,38 +1,28 @@
 import { StaffSidebar } from '@/app/(protected)/staff/_components/staff-sidebar';
 import { StaffSidebarError } from '@/app/(protected)/staff/_components/staff-sidebar-error';
-import { PERMISSIONS } from '@/constants/permissions';
-import { getSidebarPagesForUserByPermission } from '@/services/page-service';
-import { ActionResult } from '@/utils/action-result';
+import {
+  getSessionUserDTO,
+  getSidebarPagesForUser,
+} from '@/services/page-service';
 
 /**
  * Staff chrome. The shared parent layout (app/(protected)/layout.tsx) has
  * already run `requirePageAccess(pathname)` — this layout only renders UI.
  *
- * Sidebar scope is keyed off the `pages.staff.*` permission namespace
- * (see `getSidebarPagesForUserByPermission`), not the `/staff` URL prefix,
- * so renaming/moving a staff route does not silently drop its sidebar entry.
+ * Sidebar pages are filtered by the user's group membership via auth_group_page.
  */
 export default async function StaffLayout({
   children,
 }: {
   children: React.ReactNode;
 }) {
-  const result = await getSidebarPagesForUserByPermission(
-    PERMISSIONS.PAGES_STAFF_NAMESPACE
-  );
+  const user = await getSessionUserDTO();
+  const pages = await getSidebarPagesForUser(user?.id);
 
-  if (result.type === ActionResult.UNAUTHORIZED) {
+  if (!user || pages.length === 0) {
     return (
       <div className="flex min-h-screen">
-        <StaffSidebarError message={result.message} />
-        <div className="flex-1 p-8 overflow-auto">{children}</div>
-      </div>
-    );
-  }
-  if (result.type === ActionResult.UNEXPECTED) {
-    return (
-      <div className="flex min-h-screen">
-        <StaffSidebarError message={result.message} />
+        <StaffSidebarError message="Unable to load sidebar." />
         <div className="flex-1 p-8 overflow-auto">{children}</div>
       </div>
     );
@@ -40,11 +30,7 @@ export default async function StaffLayout({
 
   return (
     <div className="flex min-h-screen">
-      <StaffSidebar
-        pages={result.data.pages}
-        userName={result.data.user.name}
-        userEmail={result.data.user.email}
-      />
+      <StaffSidebar pages={pages} userName={user.name} userEmail={user.email} />
       <div className="flex-1 p-8 overflow-auto">{children}</div>
     </div>
   );

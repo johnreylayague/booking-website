@@ -1,38 +1,26 @@
 import { AdminSidebar } from '@/app/(protected)/admin/_components/admin-sidebar';
 import { AdminSidebarError } from '@/app/(protected)/admin/_components/admin-sidebar-error';
-import { PERMISSIONS } from '@/constants/permissions';
-import { getSidebarPagesForUserByPermission } from '@/services/page-service';
-import { ActionResult } from '@/utils/action-result';
+import { getSessionUserDTO } from '@/services/page-service';
+import { getSidebarPagesForUser } from '@/services/page-service';
 
 /**
  * Admin chrome. The shared parent layout (app/(protected)/layout.tsx) has
  * already run `requirePageAccess(pathname)` — this layout only renders UI.
  *
- * Sidebar scope is keyed off the `pages.admin.*` permission namespace
- * (see `getSidebarPagesForUserByPermission`), not the `/admin` URL prefix,
- * so renaming/moving an admin route does not silently drop its sidebar entry.
+ * Sidebar pages are filtered by the user's group membership via auth_group_page.
  */
 export default async function AdminLayout({
   children,
 }: {
   children: React.ReactNode;
 }) {
-  const result = await getSidebarPagesForUserByPermission(
-    PERMISSIONS.PAGES_ADMIN_NAMESPACE
-  );
+  const user = await getSessionUserDTO();
+  const pages = await getSidebarPagesForUser(user?.id);
 
-  if (result.type === ActionResult.UNAUTHORIZED) {
+  if (!user || pages.length === 0) {
     return (
       <div className="flex min-h-screen">
-        <AdminSidebarError message={result.message} />
-        <div className="flex-1 p-8 overflow-auto">{children}</div>
-      </div>
-    );
-  }
-  if (result.type === ActionResult.UNEXPECTED) {
-    return (
-      <div className="flex min-h-screen">
-        <AdminSidebarError message={result.message} />
+        <AdminSidebarError message="Unable to load sidebar." />
         <div className="flex-1 p-8 overflow-auto">{children}</div>
       </div>
     );
@@ -40,11 +28,7 @@ export default async function AdminLayout({
 
   return (
     <div className="flex min-h-screen">
-      <AdminSidebar
-        pages={result.data.pages}
-        userName={result.data.user.name}
-        userEmail={result.data.user.email}
-      />
+      <AdminSidebar pages={pages} userName={user.name} userEmail={user.email} />
       <div className="flex-1 p-8 overflow-auto">{children}</div>
     </div>
   );

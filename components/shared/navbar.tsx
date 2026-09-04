@@ -1,11 +1,10 @@
 import { type SessionUserDTO } from '@/data/auth';
 import {
   requirePageAccess,
-  getSidebarPagesForUserByPermission,
+  getSidebarPagesForUser,
 } from '@/services/page-service';
 import { ActionResult } from '@/utils/action-result';
 import { PROTECTED_PREFIXES } from '@/constants/routes';
-import { PERMISSIONS } from '@/constants/permissions';
 import { GuestNavbar } from './guest-navbar';
 import { AuthedNavbar } from './authed-navbar';
 import type { PageNavDTO } from '@/types/page';
@@ -34,15 +33,8 @@ export async function Navbar() {
 
   if (isGuest || !user) return <GuestNavbar />;
 
-  // Sidebar scope is keyed off the `pages.customer.*` permission namespace
-  // (see `getSidebarPagesForUserByPermission`), so renaming/moving a customer
-  // route does not silently drop its navbar entry.
-  const sidebar = await getSidebarPagesForUserByPermission(
-    PERMISSIONS.PAGES_CUSTOMER_NAMESPACE
-  );
-  if (sidebar.type === ActionResult.SUCCESS) {
-    pages = sidebar.data.pages;
-  }
+  // Sidebar pages filtered by the user's group membership via auth_group_page.
+  pages = await getSidebarPagesForUser(user.id);
 
   return <AuthedNavbar user={user} pages={pages} />;
 }

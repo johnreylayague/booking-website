@@ -92,6 +92,25 @@ export const getUserPermissions = cache(
   }
 );
 
+/**
+ * Get all group IDs for a user (cached per request).
+ * Used for group-page access checks.
+ */
+export const getUserGroupIds = cache(
+  async (userId: string): Promise<number[]> => {
+    const user = await prisma.user.findUnique({
+      where: { id: userId },
+      include: {
+        userGroups: {
+          select: { groupId: true },
+        },
+      },
+    });
+    if (!user) return [];
+    return user.userGroups.map((ug) => ug.groupId);
+  }
+);
+
 export async function getPermissions(
   params: PaginationParams
 ): Promise<PaginatedResult<PermissionDTO>> {
