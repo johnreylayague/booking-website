@@ -64,7 +64,17 @@ try {
         $msg = $textObj.text.Trim()
         $msg = $msg.Trim('"', "'", " ", "`n", "`r")
 
-        if (-not [string]::IsNullOrWhiteSpace($msg) -and $msg.Length -le 72) {
+        if ([string]::IsNullOrWhiteSpace($msg)) {
+            $failText = "[minimax-commit] Failed: empty message from API"
+            Write-HookLog "FAIL" $failText
+            Write-HookMsg $failText
+        } else {
+            # Truncate to 72 chars if needed
+            $truncated = $false
+            if ($msg.Length -gt 72) {
+                $msg = $msg.Substring(0, 72)
+                $truncated = $true
+            }
             Push-Location $repoRoot
             $addOutput = (& git add -A 2>&1 | Out-String)
             $commitOutput = (& git commit -m $msg 2>&1 | Out-String)
@@ -73,7 +83,8 @@ try {
 
             if ($exitCode -eq 0) {
                 $commitHash = (& git -C $repoRoot rev-parse --short HEAD 2>&1 | Out-String).Trim()
-                $successText = "[minimax-commit] COMMITTED -> $commitHash $msg"
+                $suffix = if ($truncated) { " (truncated)" } else { "" }
+                $successText = "[minimax-commit] COMMITTED$suffix -> $commitHash $msg"
                 Write-HookLog "SUCCESS" $successText
                 Write-HookMsg $successText
             } else {
@@ -81,10 +92,6 @@ try {
                 Write-HookLog "FAIL" $failText
                 Write-HookMsg $failText
             }
-        } else {
-            $skipText = "[minimax-commit] Skipped: message empty or >72 chars ('$msg')"
-            Write-HookLog "SKIP" $skipText
-            Write-HookMsg $skipText
         }
     } else {
         $failText = "[minimax-commit] Failed: no text in API response"
