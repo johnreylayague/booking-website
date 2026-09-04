@@ -126,7 +126,6 @@ model Profile {
   id            Int           @id @default(autoincrement())
   uuid          String        @unique @default(uuid())
   userId        String?       @unique
-  groupId       Int?
   fullName      String
   email         String?       @unique
   phoneNumber   String?
