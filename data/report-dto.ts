@@ -3,7 +3,11 @@
 import { endOfDay } from 'date-fns';
 import { prisma } from '@/lib/prisma';
 import type { Prisma } from '@/prisma/generated/prisma/client';
-import { BookingStatus, PaymentMethod } from '@/prisma/generated/prisma/enums';
+import {
+  BookingStatus,
+  PaymentMethod,
+  ProfileChannel,
+} from '@/prisma/generated/prisma/enums';
 import { phtMidnight, formatYmdPht } from '@/utils/date-format';
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -96,7 +100,7 @@ export async function aggregateRevenueByRange(
     prisma.booking.aggregate({
       where: {
         ...where,
-        profile: { channel: 'ONLINE' },
+        profile: { channel: ProfileChannel.ONLINE },
       },
       _sum: { total: true },
       _count: true,
@@ -104,7 +108,7 @@ export async function aggregateRevenueByRange(
     prisma.booking.aggregate({
       where: {
         ...where,
-        profile: { channel: 'WALKIN' },
+        profile: { channel: ProfileChannel.WALKIN },
       },
       _sum: { total: true },
       _count: true,
@@ -133,7 +137,7 @@ export async function aggregateOnlineVsWalkin(
     prisma.booking.aggregate({
       where: {
         ...where,
-        profile: { channel: 'ONLINE' },
+        profile: { channel: ProfileChannel.ONLINE },
       },
       _sum: { total: true },
       _count: true,
@@ -141,7 +145,7 @@ export async function aggregateOnlineVsWalkin(
     prisma.booking.aggregate({
       where: {
         ...where,
-        profile: { channel: 'WALKIN' },
+        profile: { channel: ProfileChannel.WALKIN },
       },
       _sum: { total: true },
       _count: true,

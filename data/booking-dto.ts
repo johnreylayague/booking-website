@@ -760,7 +760,7 @@ function toCashierRowDTO(b: {
   // Channel mirrors the Channel filter and reports — same definition everywhere:
   // online iff the profile has channel ONLINE (user signed up); walk-in otherwise.
   const channel: CashierChannel =
-    b.profile?.channel === 'ONLINE' ? 'online' : 'walkin';
+    b.profile?.channel === ProfileChannel.ONLINE ? 'online' : 'walkin';
   return {
     uuid: b.id,
     referenceNumber: b.referenceNumber,
@@ -982,13 +982,13 @@ export async function countCashierFilterFacets(params: {
       prisma.booking.count({
         where: {
           ...baseWhere,
-          profile: { channel: 'ONLINE' },
+          profile: { channel: ProfileChannel.ONLINE },
         },
       }),
       prisma.booking.count({
         where: {
           ...baseWhere,
-          profile: { channel: 'WALKIN' },
+          profile: { channel: ProfileChannel.WALKIN },
         },
       }),
       prisma.booking.groupBy({

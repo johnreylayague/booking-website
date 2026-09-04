@@ -1,5 +1,6 @@
 import 'server-only';
 import { prisma } from '@/lib/prisma';
+import { ProfileChannel } from '@/prisma/generated/prisma/enums';
 import { getDayOfWeekPht } from '@/utils/operating-hours-pht';
 import { todayYmdPht, nowPht } from '@/utils/date-format';
 import { getAvailableHoursForPhtDay } from '@/data/availability-dto';
@@ -147,16 +148,28 @@ export async function searchCustomersForCashier(
     where: {
       OR: [
         // online customers: has userId (has auth account)
-        { userId: { not: null }, channel: 'ONLINE', fullName: { contains: q } },
+        {
+          userId: { not: null },
+          channel: ProfileChannel.ONLINE,
+          fullName: { contains: q },
+        },
         // walk-ins: no userId, channel WALKIN
-        { userId: null, channel: 'WALKIN', fullName: { contains: q } },
+        {
+          userId: null,
+          channel: ProfileChannel.WALKIN,
+          fullName: { contains: q },
+        },
         // also search by phone
         {
           userId: { not: null },
-          channel: 'ONLINE',
+          channel: ProfileChannel.ONLINE,
           phoneNumber: { contains: q },
         },
-        { userId: null, channel: 'WALKIN', phoneNumber: { contains: q } },
+        {
+          userId: null,
+          channel: ProfileChannel.WALKIN,
+          phoneNumber: { contains: q },
+        },
       ],
     },
     take: 10,
@@ -168,7 +181,7 @@ export async function searchCustomersForCashier(
     fullName: r.fullName,
     phoneNumber: r.phoneNumber,
     email: r.email,
-    groupSlug: r.channel === 'ONLINE' ? 'customers' : 'walkins',
+    groupSlug: r.channel === ProfileChannel.ONLINE ? 'customers' : 'walkins',
   }));
 }
 
@@ -178,8 +191,8 @@ export async function listTopCustomersForCashier(): Promise<
   const rows = await prisma.profile.findMany({
     where: {
       OR: [
-        { userId: { not: null }, channel: 'ONLINE' },
-        { userId: null, channel: 'WALKIN' },
+        { userId: { not: null }, channel: ProfileChannel.ONLINE },
+        { userId: null, channel: ProfileChannel.WALKIN },
       ],
     },
     include: {
@@ -205,7 +218,7 @@ export async function listTopCustomersForCashier(): Promise<
     fullName: r.fullName,
     phoneNumber: r.phoneNumber,
     email: r.email,
-    groupSlug: r.channel === 'ONLINE' ? 'customers' : 'walkins',
+    groupSlug: r.channel === ProfileChannel.ONLINE ? 'customers' : 'walkins',
   }));
 }
 
@@ -228,7 +241,7 @@ export async function createWalkInProfileRecord(
     data: {
       fullName,
       phoneNumber,
-      channel: 'WALKIN',
+      channel: ProfileChannel.WALKIN,
     },
     select: { id: true, uuid: true, fullName: true, phoneNumber: true },
   });

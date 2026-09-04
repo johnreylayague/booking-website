@@ -1,6 +1,6 @@
 import 'server-only';
 import { prisma } from '@/lib/prisma';
-import { BookingStatus } from '@/prisma/generated/prisma/enums';
+import { BookingStatus, ProfileChannel } from '@/prisma/generated/prisma/enums';
 import { addDays } from 'date-fns';
 
 /**
@@ -22,7 +22,7 @@ export interface BuildRevenueWhereArgs {
 export interface RevenueWhereInput {
   date: { gte: Date; lt?: Date };
   status?: { in: BookingStatus[] };
-  profile?: { channel: 'ONLINE' | 'WALKIN' };
+  profile?: { channel: ProfileChannel };
   courtId?: { in: number[] };
 }
 
@@ -36,9 +36,9 @@ export function buildRevenueWhere(
     where.status = { in: args.statuses };
   }
   if (args.channel === 'online') {
-    where.profile = { channel: 'ONLINE' };
+    where.profile = { channel: ProfileChannel.ONLINE };
   } else if (args.channel === 'walkin') {
-    where.profile = { channel: 'WALKIN' };
+    where.profile = { channel: ProfileChannel.WALKIN };
   }
   if (args.courtIds && args.courtIds.length > 0) {
     where.courtId = { in: args.courtIds };
@@ -57,9 +57,9 @@ export function buildRevenuePrismaWhere(args: BuildRevenueWhereArgs) {
     where.status = { in: args.statuses };
   }
   if (args.channel === 'online') {
-    where.profile = { channel: 'ONLINE' };
+    where.profile = { channel: ProfileChannel.ONLINE };
   } else if (args.channel === 'walkin') {
-    where.profile = { channel: 'WALKIN' };
+    where.profile = { channel: ProfileChannel.WALKIN };
   }
   if (args.courtIds && args.courtIds.length > 0) {
     where.courtId = { in: args.courtIds };
