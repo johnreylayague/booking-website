@@ -67,115 +67,110 @@ export async function addCourt(formData: FormData): Promise<CourtFormState> {
 
   const data = parsed.data;
 
-  try {
-    const sportTypeRecord = await getSportTypeByUuid(data.sportTypeUuid);
-    if (!sportTypeRecord) {
-      return {
-        type: ActionResult.VALIDATION,
-        message: 'Sport type not found',
-        errors: { sportTypeUuid: ['Sport type not found'] },
-      };
-    }
-    const sportTypeId = sportTypeRecord.id;
-
-    const venueRecord = await getVenueByUuid(data.venueUuid);
-    if (!venueRecord) {
-      return {
-        type: ActionResult.VALIDATION,
-        message: 'Venue not found',
-        errors: { venueUuid: ['Venue not found'] },
-      };
-    }
-    const venueId = venueRecord.id;
-
-    const pricePerHour = parseFloat(data.pricePerHour);
-
-    // Handle image files + JSON-stringified URL list.
-    // Server reads JSON list first (form transport); falls back to split-string for plain-URL input.
-    const rawJsonList = data.images;
-    let parsedUrls: string[] = [];
-    if (rawJsonList) {
-      parsedUrls = JSON.parse(rawJsonList) as string[];
-    }
-
-    const newUrls: string[] = [];
-    const imageFiles = formData.getAll('images') as File[];
-    const validationErrors: string[] = [];
-
-    for (const file of imageFiles) {
-      if (!file || file.size === 0) continue;
-      const error = validateImage(file);
-      if (error) {
-        validationErrors.push(error);
-      } else {
-        const url = await saveFile(file);
-        newUrls.push(url);
-      }
-    }
-
-    if (validationErrors.length > 0) {
-      return {
-        type: ActionResult.VALIDATION,
-        message: 'Image validation failed',
-        errors: { images: validationErrors },
-      };
-    }
-
-    const images = [...parsedUrls, ...newUrls];
-    if (images.length > 8) {
-      return {
-        type: ActionResult.VALIDATION,
-        message: 'Maximum 8 images per court',
-        errors: { images: ['Maximum 8 images per court.'] },
-      };
-    }
-
-    const amenities = data.amenities
-      ? data.amenities.split(',').map((s) => s.trim())
-      : [];
-    const rules = data.rules ? data.rules.split(',').map((s) => s.trim()) : [];
-    const coordinates = parseCourtCoordinates(data);
-
-    const court = await createCourtForAdmin({
-      name: data.name,
-      sportTypeId,
-      venueId,
-      description: data.description,
-      pricePerHour,
-      images,
-      amenities,
-      rules,
-      location: data.location,
-      coordinates,
-    });
-
-    if (court.operatingHours.length !== 7) {
-      return {
-        type: ActionResult.UNEXPECTED,
-        data: null,
-        message:
-          'Court created with unexpected operating hours. Please contact support.',
-      };
-    }
-
-    revalidatePath(ROUTES.ADMIN_COURTS);
-    revalidatePath(ROUTES.ADMIN_OPERATING_HOURS);
-    revalidatePath(ROUTES.CASHIER_POS);
-    revalidatePath(ROUTES.CASHIER_BOOKINGS);
-
+  const sportTypeRecord = await getSportTypeByUuid(data.sportTypeUuid);
+  if (!sportTypeRecord) {
     return {
-      type: ActionResult.SUCCESS,
-      data: { uuid: court.uuid, name: court.name },
-      message: `Court "${court.name}" created.`,
+      type: ActionResult.VALIDATION,
+      message: 'Sport type not found',
+      errors: { sportTypeUuid: ['Sport type not found'] },
     };
-  } catch (error) {
-    console.error('addCourt failed:', error);
+  }
+  const sportTypeId = sportTypeRecord.id;
+
+  const venueRecord = await getVenueByUuid(data.venueUuid);
+  if (!venueRecord) {
+    return {
+      type: ActionResult.VALIDATION,
+      message: 'Venue not found',
+      errors: { venueUuid: ['Venue not found'] },
+    };
+  }
+  const venueId = venueRecord.id;
+
+  const pricePerHour = parseFloat(data.pricePerHour);
+
+  // Handle image files + JSON-stringified URL list.
+  // Server reads JSON list first (form transport); falls back to split-string for plain-URL input.
+  const rawJsonList = data.images;
+  let parsedUrls: string[] = [];
+  if (rawJsonList) {
+    parsedUrls = JSON.parse(rawJsonList) as string[];
+  }
+
+  const newUrls: string[] = [];
+  const imageFiles = formData.getAll('images') as File[];
+  const validationErrors: string[] = [];
+
+  for (const file of imageFiles) {
+    if (!file || file.size === 0) continue;
+    const error = validateImage(file);
+    if (error) {
+      validationErrors.push(error);
+    } else {
+      const url = await saveFile(file);
+      newUrls.push(url);
+    }
+  }
+
+  if (validationErrors.length > 0) {
+    return {
+      type: ActionResult.VALIDATION,
+      message: 'Image validation failed',
+      errors: { images: validationErrors },
+    };
+  }
+
+  const images = [...parsedUrls, ...newUrls];
+  if (images.length > 8) {
+    return {
+      type: ActionResult.VALIDATION,
+      message: 'Maximum 8 images per court',
+      errors: { images: ['Maximum 8 images per court.'] },
+    };
+  }
+
+  const amenities = data.amenities
+    ? data.amenities.split(',').map((s) => s.trim())
+    : [];
+  const rules = data.rules ? data.rules.split(',').map((s) => s.trim()) : [];
+  const coordinates = parseCourtCoordinates(data);
+
+  const result = await createCourtForAdmin({
+    name: data.name,
+    sportTypeId,
+    venueId,
+    description: data.description,
+    pricePerHour,
+    images,
+    amenities,
+    rules,
+    location: data.location,
+    coordinates,
+  });
+
+  if (result.type !== ActionResult.SUCCESS) return result;
+
+  const court = result.data;
+
+  if (court.operatingHours.length !== 7) {
     return {
       type: ActionResult.UNEXPECTED,
       data: null,
-      message: 'An error occurred. Please try again.',
+      message:
+        'Court created with unexpected operating hours. Please contact support.',
     };
   }
+
+  revalidatePath(ROUTES.ADMIN_COURTS);
+  revalidatePath(ROUTES.ADMIN_OPERATING_HOURS);
+  revalidatePath(ROUTES.CASHIER_POS);
+  revalidatePath(ROUTES.CASHIER_BOOKINGS);
+
+  return {
+    type: ActionResult.SUCCESS,
+    data: { uuid: court.uuid, name: court.name },
+    message: `Court "${court.name}" created.`,
+  };
 }
 
 export async function updateCourt(
@@ -225,116 +220,112 @@ export async function updateCourt(
 
   const data = parsed.data;
 
-  try {
-    const sportTypeRecord = await getSportTypeByUuid(data.sportTypeUuid);
-    if (!sportTypeRecord) {
-      return {
-        type: ActionResult.VALIDATION,
-        message: 'Sport type not found',
-        errors: { sportTypeUuid: ['Sport type not found'] },
-      };
-    }
-    const sportTypeId = sportTypeRecord.id;
-
-    const venueRecord = await getVenueByUuid(data.venueUuid);
-    if (!venueRecord) {
-      return {
-        type: ActionResult.VALIDATION,
-        message: 'Venue not found',
-        errors: { venueUuid: ['Venue not found'] },
-      };
-    }
-    const venueId = venueRecord.id;
-
-    const pricePerHour = parseFloat(data.pricePerHour);
-
-    // Edit merge: existingImages (kept URLs) + new file uploads.
-    const existingImagesRaw = formData.getAll('existingImages') as string[];
-    const existingImages = existingImagesRaw.filter(Boolean);
-
-    const rawJsonList = data.images;
-    let parsedUrls: string[] = [];
-    if (rawJsonList) {
-      parsedUrls = JSON.parse(rawJsonList) as string[];
-    }
-
-    const newUrls: string[] = [];
-    const imageFiles = formData.getAll('images') as File[];
-    const validationErrors: string[] = [];
-
-    for (const file of imageFiles) {
-      if (!file || file.size === 0) continue;
-      const error = validateImage(file);
-      if (error) {
-        validationErrors.push(error);
-      } else {
-        const url = await saveFile(file);
-        newUrls.push(url);
-      }
-    }
-
-    if (validationErrors.length > 0) {
-      return {
-        type: ActionResult.VALIDATION,
-        message: 'Image validation failed',
-        errors: { images: validationErrors },
-      };
-    }
-
-    const images = [...existingImages, ...parsedUrls, ...newUrls];
-
-    // Delete removed images from Cloudinary
-    const current = await findCourtImagesForAdmin(courtUuid);
-    const currentImages = parseJsonStringArray(current?.images).filter(
-      (u: string) => !images.includes(u)
-    );
-    if (currentImages.length > 0) {
-      await Promise.all(
-        currentImages.map((u: string) => deleteFile(u).catch(() => {}))
-      );
-    }
-    if (images.length > 8) {
-      return {
-        type: ActionResult.VALIDATION,
-        message: 'Maximum 8 images per court',
-        errors: { images: ['Maximum 8 images per court.'] },
-      };
-    }
-
-    const amenities = data.amenities
-      ? data.amenities.split(',').map((s) => s.trim())
-      : [];
-    const rules = data.rules ? data.rules.split(',').map((s) => s.trim()) : [];
-    const coordinates = parseCourtCoordinates(data);
-
-    const court = await updateCourtForAdmin(courtUuid, {
-      name: data.name,
-      sportTypeId,
-      venueId,
-      description: data.description,
-      pricePerHour,
-      images,
-      amenities,
-      rules,
-      location: data.location,
-      coordinates,
-    });
-
-    revalidatePath(ROUTES.ADMIN_COURTS);
-
+  const sportTypeRecord = await getSportTypeByUuid(data.sportTypeUuid);
+  if (!sportTypeRecord) {
     return {
-      type: ActionResult.SUCCESS,
-      data: { uuid: court.uuid, name: court.name },
-      message: `Court "${court.name}" updated.`,
-    };
-  } catch (error) {
-    console.error('updateCourt failed:', error);
-    return {
-      type: ActionResult.UNEXPECTED,
-      data: null,
-      message: 'An error occurred. Please try again.',
+      type: ActionResult.VALIDATION,
+      message: 'Sport type not found',
+      errors: { sportTypeUuid: ['Sport type not found'] },
     };
   }
+  const sportTypeId = sportTypeRecord.id;
+
+  const venueRecord = await getVenueByUuid(data.venueUuid);
+  if (!venueRecord) {
+    return {
+      type: ActionResult.VALIDATION,
+      message: 'Venue not found',
+      errors: { venueUuid: ['Venue not found'] },
+    };
+  }
+  const venueId = venueRecord.id;
+
+  const pricePerHour = parseFloat(data.pricePerHour);
+
+  // Edit merge: existingImages (kept URLs) + new file uploads.
+  const existingImagesRaw = formData.getAll('existingImages') as string[];
+  const existingImages = existingImagesRaw.filter(Boolean);
+
+  const rawJsonList = data.images;
+  let parsedUrls: string[] = [];
+  if (rawJsonList) {
+    parsedUrls = JSON.parse(rawJsonList) as string[];
+  }
+
+  const newUrls: string[] = [];
+  const imageFiles = formData.getAll('images') as File[];
+  const validationErrors: string[] = [];
+
+  for (const file of imageFiles) {
+    if (!file || file.size === 0) continue;
+    const error = validateImage(file);
+    if (error) {
+      validationErrors.push(error);
+    } else {
+      const url = await saveFile(file);
+      newUrls.push(url);
+    }
+  }
+
+  if (validationErrors.length > 0) {
+    return {
+      type: ActionResult.VALIDATION,
+      message: 'Image validation failed',
+      errors: { images: validationErrors },
+    };
+  }
+
+  const images = [...existingImages, ...parsedUrls, ...newUrls];
+
+  // Delete removed images from Cloudinary
+  const current = await findCourtImagesForAdmin(courtUuid);
+  if (current.type !== ActionResult.SUCCESS) return current;
+  const currentImages = parseJsonStringArray(current.data?.images).filter(
+    (u: string) => !images.includes(u)
+  );
+  if (currentImages.length > 0) {
+    await Promise.all(
+      currentImages.map((u: string) => deleteFile(u).catch(() => {}))
+    );
+  }
+  if (images.length > 8) {
+    return {
+      type: ActionResult.VALIDATION,
+      message: 'Maximum 8 images per court',
+      errors: { images: ['Maximum 8 images per court.'] },
+    };
+  }
+
+  const amenities = data.amenities
+    ? data.amenities.split(',').map((s) => s.trim())
+    : [];
+  const rules = data.rules ? data.rules.split(',').map((s) => s.trim()) : [];
+  const coordinates = parseCourtCoordinates(data);
+
+  const result = await updateCourtForAdmin(courtUuid, {
+    name: data.name,
+    sportTypeId,
+    venueId,
+    description: data.description,
+    pricePerHour,
+    images,
+    amenities,
+    rules,
+    location: data.location,
+    coordinates,
+  });
+
+  if (result.type !== ActionResult.SUCCESS) return result;
+
+  const court = result.data;
+
+  revalidatePath(ROUTES.ADMIN_COURTS);
+
+  return {
+    type: ActionResult.SUCCESS,
+    data: { uuid: court.uuid, name: court.name },
+    message: `Court "${court.name}" updated.`,
+  };
 }
 
 export async function deleteCourt(
@@ -359,11 +350,13 @@ export async function deleteCourt(
   try {
     // Fetch images before deleting the court so we can delete them from Cloudinary
     const court = await findCourtImagesForAdmin(courtUuid);
+    if (court.type !== ActionResult.SUCCESS) return court;
 
-    const urls = parseJsonStringArray(court?.images);
+    const urls = parseJsonStringArray(court.data?.images);
     await Promise.all(urls.map((u: string) => deleteFile(u).catch(() => {})));
 
-    await deleteCourtForAdmin(courtUuid);
+    const deleteResult = await deleteCourtForAdmin(courtUuid);
+    if (deleteResult.type !== ActionResult.SUCCESS) return deleteResult;
 
     revalidatePath(ROUTES.ADMIN_COURTS);
 

@@ -349,7 +349,9 @@ export interface CreateCourtInput {
  * Create a court + 7-day × 17-hour operating-hours grid.
  * Returns the created court with operatingHours + slots included.
  */
-export async function createCourtRecord(input: CreateCourtInput) {
+export async function createCourtRecord(
+  input: CreateCourtInput
+): Promise<Awaited<ReturnType<typeof prisma.court.create>>> {
   return prisma.court.create({
     data: {
       name: input.name,

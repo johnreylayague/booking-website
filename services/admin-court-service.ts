@@ -78,31 +78,141 @@ export async function getAdminCourtsPageData(
 // within the same request are free.
 // ─────────────────────────────────────────────────────────────────────────────
 
-export async function createCourtForAdmin(input: CreateCourtInput) {
-  const perm = await requirePermission(PERMISSIONS.PAGES_ADMIN_COURTS);
-  if (perm.type !== ActionResult.SUCCESS) throw new Error(perm.message);
-  return createCourtRecord(input);
+import type { Court } from '@/prisma/generated/prisma/client';
+import type { Prisma } from '@/prisma/generated/prisma/client';
+import type {
+  UnauthorizedResult,
+  ForbiddenResult,
+  UnexpectedResult,
+} from '@/utils/action-result';
+
+function unexpected(error: unknown): UnexpectedResult {
+  return {
+    type: ActionResult.UNEXPECTED,
+    data: null,
+    message: error instanceof Error ? error.message : String(error),
+  };
 }
+
+// ─── createCourtForAdmin ─────────────────────────────────────────────────────
+
+type CourtWithOperatingHours = Prisma.CourtGetPayload<{
+  include: { operatingHours: { include: { slots: true } } };
+}>;
+
+export type CreateCourtForAdminResult =
+  | {
+      type: typeof ActionResult.SUCCESS;
+      data: CourtWithOperatingHours;
+      message: string;
+    }
+  | UnauthorizedResult
+  | ForbiddenResult
+  | UnexpectedResult;
+
+export async function createCourtForAdmin(
+  input: CreateCourtInput
+): Promise<CreateCourtForAdminResult> {
+  const perm = await requirePermission(PERMISSIONS.PAGES_ADMIN_COURTS);
+  if (perm.type !== ActionResult.SUCCESS) return perm;
+
+  try {
+    const court = await createCourtRecord(input);
+    return {
+      type: ActionResult.SUCCESS,
+      data: court as CourtWithOperatingHours,
+      message: `Court "${court.name}" created.`,
+    };
+  } catch (error) {
+    return unexpected(error);
+  }
+}
+
+// ─── updateCourtForAdmin ─────────────────────────────────────────────────────
+
+export type UpdateCourtForAdminResult =
+  | { type: typeof ActionResult.SUCCESS; data: Court; message: string }
+  | UnauthorizedResult
+  | ForbiddenResult
+  | UnexpectedResult;
 
 export async function updateCourtForAdmin(
   uuid: string,
   input: UpdateCourtInput
-) {
+): Promise<UpdateCourtForAdminResult> {
   const perm = await requirePermission(PERMISSIONS.PAGES_ADMIN_COURTS);
-  if (perm.type !== ActionResult.SUCCESS) throw new Error(perm.message);
-  return updateCourtRecord(uuid, input);
+  if (perm.type !== ActionResult.SUCCESS) return perm;
+
+  try {
+    const court = await updateCourtRecord(uuid, input);
+    return {
+      type: ActionResult.SUCCESS,
+      data: court,
+      message: `Court "${court.name}" updated.`,
+    };
+  } catch (error) {
+    return unexpected(error);
+  }
 }
 
-export async function findCourtImagesForAdmin(uuid: string) {
+// ─── findCourtImagesForAdmin ─────────────────────────────────────────────────
+
+export type FindCourtImagesForAdminResult =
+  | {
+      type: typeof ActionResult.SUCCESS;
+      data: { images: string | null } | null;
+      message: string;
+    }
+  | UnauthorizedResult
+  | ForbiddenResult
+  | UnexpectedResult;
+
+export async function findCourtImagesForAdmin(
+  uuid: string
+): Promise<FindCourtImagesForAdminResult> {
   const perm = await requirePermission(PERMISSIONS.PAGES_ADMIN_COURTS);
-  if (perm.type !== ActionResult.SUCCESS) throw new Error(perm.message);
-  return findCourtImages(uuid);
+  if (perm.type !== ActionResult.SUCCESS) return perm;
+
+  try {
+    const images = await findCourtImages(uuid);
+    return {
+      type: ActionResult.SUCCESS,
+      data: images,
+      message: 'Court images loaded.',
+    };
+  } catch (error) {
+    return unexpected(error);
+  }
 }
 
-export async function deleteCourtForAdmin(uuid: string) {
+// ─── deleteCourtForAdmin ────────────────────────────────────────────────────
+
+export type DeleteCourtForAdminResult =
+  | {
+      type: typeof ActionResult.SUCCESS;
+      data: { uuid: string };
+      message: string;
+    }
+  | UnauthorizedResult
+  | ForbiddenResult
+  | UnexpectedResult;
+
+export async function deleteCourtForAdmin(
+  uuid: string
+): Promise<DeleteCourtForAdminResult> {
   const perm = await requirePermission(PERMISSIONS.PAGES_ADMIN_COURTS);
-  if (perm.type !== ActionResult.SUCCESS) throw new Error(perm.message);
-  return deleteCourtRecord(uuid);
+  if (perm.type !== ActionResult.SUCCESS) return perm;
+
+  try {
+    await deleteCourtRecord(uuid);
+    return {
+      type: ActionResult.SUCCESS,
+      data: { uuid },
+      message: 'Court deleted.',
+    };
+  } catch (error) {
+    return unexpected(error);
+  }
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
