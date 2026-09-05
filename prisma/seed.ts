@@ -2,6 +2,8 @@ import 'dotenv/config';
 import { PrismaClient } from '../prisma/generated/prisma/client';
 import { PrismaMariaDb } from '@prisma/adapter-mariadb';
 import { ensureOperatingHoursInvariant } from '../data/operating-hours-invariant';
+import { hashPassword } from 'better-auth/crypto';
+import { generateId } from '@better-auth/core/utils/id';
 
 /**
  * Raw permission definitions — used to populate the `auth_permission` table.
@@ -689,9 +691,6 @@ async function main() {
         adminPassword &&
         !(await tx.user.findUnique({ where: { email: adminEmail } }))
       ) {
-        const { hashPassword } = await import('better-auth/crypto');
-        const { generateId } = await import('@better-auth/core/utils/id');
-
         const admin = await tx.user.create({
           data: {
             id: generateId(),
@@ -726,9 +725,6 @@ async function main() {
         staffPassword &&
         !(await tx.user.findUnique({ where: { email: staffEmail } }))
       ) {
-        const { hashPassword } = await import('better-auth/crypto');
-        const { generateId } = await import('@better-auth/core/utils/id');
-
         const staff = await tx.user.create({
           data: {
             id: generateId(),
@@ -759,9 +755,6 @@ async function main() {
       const cashierEmail = process.env.CASHIER_EMAIL ?? 'cashier@example.com';
       const cashierPassword = process.env.CASHIER_PASSWORD ?? 'Cashier123!';
       if (!(await tx.user.findUnique({ where: { email: cashierEmail } }))) {
-        const { hashPassword } = await import('better-auth/crypto');
-        const { generateId } = await import('@better-auth/core/utils/id');
-
         const cashier = await tx.user.create({
           data: {
             id: 'cashier-test-id-001',
@@ -812,9 +805,6 @@ async function main() {
       const reviewerEmail = 'reviewer@example.com';
       const reviewerPassword = 'Reviewer123!';
       if (!(await tx.user.findUnique({ where: { email: reviewerEmail } }))) {
-        const { hashPassword } = await import('better-auth/crypto');
-        const { generateId } = await import('@better-auth/core/utils/id');
-
         const reviewer = await tx.user.create({
           data: {
             id: generateId(),
