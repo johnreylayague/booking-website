@@ -8,10 +8,7 @@ import {
   type ForbiddenResult,
   type UnexpectedResult,
 } from '@/utils/action-result';
-import {
-  requirePermission,
-  type RequirePermissionResult,
-} from '@/services/permission-service';
+import { requirePermission } from '@/services/permission-service';
 import { PERMISSIONS } from '@/constants/permissions';
 import {
   createBlockedSlotRecord,
@@ -106,7 +103,9 @@ export async function createBlockedSlot(
   courtId: number,
   dateStr: string,
   timeStr: string
-): Promise<void | RequirePermissionResult> {
+): Promise<
+  SuccessResult<null> | UnauthorizedResult | ForbiddenResult | UnexpectedResult
+> {
   try {
     const result = await requirePermission(PERMISSIONS.AVAILABILITY_ALL);
     if (result.type !== ActionResult.SUCCESS) {
@@ -117,6 +116,11 @@ export async function createBlockedSlot(
       date: parseLocalDate(dateStr),
       time: parseTimeOfDay(timeStr),
     });
+    return {
+      type: ActionResult.SUCCESS,
+      data: null,
+      message: 'Slot blocked.',
+    };
   } catch (error) {
     return {
       type: ActionResult.UNEXPECTED,
@@ -134,7 +138,9 @@ export async function deleteBlockedSlot(
   courtId: number,
   dateStr: string,
   timeStr: string
-): Promise<void | RequirePermissionResult> {
+): Promise<
+  SuccessResult<null> | UnauthorizedResult | ForbiddenResult | UnexpectedResult
+> {
   try {
     const result = await requirePermission(PERMISSIONS.AVAILABILITY_ALL);
     if (result.type !== ActionResult.SUCCESS) {
@@ -145,6 +151,11 @@ export async function deleteBlockedSlot(
       date: parseLocalDate(dateStr),
       time: parseTimeOfDay(timeStr),
     });
+    return {
+      type: ActionResult.SUCCESS,
+      data: null,
+      message: 'Slot unblocked.',
+    };
   } catch (error) {
     return {
       type: ActionResult.UNEXPECTED,

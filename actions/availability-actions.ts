@@ -64,23 +64,15 @@ export async function toggleBlockedSlotAction(
 ): Promise<
   SuccessResult<null> | ForbiddenResult | UnauthorizedResult | UnexpectedResult
 > {
-  try {
-    if (isBlocked) {
-      await createBlockedSlot(courtId, dateStr, timeStr);
-    } else {
-      await deleteBlockedSlot(courtId, dateStr, timeStr);
-    }
-    return {
-      type: ActionResult.SUCCESS,
-      data: null,
-      message: isBlocked ? 'Slot blocked.' : 'Slot unblocked.',
-    };
-  } catch (error) {
-    console.error('Failed to toggle blocked slot:', error);
-    return {
-      type: ActionResult.UNEXPECTED,
-      data: null,
-      message: 'An error occurred. Please try again.',
-    };
+  const result = isBlocked
+    ? await createBlockedSlot(courtId, dateStr, timeStr)
+    : await deleteBlockedSlot(courtId, dateStr, timeStr);
+  if (result.type !== ActionResult.SUCCESS) {
+    return result;
   }
+  return {
+    type: ActionResult.SUCCESS,
+    data: null,
+    message: isBlocked ? 'Slot blocked.' : 'Slot unblocked.',
+  };
 }
