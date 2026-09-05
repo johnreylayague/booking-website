@@ -30,45 +30,15 @@ type ReadBlockedSlotsResult =
   | UnexpectedResult;
 
 export async function getCourtsAction(): Promise<ReadCourtsResult> {
-  try {
-    const courts = await getCourtsForAdmin();
-    if ('type' in courts) {
-      // Service returned a non-SUCCESS branch — map each to its canonical branch.
-      if (courts.type === ActionResult.UNAUTHORIZED) {
-        return {
-          type: ActionResult.UNAUTHORIZED,
-          data: null,
-          message: courts.message,
-        };
-      }
-      if (courts.type === ActionResult.FORBIDDEN) {
-        return {
-          type: ActionResult.FORBIDDEN,
-          data: null,
-          message: courts.message,
-        };
-      }
-      // SUCCESS branch from the service permission gate is unreachable here
-      // (success returns the array), so any other shape maps to UNEXPECTED.
-      return {
-        type: ActionResult.UNEXPECTED,
-        data: null,
-        message: 'Unexpected response from availability service.',
-      };
-    }
-    return {
-      type: ActionResult.SUCCESS,
-      data: courts,
-      message: 'Courts loaded.',
-    };
-  } catch (error) {
-    console.error('getCourtsAction failed:', error);
-    return {
-      type: ActionResult.UNEXPECTED,
-      data: null,
-      message: 'Failed to load courts. Please try again.',
-    };
+  const result = await getCourtsForAdmin();
+  if (result.type !== ActionResult.SUCCESS) {
+    return result;
   }
+  return {
+    type: ActionResult.SUCCESS,
+    data: result.data,
+    message: result.message,
+  };
 }
 
 export async function getBlockedSlotsAction(

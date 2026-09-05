@@ -36,14 +36,22 @@ import type { CourtDTO, BlockedSlotDTO } from '@/types/availability';
 
 /** Admin: list all courts with their venue name. */
 export async function getCourtsForAdmin(): Promise<
-  CourtDTO[] | RequirePermissionResult
+  | SuccessResult<CourtDTO[]>
+  | UnauthorizedResult
+  | ForbiddenResult
+  | UnexpectedResult
 > {
   try {
-    const result = await requirePermission(PERMISSIONS.AVAILABILITY_ALL);
-    if (result.type !== ActionResult.SUCCESS) {
-      return result;
+    const perm = await requirePermission(PERMISSIONS.AVAILABILITY_ALL);
+    if (perm.type !== ActionResult.SUCCESS) {
+      return perm;
     }
-    return findAllCourts();
+    const courts = await findAllCourts();
+    return {
+      type: ActionResult.SUCCESS,
+      data: courts,
+      message: 'Courts loaded.',
+    };
   } catch (error) {
     return {
       type: ActionResult.UNEXPECTED,
