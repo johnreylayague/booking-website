@@ -23,12 +23,6 @@ type ReadCourtsResult =
   | ForbiddenResult
   | UnexpectedResult;
 
-type ReadBlockedSlotsResult =
-  | SuccessResult<BlockedSlotDTO[]>
-  | UnauthorizedResult
-  | ForbiddenResult
-  | UnexpectedResult;
-
 export async function getCourtsAction(): Promise<ReadCourtsResult> {
   const result = await getCourtsForAdmin();
   if (result.type !== ActionResult.SUCCESS) {
@@ -40,6 +34,12 @@ export async function getCourtsAction(): Promise<ReadCourtsResult> {
     message: result.message,
   };
 }
+
+type ReadBlockedSlotsResult =
+  | SuccessResult<BlockedSlotDTO[]>
+  | UnauthorizedResult
+  | ForbiddenResult
+  | UnexpectedResult;
 
 export async function getBlockedSlotsAction(
   courtId: number,
