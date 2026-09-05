@@ -29,9 +29,6 @@ type ReadBlockedSlotsResult =
   | ForbiddenResult
   | UnexpectedResult;
 
-type ToggleBlockedSlotResult =
-  SuccessResult<null> | UnauthorizedResult | ForbiddenResult | UnexpectedResult;
-
 export async function getCourtsAction(): Promise<ReadCourtsResult> {
   const result = await getCourtsForAdmin();
   if (result.type !== ActionResult.SUCCESS) {
@@ -58,6 +55,9 @@ export async function getBlockedSlotsAction(
     message: result.message,
   };
 }
+
+type ToggleBlockedSlotResult =
+  SuccessResult<null> | UnauthorizedResult | ForbiddenResult | UnexpectedResult;
 
 export async function toggleBlockedSlotAction(
   courtId: number,
