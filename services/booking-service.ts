@@ -138,7 +138,9 @@ export type GetAdminDashboardResult =
 /** Admin dashboard — orchestrates 5 DTO queries and composes the result. */
 export async function getAdminDashboardData(): Promise<GetAdminDashboardResult> {
   const perm = await requirePermission(AUTH_PERMISSIONS.ADMIN_ACCESS);
-  if (perm.type !== ActionResult.SUCCESS) return perm;
+  if (perm.type !== ActionResult.SUCCESS) {
+    return perm;
+  }
 
   try {
     // DB column stores @db.Date as UTC-midnight DateTime matching the PHT
