@@ -20,19 +20,8 @@ export async function updateOperatingHours(
   formData: FormData
 ): Promise<OperatingHoursFormState> {
   const perm = await requirePermission(PERMISSIONS.AVAILABILITY_UPDATE);
-  if (perm.type === ActionResult.UNAUTHORIZED) {
-    return {
-      type: ActionResult.UNAUTHORIZED,
-      data: null,
-      message: perm.message,
-    };
-  }
-  if (perm.type === ActionResult.FORBIDDEN) {
-    return {
-      type: ActionResult.FORBIDDEN,
-      data: null,
-      message: perm.message,
-    };
+  if (perm.type !== ActionResult.SUCCESS) {
+    return perm;
   }
 
   const rawInput = {

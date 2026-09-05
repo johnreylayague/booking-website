@@ -35,19 +35,8 @@ export async function addSportType(
   data: SportTypeInput
 ): Promise<SportTypeFormState> {
   const perm = await requirePermission(AUTH_PERMISSIONS.ADMIN_ACCESS);
-  if (perm.type === ActionResult.UNAUTHORIZED) {
-    return {
-      type: ActionResult.UNAUTHORIZED,
-      data: null,
-      message: perm.message,
-    };
-  }
-  if (perm.type === ActionResult.FORBIDDEN) {
-    return {
-      type: ActionResult.FORBIDDEN,
-      data: null,
-      message: perm.message,
-    };
+  if (perm.type !== ActionResult.SUCCESS) {
+    return perm;
   }
 
   const parsed = sportTypeInputSchema.safeParse(data);
@@ -95,19 +84,8 @@ export async function updateSportType(
   data: SportTypeInput
 ): Promise<SportTypeFormState> {
   const perm = await requirePermission(AUTH_PERMISSIONS.ADMIN_ACCESS);
-  if (perm.type === ActionResult.UNAUTHORIZED) {
-    return {
-      type: ActionResult.UNAUTHORIZED,
-      data: null,
-      message: perm.message,
-    };
-  }
-  if (perm.type === ActionResult.FORBIDDEN) {
-    return {
-      type: ActionResult.FORBIDDEN,
-      data: null,
-      message: perm.message,
-    };
+  if (perm.type !== ActionResult.SUCCESS) {
+    return perm;
   }
 
   const parsed = sportTypeInputSchema.safeParse(data);
@@ -154,19 +132,8 @@ export async function deleteSportType(
   sportTypeUuid: string
 ): Promise<SportTypeDeleteState> {
   const perm = await requirePermission(AUTH_PERMISSIONS.ADMIN_ACCESS);
-  if (perm.type === ActionResult.UNAUTHORIZED) {
-    return {
-      type: ActionResult.UNAUTHORIZED,
-      data: null,
-      message: perm.message,
-    };
-  }
-  if (perm.type === ActionResult.FORBIDDEN) {
-    return {
-      type: ActionResult.FORBIDDEN,
-      data: null,
-      message: perm.message,
-    };
+  if (perm.type !== ActionResult.SUCCESS) {
+    return perm;
   }
 
   try {

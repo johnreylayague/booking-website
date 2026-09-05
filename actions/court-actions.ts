@@ -25,19 +25,8 @@ import { ROUTES } from '@/constants/routes-paths';
 
 export async function addCourt(formData: FormData): Promise<CourtFormState> {
   const perm = await requirePermission(AUTH_PERMISSIONS.ADMIN_ACCESS);
-  if (perm.type === ActionResult.UNAUTHORIZED) {
-    return {
-      type: ActionResult.UNAUTHORIZED,
-      data: null,
-      message: perm.message,
-    };
-  }
-  if (perm.type === ActionResult.FORBIDDEN) {
-    return {
-      type: ActionResult.FORBIDDEN,
-      data: null,
-      message: perm.message,
-    };
+  if (perm.type !== ActionResult.SUCCESS) {
+    return perm;
   }
 
   const rawData = {
@@ -178,19 +167,8 @@ export async function updateCourt(
   formData: FormData
 ): Promise<CourtFormState> {
   const perm = await requirePermission(AUTH_PERMISSIONS.ADMIN_ACCESS);
-  if (perm.type === ActionResult.UNAUTHORIZED) {
-    return {
-      type: ActionResult.UNAUTHORIZED,
-      data: null,
-      message: perm.message,
-    };
-  }
-  if (perm.type === ActionResult.FORBIDDEN) {
-    return {
-      type: ActionResult.FORBIDDEN,
-      data: null,
-      message: perm.message,
-    };
+  if (perm.type !== ActionResult.SUCCESS) {
+    return perm;
   }
 
   const rawData = {
@@ -332,19 +310,8 @@ export async function deleteCourt(
   courtUuid: string
 ): Promise<CourtDeleteState> {
   const perm = await requirePermission(AUTH_PERMISSIONS.ADMIN_ACCESS);
-  if (perm.type === ActionResult.UNAUTHORIZED) {
-    return {
-      type: ActionResult.UNAUTHORIZED,
-      data: null,
-      message: perm.message,
-    };
-  }
-  if (perm.type === ActionResult.FORBIDDEN) {
-    return {
-      type: ActionResult.FORBIDDEN,
-      data: null,
-      message: perm.message,
-    };
+  if (perm.type !== ActionResult.SUCCESS) {
+    return perm;
   }
 
   try {

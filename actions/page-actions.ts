@@ -41,11 +41,8 @@ async function resolvePermissionId(
 
 export async function addPage(formData: FormData): Promise<PageFormState> {
   const perm = await requirePermission(PERMISSIONS.RBAC_CREATE);
-  if (perm.type === ActionResult.UNAUTHORIZED) {
-    return { type: ActionResult.UNAUTHORIZED, message: perm.message };
-  }
-  if (perm.type === ActionResult.FORBIDDEN) {
-    return { type: ActionResult.FORBIDDEN, message: perm.message };
+  if (perm.type !== ActionResult.SUCCESS) {
+    return perm;
   }
 
   const raw = {
@@ -100,11 +97,8 @@ export async function updatePage(
   formData: FormData
 ): Promise<PageFormState> {
   const perm = await requirePermission(PERMISSIONS.RBAC_UPDATE);
-  if (perm.type === ActionResult.UNAUTHORIZED) {
-    return { type: ActionResult.UNAUTHORIZED, message: perm.message };
-  }
-  if (perm.type === ActionResult.FORBIDDEN) {
-    return { type: ActionResult.FORBIDDEN, message: perm.message };
+  if (perm.type !== ActionResult.SUCCESS) {
+    return perm;
   }
 
   if (!pageId) {
@@ -166,11 +160,8 @@ export async function assignPageToGroups(
   groupIds: number[]
 ): Promise<PageFormState> {
   const perm = await requirePermission(PERMISSIONS.RBAC_UPDATE);
-  if (perm.type === ActionResult.UNAUTHORIZED) {
-    return { type: ActionResult.UNAUTHORIZED, message: perm.message };
-  }
-  if (perm.type === ActionResult.FORBIDDEN) {
-    return { type: ActionResult.FORBIDDEN, message: perm.message };
+  if (perm.type !== ActionResult.SUCCESS) {
+    return perm;
   }
 
   if (!pageId) {
@@ -198,11 +189,8 @@ export async function assignPageToGroups(
 
 export async function deletePage(pageId: number): Promise<PageFormState> {
   const perm = await requirePermission(PERMISSIONS.RBAC_DELETE);
-  if (perm.type === ActionResult.UNAUTHORIZED) {
-    return { type: ActionResult.UNAUTHORIZED, message: perm.message };
-  }
-  if (perm.type === ActionResult.FORBIDDEN) {
-    return { type: ActionResult.FORBIDDEN, message: perm.message };
+  if (perm.type !== ActionResult.SUCCESS) {
+    return perm;
   }
 
   if (!pageId) {
