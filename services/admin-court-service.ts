@@ -1,5 +1,5 @@
 import 'server-only';
-import type { CourtDTO } from '@/data/court-dto';
+import type { CourtDTO, CourtWithOperatingHours } from '@/data/court-dto';
 import type { PaginationParams } from '@/types/pagination';
 import type { VenueOption } from '@/data/venue-dto';
 import type { SportTypeOption } from '@/data/sport-type-dto';
@@ -79,7 +79,6 @@ export async function getAdminCourtsPageData(
 // ─────────────────────────────────────────────────────────────────────────────
 
 import type { Court } from '@/prisma/generated/prisma/client';
-import type { Prisma } from '@/prisma/generated/prisma/client';
 import type {
   UnauthorizedResult,
   ForbiddenResult,
@@ -95,10 +94,6 @@ function unexpected(error: unknown): UnexpectedResult {
 }
 
 // ─── createCourtForAdmin ─────────────────────────────────────────────────────
-
-type CourtWithOperatingHours = Prisma.CourtGetPayload<{
-  include: { operatingHours: { include: { slots: true } } };
-}>;
 
 export type CreateCourtForAdminResult =
   | {

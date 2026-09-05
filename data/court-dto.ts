@@ -14,6 +14,33 @@ import type { PaginatedResult, PaginationParams } from '@/types/pagination';
  * `lib/services/page-service.ts` (`requirePageAccess`).
  */
 
+/** Court with nested operatingHours and slots — returned by createCourtRecord. */
+export interface CourtWithOperatingHours {
+  id: number;
+  uuid: string;
+  venueId: number;
+  name: string;
+  sportTypeId: number;
+  description: string | null;
+  images: string;
+  pricePerHour: unknown;
+  amenities: string;
+  rules: string;
+  rating: unknown;
+  reviewCount: number;
+  location: string;
+  coordinates: string | null;
+  createdAt: Date;
+  updatedAt: Date;
+  operatingHours: {
+    id: number;
+    courtId: number;
+    dayOfWeek: number;
+    closed: boolean;
+    slots: { id: number; operatingHoursId: number; hour: number }[];
+  }[];
+}
+
 /**
  * Sport-type discriminator used by `CourtDTO['sport']` and by the public
  * court card's `Record<SportType, string>` label map.
@@ -351,7 +378,7 @@ export interface CreateCourtInput {
  */
 export async function createCourtRecord(
   input: CreateCourtInput
-): Promise<Awaited<ReturnType<typeof prisma.court.create>>> {
+): Promise<CourtWithOperatingHours> {
   return prisma.court.create({
     data: {
       name: input.name,
