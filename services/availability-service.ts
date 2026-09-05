@@ -1,7 +1,13 @@
 import 'server-only';
 
 import { parseLocalDate, parseTimeOfDay } from '@/utils/dto-helpers';
-import { ActionResult } from '@/utils/action-result';
+import {
+  ActionResult,
+  type SuccessResult,
+  type UnauthorizedResult,
+  type ForbiddenResult,
+  type UnexpectedResult,
+} from '@/utils/action-result';
 import {
   requirePermission,
   type RequirePermissionResult,
@@ -54,13 +60,23 @@ export async function getCourtsForAdmin(): Promise<
 export async function getBlockedSlotsForAdmin(
   courtId: number,
   dateStr: string
-): Promise<BlockedSlotDTO[] | RequirePermissionResult> {
+): Promise<
+  | SuccessResult<BlockedSlotDTO[]>
+  | UnauthorizedResult
+  | ForbiddenResult
+  | UnexpectedResult
+> {
   try {
-    const result = await requirePermission(PERMISSIONS.AVAILABILITY_ALL);
-    if (result.type !== ActionResult.SUCCESS) {
-      return result;
+    const perm = await requirePermission(PERMISSIONS.AVAILABILITY_ALL);
+    if (perm.type !== ActionResult.SUCCESS) {
+      return perm;
     }
-    return findBlockedSlotsForCourtOnDate(courtId, dateStr);
+    const slots = await findBlockedSlotsForCourtOnDate(courtId, dateStr);
+    return {
+      type: ActionResult.SUCCESS,
+      data: slots,
+      message: 'Blocked slots loaded.',
+    };
   } catch (error) {
     return {
       type: ActionResult.UNEXPECTED,

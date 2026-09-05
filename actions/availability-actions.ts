@@ -75,44 +75,15 @@ export async function getBlockedSlotsAction(
   courtId: number,
   dateStr: string
 ): Promise<ReadBlockedSlotsResult> {
-  try {
-    const result = await getBlockedSlotsForAdmin(courtId, dateStr);
-    if ('type' in result) {
-      if (result.type === ActionResult.UNAUTHORIZED) {
-        return {
-          type: ActionResult.UNAUTHORIZED,
-          data: null,
-          message: result.message,
-        };
-      }
-      if (result.type === ActionResult.FORBIDDEN) {
-        return {
-          type: ActionResult.FORBIDDEN,
-          data: null,
-          message: result.message,
-        };
-      }
-      // SUCCESS branch from the service permission gate is unreachable here
-      // (success returns the array), so any other shape maps to UNEXPECTED.
-      return {
-        type: ActionResult.UNEXPECTED,
-        data: null,
-        message: 'Unexpected response from availability service.',
-      };
-    }
-    return {
-      type: ActionResult.SUCCESS,
-      data: result,
-      message: 'Blocked slots loaded.',
-    };
-  } catch (error) {
-    console.error('getBlockedSlotsAction failed:', error);
-    return {
-      type: ActionResult.UNEXPECTED,
-      data: null,
-      message: 'Failed to load blocked slots. Please try again.',
-    };
+  const result = await getBlockedSlotsForAdmin(courtId, dateStr);
+  if (result.type !== ActionResult.SUCCESS) {
+    return result;
   }
+  return {
+    type: ActionResult.SUCCESS,
+    data: result.data,
+    message: result.message,
+  };
 }
 
 export async function toggleBlockedSlotAction(
