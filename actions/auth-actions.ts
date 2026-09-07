@@ -26,7 +26,7 @@ import {
   type ResetPasswordErrors,
 } from '@/app/(public)/auth/_schemas/auth-schema';
 import { isAPIError } from 'better-auth/api';
-import { setupCustomerProfileForSignup as setupCustomerProfile } from '@/services/customer-profile-service';
+import { setupCustomerProfile } from '@/data/auth';
 import { findUserById, deleteUserById } from '@/data/auth';
 
 // SignupFormState — declared locally for visibility (mirrors LoginFormState pattern)
