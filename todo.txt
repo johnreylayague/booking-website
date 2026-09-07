@@ -1,4 +1,6 @@
+
 permission check on each page if its right
+og ang each group page access e check usa usa, if mo click sa button check if naa silay permission access
 --
 createProfileForNewUser
 actions\auth-actions.ts line 97 
@@ -36,5 +38,21 @@ GLOBAL
 currently ang time kay 24hr format, change it to 12hr format
 --
 /cashier/bookings
-change ang ref to something like ONLINE pra dali ma hibaw.an
+change ang ref to something like ONLINE or WALKIN pra dali ma hibaw.an
 CA-2026-000001
+--
+/customer/bookings
+currently if mag logout wlay redirect dre na page check others also, dpat redirect sa customer home dli dpat
+session expired makita 
+--
+/admin
+/admin/bookings?page=1
+
+dashboard og booking sa admin, need paba ni or dli ra? kay naa nay cashier or remove nlng
+--
+need filter sa pages admin kung asa na group sya na belong
+--
+/customer 
+gi remove nako na access sa customer group sa pages admin page, dli na nako ma access ako account sa customer
+--
+himo ai chat
