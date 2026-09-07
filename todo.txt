@@ -55,4 +55,8 @@ need filter sa pages admin kung asa na group sya na belong
 /customer 
 gi remove nako na access sa customer group sa pages admin page, dli na nako ma access ako account sa customer
 --
+/admin/rbac?page=1
+nay proble if mo update sa permission key, need pa mo refresh pra makita ang updated , 
+--
 himo ai chat
+--
