@@ -22,9 +22,12 @@ export type GetCustomerProfileDataResult =
 
 /**
  * Customer profile page — fetches the profile for the authenticated user.
+ * Gated by the page-level permission (`pages.customer.profile`) so that any
+ * user who can view the route can also load their profile data. Saving is a
+ * separate gate (`PROFILE_UPDATE`).
  */
 export async function getCustomerProfileData(): Promise<GetCustomerProfileDataResult> {
-  const perm = await requirePermission(PERMISSIONS.PROFILE_UPDATE);
+  const perm = await requirePermission(PERMISSIONS.PAGES_CUSTOMER_PROFILE);
   if (perm.type !== ActionResult.SUCCESS) {
     return perm;
   }
