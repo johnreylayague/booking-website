@@ -1,6 +1,7 @@
 
 permission check on each page if its right
 og ang each group page access e check usa usa, if mo click sa button check if naa silay permission access
+e remove ang permission.* na target sa tanan, dpat tagsa tagsa wlay all na *
 --
 createProfileForNewUser
 actions\auth-actions.ts line 97 
