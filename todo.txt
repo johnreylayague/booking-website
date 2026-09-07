@@ -1,1 +1,40 @@
 permission check on each page if its right
+--
+createProfileForNewUser
+actions\auth-actions.ts line 97 
+data\auth.ts line 20
+libog  unsaon if ibutang sa services ang logic or rekta actions folder
+--
+tables
+- profile
+- user 
+ang user table naay name og ang profile table naay fullname asa ang gamiton dyd
+--
+access denied
+e redirect sa tarong na session group kung asa e redirect staff/admin/cashier
+--
+/admin/venues?page=1
+edit or add modal
+coordinates field input,  dpat e change
+currently mao ni, mas nindot guro ipareha sa admin/courts?page=1 na location
+result :
+"{\"lat\":14.5995,\"lng\":120.9842}"
+-----
+/admin/venues?page=1
+akong gi delete while nay courts, na delete sya dpat dli while nay courts
+wrong flow: na delete apil ang court tanan
+right flow: error message dpat e delete sa ang court tanan na connected ani na venue if ginahan e delete kani na venue
+----
+/admin/courts?page=1
+dli dpat dollar ang price per hour dpat php tag
+--
+/admin/courts?page=1
+Body exceeded 1 MB limit. To configure the body size limit for Server Actions, see: https://nextjs.org/docs/app/api-reference/next-config-js/serverActions#bodysizelimit
+butangan og error ani na limit
+---
+GLOBAL
+currently ang time kay 24hr format, change it to 12hr format
+--
+/cashier/bookings
+change ang ref to something like ONLINE pra dali ma hibaw.an
+CA-2026-000001
