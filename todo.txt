@@ -59,5 +59,9 @@ gi remove nako na access sa customer group sa pages admin page, dli na nako ma a
 /admin/rbac?page=1
 nay proble if mo update sa permission key, need pa mo refresh pra makita ang updated , 
 --
+/customer/bookings
+if checked in then ang time kay cunsomed na, wlay auto expired na booking or cunsomed,
+dpat pareha sa /cashier/bookings naay remove stale bookings refresh
+--
 himo ai chat
 --
