@@ -34,7 +34,7 @@ export async function saveProfile(
     // Refresh the layout (and navbar) so the new user.name shows on the
     // header immediately. Page revalidation isn't needed — the form is
     // already mounted with the user's typed values.
-    revalidatePath(ROUTES.CUSTOMER_PROFILE, 'layout');
+    revalidatePath(ROUTES.CUSTOMER_HOME, 'layout');
 
     return {
       type: ActionResult.SUCCESS,
