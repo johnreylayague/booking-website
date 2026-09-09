@@ -22,6 +22,7 @@ export const ROUTES = {
   // Customer section
   CUSTOMER_HOME: '/customer',
   CUSTOMER_BOOKINGS: '/customer/bookings',
+  CUSTOMER_PROFILE: '/customer/profile',
 
   // Auth
   AUTH_LOGIN: '/auth/login',
