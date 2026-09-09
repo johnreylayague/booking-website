@@ -1,5 +1,7 @@
 import 'server-only';
-import { createProfile, getProfile, updateProfile } from '@/data/profile';
+import { createProfile, getProfile } from '@/data/profile';
+import { getCurrentSession } from '@/data/auth';
+import { prisma } from '@/lib/prisma';
 import { ActionResult } from '@/utils/action-result';
 import type {
   SuccessResult,
@@ -87,7 +89,29 @@ export async function saveProfile(
       };
     }
 
-    await updateProfile(profile.uuid, input);
+    // Keep User.name in sync with Profile.fullName — the navbar reads
+    // user.name from the auth session, not Profile.fullName. Without this
+    // update the header stays stale until the user logs out and back in.
+    const session = await getCurrentSession();
+    const userId = session?.user?.id;
+
+    await prisma.$transaction(async (tx) => {
+      await tx.profile.update({
+        where: { uuid: profile.uuid },
+        data: {
+          fullName: input.fullName,
+          email: input.email,
+          phoneNumber: input.phoneNumber,
+        },
+      });
+
+      if (userId) {
+        await tx.user.update({
+          where: { id: userId },
+          data: { name: input.fullName },
+        });
+      }
+    });
 
     return {
       type: ActionResult.SUCCESS,
