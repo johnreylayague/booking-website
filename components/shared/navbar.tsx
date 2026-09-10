@@ -19,6 +19,10 @@ export async function Navbar() {
   // resolved — no separate getSessionUserDTO call on this path.
   // PROTECTED_PREFIXES.CUSTOMER is the same constant proxy.ts uses.
   const access = await requirePageAccess(PROTECTED_PREFIXES.CUSTOMER);
+
+  // TEMP (dev only): artificial 3s delay so the Suspense skeleton fallback in
+  // `app-layout.tsx` is actually visible during local dev. Real auth is fast;
+  // remove this line before shipping.
   await new Promise((resolve) => setTimeout(resolve, 3000));
 
   if (access.type === ActionResult.SUCCESS) {
