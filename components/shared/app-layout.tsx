@@ -13,7 +13,7 @@ interface AppLayoutProps {
 export function AppLayout({ children }: AppLayoutProps) {
   return (
     <>
-      <Navbar />
+      {/* <Navbar /> */}
       <main className="flex-1">{children}</main>
       <Footer />
     </>
