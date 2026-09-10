@@ -37,7 +37,7 @@ export async function saveProfile(
     // per-request so this adds no extra DB call.
     const session = await getCurrentSession();
     if (session?.user?.id) {
-      updateTag(`session-${session.user.id}`);
+      // updateTag(`session-${session.user.id}`);
     }
 
     return {

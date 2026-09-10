@@ -88,8 +88,8 @@ export async function deleteUserById(userId: string): Promise<void> {
 export async function getSessionUserDTOById(
   userId: string
 ): Promise<SessionUserDTO | null> {
-  'use cache';
-  cacheTag(`session-${userId}`);
+  // 'use cache';
+  // cacheTag(`session-${userId}`);
 
   const user = await prisma.user.findUnique({
     where: { id: userId },
