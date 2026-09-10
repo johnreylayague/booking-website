@@ -1,6 +1,7 @@
-'use client';
+import { connection } from 'next/server';
 
-export function Copyright() {
+export async function Copyright() {
+  await connection();
   return (
     <p>&copy; {new Date().getFullYear()} CourtBook. All rights reserved.</p>
   );
