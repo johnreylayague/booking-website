@@ -1,4 +1,6 @@
-import { CalendarIcon, MapPinIcon, PhoneIcon } from "lucide-react";
+import { CalendarIcon, MapPinIcon, PhoneIcon } from 'lucide-react';
+
+import { Copyright } from '@/components/shared/copyright';
 
 export function Footer() {
   return (
@@ -11,17 +13,29 @@ export function Footer() {
               <span className="font-heading font-semibold">CourtBook</span>
             </div>
             <p className="text-sm text-muted-foreground">
-              Your premier destination for court bookings across the Philippines.
-              Find and book sports facilities near you.
+              Your premier destination for court bookings across the
+              Philippines. Find and book sports facilities near you.
             </p>
           </div>
 
           <div>
             <h4 className="font-heading font-semibold mb-4">Quick Links</h4>
             <ul className="space-y-2 text-sm text-muted-foreground">
-              <li><a href="/" className="hover:text-foreground">Browse Courts</a></li>
-              <li><a href="/customer/bookings" className="hover:text-foreground">My Bookings</a></li>
-              <li><a href="/auth/customer" className="hover:text-foreground">Sign In</a></li>
+              <li>
+                <a href="/" className="hover:text-foreground">
+                  Browse Courts
+                </a>
+              </li>
+              <li>
+                <a href="/customer/bookings" className="hover:text-foreground">
+                  My Bookings
+                </a>
+              </li>
+              <li>
+                <a href="/auth/customer" className="hover:text-foreground">
+                  Sign In
+                </a>
+              </li>
             </ul>
           </div>
 
@@ -41,7 +55,7 @@ export function Footer() {
         </div>
 
         <div className="mt-8 pt-8 border-t text-center text-sm text-muted-foreground">
-          <p>&copy; {new Date().getFullYear()} CourtBook. All rights reserved.</p>
+          <Copyright />
         </div>
       </div>
     </footer>
