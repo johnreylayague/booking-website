@@ -6,8 +6,8 @@ import {
 } from '@/app/(protected)/customer/profile/_schemas/profile-schema';
 import { saveProfile as saveProfileService } from '@/services/customer-profile-service';
 import { ActionResult } from '@/utils/action-result';
-import { ROUTES } from '@/constants/routes-paths';
-import { revalidatePath } from 'next/cache';
+import { updateTag } from 'next/cache';
+import { getCurrentSession } from '@/data/auth';
 import { z } from 'zod';
 
 export async function saveProfile(
@@ -31,10 +31,14 @@ export async function saveProfile(
   const result = await saveProfileService(parsed.data);
 
   if (result.type === ActionResult.SUCCESS) {
-    // Refresh the layout (and navbar) so the new user.name shows on the
-    // header immediately. Page revalidation isn't needed — the form is
-    // already mounted with the user's typed values.
-    revalidatePath(ROUTES.CUSTOMER_HOME, 'layout');
+    // Invalidate only this user's cached user-DTO so the navbar reflects
+    // the new name on the next render. Per-user tag avoids touching other
+    // logged-in users' caches. `getCurrentSession` is React-cache()'d
+    // per-request so this adds no extra DB call.
+    const session = await getCurrentSession();
+    if (session?.user?.id) {
+      updateTag(`session-${session.user.id}`);
+    }
 
     return {
       type: ActionResult.SUCCESS,
