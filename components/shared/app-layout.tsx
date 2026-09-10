@@ -1,3 +1,4 @@
+import { Suspense } from 'react';
 import { Footer } from '@/components/shared/footer';
 import { Navbar } from '@/components/shared/navbar';
 
@@ -13,7 +14,11 @@ interface AppLayoutProps {
 export function AppLayout({ children }: AppLayoutProps) {
   return (
     <>
-      <Navbar />
+      <Suspense
+        fallback={<div className="h-16 border-b bg-muted/20 animate-pulse" />}
+      >
+        <Navbar />
+      </Suspense>
       <main className="flex-1">{children}</main>
       <Footer />
     </>
