@@ -1,3 +1,4 @@
+import { Suspense } from 'react';
 import { CalendarIcon, MapPinIcon, PhoneIcon } from 'lucide-react';
 
 import { Copyright } from '@/components/shared/copyright';
@@ -55,7 +56,9 @@ export function Footer() {
         </div>
 
         <div className="mt-8 pt-8 border-t text-center text-sm text-muted-foreground">
-          <Copyright />
+          <Suspense fallback={null}>
+            <Copyright />
+          </Suspense>
         </div>
       </div>
     </footer>
