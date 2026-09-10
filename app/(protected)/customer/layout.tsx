@@ -14,7 +14,7 @@ export default function CustomerLayout({
     <>
       {/* <Navbar /> */}
       <main className="flex-1">{children}</main>
-      <Footer />
+      {/* <Footer /> */}
     </>
   );
 }
