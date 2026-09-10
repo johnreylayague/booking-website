@@ -4,7 +4,7 @@ const nextConfig: NextConfig = {
   // Enables Next.js 16 Cache Components — required for `'use cache'`,
   // `cacheTag`, and `updateTag` to take effect. Without this flag the
   // directive is silently ignored and `updateTag` becomes a no-op.
-  cacheComponents: true,
+  // cacheComponents: true,
 
   // 308 from the old /cashier/reports URL to the renamed /cashier/dashboard
   // route. Permanent so browsers cache it; preserves method + body for the
