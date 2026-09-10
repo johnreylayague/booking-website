@@ -56,7 +56,7 @@ export function Footer() {
         </div>
 
         <div className="mt-8 pt-8 border-t text-center text-sm text-muted-foreground">
-          <Suspense
+          {/* <Suspense
             fallback={
               <p className="italic text-muted-foreground/60">
                 &copy; CourtBook. Loading year...
@@ -64,7 +64,7 @@ export function Footer() {
             }
           >
             <Copyright />
-          </Suspense>
+          </Suspense> */}
         </div>
       </div>
     </footer>
