@@ -1,4 +1,5 @@
 import 'server-only';
+import { connection } from 'next/server';
 import { prisma } from '@/lib/prisma';
 import type { CourtDTO } from './court-dto';
 import type { PaginatedResult } from '@/types/pagination';
@@ -12,6 +13,7 @@ export interface LandingStatsDTO {
 }
 
 export async function getLandingStatsDTO(): Promise<LandingStatsDTO> {
+  await connection();
   const [courtCount, venueCount, sportTypeCount, avgRating] = await Promise.all(
     [
       prisma.court.count(),
@@ -37,6 +39,7 @@ export async function getLandingCourtsDTO(params: {
   page: number;
   pageSize: number;
 }): Promise<LandingCourtsPageDTO> {
+  await connection();
   const { page, pageSize } = params;
   const skip = (page - 1) * pageSize;
 

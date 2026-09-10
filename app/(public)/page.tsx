@@ -1,10 +1,32 @@
-﻿/*
+import { Suspense } from 'react';
 import { CourtCard } from './_components/court-card';
 import { Empty, EmptyTitle, EmptyDescription } from '@/components/ui/empty';
 import { getLandingPageData } from '@/services/landing-service';
 import { ActionResult } from '@/utils/action-result';
 
-export default async function HomePage() {
+export default function HomePage() {
+  return (
+    <Suspense
+      fallback={
+        <div className="container py-8">
+          <div className="mb-8 text-center">
+            <h1 className="font-heading text-4xl font-extrabold tracking-tight">
+              Find Your Court
+            </h1>
+            <p className="mt-2 text-muted-foreground">
+              Book sports courts online across Metro Manila
+            </p>
+          </div>
+          <p className="text-center text-muted-foreground">Loading courts...</p>
+        </div>
+      }
+    >
+      <LandingContent />
+    </Suspense>
+  );
+}
+
+async function LandingContent() {
   const result = await getLandingPageData();
 
   if (result.type === ActionResult.UNEXPECTED) {
@@ -65,9 +87,4 @@ export default async function HomePage() {
       )}
     </div>
   );
-}
-*/
-
-export default function HomePage() {
-  return <h1>hello world</h1>;
 }
