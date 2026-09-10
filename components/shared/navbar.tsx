@@ -23,7 +23,7 @@ export async function Navbar() {
   // TEMP (dev only): artificial 3s delay so the Suspense skeleton fallback in
   // `app-layout.tsx` is actually visible during local dev. Real auth is fast;
   // remove this line before shipping.
-  await new Promise((resolve) => setTimeout(resolve, 3000));
+  // await new Promise((resolve) => setTimeout(resolve, 3000));
 
   if (access.type === ActionResult.SUCCESS) {
     // data is PageAccessData on SUCCESS — safe to assert.
