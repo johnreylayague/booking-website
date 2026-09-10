@@ -19,6 +19,7 @@ export async function Navbar() {
   // resolved — no separate getSessionUserDTO call on this path.
   // PROTECTED_PREFIXES.CUSTOMER is the same constant proxy.ts uses.
   const access = await requirePageAccess(PROTECTED_PREFIXES.CUSTOMER);
+  await new Promise((resolve) => setTimeout(resolve, 3000));
 
   if (access.type === ActionResult.SUCCESS) {
     // data is PageAccessData on SUCCESS — safe to assert.
