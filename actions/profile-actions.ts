@@ -6,6 +6,7 @@ import {
 } from '@/app/(protected)/customer/profile/_schemas/profile-schema';
 import { saveProfile as saveProfileService } from '@/services/customer-profile-service';
 import { ActionResult } from '@/utils/action-result';
+import { revalidatePath } from 'next/cache';
 import { z } from 'zod';
 
 export async function saveProfile(
@@ -29,6 +30,7 @@ export async function saveProfile(
   const result = await saveProfileService(parsed.data);
 
   if (result.type === ActionResult.SUCCESS) {
+    revalidatePath('/customer/profile');
     return {
       type: ActionResult.SUCCESS,
       data: null,
