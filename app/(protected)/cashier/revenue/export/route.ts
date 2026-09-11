@@ -19,10 +19,8 @@ import { ActionResult } from '@/utils/action-result';
 // page UI gets a redirect on a missing session, but a raw GET would
 // otherwise leak data to anonymous requests.
 //
-// Runtime: Node.js (default under cacheComponents — explicit
-// `export const runtime = 'nodejs'` is removed because it conflicts
-// with the cacheComponents flag; ExcelJS continues to work since the
-// default runtime is Node). `xlsx.writeBuffer` needs Buffer / fs.
+// Runtime: Node.js (default — no explicit `export const runtime = 'nodejs'`
+// since the default is already Node). `xlsx.writeBuffer` needs Buffer / fs.
 
 export async function GET(req: NextRequest) {
   // Auth gate — same shape as the protected layout uses. The route is

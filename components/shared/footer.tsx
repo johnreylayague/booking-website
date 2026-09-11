@@ -1,4 +1,3 @@
-import { Suspense } from 'react';
 import { CalendarIcon, MapPinIcon, PhoneIcon } from 'lucide-react';
 
 import { Copyright } from '@/components/shared/copyright';
