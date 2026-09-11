@@ -30,7 +30,7 @@ export async function saveProfile(
   const result = await saveProfileService(parsed.data);
 
   if (result.type === ActionResult.SUCCESS) {
-    revalidatePath('/customer/profile');
+    revalidatePath('/customer/profile', 'layout');
     return {
       type: ActionResult.SUCCESS,
       data: null,
