@@ -1,6 +1,8 @@
 import 'dotenv/config';
 import { PrismaMariaDb } from '@prisma/adapter-mariadb';
 import { PrismaClient } from '../prisma/generated/prisma/client';
+import fs from 'node:fs';
+import path from 'node:path';
 
 const host = process.env.DB_HOST;
 const port = process.env.DB_PORT
@@ -30,6 +32,13 @@ const adapter = new PrismaMariaDb({
   password,
   database,
   connectionLimit: 5,
+  connectTimeout: 60000,
+  ssl: {
+    ca: fs.readFileSync(
+      path.join(process.cwd(), 'prisma', 'globalsignrootca.pem'),
+      'utf8'
+    ),
+  },
 });
 
 const prisma = new PrismaClient({ adapter });
