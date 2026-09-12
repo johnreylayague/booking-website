@@ -1,3 +1,0 @@
-  items: Awaited<ReturnType<typeof findCashierBookingsForDate>>;
-  D:\Github\booking-website\.claude\worktrees\refactor-customer\services\cashier-revenue-service.ts
-  line 43
