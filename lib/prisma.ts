@@ -35,7 +35,7 @@ const adapter = new PrismaMariaDb({
   connectTimeout: 60000,
   ssl: {
     ca: fs.readFileSync(
-      path.join(process.cwd(), 'prisma', 'globalsignrootca.pem'),
+      path.join(process.cwd(), 'certs', 'globalsignrootca.pem'),
       'utf8'
     ),
   },
