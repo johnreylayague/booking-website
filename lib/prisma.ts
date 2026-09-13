@@ -17,7 +17,6 @@ if (!process.env.DB_PORT) missing.push('DB_PORT');
 if (!user) missing.push('DB_USER');
 if (!password) missing.push('DB_PASSWORD');
 if (!database) missing.push('DB_NAME');
-if (!ca) missing.push('DB_CA_CERT');
 
 if (missing.length > 0) {
   throw new Error(
@@ -33,7 +32,7 @@ const adapter = new PrismaMariaDb({
   database,
   connectionLimit: 5,
   connectTimeout: 60000,
-  ssl: { ca },
+  ...(ca ? { ssl: { ca } } : {}),
 });
 
 const prisma = new PrismaClient({ adapter });
