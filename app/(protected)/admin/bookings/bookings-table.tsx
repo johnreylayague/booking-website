@@ -29,6 +29,7 @@ import {
   TooltipTrigger,
 } from '@/components/ui/tooltip';
 import type { AdminBookingDetailDTO } from '@/types/booking';
+import { formatPeso } from '@/utils/date-format';
 import { getStatusBadgeVariant } from '../_lib/status-badge';
 
 function BookingDetailsDialog({ booking }: { booking: AdminBookingDetailDTO }) {
@@ -86,15 +87,15 @@ function BookingDetailsDialog({ booking }: { booking: AdminBookingDetailDTO }) {
         <div className="grid grid-cols-3 gap-4">
           <div>
             <p className="text-sm text-muted-foreground">Subtotal</p>
-            <p className="font-medium">₱{booking.subtotal.toFixed(2)}</p>
+            <p className="font-medium">{formatPeso(booking.subtotal)}</p>
           </div>
           <div>
             <p className="text-sm text-muted-foreground">Convenience Fee</p>
-            <p className="font-medium">₱{booking.convenienceFee.toFixed(2)}</p>
+            <p className="font-medium">{formatPeso(booking.convenienceFee)}</p>
           </div>
           <div>
             <p className="text-sm text-muted-foreground">Total</p>
-            <p className="font-bold">₱{booking.total.toFixed(2)}</p>
+            <p className="font-bold">{formatPeso(booking.total)}</p>
           </div>
         </div>
 
@@ -191,7 +192,7 @@ export function BookingsTable({
                     </div>
                   </div>
                 </TableCell>
-                <TableCell>₱{booking.total.toFixed(2)}</TableCell>
+                <TableCell>{formatPeso(booking.total)}</TableCell>
                 <TableCell>
                   <Badge variant={getStatusBadgeVariant(booking.status)}>
                     {booking.status}

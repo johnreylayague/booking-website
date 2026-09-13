@@ -31,7 +31,7 @@ import {
   type CreateCashierBookingResult,
   type CreateWalkInProfileResult,
 } from '@/app/(protected)/cashier/pos/_schemas/cashier-booking-schema';
-import { todayYmdPht } from '@/utils/date-format';
+import { todayYmdPht, formatPeso } from '@/utils/date-format';
 import { type CashierFilterFacets } from '@/services/booking-service';
 import {
   searchCustomersForCashier as searchCustomersForCashierData,
@@ -196,7 +196,7 @@ export async function createCashierBooking(
       type: ActionResult.VALIDATION,
       message: 'Cash tendered is less than the booking total.',
       errors: {
-        cashTendered: [`Must be at least ₱${result.total.toFixed(2)}`],
+        cashTendered: [`Must be at least ${formatPeso(result.total)}`],
       },
     };
   }

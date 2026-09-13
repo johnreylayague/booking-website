@@ -11,7 +11,7 @@ import type { OnlineVsWalkinRow } from '@/data/report-dto';
 import { Figure } from './figure';
 import { EmptyNote } from './empty-note';
 import { Swatch } from './swatch';
-import { money } from '../_lib/report-formatters';
+import { formatPeso } from '@/utils/date-format';
 
 const CHANNEL = {
   // Online → scoreboard-blue (digital/remote). Walk-in → court-grass
@@ -76,7 +76,7 @@ export function OnlineVsWalkinSection({ rows }: { rows: OnlineVsWalkinRow[] }) {
                     </div>
                     <div className="text-right">
                       <Figure className="text-sm font-medium">
-                        {money(r.revenue)}
+                        {formatPeso(r.revenue)}
                       </Figure>
                       <p className="text-xs text-muted-foreground">
                         {((r.revenue / total) * 100).toFixed(1)}%

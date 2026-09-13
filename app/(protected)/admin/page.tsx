@@ -20,6 +20,7 @@ import {
 } from '@/components/ui/table';
 import { getAdminDashboardData } from '@/services/booking-service';
 import { ActionResult } from '@/utils/action-result';
+import { formatPeso } from '@/utils/date-format';
 import { ADMIN_LOGIN_HREF } from '@/constants/routes';
 import { SessionExpired } from '@/components/shared/error/session-expired';
 import { AccessDenied } from '@/components/shared/error/access-denied';
@@ -65,7 +66,7 @@ export default async function AdminDashboardPage() {
         />
         <StatCard
           title="Today's Revenue"
-          value={`₱${data.todaysRevenue.toFixed(2)}`}
+          value={formatPeso(data.todaysRevenue)}
           subtitle="From today's bookings"
           icon={DollarSignIcon}
         />
@@ -112,7 +113,7 @@ export default async function AdminDashboardPage() {
                         'MMM d, yyyy'
                       )}
                     </TableCell>
-                    <TableCell>₱{booking.total.toFixed(2)}</TableCell>
+                    <TableCell>{formatPeso(booking.total)}</TableCell>
                     <TableCell>
                       <Badge variant={getStatusBadgeVariant(booking.status)}>
                         {booking.status}

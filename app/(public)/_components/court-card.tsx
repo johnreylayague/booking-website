@@ -60,7 +60,7 @@ export function CourtCard({ court }: CourtCardProps) {
           </div>
           <div className="mt-2">
             <span className="font-heading text-lg font-bold">
-              ₱{formatPeso(pricePerHour)}
+              {formatPeso(pricePerHour)}
             </span>
             <span className="text-sm text-muted-foreground">/hour</span>
           </div>

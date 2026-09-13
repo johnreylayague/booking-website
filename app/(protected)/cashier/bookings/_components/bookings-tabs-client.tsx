@@ -99,7 +99,7 @@ function BookingRow({ b }: { b: CashierBookingRowDTO }) {
         <div className="text-xs text-muted-foreground">{b.courtVenue}</div>
       </TableCell>
       <TableCell>{b.duration}h</TableCell>
-      <TableCell>₱{formatPeso(b.total)}</TableCell>
+      <TableCell>{formatPeso(b.total)}</TableCell>
       <TableCell>
         <PaymentStatusCell status={b.status} paymentMethod={b.paymentMethod} />
       </TableCell>

@@ -2,6 +2,7 @@
 
 import { PaymentMethod } from '@/prisma/generated/prisma/enums';
 import { PAYMENT_METHOD_LABELS } from '@/constants/booking';
+import { formatPeso } from '@/utils/date-format';
 
 type Props = {
   method: PaymentMethod;
@@ -30,13 +31,13 @@ export function PaymentFilledState({
         cashTendered !== null && (
           <>
             <p className="text-sm">
-              <span className="font-medium">Tendered:</span> ₱
-              {cashTendered.toFixed(2)}
+              <span className="font-medium">Tendered:</span>{' '}
+              {formatPeso(cashTendered)}
             </p>
             {cashChange !== undefined && cashChange !== null && (
               <p className="text-sm">
-                <span className="font-medium">Change:</span> ₱
-                {cashChange.toFixed(2)}
+                <span className="font-medium">Change:</span>{' '}
+                {formatPeso(cashChange)}
               </p>
             )}
           </>

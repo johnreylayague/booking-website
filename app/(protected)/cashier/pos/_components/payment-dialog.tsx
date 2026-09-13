@@ -15,6 +15,7 @@ import { Input } from '@/components/ui/input';
 import { Field, FieldLabel, FieldError } from '@/components/ui/field';
 import { PaymentMethod } from '@/prisma/generated/prisma/enums';
 import { PAYMENT_METHOD_LABELS } from '@/constants/booking';
+import { formatPeso } from '@/utils/date-format';
 import {
   paymentFormSchema,
   type PaymentFormData,
@@ -125,11 +126,11 @@ export function PaymentDialog({
 
               <dt className="text-muted-foreground">Rate/hr</dt>
               <dd className="font-medium tabular-nums">
-                ₱{booking.ratePerHour.toFixed(2)}
+                {formatPeso(booking.ratePerHour)}
               </dd>
 
               <dt className="text-muted-foreground">Total</dt>
-              <dd className="font-medium tabular-nums">₱{total.toFixed(2)}</dd>
+              <dd className="font-medium tabular-nums">{formatPeso(total)}</dd>
             </dl>
           )}
           {/* Payment Method Buttons */}
@@ -164,7 +165,7 @@ export function PaymentDialog({
                     data-invalid={fieldState.invalid}
                   >
                     <FieldLabel htmlFor={field.name}>
-                      Cash Tendered (&#8369;)
+                      Cash Tendered (₱)
                     </FieldLabel>
                     <Input
                       {...field}
@@ -189,13 +190,13 @@ export function PaymentDialog({
 
               <div className="flex items-center justify-between rounded-lg bg-muted/50 px-3 py-2">
                 <span className="text-sm text-muted-foreground">
-                  Change (&#8369;)
+                  Change (₱)
                 </span>
                 <span
                   className="text-lg font-semibold"
                   data-testid="cashier-cash-change-display"
                 >
-                  &#8369;{change >= 0 ? change.toFixed(2) : '0.00'}
+                  {formatPeso(change >= 0 ? change : 0)}
                 </span>
               </div>
 
@@ -204,7 +205,7 @@ export function PaymentDialog({
                   data-testid="cashier-cash-tendered-insufficient"
                   className="text-xs text-destructive"
                 >
-                  Cash tendered must be at least ₱{total.toFixed(2)}.
+                  Cash tendered must be at least {formatPeso(total)}.
                 </p>
               )}
             </>

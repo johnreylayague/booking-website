@@ -2,6 +2,7 @@
 
 import { pad2 } from '@/utils/number-format';
 import { hasGap } from '@/utils/array-helpers';
+import { formatPeso } from '@/utils/date-format';
 
 type Props = {
   courtName: string;
@@ -9,7 +10,11 @@ type Props = {
   ratePerHour: number;
 };
 
-export function InlineSelectionSummary({ courtName, hours, ratePerHour }: Props) {
+export function InlineSelectionSummary({
+  courtName,
+  hours,
+  ratePerHour,
+}: Props) {
   const sorted = [...hours].sort((a, b) => a - b);
   const start = sorted[0];
   const end = sorted[sorted.length - 1] + 1; // exclusive end
@@ -21,8 +26,11 @@ export function InlineSelectionSummary({ courtName, hours, ratePerHour }: Props)
 
   return (
     <div className="space-y-1">
-      <p className="text-sm text-muted-foreground" data-testid="cashier-inline-summary">
-        {courtName} · {timeRange} · {duration}h · ₱{total.toFixed(2)}
+      <p
+        className="text-sm text-muted-foreground"
+        data-testid="cashier-inline-summary"
+      >
+        {courtName} · {timeRange} · {duration}h · {formatPeso(total)}
       </p>
       {hasGapWarning && (
         <p className="text-xs text-destructive">

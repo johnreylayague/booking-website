@@ -2,8 +2,7 @@
 
 import { Eyebrow } from './eyebrow';
 import { Figure } from './figure';
-import { money } from '../_lib/report-formatters';
-import { formatPhtMonthDayOrMonthYear } from '@/utils/date-format';
+import { formatPhtMonthDayOrMonthYear, formatPeso } from '@/utils/date-format';
 
 interface ScoreboardHeroProps {
   from: string;
@@ -41,7 +40,7 @@ export function ScoreboardHero({
             className="text-4xl font-bold leading-none"
             style={{ color: 'var(--chalk-amber)' }}
           >
-            {money(total, 0)}
+            {formatPeso(total, 0)}
           </Figure>
           <p className="font-syne text-[10px] uppercase tracking-[0.2em] text-muted-foreground">
             total revenue

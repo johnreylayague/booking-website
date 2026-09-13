@@ -17,7 +17,7 @@ import type { PaymentMethodRow } from '@/data/report-dto';
 import { Figure } from './figure';
 import { EmptyNote } from './empty-note';
 import { Swatch } from './swatch';
-import { money } from '../_lib/report-formatters';
+import { formatPeso } from '@/utils/date-format';
 
 // Cash → chalk-amber (the warm counter money). GCash → scoreboard-blue
 // (the brand-evocative digital register). Maya → maya-teal. Card →
@@ -61,7 +61,7 @@ export function PaymentMethodsSection({ rows }: { rows: PaymentMethodRow[] }) {
                   content={
                     <ChartTooltipContent
                       nameKey="method"
-                      formatter={(value) => money(Number(value))}
+                      formatter={(value) => formatPeso(Number(value))}
                     />
                   }
                 />
@@ -82,7 +82,7 @@ export function PaymentMethodsSection({ rows }: { rows: PaymentMethodRow[] }) {
                           y={cy - 6}
                           className="fill-foreground font-mono text-sm font-semibold"
                         >
-                          {money(total, 0)}
+                          {formatPeso(total, 0)}
                         </tspan>
                         <tspan
                           x={cx}
@@ -116,7 +116,7 @@ export function PaymentMethodsSection({ rows }: { rows: PaymentMethodRow[] }) {
                     </div>
                     <div className="text-right">
                       <Figure className="text-sm font-medium">
-                        {money(r.revenue)}
+                        {formatPeso(r.revenue)}
                       </Figure>
                       <p className="text-xs text-muted-foreground">
                         {((r.revenue / total) * 100).toFixed(1)}%

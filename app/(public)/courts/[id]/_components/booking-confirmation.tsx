@@ -91,7 +91,7 @@ export function BookingConfirmation({
           <Separator />
           <div className="flex justify-between font-semibold text-base">
             <span>Total Paid</span>
-            <span>₱{formatPeso(total)}</span>
+            <span>{formatPeso(total)}</span>
           </div>
         </div>
       </div>

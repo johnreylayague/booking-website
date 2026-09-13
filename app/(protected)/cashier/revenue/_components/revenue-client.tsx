@@ -107,9 +107,9 @@ function RevenueRow({ b }: { b: CashierBookingRowDTO }) {
         <div className="text-xs text-muted-foreground">{b.courtVenue}</div>
       </TableCell>
       <TableCell>{b.duration}h</TableCell>
-      <TableCell>₱{formatPeso(b.subtotal)}</TableCell>
-      <TableCell>₱{formatPeso(b.convenienceFee)}</TableCell>
-      <TableCell className="font-semibold">₱{formatPeso(b.total)}</TableCell>
+      <TableCell>{formatPeso(b.subtotal)}</TableCell>
+      <TableCell>{formatPeso(b.convenienceFee)}</TableCell>
+      <TableCell className="font-semibold">{formatPeso(b.total)}</TableCell>
       <TableCell>
         <PaymentStatusCell status={b.status} paymentMethod={b.paymentMethod} />
       </TableCell>
@@ -161,7 +161,7 @@ function CollectedHero({
             className="block text-4xl font-bold leading-none"
             style={{ color: 'var(--chalk-amber)' }}
           >
-            ₱{formatPeso(total)}
+            {formatPeso(total)}
           </span>
           <p className="font-syne text-[10px] uppercase tracking-[0.2em] text-muted-foreground">
             total revenue
@@ -375,13 +375,13 @@ export function RevenueClient({
                   Page total ({rows.length} row{rows.length === 1 ? '' : 's'})
                 </TableCell>
                 <TableCell className="font-mono tabular-nums">
-                  ₱{formatPeso(pageTotals.subtotal)}
+                  {formatPeso(pageTotals.subtotal)}
                 </TableCell>
                 <TableCell className="font-mono tabular-nums">
-                  ₱{formatPeso(pageTotals.convenienceFee)}
+                  {formatPeso(pageTotals.convenienceFee)}
                 </TableCell>
                 <TableCell className="font-mono tabular-nums font-semibold">
-                  ₱{formatPeso(pageTotals.total)}
+                  {formatPeso(pageTotals.total)}
                 </TableCell>
                 <TableCell colSpan={2} />
               </TableRow>
@@ -394,13 +394,13 @@ export function RevenueClient({
                   {rangeTotals.count === 1 ? '' : 's'})
                 </TableCell>
                 <TableCell className="font-mono tabular-nums font-semibold">
-                  ₱{formatPeso(rangeTotals.subtotal)}
+                  {formatPeso(rangeTotals.subtotal)}
                 </TableCell>
                 <TableCell className="font-mono tabular-nums font-semibold">
-                  ₱{formatPeso(rangeTotals.convenienceFee)}
+                  {formatPeso(rangeTotals.convenienceFee)}
                 </TableCell>
                 <TableCell className="font-mono tabular-nums font-bold">
-                  ₱{formatPeso(rangeTotals.total)}
+                  {formatPeso(rangeTotals.total)}
                 </TableCell>
                 <TableCell colSpan={2} />
               </TableRow>

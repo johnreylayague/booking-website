@@ -94,7 +94,7 @@ export function BookingCard({
           )}
           <div className="text-right">
             <p className="text-xs text-muted-foreground">Total</p>
-            <p className="font-semibold">₱{formatPeso(booking.total)}</p>
+            <p className="font-semibold">{formatPeso(booking.total)}</p>
           </div>
         </div>
       </div>

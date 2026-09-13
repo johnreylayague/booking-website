@@ -2,7 +2,7 @@
 
 import type { RevenueSummary } from '@/data/report-dto';
 import { Tile } from './tile';
-import { money } from '../_lib/report-formatters';
+import { formatPeso } from '@/utils/date-format';
 
 export function RevenueSection({ summary }: { summary: RevenueSummary }) {
   const total = summary.total || 0;
@@ -13,27 +13,27 @@ export function RevenueSection({ summary }: { summary: RevenueSummary }) {
     <section className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
       <Tile
         label="Total revenue"
-        value={money(total)}
+        value={formatPeso(total)}
         caption={`${summary.count} booking${summary.count === 1 ? '' : 's'} in range`}
         color="amber"
       />
       <Tile
         label="Online"
-        value={money(summary.online)}
+        value={formatPeso(summary.online)}
         caption={`${pct(summary.online).toFixed(1)}% of revenue · app and website`}
         share={pct(summary.online)}
         color="blue"
       />
       <Tile
         label="Walk-in"
-        value={money(summary.walkin)}
+        value={formatPeso(summary.walkin)}
         caption={`${pct(summary.walkin).toFixed(1)}% of revenue · POS terminal`}
         share={pct(summary.walkin)}
         color="grass"
       />
       <Tile
         label="Average booking"
-        value={money(avg)}
+        value={formatPeso(avg)}
         caption="Revenue divided by bookings"
         color="oxblood"
       />

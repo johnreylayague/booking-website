@@ -69,16 +69,16 @@ export function CheckoutFormContent({
         <Separator />
         <div className="flex justify-between">
           <span className="text-muted-foreground">Subtotal</span>
-          <span>₱{formatPeso(subtotal)}</span>
+          <span>{formatPeso(subtotal)}</span>
         </div>
         <div className="flex justify-between">
           <span className="text-muted-foreground">Convenience Fee (5%)</span>
-          <span>₱{formatPeso(convenienceFee)}</span>
+          <span>{formatPeso(convenienceFee)}</span>
         </div>
         <Separator />
         <div className="flex justify-between font-semibold text-base">
           <span>Total</span>
-          <span>₱{formatPeso(total)}</span>
+          <span>{formatPeso(total)}</span>
         </div>
       </div>
 
@@ -130,7 +130,7 @@ export function CheckoutFormContent({
           disabled={isBooking}
           onClick={handleSubmit(onBook)}
         >
-          {isBooking ? 'Processing...' : `Pay ₱${formatPeso(total)}`}
+          {isBooking ? 'Processing...' : `Pay ${formatPeso(total)}`}
         </Button>
       </div>
     </div>

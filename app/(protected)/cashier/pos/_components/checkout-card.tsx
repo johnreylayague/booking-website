@@ -14,7 +14,7 @@ import { CustomerSearchPanel } from './customer-search-panel';
 import { PaymentEmptyState } from './payment-empty-state';
 import { PaymentFilledState } from './payment-filled-state';
 import { pad2 } from '@/utils/number-format';
-import { formatPhtDate, phtMidnight } from '@/utils/date-format';
+import { formatPhtDate, formatPeso, phtMidnight } from '@/utils/date-format';
 
 // ─── Types ───────────────────────────────────────────────────────────────────
 
@@ -95,8 +95,8 @@ function BookingDetails({
   const durationLabel = hasHours
     ? `${duration} ${duration === 1 ? 'hour' : 'hours'}`
     : '—';
-  const rateLabel = `₱${Number(ratePerHour).toFixed(2)}`;
-  const totalLabel = `₱${total.toFixed(2)}`;
+  const rateLabel = formatPeso(ratePerHour);
+  const totalLabel = formatPeso(total);
   const dateLabel = hasHours ? formatPhtDate(phtMidnight(date)) : '—';
 
   return (
@@ -169,7 +169,7 @@ export function CheckoutCard({
         <Separator />
 
         <Section title="Total">
-          <span className="text-2xl font-semibold">₱{total}</span>
+          <span className="text-2xl font-semibold">{formatPeso(total)}</span>
         </Section>
 
         <Separator />

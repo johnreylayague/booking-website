@@ -6,6 +6,7 @@ import { CourtActionsCell } from './court-actions-cell';
 import type { CourtDTO } from '@/data/court-dto';
 import type { VenueOption } from '@/data/venue-dto';
 import type { SportTypeOption } from '@/data/sport-type-dto';
+import { formatPeso } from '@/utils/date-format';
 
 interface CourtsTableProps {
   courts: CourtDTO[];
@@ -40,7 +41,7 @@ export function CourtsTable({
                 {venues.find((v) => v.uuid === court.venueUuid)?.name ??
                   'Unknown'}
               </TableCell>
-              <TableCell>₱{court.pricePerHour.toFixed(2)}/hr</TableCell>
+              <TableCell>{formatPeso(court.pricePerHour)}/hr</TableCell>
               <TableCell className="text-right">
                 <CourtActionsCell
                   court={court}

@@ -253,7 +253,7 @@ export function BookingPanelClient({ court }: { court: CourtWithId }) {
       <CardHeader>
         <div className="flex items-baseline gap-1">
           <span className="font-heading text-2xl font-bold">
-            ₱{formatPeso(court.pricePerHour)}
+            {formatPeso(court.pricePerHour)}
           </span>
           <span className="text-muted-foreground">/hour</span>
         </div>
@@ -333,18 +333,18 @@ export function BookingPanelClient({ court }: { court: CourtWithId }) {
                   </div>
                   <div className="flex justify-between">
                     <span className="text-muted-foreground">Subtotal</span>
-                    <span>₱{formatPeso(subtotal)}</span>
+                    <span>{formatPeso(subtotal)}</span>
                   </div>
                   <div className="flex justify-between">
                     <span className="text-muted-foreground">
                       Convenience Fee (5%)
                     </span>
-                    <span>₱{formatPeso(convenienceFee)}</span>
+                    <span>{formatPeso(convenienceFee)}</span>
                   </div>
                   <Separator />
                   <div className="flex justify-between font-semibold">
                     <span>Total</span>
-                    <span>₱{formatPeso(total)}</span>
+                    <span>{formatPeso(total)}</span>
                   </div>
                 </div>
                 <Dialog

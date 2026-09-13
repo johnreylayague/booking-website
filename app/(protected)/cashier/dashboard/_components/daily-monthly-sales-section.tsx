@@ -1,7 +1,7 @@
 ﻿'use client';
 
 import { Bar, BarChart, CartesianGrid, XAxis, YAxis } from 'recharts';
-import { formatPhtMonthDay } from '@/utils/date-format';
+import { formatPhtMonthDay, formatPeso } from '@/utils/date-format';
 import {
   Card,
   CardAction,
@@ -28,7 +28,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import type { DailySalesRow } from '@/data/report-dto';
 import { Figure } from './figure';
 import { EmptyNote } from './empty-note';
-import { money, moneyShort } from '../_lib/report-formatters';
+import { moneyShort } from '../_lib/report-formatters';
 
 // Color appears ONLY on the bar fill (amber→blue gradient) and the
 // best-day figure (oxblood). Card chrome and table styling stay neutral.
@@ -61,7 +61,7 @@ export function DailySalesSection({ rows }: { rows: DailySalesRow[] }) {
           <CardTitle>Daily sales</CardTitle>
           <CardDescription>
             {best
-              ? `Best day was ${best.label} at ${money(best.revenue, 0)}`
+              ? `Best day was ${best.label} at ${formatPeso(best.revenue, 0)}`
               : 'Revenue per day across the selected range'}
           </CardDescription>
           {data.length > 0 && (
@@ -112,7 +112,7 @@ export function DailySalesSection({ rows }: { rows: DailySalesRow[] }) {
                       content={
                         <ChartTooltipContent
                           labelKey="label"
-                          formatter={(value) => money(Number(value))}
+                          formatter={(value) => formatPeso(Number(value))}
                         />
                       }
                     />
@@ -184,7 +184,7 @@ export function DailySalesSection({ rows }: { rows: DailySalesRow[] }) {
                                     : undefined
                                 }
                               >
-                                {money(d.revenue)}
+                                {formatPeso(d.revenue)}
                               </Figure>
                             </TableCell>
                           </TableRow>

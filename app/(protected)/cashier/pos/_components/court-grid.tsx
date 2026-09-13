@@ -11,6 +11,7 @@ import {
 import { getHourPhtFromTime } from '@/utils/operating-hours-pht';
 import { deriveStatus, outsideHoursReason } from '../_lib/derive-status';
 import type { CourtStatus } from '../_lib/derive-status';
+import { formatPeso } from '@/utils/date-format';
 
 const statusVariant: Record<
   CourtStatus,
@@ -138,7 +139,7 @@ export function CourtGrid({
                   </p>
                 )}
                 <p className="text-sm text-muted-foreground">
-                  ₱{Number(court.pricePerHour).toFixed(2)} / hour
+                  {formatPeso(Number(court.pricePerHour))} / hour
                 </p>
               </CardContent>
             </Card>
