@@ -82,7 +82,7 @@ export function PaymentMethodsSection({ rows }: { rows: PaymentMethodRow[] }) {
                           y={cy - 6}
                           className="fill-foreground font-mono text-sm font-semibold"
                         >
-                          {formatPeso(total, 0)}
+                          {formatPeso(total)}
                         </tspan>
                         <tspan
                           x={cx}

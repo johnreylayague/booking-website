@@ -29,17 +29,11 @@ const timeFormatter = new Intl.DateTimeFormat(LOCALE, {
   hour12: false,
 });
 
-const pesoFormatter2 = new Intl.NumberFormat(LOCALE, {
+const pesoFormatter = new Intl.NumberFormat(LOCALE, {
   style: 'currency',
   currency: 'PHP',
   minimumFractionDigits: 2,
   maximumFractionDigits: 2,
-});
-const pesoFormatter0 = new Intl.NumberFormat(LOCALE, {
-  style: 'currency',
-  currency: 'PHP',
-  minimumFractionDigits: 0,
-  maximumFractionDigits: 0,
 });
 
 /** "Fri, Aug 14, 2026" — venue date, identical on server and client. */
@@ -56,14 +50,12 @@ export function formatPhtTime(date: Date): string {
  * "₱1,234.50" — Philippine peso using `Intl.NumberFormat({ style: "currency" })`.
  * Accepts `number` (typical DTO) or Prisma `Decimal` (auto-converted via the
  * structural `.toNumber()` shape — no Prisma runtime import needed).
- * Pass `decimals: 0` for whole-peso display (chart heroes, scoreboard totals).
  */
 export function formatPeso(
-  amount: number | { toNumber: () => number },
-  decimals = 2
+  amount: number | { toNumber: () => number }
 ): string {
   const value = typeof amount === 'number' ? amount : amount.toNumber();
-  return (decimals === 0 ? pesoFormatter0 : pesoFormatter2).format(value);
+  return pesoFormatter.format(value);
 }
 
 /** Today as yyyy-MM-dd in PHT. */

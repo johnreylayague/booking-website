@@ -40,7 +40,7 @@ export function ScoreboardHero({
             className="text-4xl font-bold leading-none"
             style={{ color: 'var(--chalk-amber)' }}
           >
-            {formatPeso(total, 0)}
+            {formatPeso(total)}
           </Figure>
           <p className="font-syne text-[10px] uppercase tracking-[0.2em] text-muted-foreground">
             total revenue

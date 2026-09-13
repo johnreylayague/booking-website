@@ -61,7 +61,7 @@ export function DailySalesSection({ rows }: { rows: DailySalesRow[] }) {
           <CardTitle>Daily sales</CardTitle>
           <CardDescription>
             {best
-              ? `Best day was ${best.label} at ${formatPeso(best.revenue, 0)}`
+              ? `Best day was ${best.label} at ${formatPeso(best.revenue)}`
               : 'Revenue per day across the selected range'}
           </CardDescription>
           {data.length > 0 && (
