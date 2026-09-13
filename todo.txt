@@ -67,5 +67,8 @@ booking confirmed sent email
 A confirmation receipt has been sent to your email.
 dpat mo send og email
 --
+wildcard * permission need e remove dpat specific only
+need e remove ang wild card na access dpat specific only
+--
 himo ai chat
 --
