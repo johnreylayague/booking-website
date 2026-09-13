@@ -40,7 +40,7 @@ export function CourtsTable({
                 {venues.find((v) => v.uuid === court.venueUuid)?.name ??
                   'Unknown'}
               </TableCell>
-              <TableCell>${court.pricePerHour.toFixed(2)}/hr</TableCell>
+              <TableCell>₱{court.pricePerHour.toFixed(2)}/hr</TableCell>
               <TableCell className="text-right">
                 <CourtActionsCell
                   court={court}

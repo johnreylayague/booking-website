@@ -65,7 +65,7 @@ export default async function AdminDashboardPage() {
         />
         <StatCard
           title="Today's Revenue"
-          value={`$${data.todaysRevenue.toFixed(2)}`}
+          value={`₱${data.todaysRevenue.toFixed(2)}`}
           subtitle="From today's bookings"
           icon={DollarSignIcon}
         />
@@ -112,7 +112,7 @@ export default async function AdminDashboardPage() {
                         'MMM d, yyyy'
                       )}
                     </TableCell>
-                    <TableCell>${booking.total.toFixed(2)}</TableCell>
+                    <TableCell>₱{booking.total.toFixed(2)}</TableCell>
                     <TableCell>
                       <Badge variant={getStatusBadgeVariant(booking.status)}>
                         {booking.status}

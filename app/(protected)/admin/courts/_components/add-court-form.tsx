@@ -247,7 +247,7 @@ export function AddCourtForm({
         control={control}
         render={({ field, fieldState }) => (
           <Field orientation="vertical" data-invalid={fieldState.invalid}>
-            <FieldLabel htmlFor={field.name}>Price per Hour ($)</FieldLabel>
+            <FieldLabel htmlFor={field.name}>Price per Hour (₱)</FieldLabel>
             <Input
               {...field}
               id={field.name}
