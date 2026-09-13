@@ -63,5 +63,9 @@ nay proble if mo update sa permission key, need pa mo refresh pra makita ang upd
 if checked in then ang time kay cunsomed na, wlay auto expired na booking or cunsomed,
 dpat pareha sa /cashier/bookings naay remove stale bookings refresh
 --
+booking confirmed sent email
+A confirmation receipt has been sent to your email.
+dpat mo send og email
+--
 himo ai chat
 --

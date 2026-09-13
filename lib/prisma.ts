@@ -33,12 +33,12 @@ const adapter = new PrismaMariaDb({
   database,
   connectionLimit: 5,
   connectTimeout: 60000,
-  ssl: {
-    ca: fs.readFileSync(
-      path.join(process.cwd(), 'prisma', 'globalsignrootca.pem'),
-      'utf8'
-    ),
-  },
+  // ssl: {
+  //   ca: fs.readFileSync(
+  //     path.join(process.cwd(), 'prisma', 'globalsignrootca.pem'),
+  //     'utf8'
+  //   ),
+  // },
 });
 
 const prisma = new PrismaClient({ adapter });
