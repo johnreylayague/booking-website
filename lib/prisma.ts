@@ -1,8 +1,6 @@
 import 'dotenv/config';
 import { PrismaMariaDb } from '@prisma/adapter-mariadb';
 import { PrismaClient } from '../prisma/generated/prisma/client';
-import fs from 'node:fs';
-import path from 'node:path';
 
 const host = process.env.DB_HOST;
 const port = process.env.DB_PORT
@@ -11,6 +9,7 @@ const port = process.env.DB_PORT
 const user = process.env.DB_USER;
 const password = process.env.DB_PASSWORD;
 const database = process.env.DB_NAME;
+const ca = process.env.DB_CA_CERT;
 
 const missing = [];
 if (!host) missing.push('DB_HOST');
@@ -18,6 +17,7 @@ if (!process.env.DB_PORT) missing.push('DB_PORT');
 if (!user) missing.push('DB_USER');
 if (!password) missing.push('DB_PASSWORD');
 if (!database) missing.push('DB_NAME');
+if (!ca) missing.push('DB_CA_CERT');
 
 if (missing.length > 0) {
   throw new Error(
@@ -33,12 +33,7 @@ const adapter = new PrismaMariaDb({
   database,
   connectionLimit: 5,
   connectTimeout: 60000,
-  ssl: {
-    ca: fs.readFileSync(
-      path.join(process.cwd(), 'certs', 'globalsignrootca.pem'),
-      'utf8'
-    ),
-  },
+  ssl: { ca },
 });
 
 const prisma = new PrismaClient({ adapter });
