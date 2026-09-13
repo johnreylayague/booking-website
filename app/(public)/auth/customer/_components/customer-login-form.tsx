@@ -25,8 +25,8 @@ export function CustomerLoginForm() {
   } = useForm<LoginFormData>({
     resolver: zodResolver(loginSchema),
     defaultValues: {
-      email: 'layaquejohnrey@gmail.com',
-      password: 'johnrey123',
+      email: process.env.NEXT_PUBLIC_CUSTOMER_EMAIL ?? '',
+      password: process.env.NEXT_PUBLIC_CUSTOMER_PASSWORD ?? '',
     },
   });
 
