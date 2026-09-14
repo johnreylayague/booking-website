@@ -1,18 +1,19 @@
-﻿'use client';
+'use client';
 
 import { useState, useRef, useCallback } from 'react';
-import { X, ImageIcon, Plus } from 'lucide-react';
+import { X, Plus } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { showErrorToast } from '@/utils/toast-utils';
 import { MAX_FILE_SIZE, MAX_FILE_SIZE_LABEL } from '@/constants/upload';
+import { uploadToCloudinary } from '@/lib/client/cloudinary-upload';
 
 interface ImageUploadFieldProps {
   /** Hidden input name for existingImages (kept URLs). Value is JSON-stringified string[]. */
   name: string;
   defaultUrls?: string[];
   maxFiles?: number;
-  /** Called with (keptUrls, newFiles) whenever the selection changes. Parent uses these in onSubmit. */
-  onChange?: (keptUrls: string[], newFiles: File[]) => void;
+  /** Called with (keptUrls, newUrls) whenever the selection changes. Parent merges into form data. */
+  onChange?: (keptUrls: string[], newUrls: string[]) => void;
 }
 
 export function ImageUploadField({
@@ -22,17 +23,16 @@ export function ImageUploadField({
   onChange,
 }: ImageUploadFieldProps) {
   const [existingUrls, _setExistingUrls] = useState<string[]>(defaultUrls);
-  const [newFiles, _setNewFiles] = useState<File[]>([]);
-  const [previews, setPreviews] = useState<Record<number, string>>({});
+  const [newUrls, _setNewUrls] = useState<string[]>([]);
+  const [uploading, setUploading] = useState(false);
 
-  // Keep refs in sync with state so onChange always gets the latest values
   const existingUrlsRef = useRef(existingUrls);
-  const newFilesRef = useRef(newFiles);
+  const newUrlsRef = useRef(newUrls);
   existingUrlsRef.current = existingUrls;
-  newFilesRef.current = newFiles;
+  newUrlsRef.current = newUrls;
 
   const notify = useCallback(() => {
-    onChange?.(existingUrlsRef.current, newFilesRef.current);
+    onChange?.(existingUrlsRef.current, newUrlsRef.current);
   }, [onChange]);
 
   const setExistingUrls = (
@@ -46,10 +46,10 @@ export function ImageUploadField({
     notify();
   };
 
-  const setNewFiles = (updater: File[] | ((prev: File[]) => File[])) => {
-    _setNewFiles((prev) => {
+  const setNewUrls = (updater: string[] | ((prev: string[]) => string[])) => {
+    _setNewUrls((prev) => {
       const next = typeof updater === 'function' ? updater(prev) : updater;
-      newFilesRef.current = next;
+      newUrlsRef.current = next;
       return next;
     });
     notify();
@@ -61,25 +61,15 @@ export function ImageUploadField({
     setExistingUrls((prev) => prev.filter((u) => u !== url));
   };
 
-  const removeNew = (index: number) => {
-    setNewFiles((prev) => {
-      const next = [...prev];
-      URL.revokeObjectURL(previews[index]);
-      next.splice(index, 1);
-      setPreviews((p) => {
-        const updated = { ...p };
-        delete updated[index];
-        return updated;
-      });
-      return next;
-    });
+  const removeNew = (url: string) => {
+    setNewUrls((prev) => prev.filter((u) => u !== url));
   };
 
-  const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+  const handleFileChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const files = Array.from(e.target.files ?? []);
     if (files.length === 0) return;
 
-    const totalAfter = existingUrls.length + newFiles.length + files.length;
+    const totalAfter = existingUrls.length + newUrls.length + files.length;
     if (totalAfter > maxFiles) {
       showErrorToast(`Maximum ${maxFiles} images allowed.`);
       e.target.value = '';
@@ -99,21 +89,25 @@ export function ImageUploadField({
       }
     }
 
-    if (invalid.length > 0) {
-      invalid.forEach((msg) => showErrorToast(msg));
-    }
+    invalid.forEach((msg) => showErrorToast(msg));
 
     if (valid.length > 0) {
-      setNewFiles((prev) => {
-        const next = [...prev, ...valid];
-        const startIndex = prev.length;
-        const newPreviews: Record<number, string> = {};
-        valid.forEach((file, i) => {
-          newPreviews[startIndex + i] = URL.createObjectURL(file);
-        });
-        setPreviews((p) => ({ ...p, ...newPreviews }));
-        return next;
-      });
+      setUploading(true);
+      const uploaded: string[] = [];
+      for (const file of valid) {
+        try {
+          const url = await uploadToCloudinary(file);
+          uploaded.push(url);
+        } catch (err) {
+          showErrorToast(
+            err instanceof Error ? err.message : `Failed to upload ${file.name}`
+          );
+        }
+      }
+      if (uploaded.length > 0) {
+        setNewUrls((prev) => [...prev, ...uploaded]);
+      }
+      setUploading(false);
     }
 
     e.target.value = '';
@@ -123,22 +117,21 @@ export function ImageUploadField({
     fileInputRef.current?.click();
   };
 
-  const totalCount = existingUrls.length + newFiles.length;
+  const totalCount = existingUrls.length + newUrls.length;
   const atMax = totalCount >= maxFiles;
 
   return (
     <div id={`image-upload-${name}`} className="space-y-2">
-      {/* Pick button */}
       <div className="flex items-center gap-2">
         <Button
           type="button"
           variant="outline"
           size="sm"
           onClick={triggerPick}
-          disabled={atMax}
+          disabled={atMax || uploading}
         >
           <Plus className="size-4 mr-1" />
-          Add Images
+          {uploading ? 'Uploading…' : 'Add Images'}
         </Button>
         <span className="text-xs text-muted-foreground">
           {totalCount} / {maxFiles} images
@@ -146,14 +139,6 @@ export function ImageUploadField({
         </span>
       </div>
 
-      {/* Hidden inputs */}
-      {/* existingImages: one input per kept URL — server reads formData.getAll('existingImages') */}
-      {existingUrls.map((url) => {
-        return (
-          <input key={url} type="hidden" name="existingImages" value={url} />
-        );
-      })}
-      {/* images: the actual <input type=file> — state-driven via onChange; no name attr to avoid RHF field capture */}
       <input
         type="file"
         ref={fileInputRef}
@@ -163,68 +148,52 @@ export function ImageUploadField({
         onChange={handleFileChange}
       />
 
-      {/* Existing URL thumbnails */}
       {existingUrls.length > 0 && (
         <div className="flex flex-wrap gap-2">
-          {existingUrls.map((url) => {
-            return (
-              <div
-                key={url}
-                className="relative group w-20 h-20 rounded-lg overflow-hidden border bg-muted"
+          {existingUrls.map((url) => (
+            <div
+              key={url}
+              className="relative group w-20 h-20 rounded-lg overflow-hidden border bg-muted"
+            >
+              <img
+                src={url}
+                alt=""
+                className="w-full h-full object-cover"
+                onError={(e) => {
+                  (e.target as HTMLImageElement).src = '/file.svg';
+                }}
+              />
+              <button
+                type="button"
+                onClick={() => removeExisting(url)}
+                className="absolute top-0.5 right-0.5 rounded-full bg-black/60 text-white p-0.5 opacity-0 group-hover:opacity-100 transition-opacity"
+                aria-label="Remove image"
               >
-                <img
-                  src={url}
-                  alt=""
-                  className="w-full h-full object-cover"
-                  onError={(e) => {
-                    (e.target as HTMLImageElement).src = '/file.svg';
-                  }}
-                />
-                <button
-                  type="button"
-                  onClick={() => removeExisting(url)}
-                  className="absolute top-0.5 right-0.5 rounded-full bg-black/60 text-white p-0.5 opacity-0 group-hover:opacity-100 transition-opacity"
-                  aria-label="Remove image"
-                >
-                  <X className="size-3" />
-                </button>
-              </div>
-            );
-          })}
+                <X className="size-3" />
+              </button>
+            </div>
+          ))}
         </div>
       )}
 
-      {/* New file preview thumbnails */}
-      {newFiles.length > 0 && (
+      {newUrls.length > 0 && (
         <div className="flex flex-wrap gap-2">
-          {newFiles.map((file, i) => {
-            return (
-              <div
-                key={i}
-                className="relative group w-20 h-20 rounded-lg overflow-hidden border bg-muted"
+          {newUrls.map((url) => (
+            <div
+              key={url}
+              className="relative group w-20 h-20 rounded-lg overflow-hidden border bg-muted"
+            >
+              <img src={url} alt="" className="w-full h-full object-cover" />
+              <button
+                type="button"
+                onClick={() => removeNew(url)}
+                className="absolute top-0.5 right-0.5 rounded-full bg-black/60 text-white p-0.5 opacity-0 group-hover:opacity-100 transition-opacity"
+                aria-label="Remove image"
               >
-                {previews[i] ? (
-                  <img
-                    src={previews[i]}
-                    alt={file.name}
-                    className="w-full h-full object-cover"
-                  />
-                ) : (
-                  <div className="flex items-center justify-center w-full h-full">
-                    <ImageIcon className="size-6 text-muted-foreground" />
-                  </div>
-                )}
-                <button
-                  type="button"
-                  onClick={() => removeNew(i)}
-                  className="absolute top-0.5 right-0.5 rounded-full bg-black/60 text-white p-0.5 opacity-0 group-hover:opacity-100 transition-opacity"
-                  aria-label="Remove image"
-                >
-                  <X className="size-3" />
-                </button>
-              </div>
-            );
-          })}
+                <X className="size-3" />
+              </button>
+            </div>
+          ))}
         </div>
       )}
 

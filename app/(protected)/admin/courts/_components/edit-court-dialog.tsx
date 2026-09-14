@@ -1,6 +1,6 @@
 ﻿'use client';
 
-import { useState, useRef } from 'react';
+import { useState } from 'react';
 import { useForm, Controller } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { showEditSuccess, showErrorToast } from '@/utils/toast-utils';
@@ -54,7 +54,7 @@ export function EditCourtDialog({
 }: EditCourtDialogProps) {
   const [mapOpen, setMapOpen] = useState(false);
 
-  const { handleSubmit, control, watch, setError, formState } =
+  const { handleSubmit, control, watch, setError, setValue, formState } =
     useForm<CourtFormData>({
       resolver: zodResolver(courtFormSchema),
       defaultValues: {
@@ -63,7 +63,7 @@ export function EditCourtDialog({
         venueUuid: court.venueUuid,
         description: court.description,
         pricePerHour: court.pricePerHour.toString(),
-        images: '',
+        images: JSON.stringify(court.images),
         amenities: court.amenities.join(', '),
         rules: court.rules.join(', '),
         location: court.location,
@@ -78,32 +78,6 @@ export function EditCourtDialog({
   const parsedLng = parseFloat(watchedLng ?? '');
   const hasCoords = !isNaN(parsedLat) && !isNaN(parsedLng);
 
-  // Track selected images via state (drives JSX thumbnails) and a ref (read in onSubmit)
-  const [selectedImages, _setSelectedImages] = useState<{
-    kept: string[];
-    new: File[];
-  }>({
-    kept: court.images,
-    new: [],
-  });
-  const selectedImagesRef = useRef(selectedImages);
-  selectedImagesRef.current = selectedImages;
-
-  const setSelectedImages = (
-    updater:
-      | { kept: string[]; new: File[] }
-      | ((prev: { kept: string[]; new: File[] }) => {
-          kept: string[];
-          new: File[];
-        })
-  ) => {
-    _setSelectedImages((prev) => {
-      const next = typeof updater === 'function' ? updater(prev) : updater;
-      selectedImagesRef.current = next;
-      return next;
-    });
-  };
-
   const onSubmit = handleSubmit(async (data: CourtFormData) => {
     try {
       const formData = new FormData();
@@ -114,21 +88,11 @@ export function EditCourtDialog({
         const selectedVenue = venues.find((v) => v.uuid === data.venueUuid);
         if (selectedVenue) formData.set('location', selectedVenue.address);
       }
-      // Append kept existing URLs and new files from state
-      // NOTE: do NOT delete 'images' — formData.get('images') returns null after delete,
-      // which fails Zod validation. The empty-string from defaultValues passes harmlessly.
-      for (const url of selectedImagesRef.current.kept) {
-        formData.append('existingImages', url);
-      }
-      for (const file of selectedImagesRef.current.new) {
-        formData.append('images', file);
-      }
 
       const result = await updateCourt(court.uuid, formData);
 
       if (result.type === ActionResult.SUCCESS) {
         showEditSuccess(result.data.name);
-        setSelectedImages({ kept: court.images, new: [] });
         onOpenChange(false);
         return;
       }
@@ -321,9 +285,11 @@ export function EditCourtDialog({
               name="images"
               defaultUrls={court.images}
               maxFiles={8}
-              onChange={(kept, newFiles) =>
-                setSelectedImages({ kept, new: newFiles })
-              }
+              onChange={(kept, newUrls) => {
+                setValue('images', JSON.stringify([...kept, ...newUrls]), {
+                  shouldDirty: true,
+                });
+              }}
             />
           </Field>
 

@@ -1,6 +1,5 @@
 ﻿'use client';
 
-import { useState } from 'react';
 import { useForm, Controller } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { addCourt } from '@/actions/court-actions';
@@ -37,8 +36,8 @@ export function AddCourtForm({
   sportTypes,
   onSuccess,
 }: AddCourtFormProps) {
-  const { handleSubmit, control, setError, formState } = useForm<CourtFormData>(
-    {
+  const { handleSubmit, control, setError, setValue, formState } =
+    useForm<CourtFormData>({
       resolver: zodResolver(courtFormSchema),
       defaultValues: {
         name: 'Court 1 - Basketball',
@@ -51,17 +50,7 @@ export function AddCourtForm({
         rules: 'No food, No smoking, Wear athletic shoes',
         location: '',
       },
-    }
-  );
-
-  // Track selected images so the form can append them to FormData on submit
-  const [selectedImages, setSelectedImages] = useState<{
-    kept: string[];
-    new: File[];
-  }>({
-    kept: [],
-    new: [],
-  });
+    });
 
   const onSubmit = handleSubmit(async (data: CourtFormData) => {
     try {
@@ -76,20 +65,10 @@ export function AddCourtForm({
         if (selectedVenue) formData.set('location', selectedVenue.address);
       }
 
-      // Append kept existing URLs and new file uploads — server reads them via
-      // formData.getAll('existingImages') (strings) and formData.getAll('images') (Files)
-      for (const url of selectedImages.kept) {
-        formData.append('existingImages', url);
-      }
-      for (const file of selectedImages.new) {
-        formData.append('images', file);
-      }
-
       const result = await addCourt(formData);
 
       if (result.type === ActionResult.SUCCESS) {
         showSuccessToast(`Court ${result.data.name} created`);
-        setSelectedImages({ kept: [], new: [] });
         onSuccess?.();
         return;
       }
@@ -267,8 +246,10 @@ export function AddCourtForm({
         <ImageUploadField
           name="images"
           maxFiles={8}
-          onChange={(kept, newFiles) => {
-            setSelectedImages({ kept, new: newFiles });
+          onChange={(kept, newUrls) => {
+            setValue('images', JSON.stringify([...kept, ...newUrls]), {
+              shouldDirty: true,
+            });
           }}
         />
       </Field>
