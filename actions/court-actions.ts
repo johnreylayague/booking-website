@@ -20,7 +20,7 @@ import {
 import { requirePermission } from '@/services/permission-service';
 import { AUTH_PERMISSIONS } from '@/constants/auth-permissions';
 import { ActionResult } from '@/utils/action-result';
-import { saveFile, validateImage, deleteFile } from '@/services/upload';
+import { deleteFile } from '@/services/upload';
 import { ROUTES } from '@/constants/routes-paths';
 
 export async function addCourt(formData: FormData): Promise<CourtFormState> {
@@ -86,30 +86,7 @@ export async function addCourt(formData: FormData): Promise<CourtFormState> {
     parsedUrls = JSON.parse(rawJsonList) as string[];
   }
 
-  const newUrls: string[] = [];
-  const imageFiles = formData.getAll('images') as File[];
-  const validationErrors: string[] = [];
-
-  for (const file of imageFiles) {
-    if (!file || file.size === 0) continue;
-    const error = validateImage(file);
-    if (error) {
-      validationErrors.push(error);
-    } else {
-      const url = await saveFile(file);
-      newUrls.push(url);
-    }
-  }
-
-  if (validationErrors.length > 0) {
-    return {
-      type: ActionResult.VALIDATION,
-      message: 'Image validation failed',
-      errors: { images: validationErrors },
-    };
-  }
-
-  const images = [...parsedUrls, ...newUrls];
+  const images = parsedUrls;
   if (images.length > 8) {
     return {
       type: ActionResult.VALIDATION,
@@ -230,30 +207,7 @@ export async function updateCourt(
     parsedUrls = JSON.parse(rawJsonList) as string[];
   }
 
-  const newUrls: string[] = [];
-  const imageFiles = formData.getAll('images') as File[];
-  const validationErrors: string[] = [];
-
-  for (const file of imageFiles) {
-    if (!file || file.size === 0) continue;
-    const error = validateImage(file);
-    if (error) {
-      validationErrors.push(error);
-    } else {
-      const url = await saveFile(file);
-      newUrls.push(url);
-    }
-  }
-
-  if (validationErrors.length > 0) {
-    return {
-      type: ActionResult.VALIDATION,
-      message: 'Image validation failed',
-      errors: { images: validationErrors },
-    };
-  }
-
-  const images = [...existingImages, ...parsedUrls, ...newUrls];
+  const images = [...existingImages, ...parsedUrls];
 
   // Delete removed images from Cloudinary
   const current = await findCourtImagesForAdmin(courtUuid);
