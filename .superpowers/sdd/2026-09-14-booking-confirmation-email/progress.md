@@ -20,3 +20,17 @@ Worktree clean.
 | Field-name consistency             | Task 1 template uses `totalLabel` (string); Task 2 callsite passes `₱${Number(total).toLocaleString('en-PH')}` — currency formatting centralized at the callsite, not the template. Consistent. | ✅     |
 
 Scan is clean. Proceeding to Task 1.
+
+## Task 1 — implementer report
+
+- Status: BLOCKED on `npm run lint` exit code (12 pre-existing errors in unrelated files).
+- New file `lib/templates/booking-confirmation-email.ts` itself lints clean (verified via `npx eslint` directly).
+- Commit landed: `d226f2b5795f4a1c62e4943515e1146e3e4b8cb4`.
+
+### Ruling: pre-existing lint noise is not this task's gate — Task 1 deliverable is verified.
+
+The 12 lint errors are all in files outside Task 1's scope (`admin/availability`, `admin/bookings`, etc.) and predate this work. `npm run lint` exit-1 was tripping the implementer's BLOCKED rule. The actual Task 1 acceptance test — that the new template is lint-clean — passes when linted in isolation.
+
+**Cost if wrong:** If the remaining 4 tasks also tap pre-existing lint noise and BLOCK themselves, we waste rounds on a non-issue. Mitigation: pre-validate each Task's lint scope on the touched file only, accept global `npm run lint` failures as long as none point at new code.
+
+Dispatching the task reviewer next, with the global constraints called out so the review focuses on the new file rather than the existing lint debt.
