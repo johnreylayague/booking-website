@@ -37,4 +37,8 @@ Task 1: complete (commits 7baf2d0..d226f2b, review clean — verdict: Approved)
 
 Task 2: complete (commits d226f2b..e424cce, review clean — verdict: Approved)
 
-## Task 3 — dispatching next
+Task 3: complete (commits e424cce..64e1f7c, review clean — verdict: Approved)
+
+## Task 4 — docs note
+
+Pure doc-only step, no review gate (plan declares "Task 4: docs note → Task 5 manual verify" without an explicit review; consistent with project convention from password-reset plan). Dispatching implementer to create the note + commit.
