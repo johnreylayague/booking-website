@@ -8,7 +8,8 @@
     "start": "next start",
     "lint": "eslint",
     "format": "prettier --write .",
-    "db:seed": "npx prisma db seed && npx tsx prisma/court-seed.ts"
+    "db:seed": "npx prisma db seed && npx tsx prisma/court-seed.ts",
+    "test:unit": "node scripts/run-unit-tests.mjs"
   },
   "dependencies": {
     "@base-ui/react": "^1.6.0",
