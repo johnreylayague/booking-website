@@ -125,6 +125,12 @@ Pending tasks translated and consolidated from `todo.txt`. Each item lists the p
 - **Branch**: `feat/in-app-ai-chat`
 - New feature: in-app AI chat
 
+## 20. Show download size limit error on court page
+
+- **Branch**: `fix/court-download-size-error`
+- Display a user-facing error when the download exceeds the MB size limit
+- Note: distinct from #8 (which is upload body size, not download response size)
+
 ---
 
 ## Suggested priority order
