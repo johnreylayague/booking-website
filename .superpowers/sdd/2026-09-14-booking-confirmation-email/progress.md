@@ -35,4 +35,6 @@ The 12 lint errors are all in files outside Task 1's scope (`admin/availability`
 
 Task 1: complete (commits 7baf2d0..d226f2b, review clean — verdict: Approved)
 
-## Task 2 — dispatching next
+Task 2: complete (commits d226f2b..e424cce, review clean — verdict: Approved)
+
+## Task 3 — dispatching next
