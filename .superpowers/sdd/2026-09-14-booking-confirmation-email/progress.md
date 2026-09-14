@@ -33,4 +33,6 @@ The 12 lint errors are all in files outside Task 1's scope (`admin/availability`
 
 **Cost if wrong:** If the remaining 4 tasks also tap pre-existing lint noise and BLOCK themselves, we waste rounds on a non-issue. Mitigation: pre-validate each Task's lint scope on the touched file only, accept global `npm run lint` failures as long as none point at new code.
 
-Dispatching the task reviewer next, with the global constraints called out so the review focuses on the new file rather than the existing lint debt.
+Task 1: complete (commits 7baf2d0..d226f2b, review clean — verdict: Approved)
+
+## Task 2 — dispatching next
