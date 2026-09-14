@@ -42,3 +42,13 @@ Task 3: complete (commits e424cce..64e1f7c, review clean — verdict: Approved)
 ## Task 4 — docs note
 
 Pure doc-only step, no review gate (plan declares "Task 4: docs note → Task 5 manual verify" without an explicit review; consistent with project convention from password-reset plan). Dispatching implementer to create the note + commit.
+
+Task 4: complete (commits 64e1f7c..23daa16, content matches brief verbatim).
+
+## Task 5 — manual verification
+
+Per plan and user choice: manual end-to-end verification in dev (book a court, check the email lands in Gmail). This task is **not subagent-dispatchable** — it requires the user to start `npm run dev` and book a court in their browser. Surfacing the runbook at end of session, pausing for the user's verification before final whole-branch review.
+
+## Preflight for final review
+
+Branch range to review: `7baf2d0..23daa16` (the 4 code commits plus the docs note). Dispatching after the user confirms manual verification succeeds.
