@@ -49,6 +49,7 @@ import type { CustomerBookingDTO } from '@/data/booking-dto';
 import type { CashierFilterFacets } from '@/types/cashier';
 import { getAvailableHoursForPhtDay } from '@/data/availability-dto';
 import { requirePermission } from '@/services/permission-service';
+import { sendBookingConfirmationEmail } from '@/services/booking-email-service';
 import type {
   AdminBookingDetailDTO,
   CashierBookingRowDTO,
@@ -766,6 +767,11 @@ export async function createBookingForUser(data: {
       total: data.total,
       paymentMethod: data.paymentMethod,
     });
+
+    // Fire-and-forget confirmation email. The service swallows its own
+    // failures (logs + returns void), so a Gmail outage cannot fail the
+    // booking from the UI's perspective.
+    await sendBookingConfirmationEmail(profileId);
 
     return {
       type: ActionResult.SUCCESS,
