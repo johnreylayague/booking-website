@@ -20,7 +20,8 @@ async function fetchSignature(): Promise<CloudinarySignature> {
     }
     throw new Error('Could not get upload signature.');
   }
-  return (await res.json()) as CloudinarySignature;
+  const signature = (await res.json()) as CloudinarySignature;
+  return signature;
 }
 
 /**
