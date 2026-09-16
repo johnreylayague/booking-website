@@ -12,7 +12,3 @@ export const MAX_FILE_SIZE = 5 * 1024 * 1024;
 
 /** Human-readable form of `MAX_FILE_SIZE`, for error messages. */
 export const MAX_FILE_SIZE_LABEL = '5 MB';
-
-/** Cloudinary folder where court images are stored. Must match between the
- *  upload signature endpoint and any path that derives public_ids from URLs. */
-export const CLOUDINARY_FOLDER = 'courts';

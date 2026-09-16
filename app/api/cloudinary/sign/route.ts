@@ -5,7 +5,7 @@ import { v2 as cloudinary } from 'cloudinary';
 import { requirePermission } from '@/services/permission-service';
 import { AUTH_PERMISSIONS } from '@/constants/auth-permissions';
 import { ActionResult } from '@/utils/action-result';
-import { CLOUDINARY_FOLDER } from '@/constants/upload';
+import { COURTS_CLOUDINARY_FOLDER } from '@/constants/courts';
 
 export async function GET() {
   const perm = await requirePermission(AUTH_PERMISSIONS.ADMIN_ACCESS);
@@ -21,7 +21,7 @@ export async function GET() {
 
   const signature = cloudinary.utils.api_sign_request(
     {
-      folder: CLOUDINARY_FOLDER,
+      folder: COURTS_CLOUDINARY_FOLDER,
       timestamp,
       upload_preset: uploadPreset,
     },
@@ -33,7 +33,7 @@ export async function GET() {
     apiKey: process.env.CLOUDINARY_API_KEY ?? '',
     timestamp,
     signature,
-    folder: CLOUDINARY_FOLDER,
+    folder: COURTS_CLOUDINARY_FOLDER,
     uploadPreset,
   });
 }
