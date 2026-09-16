@@ -14,7 +14,7 @@
 
 - All file paths in this plan are relative to the worktree root.
 - The `api_secret` is server-only. It must NEVER be referenced from any file that lacks the `'server-only'` import (or that has `'use client'`).
-- The Cloudinary upload preset name (`booking_courts`) and cloud name are public; expose them via `NEXT_PUBLIC_*` env vars. The `api_key` is public-by-design in signed uploads — but to keep blast radius small, do not prefix it `NEXT_PUBLIC_` (the browser reads it from the signed endpoint response).
+- All Cloudinary env vars stay server-only (no `NEXT_PUBLIC_` prefix). The browser reads cloud name, API key, and preset name from the `/api/cloudinary/sign` JSON response.
 - The signature endpoint is admin-gated (`requirePermission(AUTH_PERMISSIONS.ADMIN_ACCESS)`).
 - The signature must include `{ timestamp, folder: 'courts' }` exactly — Cloudinary rejects requests whose signature payload differs from what the server signed.
 - Max client-side image size: 5 MB (`constants/upload.ts:MAX_FILE_SIZE`).
@@ -38,7 +38,7 @@
 
 | File                                                              | Change                                                                                                                                                                                                                                                                                                         |
 | ----------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `.env.example`                                                    | Add `NEXT_PUBLIC_CLOUDINARY_CLOUD_NAME` and `NEXT_PUBLIC_CLOUDINARY_UPLOAD_PRESET` placeholders + brief dashboard-setup comment.                                                                                                                                                                               |
+| `.env.example`                                                    | Add `CLOUDINARY_UPLOAD_PRESET` placeholder + brief dashboard-setup comment. All Cloudinary vars stay server-only.                                                                                                                                                                                              |
 | `services/upload.ts`                                              | Remove `saveFile()` and `validateImage()`. Keep `cloudinary.config()`, `deleteFile()`, `extractPublicId()`.                                                                                                                                                                                                    |
 | `actions/court-actions.ts`                                        | In `addCourt` and `updateCourt`, drop the `imageFiles` loop and `newUrls` accumulation. The action now reads only the JSON URL list from `data.images`. Remove `saveFile` import.                                                                                                                              |
 | `app/(protected)/admin/courts/_components/image-upload-field.tsx` | On file pick → call `uploadToCloudinary(file)` → store returned URL in `newUrls` state. `onChange` callback signature becomes `(keptUrls: string[], newUrls: string[])`. Drop `URL.createObjectURL` preview code; thumbnails use the returned `secure_url`. Show "Uploading..." on the button while in-flight. |
@@ -67,9 +67,9 @@
 - Consumes: nothing (first task)
 - Produces: env var names referenced by the signature endpoint (Task 2) and the browser helper (Task 3)
 
-- [ ] **Step 1: Add the new env vars below the existing Cloudinary block**
+- [ ] **Step 1: Add `CLOUDINARY_UPLOAD_PRESET` to the existing Cloudinary block**
 
-Open `.env.example`. The existing block (lines 33–38) is:
+Open `.env.example`. The existing block is:
 
 ```
 # ──────────────────────────────────────────────
@@ -86,17 +86,13 @@ Replace it with:
 # ──────────────────────────────────────────────
 # Cloudinary — image upload
 # ──────────────────────────────────────────────
-# Server-only credentials. Do NOT prefix with NEXT_PUBLIC_.
+# The browser gets cloud name, API key, and preset name from the admin-gated
+# /api/cloudinary/sign endpoint — never from a NEXT_PUBLIC_* env var. The
+# endpoint reads these server-side and returns them in the JSON response.
 CLOUDINARY_CLOUD_NAME=your-cloud-name
 CLOUDINARY_API_KEY=your-api-key
 CLOUDINARY_API_SECRET=your-api-secret
-
-# Public values the browser needs to build upload requests and to receive
-# from the sign endpoint. The cloud name is already public (it's used in
-# every Cloudinary asset URL); the preset name alone is harmless without a
-# fresh server-signed payload.
-NEXT_PUBLIC_CLOUDINARY_CLOUD_NAME=your-cloud-name
-NEXT_PUBLIC_CLOUDINARY_UPLOAD_PRESET=booking_courts
+CLOUDINARY_UPLOAD_PRESET=booking_courts
 
 # ──────────────────────────────────────────────
 # Cloudinary dashboard setup (one-time, manual)
@@ -107,16 +103,16 @@ NEXT_PUBLIC_CLOUDINARY_UPLOAD_PRESET=booking_courts
 #    Folder:      courts
 #    Formats:     image/* only
 #    Max size:    5 MB
-# 2. After saving, the preset name above must match exactly.
+# 2. After saving, the preset name in CLOUDINARY_UPLOAD_PRESET above must match exactly.
 # 3. Confirm CLOUDINARY_API_KEY/SECRET belong to the same cloud as
-#    NEXT_PUBLIC_CLOUDINARY_CLOUD_NAME — Cloudinary rejects mismatched pairs.
+#    CLOUDINARY_CLOUD_NAME — Cloudinary rejects mismatched pairs.
 ```
 
 - [ ] **Step 2: Commit**
 
 ```bash
 git add .env.example
-git commit -m "chore(env): add public Cloudinary preset env vars + dashboard setup notes" -m "Co-Authored-By: Claude Code <noreply@anthropic.com>"
+git commit -m "chore(env): add CLOUDINARY_UPLOAD_PRESET placeholder + dashboard setup notes" -m "Co-Authored-By: Claude Code <noreply@anthropic.com>"
 ```
 
 ---
@@ -130,7 +126,7 @@ git commit -m "chore(env): add public Cloudinary preset env vars + dashboard set
 
 **Interfaces:**
 
-- Consumes: `requirePermission(AUTH_PERMISSIONS.ADMIN_ACCESS)` from `@/services/permission-service`; `cloudinary.utils.api_sign_request()` from `cloudinary` v2 SDK; env vars `CLOUDINARY_API_SECRET`, `CLOUDINARY_API_KEY`, `NEXT_PUBLIC_CLOUDINARY_CLOUD_NAME`, `NEXT_PUBLIC_CLOUDINARY_UPLOAD_PRESET`.
+- Consumes: `requirePermission(AUTH_PERMISSIONS.ADMIN_ACCESS)` from `@/services/permission-service`; `cloudinary.utils.api_sign_request()` from `cloudinary` v2 SDK; env vars `CLOUDINARY_API_SECRET`, `CLOUDINARY_API_KEY`, `CLOUDINARY_CLOUD_NAME`, `CLOUDINARY_UPLOAD_PRESET`.
 - Produces: response body `{ cloudName: string, apiKey: string, timestamp: number, signature: string, folder: 'courts', uploadPreset: string }` on 200; `{ error: string }` on 401/403/500.
 
 - [ ] **Step 1: Write the failing Playwright test**
@@ -233,12 +229,12 @@ export async function GET() {
   );
 
   return NextResponse.json({
-    cloudName: process.env.NEXT_PUBLIC_CLOUDINARY_CLOUD_NAME ?? '',
+    cloudName: process.env.CLOUDINARY_CLOUD_NAME ?? '',
     apiKey: process.env.CLOUDINARY_API_KEY ?? '',
     timestamp,
     signature,
     folder: FOLDER,
-    uploadPreset: process.env.NEXT_PUBLIC_CLOUDINARY_UPLOAD_PRESET ?? '',
+    uploadPreset: process.env.CLOUDINARY_UPLOAD_PRESET ?? '',
   });
 }
 ```
@@ -954,7 +950,7 @@ Skip — there's nothing to commit unless verification revealed a bug, in which 
 
 | Spec requirement                                                                                                              | Implemented by                                                        |
 | ----------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------- |
-| Add `NEXT_PUBLIC_CLOUDINARY_CLOUD_NAME` and `_UPLOAD_PRESET` env vars                                                         | Task 1                                                                |
+| Add `CLOUDINARY_UPLOAD_PRESET` env var (no `NEXT_PUBLIC_` prefix — sign endpoint returns it)                                  | Task 1                                                                |
 | Cloudinary dashboard setup notes                                                                                              | Task 1 (in `.env.example` comment)                                    |
 | `GET /api/cloudinary/sign` endpoint, admin-gated, returns `{ cloudName, apiKey, timestamp, signature, folder, uploadPreset }` | Task 2                                                                |
 | `cloudinary.utils.api_sign_request` for signing                                                                               | Task 2                                                                |

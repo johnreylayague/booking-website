@@ -21,11 +21,11 @@ export async function GET() {
   );
 
   return NextResponse.json({
-    cloudName: process.env.NEXT_PUBLIC_CLOUDINARY_CLOUD_NAME ?? '',
+    cloudName: process.env.CLOUDINARY_CLOUD_NAME ?? '',
     apiKey: process.env.CLOUDINARY_API_KEY ?? '',
     timestamp,
     signature,
     folder: FOLDER,
-    uploadPreset: process.env.NEXT_PUBLIC_CLOUDINARY_UPLOAD_PRESET ?? '',
+    uploadPreset: process.env.CLOUDINARY_UPLOAD_PRESET ?? '',
   });
 }

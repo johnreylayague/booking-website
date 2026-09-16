@@ -124,13 +124,11 @@ Node SDK with the API secret (`deleteFile()` in `services/upload.ts`).
      with the returned `secure_url` for the thumbnail `src`
 
 6. **`.env.example`** and **`.env`**
-   - Add:
-     ```
-     NEXT_PUBLIC_CLOUDINARY_CLOUD_NAME=your-cloud-name
-     NEXT_PUBLIC_CLOUDINARY_UPLOAD_PRESET=booking_courts
-     ```
-   - Existing `CLOUDINARY_CLOUD_NAME` / `CLOUDINARY_API_KEY` /
-     `CLOUDINARY_API_SECRET` stay server-only (no `NEXT_PUBLIC_` prefix)
+   - Add `CLOUDINARY_UPLOAD_PRESET=booking_courts` alongside the existing
+     `CLOUDINARY_CLOUD_NAME` / `CLOUDINARY_API_KEY` / `CLOUDINARY_API_SECRET`
+     — all server-only, no `NEXT_PUBLIC_` prefix. The sign endpoint returns
+     `cloudName` and `uploadPreset` to the browser in its JSON response,
+     so the client never needs them at build time.
 
 ### Cloudinary dashboard (one-time, manual, documented)
 
@@ -164,9 +162,9 @@ Node SDK with the API secret (`deleteFile()` in `services/upload.ts`).
 
 - **API secret stays server-only.** Used only inside
   `app/api/cloudinary/sign/route.ts`, which is server-rendered.
-- **`NEXT_PUBLIC_*` vars expose**: cloud name (already public — used to
-  build asset URLs everywhere) and preset name. The preset name alone is
-  useless without a valid signature.
+- **No `NEXT_PUBLIC_*` env vars.** The sign endpoint returns `cloudName`,
+  `apiKey`, and `uploadPreset` to the browser in its JSON response, so the
+  client never reads them from `process.env` at build time.
 - **Auth gate**: `/api/cloudinary/sign` requires `ADMIN_ACCESS`. The preset
   cannot be abused even if the signature endpoint is probed — non-admins
   get 403.
