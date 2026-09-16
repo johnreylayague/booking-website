@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useRef, useCallback } from 'react';
+import { useState, useRef, useEffect } from 'react';
 import { X, Plus } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { showErrorToast } from '@/utils/toast-utils';
@@ -22,38 +22,19 @@ export function ImageUploadField({
   maxFiles = 8,
   onChange,
 }: ImageUploadFieldProps) {
-  const [existingUrls, _setExistingUrls] = useState<string[]>(defaultUrls);
-  const [newUrls, _setNewUrls] = useState<string[]>([]);
+  const [existingUrls, setExistingUrls] = useState<string[]>(defaultUrls);
+  const [newUrls, setNewUrls] = useState<string[]>([]);
   const [uploading, setUploading] = useState(false);
 
-  const existingUrlsRef = useRef(existingUrls);
-  const newUrlsRef = useRef(newUrls);
-  existingUrlsRef.current = existingUrls;
-  newUrlsRef.current = newUrls;
+  // Mirror the latest onChange without making it a useEffect dep — parents
+  // typically pass a fresh closure on every render. Reading it through a ref
+  // keeps the effect firing only when the URL lists actually change.
+  const onChangeRef = useRef(onChange);
+  onChangeRef.current = onChange;
 
-  const notify = useCallback(() => {
-    onChange?.(existingUrlsRef.current, newUrlsRef.current);
-  }, [onChange]);
-
-  const setExistingUrls = (
-    updater: string[] | ((prev: string[]) => string[])
-  ) => {
-    _setExistingUrls((prev) => {
-      const next = typeof updater === 'function' ? updater(prev) : updater;
-      existingUrlsRef.current = next;
-      return next;
-    });
-    notify();
-  };
-
-  const setNewUrls = (updater: string[] | ((prev: string[]) => string[])) => {
-    _setNewUrls((prev) => {
-      const next = typeof updater === 'function' ? updater(prev) : updater;
-      newUrlsRef.current = next;
-      return next;
-    });
-    notify();
-  };
+  useEffect(() => {
+    onChangeRef.current?.(existingUrls, newUrls);
+  }, [existingUrls, newUrls]);
 
   const fileInputRef = useRef<HTMLInputElement>(null);
 
