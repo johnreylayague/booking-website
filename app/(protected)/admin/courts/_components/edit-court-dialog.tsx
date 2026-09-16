@@ -32,6 +32,7 @@ import type { CourtDTO } from '@/data/court-dto';
 import type { VenueOption } from '@/data/venue-dto';
 import type { SportTypeOption } from '@/data/sport-type-dto';
 import { ImageUploadField } from './image-upload-field';
+import { uploadToCloudinary } from '@/lib/client/cloudinary-upload';
 
 interface EditCourtDialogProps {
   court: CourtDTO;
@@ -54,7 +55,7 @@ export function EditCourtDialog({
 }: EditCourtDialogProps) {
   const [mapOpen, setMapOpen] = useState(false);
 
-  const { handleSubmit, control, watch, setError, setValue, formState } =
+  const { handleSubmit, control, watch, setError, formState } =
     useForm<CourtFormData>({
       resolver: zodResolver(courtFormSchema),
       defaultValues: {
@@ -63,7 +64,7 @@ export function EditCourtDialog({
         venueUuid: court.venueUuid,
         description: court.description,
         pricePerHour: court.pricePerHour.toString(),
-        images: JSON.stringify(court.images),
+        images: '',
         amenities: court.amenities.join(', '),
         rules: court.rules.join(', '),
         location: court.location,
@@ -78,8 +79,27 @@ export function EditCourtDialog({
   const parsedLng = parseFloat(watchedLng ?? '');
   const hasCoords = !isNaN(parsedLat) && !isNaN(parsedLng);
 
+  // Held by ImageUploadField. Uploaded to Cloudinary on submit; the kept
+  // URLs go to `existingImages` so the server can diff and delete removed ones.
+  const [keptUrls, setKeptUrls] = useState<string[]>([]);
+  const [pendingFiles, setPendingFiles] = useState<File[]>([]);
+
   const onSubmit = handleSubmit(async (data: CourtFormData) => {
     try {
+      // Upload newly picked files to Cloudinary first.
+      const uploadedUrls: string[] = [];
+      for (const file of pendingFiles) {
+        try {
+          const url = await uploadToCloudinary(file);
+          uploadedUrls.push(url);
+        } catch (err) {
+          showErrorToast(
+            err instanceof Error ? err.message : `Failed to upload ${file.name}`
+          );
+          return;
+        }
+      }
+
       const formData = new FormData();
       Object.entries(data).forEach(([key, value]) => {
         if (value !== undefined) formData.set(key, value);
@@ -88,6 +108,10 @@ export function EditCourtDialog({
         const selectedVenue = venues.find((v) => v.uuid === data.venueUuid);
         if (selectedVenue) formData.set('location', selectedVenue.address);
       }
+      keptUrls.forEach((url: string) => {
+        formData.append('existingImages', url);
+      });
+      formData.set('images', JSON.stringify(uploadedUrls));
 
       const result = await updateCourt(court.uuid, formData);
 
@@ -285,10 +309,9 @@ export function EditCourtDialog({
               name="images"
               defaultUrls={court.images}
               maxFiles={8}
-              onChange={(kept, newUrls) => {
-                setValue('images', JSON.stringify([...kept, ...newUrls]), {
-                  shouldDirty: true,
-                });
+              onChange={(nextKept, nextFiles) => {
+                setKeptUrls(nextKept);
+                setPendingFiles(nextFiles);
               }}
             />
           </Field>

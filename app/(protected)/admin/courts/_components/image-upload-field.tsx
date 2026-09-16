@@ -5,15 +5,18 @@ import { X, Plus } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { showErrorToast } from '@/utils/toast-utils';
 import { MAX_FILE_SIZE, MAX_FILE_SIZE_LABEL } from '@/constants/upload';
-import { uploadToCloudinary } from '@/lib/client/cloudinary-upload';
 
 interface ImageUploadFieldProps {
-  /** Hidden input name for existingImages (kept URLs). Value is JSON-stringified string[]. */
   name: string;
   defaultUrls?: string[];
   maxFiles?: number;
-  /** Called with (keptUrls, newUrls) whenever the selection changes. Parent merges into form data. */
-  onChange?: (keptUrls: string[], newUrls: string[]) => void;
+  /**
+   * Called with (keptUrls, newFiles) whenever the selection changes.
+   * - keptUrls: existing URLs that have NOT been removed (string[]).
+   * - newFiles: newly picked files, NOT yet uploaded (File[]).
+   * The parent uploads newFiles to Cloudinary at form submit time.
+   */
+  onChange?: (keptUrls: string[], newFiles: File[]) => void;
 }
 
 export function ImageUploadField({
@@ -22,35 +25,55 @@ export function ImageUploadField({
   maxFiles = 8,
   onChange,
 }: ImageUploadFieldProps) {
-  const [existingUrls, setExistingUrls] = useState<string[]>(defaultUrls);
-  const [newUrls, setNewUrls] = useState<string[]>([]);
-  const [uploading, setUploading] = useState(false);
-
-  // Mirror the latest onChange without making it a useEffect dep — parents
-  // typically pass a fresh closure on every render. Reading it through a ref
-  // keeps the effect firing only when the URL lists actually change.
-  const onChangeRef = useRef(onChange);
-  onChangeRef.current = onChange;
-
-  useEffect(() => {
-    onChangeRef.current?.(existingUrls, newUrls);
-  }, [existingUrls, newUrls]);
-
+  const [existingUrls] = useState<string[]>(defaultUrls);
+  const [removedUrls, setRemovedUrls] = useState<string[]>([]);
+  const [newFiles, setNewFiles] = useState<File[]>([]);
+  const [newFilePreviews, setNewFilePreviews] = useState<string[]>([]);
   const fileInputRef = useRef<HTMLInputElement>(null);
 
+  // Mirror onChange without putting it in the effect dep array — parents
+  // typically pass a fresh closure each render. Update via effect so the
+  // assignment happens after commit, not during render.
+  const onChangeRef = useRef(onChange);
+  useEffect(() => {
+    onChangeRef.current = onChange;
+  });
+
+  // Notify parent whenever the kept/new lists change.
+  useEffect(() => {
+    const kept = existingUrls.filter((u) => !removedUrls.includes(u));
+    onChangeRef.current?.(kept, newFiles);
+  }, [existingUrls, removedUrls, newFiles]);
+
+  // Revoke Blob URLs on unmount so we don't leak memory.
+  useEffect(() => {
+    return () => {
+      newFilePreviews.forEach((url) => URL.revokeObjectURL(url));
+    };
+    // Only on unmount — we manage per-file revocation in removeNew.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  const keptUrls = existingUrls.filter((u) => !removedUrls.includes(u));
+
   const removeExisting = (url: string) => {
-    setExistingUrls((prev) => prev.filter((u) => u !== url));
+    setRemovedUrls((prev) => (prev.includes(url) ? prev : [...prev, url]));
   };
 
-  const removeNew = (url: string) => {
-    setNewUrls((prev) => prev.filter((u) => u !== url));
+  const removeNew = (index: number) => {
+    setNewFiles((prev) => prev.filter((_, i) => i !== index));
+    setNewFilePreviews((prev) => {
+      const removed = prev[index];
+      if (removed) URL.revokeObjectURL(removed);
+      return prev.filter((_, i) => i !== index);
+    });
   };
 
-  const handleFileChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
+  const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const files = Array.from(e.target.files ?? []);
     if (files.length === 0) return;
 
-    const totalAfter = existingUrls.length + newUrls.length + files.length;
+    const totalAfter = keptUrls.length + newFiles.length + files.length;
     if (totalAfter > maxFiles) {
       showErrorToast(`Maximum ${maxFiles} images allowed.`);
       e.target.value = '';
@@ -73,22 +96,9 @@ export function ImageUploadField({
     invalid.forEach((msg) => showErrorToast(msg));
 
     if (valid.length > 0) {
-      setUploading(true);
-      const uploaded: string[] = [];
-      for (const file of valid) {
-        try {
-          const url = await uploadToCloudinary(file);
-          uploaded.push(url);
-        } catch (err) {
-          showErrorToast(
-            err instanceof Error ? err.message : `Failed to upload ${file.name}`
-          );
-        }
-      }
-      if (uploaded.length > 0) {
-        setNewUrls((prev) => [...prev, ...uploaded]);
-      }
-      setUploading(false);
+      const previews = valid.map((file) => URL.createObjectURL(file));
+      setNewFiles((prev) => [...prev, ...valid]);
+      setNewFilePreviews((prev) => [...prev, ...previews]);
     }
 
     e.target.value = '';
@@ -98,7 +108,7 @@ export function ImageUploadField({
     fileInputRef.current?.click();
   };
 
-  const totalCount = existingUrls.length + newUrls.length;
+  const totalCount = keptUrls.length + newFiles.length;
   const atMax = totalCount >= maxFiles;
 
   return (
@@ -109,10 +119,10 @@ export function ImageUploadField({
           variant="outline"
           size="sm"
           onClick={triggerPick}
-          disabled={atMax || uploading}
+          disabled={atMax}
         >
           <Plus className="size-4 mr-1" />
-          {uploading ? 'Uploading…' : 'Add Images'}
+          Add Images
         </Button>
         <span className="text-xs text-muted-foreground">
           {totalCount} / {maxFiles} images
@@ -129,9 +139,9 @@ export function ImageUploadField({
         onChange={handleFileChange}
       />
 
-      {existingUrls.length > 0 && (
+      {keptUrls.length > 0 && (
         <div className="flex flex-wrap gap-2">
-          {existingUrls.map((url) => (
+          {keptUrls.map((url) => (
             <div
               key={url}
               className="relative group w-20 h-20 rounded-lg overflow-hidden border bg-muted"
@@ -157,9 +167,9 @@ export function ImageUploadField({
         </div>
       )}
 
-      {newUrls.length > 0 && (
+      {newFiles.length > 0 && (
         <div className="flex flex-wrap gap-2">
-          {newUrls.map((url) => (
+          {newFilePreviews.map((url, idx) => (
             <div
               key={url}
               className="relative group w-20 h-20 rounded-lg overflow-hidden border bg-muted"
@@ -167,7 +177,7 @@ export function ImageUploadField({
               <img src={url} alt="" className="w-full h-full object-cover" />
               <button
                 type="button"
-                onClick={() => removeNew(url)}
+                onClick={() => removeNew(idx)}
                 className="absolute top-0.5 right-0.5 rounded-full bg-black/60 text-white p-0.5 opacity-0 group-hover:opacity-100 transition-opacity"
                 aria-label="Remove image"
               >
@@ -180,7 +190,7 @@ export function ImageUploadField({
 
       {totalCount === 0 && (
         <p className="text-xs text-muted-foreground">
-          No images yet. Click &ldquo;Add Images&rdquo; to upload.
+          No images yet. Click &ldquo;Add Images&rdquo; to pick files.
         </p>
       )}
     </div>

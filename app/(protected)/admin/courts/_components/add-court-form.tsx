@@ -1,5 +1,6 @@
 ﻿'use client';
 
+import { useState } from 'react';
 import { useForm, Controller } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { addCourt } from '@/actions/court-actions';
@@ -24,6 +25,7 @@ import { Loader2 } from 'lucide-react';
 import type { VenueOption } from '@/data/venue-dto';
 import type { SportTypeOption } from '@/data/sport-type-dto';
 import { ImageUploadField } from './image-upload-field';
+import { uploadToCloudinary } from '@/lib/client/cloudinary-upload';
 
 interface AddCourtFormProps {
   venues: VenueOption[];
@@ -36,8 +38,8 @@ export function AddCourtForm({
   sportTypes,
   onSuccess,
 }: AddCourtFormProps) {
-  const { handleSubmit, control, setError, setValue, formState } =
-    useForm<CourtFormData>({
+  const { handleSubmit, control, setError, formState } = useForm<CourtFormData>(
+    {
       resolver: zodResolver(courtFormSchema),
       defaultValues: {
         name: 'Court 1 - Basketball',
@@ -50,12 +52,29 @@ export function AddCourtForm({
         rules: 'No food, No smoking, Wear athletic shoes',
         location: '',
       },
-    });
+    }
+  );
+
+  // Files picked in ImageUploadField. Uploaded to Cloudinary on submit.
+  const [pendingFiles, setPendingFiles] = useState<File[]>([]);
 
   const onSubmit = handleSubmit(async (data: CourtFormData) => {
     try {
+      // Upload picked files to Cloudinary first.
+      const uploadedUrls: string[] = [];
+      for (const file of pendingFiles) {
+        try {
+          const url = await uploadToCloudinary(file);
+          uploadedUrls.push(url);
+        } catch (err) {
+          showErrorToast(
+            err instanceof Error ? err.message : `Failed to upload ${file.name}`
+          );
+          return;
+        }
+      }
+
       const formData = new FormData();
-      // Set non-image fields
       Object.entries(data).forEach(([key, value]) => {
         if (value !== undefined) formData.set(key, value);
       });
@@ -64,6 +83,7 @@ export function AddCourtForm({
         const selectedVenue = venues.find((v) => v.uuid === data.venueUuid);
         if (selectedVenue) formData.set('location', selectedVenue.address);
       }
+      formData.set('images', JSON.stringify(uploadedUrls));
 
       const result = await addCourt(formData);
 
@@ -246,10 +266,8 @@ export function AddCourtForm({
         <ImageUploadField
           name="images"
           maxFiles={8}
-          onChange={(kept, newUrls) => {
-            setValue('images', JSON.stringify([...kept, ...newUrls]), {
-              shouldDirty: true,
-            });
+          onChange={(_kept, newFiles) => {
+            setPendingFiles(newFiles);
           }}
         />
       </Field>
