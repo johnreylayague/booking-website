@@ -12,3 +12,8 @@ export const MAX_FILE_SIZE = 5 * 1024 * 1024;
 
 /** Human-readable form of `MAX_FILE_SIZE`, for error messages. */
 export const MAX_FILE_SIZE_LABEL = '5 MB';
+
+/** Builds the Cloudinary upload URL for the given cloud name. */
+export function cloudinaryUploadUrl(cloudName: string): string {
+  return `https://api.cloudinary.com/v1_1/${cloudName}/image/upload`;
+}

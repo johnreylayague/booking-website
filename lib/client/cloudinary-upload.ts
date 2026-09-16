@@ -1,3 +1,5 @@
+import { cloudinaryUploadUrl } from '@/constants/upload';
+
 export type CloudinarySignature = {
   cloudName: string;
   apiKey: string;
@@ -36,7 +38,7 @@ export async function uploadToCloudinary(file: File): Promise<string> {
   form.append('folder', sig.folder);
   form.append('upload_preset', sig.uploadPreset);
 
-  const url = `https://api.cloudinary.com/v1_1/${sig.cloudName}/image/upload`;
+  const url = cloudinaryUploadUrl(sig.cloudName);
   const res = await fetch(url, { method: 'POST', body: form });
 
   if (!res.ok) {
