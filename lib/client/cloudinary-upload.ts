@@ -8,7 +8,7 @@ export type CloudinarySignature = {
 };
 
 async function fetchSignature(): Promise<CloudinarySignature> {
-  const res = await fetch('/api/cloudinary/sign', { credentials: 'include' });
+  const res = await fetch('/api/cloudinary/sign');
   if (!res.ok) {
     if (res.status === 401) {
       throw new Error('You must be signed in to upload.');
