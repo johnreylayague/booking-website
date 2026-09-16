@@ -16,8 +16,6 @@ cloudinary.config({
   secure: true,
 });
 
-const FOLDER = 'courts';
-
 /**
  * Deletes a file from Cloudinary given its CDN URL.
  * Swallows 404 (already gone) silently.
