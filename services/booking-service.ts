@@ -5,7 +5,7 @@ import {
   getDayOfWeekPht,
   isPastHour,
 } from '@/utils/operating-hours-pht';
-import { todayYmdPht, nowPht } from '@/utils/date-format';
+import { todayYmdPht, nowPht, formatPeso } from '@/utils/date-format';
 import { logBlock } from '@/utils/log';
 import { TZDate } from '@date-fns/tz';
 import { TIME_ZONE } from '@/constants/timezone';
@@ -774,37 +774,35 @@ export async function createBookingForUser(data: {
     // failures (logs + returns), so a Gmail outage cannot fail the
     // booking from the UI's perspective.
     let emailSent = false;
-    {
-      const emailBooking = await findLatestBookingForEmail(profileId);
-      if (emailBooking?.userEmail) {
-        const startH = emailBooking.startTime.getUTCHours();
-        const endH =
-          emailBooking.endTime.getUTCHours() === 0
-            ? 24
-            : emailBooking.endTime.getUTCHours();
-        const startTime = `${String(startH).padStart(2, '0')}:00`;
-        const endTime = `${String(endH).padStart(2, '0')}:00`;
-        const durationHours = endH - startH;
-        try {
-          await sendMail({
-            to: emailBooking.userEmail,
-            subject: `Booking confirmed — ${emailBooking.referenceNumber}`,
-            html: renderBookingConfirmationEmail({
-              referenceNumber: emailBooking.referenceNumber,
-              fullName: emailBooking.userName ?? 'Customer',
-              courtName: emailBooking.courtName,
-              venueName: emailBooking.venueName,
-              dateLabel: format(emailBooking.date, 'MMM d, yyyy'),
-              startTime,
-              endTime,
-              durationHours,
-              totalLabel: `₱${emailBooking.total.toLocaleString('en-PH')}`,
-            }),
-          });
-          emailSent = true;
-        } catch (err) {
-          console.error('[booking-email] failed to send confirmation:', err);
-        }
+    const emailBooking = await findLatestBookingForEmail(profileId);
+    if (emailBooking?.userEmail) {
+      const startH = emailBooking.startTime.getUTCHours();
+      const endH =
+        emailBooking.endTime.getUTCHours() === 0
+          ? 24
+          : emailBooking.endTime.getUTCHours();
+      const startTime = `${String(startH).padStart(2, '0')}:00`;
+      const endTime = `${String(endH).padStart(2, '0')}:00`;
+      const durationHours = endH - startH;
+      try {
+        await sendMail({
+          to: emailBooking.userEmail,
+          subject: `Booking confirmed — ${emailBooking.referenceNumber}`,
+          html: renderBookingConfirmationEmail({
+            referenceNumber: emailBooking.referenceNumber,
+            fullName: emailBooking.userName ?? 'Customer',
+            courtName: emailBooking.courtName,
+            venueName: emailBooking.venueName,
+            dateLabel: format(emailBooking.date, 'MMM d, yyyy'),
+            startTime,
+            endTime,
+            durationHours,
+            totalLabel: formatPeso(emailBooking.total),
+          }),
+        });
+        emailSent = true;
+      } catch (err) {
+        console.error('[booking-email] failed to send confirmation:', err);
       }
     }
 
