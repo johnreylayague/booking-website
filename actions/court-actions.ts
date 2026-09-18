@@ -20,7 +20,7 @@ import {
 import { requirePermission } from '@/services/permission-service';
 import { AUTH_PERMISSIONS } from '@/constants/auth-permissions';
 import { ActionResult } from '@/utils/action-result';
-import { deleteFile } from '@/services/upload';
+import { deleteFile } from '@/services/cloudinary-upload-server-service';
 import { ROUTES } from '@/constants/routes-paths';
 
 export async function addCourt(formData: FormData): Promise<CourtFormState> {
@@ -216,9 +216,7 @@ export async function updateCourt(
     (u: string) => !images.includes(u)
   );
   if (currentImages.length > 0) {
-    await Promise.all(
-      currentImages.map((u: string) => deleteFile(u).catch(() => {}))
-    );
+    await Promise.all(currentImages.map((u: string) => deleteFile(u)));
   }
   if (images.length > 8) {
     return {
@@ -274,7 +272,7 @@ export async function deleteCourt(
     if (court.type !== ActionResult.SUCCESS) return court;
 
     const urls = parseJsonStringArray(court.data?.images);
-    await Promise.all(urls.map((u: string) => deleteFile(u).catch(() => {})));
+    await Promise.all(urls.map((u: string) => deleteFile(u)));
 
     const deleteResult = await deleteCourtForAdmin(courtUuid);
     if (deleteResult.type !== ActionResult.SUCCESS) return deleteResult;

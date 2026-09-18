@@ -32,7 +32,7 @@ import type { CourtDTO } from '@/data/court-dto';
 import type { VenueOption } from '@/data/venue-dto';
 import type { SportTypeOption } from '@/data/sport-type-dto';
 import { ImageUploadField } from './image-upload-field';
-import { uploadToCloudinary } from '@/services/cloudinary-upload-service';
+import { uploadToCloudinary } from '@/services/cloudinary-upload-client-service';
 
 interface EditCourtDialogProps {
   court: CourtDTO;
