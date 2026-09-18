@@ -193,6 +193,10 @@ export function ImageUploadField({
           No images yet. Click &ldquo;Add Images&rdquo; to pick files.
         </p>
       )}
+      <p className="text-xs text-muted-foreground">
+        JPEG, PNG, WEBP only. Max {MAX_FILE_SIZE_LABEL} per file. Up to{' '}
+        {maxFiles} images.
+      </p>
     </div>
   );
 }

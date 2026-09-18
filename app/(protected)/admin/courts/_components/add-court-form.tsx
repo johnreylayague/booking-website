@@ -25,7 +25,7 @@ import { Loader2 } from 'lucide-react';
 import type { VenueOption } from '@/data/venue-dto';
 import type { SportTypeOption } from '@/data/sport-type-dto';
 import { ImageUploadField } from './image-upload-field';
-import { uploadToCloudinary } from '@/lib/client/cloudinary-upload';
+import { uploadToCloudinary } from '@/services/cloudinary-upload-service';
 
 interface AddCourtFormProps {
   venues: VenueOption[];
@@ -63,15 +63,12 @@ export function AddCourtForm({
       // Upload picked files to Cloudinary first.
       const uploadedUrls: string[] = [];
       for (const file of pendingFiles) {
-        try {
-          const url = await uploadToCloudinary(file);
-          uploadedUrls.push(url);
-        } catch (err) {
-          showErrorToast(
-            err instanceof Error ? err.message : `Failed to upload ${file.name}`
-          );
+        const result = await uploadToCloudinary(file);
+        if (result.type !== ActionResult.SUCCESS) {
+          showErrorToast(result.message);
           return;
         }
+        uploadedUrls.push(result.data);
       }
 
       const formData = new FormData();
