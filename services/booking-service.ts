@@ -19,7 +19,7 @@ import {
   NotFoundResult,
   UnexpectedResult,
 } from '@/utils/action-result';
-import { addDays, parseISO } from 'date-fns';
+import { addDays, format, parseISO } from 'date-fns';
 import {
   aggregateRevenueInRange,
   countAdminBookings,
@@ -34,6 +34,7 @@ import {
   findCashierBookingsForDate,
   findConfirmedBookingsForCourtDate,
   findCustomerBookingByRef,
+  findLatestBookingForEmail,
   findOperatingHoursForDay,
   findRecentBookings,
   markBookingCheckedIn,
@@ -49,7 +50,8 @@ import type { CustomerBookingDTO } from '@/data/booking-dto';
 import type { CashierFilterFacets } from '@/types/cashier';
 import { getAvailableHoursForPhtDay } from '@/data/availability-dto';
 import { requirePermission } from '@/services/permission-service';
-import { sendBookingConfirmationEmail } from '@/services/booking-email-service';
+import { sendMail } from '@/lib/mailer';
+import { renderBookingConfirmationEmail } from '@/lib/templates/booking-confirmation-email';
 import type {
   AdminBookingDetailDTO,
   CashierBookingRowDTO,
@@ -769,14 +771,49 @@ export async function createBookingForUser(data: {
     });
 
     // Fire-and-forget confirmation email. The service swallows its own
-    // failures (logs + returns void), so a Gmail outage cannot fail the
+    // failures (logs + returns), so a Gmail outage cannot fail the
     // booking from the UI's perspective.
-    await sendBookingConfirmationEmail(profileId);
+    let emailSent = false;
+    {
+      const emailBooking = await findLatestBookingForEmail(profileId);
+      if (emailBooking?.userEmail) {
+        const startH = emailBooking.startTime.getUTCHours();
+        const endH =
+          emailBooking.endTime.getUTCHours() === 0
+            ? 24
+            : emailBooking.endTime.getUTCHours();
+        const startTime = `${String(startH).padStart(2, '0')}:00`;
+        const endTime = `${String(endH).padStart(2, '0')}:00`;
+        const durationHours = endH - startH;
+        try {
+          await sendMail({
+            to: emailBooking.userEmail,
+            subject: `Booking confirmed — ${emailBooking.referenceNumber}`,
+            html: renderBookingConfirmationEmail({
+              referenceNumber: emailBooking.referenceNumber,
+              fullName: emailBooking.userName ?? 'Customer',
+              courtName: emailBooking.courtName,
+              venueName: emailBooking.venueName,
+              dateLabel: format(emailBooking.date, 'MMM d, yyyy'),
+              startTime,
+              endTime,
+              durationHours,
+              totalLabel: `₱${emailBooking.total.toLocaleString('en-PH')}`,
+            }),
+          });
+          emailSent = true;
+        } catch (err) {
+          console.error('[booking-email] failed to send confirmation:', err);
+        }
+      }
+    }
 
     return {
       type: ActionResult.SUCCESS,
-      data: { referenceNumber: booking.referenceNumber },
-      message: 'Booking created.',
+      data: { referenceNumber: booking.referenceNumber, emailSent },
+      message: emailSent
+        ? 'Booking created. Confirmation email sent.'
+        : 'Booking created.',
     };
   } catch (error) {
     return {

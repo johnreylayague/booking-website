@@ -273,6 +273,7 @@ export async function findBlockedSlotsForCourt(
  */
 export interface BookingDTO {
   referenceNumber: string;
+  emailSent: boolean;
 }
 
 export async function createBookingRecord(data: {
@@ -291,7 +292,7 @@ export async function createBookingRecord(data: {
   const booking = await prisma.booking.create({
     data: { ...data, duration: 1, status: BookingStatus.CONFIRMED },
   });
-  return { referenceNumber: booking.referenceNumber };
+  return { referenceNumber: booking.referenceNumber, emailSent: false };
 }
 
 export type CreateBookingInput = {
@@ -309,7 +310,7 @@ export type CreateBookingInput = {
 
 export async function createBooking(
   input: CreateBookingInput
-): Promise<{ referenceNumber: string }> {
+): Promise<BookingDTO> {
   try {
     const booking = await prisma.$transaction(async (tx) => {
       const existing = await tx.booking.findUnique({
@@ -338,7 +339,7 @@ export async function createBooking(
         },
       });
     });
-    return { referenceNumber: booking.referenceNumber };
+    return { referenceNumber: booking.referenceNumber, emailSent: false };
   } catch (error) {
     if (
       error instanceof PrismaClient.PrismaClientKnownRequestError &&
@@ -348,7 +349,7 @@ export async function createBooking(
         where: { idempotencyKey: input.idempotencyKey },
       });
       if (existing) {
-        return { referenceNumber: existing.referenceNumber };
+        return { referenceNumber: existing.referenceNumber, emailSent: false };
       }
     }
     throw error;
@@ -1093,4 +1094,65 @@ export async function markBookingsNoShowByIds(
     where: { id: { in: bookingIds } },
     data: { status: BookingStatus.NO_SHOW, checkedInAt: null },
   });
+}
+
+// -- Email DTOs ----------------------------------------------------------------
+
+/**
+ * Result of `data/booking-dto.ts:findLatestBookingForEmail` — the fields
+ * needed to render and send the booking-confirmation email.
+ */
+export interface BookingEmailDTO {
+  referenceNumber: string;
+  date: Date;
+  startTime: Date;
+  endTime: Date;
+  total: number;
+  courtName: string;
+  venueName: string;
+  userEmail: string | null;
+  userName: string | null;
+}
+
+/**
+ * Find the most recent booking for a profile — used by the email service to
+ * render the booking-confirmation email. Returns `null` when no booking exists.
+ */
+export async function findLatestBookingForEmail(
+  profileId: number
+): Promise<BookingEmailDTO | null> {
+  const row = await prisma.booking.findFirst({
+    where: { profileId },
+    orderBy: { createdAt: 'desc' },
+    select: {
+      referenceNumber: true,
+      date: true,
+      startTime: true,
+      endTime: true,
+      total: true,
+      court: {
+        select: {
+          name: true,
+          venue: { select: { name: true } },
+        },
+      },
+      profile: {
+        select: {
+          user: { select: { email: true, name: true } },
+        },
+      },
+    },
+  });
+  if (!row) return null;
+  return {
+    referenceNumber: row.referenceNumber,
+    date: row.date,
+    startTime: row.startTime,
+    endTime: row.endTime,
+    total: Number(row.total),
+    courtName: row.court.name,
+    venueName: row.court.venue.name,
+    userEmail: row.profile.user?.email ?? null,
+    userName: row.profile.user?.name ?? null,
+  };
 }
