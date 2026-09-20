@@ -774,7 +774,7 @@ export async function createBookingForUser(data: {
     // failures (logs + returns), so a Gmail outage cannot fail the
     // booking from the UI's perspective.
     let emailSent = false;
-    const emailBooking = await findLatestBookingForEmail(profileId);
+    const emailBooking = await findLatestBookingForEmail(profileId, booking.id);
     if (emailBooking?.userEmail) {
       const startH = emailBooking.startTime.getUTCHours();
       const endH =

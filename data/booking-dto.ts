@@ -272,28 +272,12 @@ export async function findBlockedSlotsForCourt(
  * reference number is returned to the caller after a successful insert.
  */
 export interface BookingDTO {
+  id: string;
   referenceNumber: string;
   emailSent: boolean;
 }
 
-export async function createBookingRecord(data: {
-  courtId: number;
-  profileId: number;
-  date: Date;
-  startTime: Date;
-  endTime: Date;
-  subtotal: number;
-  convenienceFee: number;
-  total: number;
-  paymentMethod: PaymentMethod;
-  referenceNumber: string;
-  idempotencyKey: string;
-}): Promise<BookingDTO> {
-  const booking = await prisma.booking.create({
-    data: { ...data, duration: 1, status: BookingStatus.CONFIRMED },
-  });
-  return { referenceNumber: booking.referenceNumber, emailSent: false };
-}
+
 
 export type CreateBookingInput = {
   profileId: number;
@@ -339,7 +323,7 @@ export async function createBooking(
         },
       });
     });
-    return { referenceNumber: booking.referenceNumber, emailSent: false };
+    return { id: booking.id, referenceNumber: booking.referenceNumber, emailSent: false };
   } catch (error) {
     if (
       error instanceof PrismaClient.PrismaClientKnownRequestError &&
@@ -349,7 +333,7 @@ export async function createBooking(
         where: { idempotencyKey: input.idempotencyKey },
       });
       if (existing) {
-        return { referenceNumber: existing.referenceNumber, emailSent: false };
+        return { id: existing.id, referenceNumber: existing.referenceNumber, emailSent: false };
       }
     }
     throw error;
@@ -1119,10 +1103,11 @@ export interface BookingEmailDTO {
  * render the booking-confirmation email. Returns `null` when no booking exists.
  */
 export async function findLatestBookingForEmail(
-  profileId: number
+  profileId: number,
+  bookingId: string
 ): Promise<BookingEmailDTO | null> {
   const row = await prisma.booking.findFirst({
-    where: { profileId },
+    where: { profileId, id: bookingId },
     orderBy: { createdAt: 'desc' },
     select: {
       referenceNumber: true,
