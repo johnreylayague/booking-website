@@ -660,7 +660,7 @@ export async function getCashierBookingsPageData(params: {
 
 /** Result union for `createBookingForUser` — auth-gated booking creation. */
 export type CreateBookingResult =
-  | SuccessResult<BookingDTO>
+  | SuccessResult<{ referenceNumber: string; emailSent: boolean }>
   | UnauthorizedResult
   | ForbiddenResult
   | NotFoundResult
