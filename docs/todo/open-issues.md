@@ -113,6 +113,7 @@ Pending tasks translated and consolidated from `todo.txt`. Each item lists the p
 - UI message: `A confirmation receipt has been sent to your email.`
 - No email is sent
 - Wire up the email service
+- **Status**: ✅ Done
 
 ## 18. Replace wildcard `*` permissions with specific permission keys
 
@@ -130,6 +131,8 @@ Pending tasks translated and consolidated from `todo.txt`. Each item lists the p
 - **Branch**: `fix/court-download-size-error`
 - Display a user-facing error when the download exceeds the MB size limit
 - Note: distinct from #8 (which is upload body size, not download response size)
+- **Status**: ✅ Done
+
 
 ---
 
