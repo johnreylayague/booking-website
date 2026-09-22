@@ -1,0 +1,44 @@
+{
+  "typecheck": {
+    "PostToolUse": [
+      {
+        "matcher": "replace_file_content|write_to_file",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "powershell -ExecutionPolicy Bypass -File \"D:\\Github\\worktrees\\booking-website-booking-confirmation-email-service\\.agents\\hooks\\post-tool-typecheck.ps1\"",
+            "timeout": 30
+          }
+        ]
+      }
+    ]
+  },
+  "lint": {
+    "PostToolUse": [
+      {
+        "matcher": "replace_file_content|write_to_file",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "powershell -ExecutionPolicy Bypass -File \"D:\\Github\\worktrees\\booking-website-booking-confirmation-email-service\\.agents\\hooks\\post-tool-lint.ps1\"",
+            "timeout": 30
+          }
+        ]
+      }
+    ]
+  },
+  "prettier": {
+    "PostToolUse": [
+      {
+        "matcher": "replace_file_content|write_to_file",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "powershell -ExecutionPolicy Bypass -File \"D:\\Github\\worktrees\\booking-website-booking-confirmation-email-service\\.agents\\hooks\\post-tool-prettier.ps1\"",
+            "timeout": 30
+          }
+        ]
+      }
+    ]
+  }
+}

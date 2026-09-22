@@ -5,7 +5,7 @@ import {
   getDayOfWeekPht,
   isPastHour,
 } from '@/utils/operating-hours-pht';
-import { todayYmdPht, nowPht } from '@/utils/date-format';
+import { todayYmdPht, nowPht, formatPeso } from '@/utils/date-format';
 import { logBlock } from '@/utils/log';
 import { TZDate } from '@date-fns/tz';
 import { TIME_ZONE } from '@/constants/timezone';
@@ -19,7 +19,7 @@ import {
   NotFoundResult,
   UnexpectedResult,
 } from '@/utils/action-result';
-import { addDays, parseISO } from 'date-fns';
+import { addDays, format, parseISO } from 'date-fns';
 import {
   aggregateRevenueInRange,
   countAdminBookings,
@@ -34,6 +34,7 @@ import {
   findCashierBookingsForDate,
   findConfirmedBookingsForCourtDate,
   findCustomerBookingByRef,
+  findLatestBookingForEmail,
   findOperatingHoursForDay,
   findRecentBookings,
   markBookingCheckedIn,
@@ -49,6 +50,8 @@ import type { CustomerBookingDTO } from '@/data/booking-dto';
 import type { CashierFilterFacets } from '@/types/cashier';
 import { getAvailableHoursForPhtDay } from '@/data/availability-dto';
 import { requirePermission } from '@/services/permission-service';
+import { sendMail } from '@/lib/mailer';
+import { renderBookingConfirmationEmail } from '@/lib/templates/booking-confirmation-email';
 import type {
   AdminBookingDetailDTO,
   CashierBookingRowDTO,
@@ -657,7 +660,7 @@ export async function getCashierBookingsPageData(params: {
 
 /** Result union for `createBookingForUser` — auth-gated booking creation. */
 export type CreateBookingResult =
-  | SuccessResult<BookingDTO>
+  | SuccessResult<{ referenceNumber: string; emailSent: boolean }>
   | UnauthorizedResult
   | ForbiddenResult
   | NotFoundResult
@@ -767,10 +770,48 @@ export async function createBookingForUser(data: {
       paymentMethod: data.paymentMethod,
     });
 
+    // Fire-and-forget confirmation email. The service swallows its own
+    // failures (logs + returns), so a Gmail outage cannot fail the
+    // booking from the UI's perspective.
+    let emailSent = false;
+    const emailBooking = await findLatestBookingForEmail(profileId, booking.id);
+    if (emailBooking?.userEmail) {
+      const startH = emailBooking.startTime.getUTCHours();
+      const endH =
+        emailBooking.endTime.getUTCHours() === 0
+          ? 24
+          : emailBooking.endTime.getUTCHours();
+      const startTime = `${String(startH).padStart(2, '0')}:00`;
+      const endTime = `${String(endH).padStart(2, '0')}:00`;
+      const durationHours = endH - startH;
+      try {
+        await sendMail({
+          to: emailBooking.userEmail,
+          subject: `Booking confirmed — ${emailBooking.referenceNumber}`,
+          html: renderBookingConfirmationEmail({
+            referenceNumber: emailBooking.referenceNumber,
+            fullName: emailBooking.userName ?? 'Customer',
+            courtName: emailBooking.courtName,
+            venueName: emailBooking.venueName,
+            dateLabel: format(emailBooking.date, 'MMM d, yyyy'),
+            startTime,
+            endTime,
+            durationHours,
+            totalLabel: formatPeso(emailBooking.total),
+          }),
+        });
+        emailSent = true;
+      } catch (err) {
+        console.error('[booking-email] failed to send confirmation:', err);
+      }
+    }
+
     return {
       type: ActionResult.SUCCESS,
-      data: { referenceNumber: booking.referenceNumber },
-      message: 'Booking created.',
+      data: { referenceNumber: booking.referenceNumber, emailSent },
+      message: emailSent
+        ? 'Booking created. Confirmation email sent.'
+        : 'Booking created.',
     };
   } catch (error) {
     return {
