@@ -74,8 +74,8 @@ himo ai chat
 --
 line 146
 services\admin-role-service.ts
+if ang admin sa role and permission page,  sa role tab mo add og new permission sa adminsitrator role admin.access e select mogawas ni na error
 
-find out this error 
 {type: 'validation', message: 'Cannot save: this system role must keep enough per… at least one administrator to manage the system.', errors: {…}}
 errors
 : 
@@ -86,3 +86,7 @@ message
 type
 : 
 "validation"
+--
+services\admin-role-service.ts
+line 144
+need e update og sabton pra asa ni
