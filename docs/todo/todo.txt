@@ -72,3 +72,17 @@ need e remove ang wild card na access dpat specific only
 --
 himo ai chat
 --
+line 146
+services\admin-role-service.ts
+
+find out this error 
+{type: 'validation', message: 'Cannot save: this system role must keep enough per… at least one administrator to manage the system.', errors: {…}}
+errors
+: 
+{}
+message
+: 
+"Cannot save: this system role must keep enough permissions for at least one administrator to manage the system."
+type
+: 
+"validation"
