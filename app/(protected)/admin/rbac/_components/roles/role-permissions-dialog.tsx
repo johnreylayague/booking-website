@@ -11,12 +11,14 @@ interface RolePermissionsDialogProps {
   role: RoleListDTO;
   selectedPermissionIds: number[];
   permissionsLookup: PermissionOption[];
+  onPermissionsUpdated: () => Promise<void>;
 }
 
 export function RolePermissionsDialog({
   role,
   selectedPermissionIds,
   permissionsLookup,
+  onPermissionsUpdated,
 }: RolePermissionsDialogProps) {
   const items: AssignmentItem[] = permissionsLookup.map((p) => {
     return {
@@ -34,6 +36,7 @@ export function RolePermissionsDialog({
       items={items}
       searchPlaceholder="Search permissions…"
       description="Toggle the permissions this role grants. Reserved system keys cannot be removed from system roles."
+      onPermissionsUpdated={onPermissionsUpdated}
       trigger={
         <button
           type="button"

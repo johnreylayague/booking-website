@@ -38,6 +38,11 @@ export function RoleActionsCell({
     number[] | null
   >(null);
 
+  const refreshPermissions = async () => {
+    const detail = await fetchRoleDetailAction(role.id);
+    setSelectedPermissionIds(detail?.permissionIds ?? []);
+  };
+
   useEffect(() => {
     let cancelled = false;
     fetchRoleDetailAction(role.id).then((detail) => {
@@ -57,6 +62,7 @@ export function RoleActionsCell({
           role={role}
           selectedPermissionIds={selectedPermissionIds}
           permissionsLookup={permissionsLookup}
+          onPermissionsUpdated={refreshPermissions}
         />
       )}
       {capabilities.canDelete && (
