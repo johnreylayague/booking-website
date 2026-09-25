@@ -100,6 +100,7 @@ Pending tasks translated and consolidated from `todo.txt`. Each item lists the p
 - After updating a permission key, the UI does not show the new value
 - Requires a manual page refresh to see the change
 - Fix: live update or auto-refresh after save
+- **Status**: ✅ Done
 
 ## 16. Sweep stale checked-in bookings on `/customer/bookings` like cashier does
 
@@ -132,7 +133,6 @@ Pending tasks translated and consolidated from `todo.txt`. Each item lists the p
 - Display a user-facing error when the download exceeds the MB size limit
 - Note: distinct from #8 (which is upload body size, not download response size)
 - **Status**: ✅ Done
-
 
 ---
 
