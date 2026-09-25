@@ -18,7 +18,6 @@ import {
   CheckboxAssignmentList,
   type AssignmentItem,
 } from './checkbox-assignment-list';
-
 interface AssignmentDialogProps {
   trigger: React.ReactElement;
   title: string;
@@ -34,6 +33,7 @@ interface AssignmentDialogProps {
    * Returns a RbacFormState for success/error handling.
    */
   onSave: (selectedIds: (number | string)[]) => Promise<RbacFormState>;
+  onPermissionsUpdated: () => Promise<void>;
 }
 
 /**
@@ -48,6 +48,7 @@ export function AssignmentDialog({
   searchPlaceholder,
   description,
   onSave,
+  onPermissionsUpdated,
 }: AssignmentDialogProps) {
   const [open, setOpen] = useState(false);
   const [selected, setSelected] = useState<(number | string)[]>(selectedIds);
@@ -65,6 +66,7 @@ export function AssignmentDialog({
         if (result.type === ActionResult.SUCCESS) {
           showSuccessToast(result.message ?? 'Saved successfully.');
           setOpen(false);
+          await onPermissionsUpdated();
           return;
         }
         if (result.type === ActionResult.VALIDATION) {
