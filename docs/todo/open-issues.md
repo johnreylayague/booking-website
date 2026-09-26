@@ -134,6 +134,12 @@ Pending tasks translated and consolidated from `todo.txt`. Each item lists the p
 - Note: distinct from #8 (which is upload body size, not download response size)
 - **Status**: ✅ Done
 
+## 21. /cashier/pos walkin booking payment pag input og time 23:00 – 00:00, dli ma tag as booked, og sa /cashier/bookings d ma checkin bisan within sa time range ra 11:37 ako current time
+
+- **Branch**: `tbd`
+- tbd
+
+
 ---
 
 ## Suggested priority order
