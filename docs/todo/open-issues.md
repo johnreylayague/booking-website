@@ -107,6 +107,7 @@ Pending tasks translated and consolidated from `todo.txt`. Each item lists the p
 - **Branch**: `fix/sweep-stale-checked-in-bookings`
 - Once checked in, time is consumed but the booking stays forever
 - Should match `/cashier/bookings` behavior with stale-booking sweep / auto-refresh
+- **Status**: ✅ Done
 
 ## 17. Wire up email service so booking confirmation receipt is actually delivered
 
