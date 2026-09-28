@@ -33,7 +33,7 @@ interface AssignmentDialogProps {
    * Returns a RbacFormState for success/error handling.
    */
   onSave: (selectedIds: (number | string)[]) => Promise<RbacFormState>;
-  onPermissionsUpdated: () => Promise<void>;
+  onPermissionsUpdated?: () => Promise<void>;
 }
 
 /**
@@ -66,7 +66,7 @@ export function AssignmentDialog({
         if (result.type === ActionResult.SUCCESS) {
           showSuccessToast(result.message ?? 'Saved successfully.');
           setOpen(false);
-          await onPermissionsUpdated();
+          await onPermissionsUpdated?.();
           return;
         }
         if (result.type === ActionResult.VALIDATION) {
