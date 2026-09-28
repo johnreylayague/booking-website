@@ -67,34 +67,26 @@ Pending tasks translated and consolidated from `todo.txt`. Each item lists the p
 - Change ref to `ONLINE` or `WALKIN` so it's readable
 - Example ref: `CA-2026-000001`
 
-## 11. Fix logout redirect so expired sessions route to role landing, not back to the page
-
-- **Branch**: `fix/logout-redirect-on-session-expiry`
-- Logging out from this page does not redirect properly
-- Session expired screen appears without proper handling
-- Should redirect to customer home, not back to this page
-- Check other pages for the same logout behavior
-
-## 12. Decide whether admin keeps its own bookings view or reuses cashier's
+## 11. Decide whether admin keeps its own bookings view or reuses cashier's
 
 - **Branch**: `chore/decide-admin-bookings-view`
 - Admin already has dashboard + bookings
 - Cashier also has bookings
 - Decide: keep admin view or remove and rely on cashier
 
-## 13. Add group filter to admin page list to show which group each page belongs to
+## 12. Add group filter to admin page list to show which group each page belongs to
 
 - **Branch**: `feat/admin-pages-group-filter`
 - Add a filter showing which group a page belongs to
 
-## 14. Restore customer group's access to its own customer pages after RBAC change
+## 13. Restore customer group's access to its own customer pages after RBAC change
 
 - **Branch**: `fix/restore-customer-rbac-access`
 - Removed customer group's access to admin pages
 - Customer account can no longer access its own pages
 - Fix: customer group must still reach its own customer pages
 
-## 15. Auto-refresh RBAC permission key after save so UI reflects the new value
+## 14. Auto-refresh RBAC permission key after save so UI reflects the new value
 
 - **Branch**: `fix/rbac-permission-key-auto-refresh`
 - After updating a permission key, the UI does not show the new value
@@ -102,14 +94,14 @@ Pending tasks translated and consolidated from `todo.txt`. Each item lists the p
 - Fix: live update or auto-refresh after save
 - **Status**: ✅ Done
 
-## 16. Sweep stale checked-in bookings on `/customer/bookings` like cashier does
+## 15. Sweep stale checked-in bookings on `/customer/bookings` like cashier does
 
 - **Branch**: `fix/sweep-stale-checked-in-bookings`
 - Once checked in, time is consumed but the booking stays forever
 - Should match `/cashier/bookings` behavior with stale-booking sweep / auto-refresh
 - **Status**: ✅ Done
 
-## 17. Wire up email service so booking confirmation receipt is actually delivered
+## 16. Wire up email service so booking confirmation receipt is actually delivered
 
 - **Branch**: `feat/booking-confirmation-email-service`
 - UI message: `A confirmation receipt has been sent to your email.`
@@ -117,30 +109,30 @@ Pending tasks translated and consolidated from `todo.txt`. Each item lists the p
 - Wire up the email service
 - **Status**: ✅ Done
 
-## 18. Replace wildcard `*` permissions with specific permission keys
+## 17. Replace wildcard `*` permissions with specific permission keys
 
 - **Branch**: `refactor/replace-wildcard-permissions`
 - Remove all `*` wildcard permissions
 - Use specific permissions only
 
-## 19. Build in-app AI chat feature
+## 18. Build in-app AI chat feature
 
 - **Branch**: `feat/in-app-ai-chat`
 - New feature: in-app AI chat
 
-## 20. Show download size limit error on court page
+## 19. Show download size limit error on court page
 
 - **Branch**: `fix/court-download-size-error`
 - Display a user-facing error when the download exceeds the MB size limit
 - Note: distinct from #8 (which is upload body size, not download response size)
 - **Status**: ✅ Done
 
-## 21. /cashier/pos walkin booking payment pag input og time 23:00 – 00:00, dli ma tag as booked, og sa /cashier/bookings d ma checkin bisan within sa time range ra 11:37 ako current time
+## 20. /cashier/pos walkin booking payment pag input og time 23:00 – 00:00, dli ma tag as booked, og sa /cashier/bookings d ma checkin bisan within sa time range ra 11:37 ako current time
 
 - **Branch**: `tbd`
 - tbd
 
-## 22. Restrict login portals by user type (prevent cross-portal login)
+## 21. Restrict login portals by user type (prevent cross-portal login)
 
 - **Branch**: `fix/restrict-login-roles`
 - **Pages/Routes**: `/auth/admin/login`, `/auth/cashier/login`, `/auth/customer`
@@ -151,6 +143,13 @@ Pending tasks translated and consolidated from `todo.txt`. Each item lists the p
   - `/auth/customer` allows only customer accounts.
 - Prevent cross-portal login with a clear error message when a mismatched role attempts to sign in.
 
+## 22. Redirect to public route on customer bookings logout
+
+- **Branch**: `fix/customer-logout-redirect`
+- **Pages/Routes**: `/customer/bookings`
+- **Problem**: Clicking logout while on `/customer/bookings` leaves the user on the private route instead of redirecting to a public route, resulting in an unhandled "Session Expired" error screen.
+- **Expected**: Invalidate session and immediately redirect to a public route (e.g. `/` or `/auth/customer`) without displaying a session-expired error.
+
 ---
 
 ## Suggested priority order
@@ -158,11 +157,9 @@ Pending tasks translated and consolidated from `todo.txt`. Each item lists the p
 | Priority | Item                              | Reason                                                  |
 | -------- | --------------------------------- | ------------------------------------------------------- |
 | High     | #6                                | Data loss bug — venue delete cascades                   |
-| High     | #17                               | User-facing lie about email delivery                    |
-| High     | #11                               | Logout / session flow breaks user experience            |
-| High     | #16                               | Stale bookings accumulate                               |
-| Medium   | #1, #18, #22                      | Security — wildcard permissions & portal user isolation |
-| Medium   | #14                               | RBAC regression blocking customer access                |
-| Medium   | #15                               | Admin workflow friction                                 |
+| High     | #20                               | POS booking status & check-in time range bug            |
+| High     | #22                               | Logout / session flow breaks user experience            |
+| Medium   | #1, #17, #21                      | Security — wildcard permissions & portal user isolation |
+| Medium   | #13                               | RBAC regression blocking customer access                |
 | Medium   | #4, #9, #10                       | UX polish                                               |
-| Low      | #2, #3, #5, #7, #8, #12, #13, #19 | Cleanup / features                                      |
+| Low      | #2, #3, #5, #7, #8, #11, #12, #18 | Cleanup / features                                      |
