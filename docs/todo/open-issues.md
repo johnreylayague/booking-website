@@ -127,10 +127,19 @@ Pending tasks translated and consolidated from `todo.txt`. Each item lists the p
 - Note: distinct from #8 (which is upload body size, not download response size)
 - **Status**: ✅ Done
 
-## 20. /cashier/pos walkin booking payment pag input og time 23:00 – 00:00, dli ma tag as booked, og sa /cashier/bookings d ma checkin bisan within sa time range ra 11:37 ako current time
+## 20. Fix walk-in booking status and check-in eligibility for midnight slots (23:00 – 00:00)
 
-- **Branch**: `tbd`
-- tbd
+- **Branch**: `fix/midnight-booking-checkin`
+- **Pages/Routes**: `/cashier/pos`, `/cashier/bookings`
+- **Original Report**:
+  > `/cashier/pos walkin booking payment pag input og time 23:00 – 00:00, dli ma tag as booked, og sa /cashier/bookings d ma checkin bisan within sa time range ra 11:37 ako current time`
+- **Problem**: 
+  - On `/cashier/pos`: When creating and paying for a walk-in booking with a midnight end-time (`23:00 – 00:00`), the booking is not properly tagged or marked as `Booked` after payment.
+  - On `/cashier/bookings`: The cashier cannot check in the booking even when the current time is within the active slot (e.g., at `11:37 PM` / `23:37`).
+  - *Cause*: Midnight (`00:00`) is likely evaluated as the start of the current day rather than the end of the slot / next day, causing inverted time-range checks and failing both the booking status transition and check-in range validations.
+- **Expected**:
+  - Walk-in bookings with time ranges spanning midnight (such as `23:00 – 00:00`) must correctly transition to `Booked` status upon successful payment.
+  - Cashiers must be able to check in bookings whenever the current time falls within the scheduled slot range.
 
 ## 21. Restrict login portals by user type (prevent cross-portal login)
 
