@@ -1,20 +1,17 @@
 'use client';
 
-import { useRouter } from 'next/navigation';
 import { useTransition } from 'react';
 import { LogOutIcon } from 'lucide-react';
 
 import { logout } from '@/actions/auth-actions';
+import { CASHIER_LOGIN_HREF } from '@/constants/routes';
 
 export function LogoutButton() {
-  const router = useRouter();
   const [isPending, startTransition] = useTransition();
 
   const handleLogout = () => {
     startTransition(async () => {
-      await logout();
-      router.replace('/auth/cashier/login');
-      router.refresh();
+      await logout(CASHIER_LOGIN_HREF);
     });
   };
 

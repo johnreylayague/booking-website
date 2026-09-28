@@ -1,13 +1,14 @@
 'use client';
 
 import Link from 'next/link';
-import { usePathname, useRouter } from 'next/navigation';
+import { usePathname } from 'next/navigation';
 import { useTransition } from 'react';
 import { ChevronLeftIcon, LogOutIcon, UserIcon } from 'lucide-react';
 
 import { cn } from '@/lib/utils';
 import { Badge } from '@/components/ui/badge';
 import { logout } from '@/actions/auth-actions';
+import { ADMIN_LOGIN_HREF } from '@/constants/routes';
 import { getPageIcon } from '@/utils/page-icons';
 
 interface AdminSidebarProps {
@@ -106,14 +107,11 @@ export function AdminSidebar({
 }
 
 function LogoutButton() {
-  const router = useRouter();
   const [isPending, startTransition] = useTransition();
 
   const handleLogout = () => {
     startTransition(async () => {
-      await logout();
-      router.replace('/auth/admin/login');
-      router.refresh();
+      await logout(ADMIN_LOGIN_HREF);
     });
   };
 
