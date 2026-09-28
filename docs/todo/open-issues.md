@@ -140,19 +140,29 @@ Pending tasks translated and consolidated from `todo.txt`. Each item lists the p
 - **Branch**: `tbd`
 - tbd
 
+## 22. Restrict login portals by user type (prevent cross-portal login)
+
+- **Branch**: `fix/restrict-login-roles`
+- **Pages/Routes**: `/auth/admin/login`, `/auth/cashier/login`, `/auth/customer`
+- **Problem**: Users of one role (e.g., admin, cashier, customer) can authenticate through portals intended for different user types.
+- **Expected**: Each portal must strictly validate and allow only its designated user type:
+  - `/auth/admin/login` allows only admin accounts.
+  - `/auth/cashier/login` allows only cashier accounts.
+  - `/auth/customer` allows only customer accounts.
+- Prevent cross-portal login with a clear error message when a mismatched role attempts to sign in.
 
 ---
 
 ## Suggested priority order
 
-| Priority | Item                              | Reason                                       |
-| -------- | --------------------------------- | -------------------------------------------- |
-| High     | #6                                | Data loss bug — venue delete cascades        |
-| High     | #17                               | User-facing lie about email delivery         |
-| High     | #11                               | Logout / session flow breaks user experience |
-| High     | #16                               | Stale bookings accumulate                    |
-| Medium   | #1, #18                           | Security — wildcard permissions              |
-| Medium   | #14                               | RBAC regression blocking customer access     |
-| Medium   | #15                               | Admin workflow friction                      |
-| Medium   | #4, #9, #10                       | UX polish                                    |
-| Low      | #2, #3, #5, #7, #8, #12, #13, #19 | Cleanup / features                           |
+| Priority | Item                              | Reason                                                  |
+| -------- | --------------------------------- | ------------------------------------------------------- |
+| High     | #6                                | Data loss bug — venue delete cascades                   |
+| High     | #17                               | User-facing lie about email delivery                    |
+| High     | #11                               | Logout / session flow breaks user experience            |
+| High     | #16                               | Stale bookings accumulate                               |
+| Medium   | #1, #18, #22                      | Security — wildcard permissions & portal user isolation |
+| Medium   | #14                               | RBAC regression blocking customer access                |
+| Medium   | #15                               | Admin workflow friction                                 |
+| Medium   | #4, #9, #10                       | UX polish                                               |
+| Low      | #2, #3, #5, #7, #8, #12, #13, #19 | Cleanup / features                                      |
