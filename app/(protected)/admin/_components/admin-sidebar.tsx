@@ -2,7 +2,6 @@
 
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
-import { useTransition } from 'react';
 import { ChevronLeftIcon, LogOutIcon, UserIcon } from 'lucide-react';
 
 import { cn } from '@/lib/utils';
@@ -10,6 +9,7 @@ import { Badge } from '@/components/ui/badge';
 import { logout } from '@/actions/auth-actions';
 import { ADMIN_LOGIN_HREF } from '@/constants/routes';
 import { getPageIcon } from '@/utils/page-icons';
+import { LogoutButton } from '@/components/shared/logout-button';
 
 interface AdminSidebarProps {
   /**
@@ -100,30 +100,16 @@ export function AdminSidebar({
           <ChevronLeftIcon className="size-4" />
           Back to Site
         </Link>
-        <LogoutButton />
+        <form action={logout.bind(null, ADMIN_LOGIN_HREF)}>
+          <LogoutButton
+            variant="ghost"
+            className="w-full justify-start text-muted-foreground px-3 py-2 h-auto"
+          >
+            <LogOutIcon className="size-4 mr-2" />
+            Logout
+          </LogoutButton>
+        </form>
       </div>
     </aside>
-  );
-}
-
-function LogoutButton() {
-  const [isPending, startTransition] = useTransition();
-
-  const handleLogout = () => {
-    startTransition(async () => {
-      await logout(ADMIN_LOGIN_HREF);
-    });
-  };
-
-  return (
-    <button
-      type="button"
-      onClick={handleLogout}
-      disabled={isPending}
-      className="inline-flex items-center justify-start gap-2 px-3 py-2 rounded-lg text-sm font-medium transition-colors hover:bg-muted w-full text-muted-foreground disabled:opacity-50"
-    >
-      <LogOutIcon className="size-4" />
-      {isPending ? 'Signing out…' : 'Logout'}
-    </button>
   );
 }
