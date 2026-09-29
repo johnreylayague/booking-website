@@ -35,7 +35,7 @@ export function StaffLoginForm() {
 
   const onSubmit = handleSubmit(async (data: LoginFormData) => {
     try {
-      const result = await login(data);
+      const result = await login(data, 'staff');
 
       if (result.type === ActionResult.SUCCESS) {
         router.push('/staff');

@@ -28,6 +28,12 @@ import {
 import { isAPIError } from 'better-auth/api';
 import { setupCustomerProfile } from '@/data/auth';
 import { findUserById, deleteUserById } from '@/data/auth';
+import { requirePermission } from '@/services/permission-service';
+import {
+  PORTAL_ACCESS_PERMISSIONS,
+  PORTAL_LABELS,
+  type PortalRole,
+} from '@/constants/auth-permissions';
 
 // SignupFormState — declared locally for visibility (mirrors LoginFormState pattern)
 type SignupFormState =
@@ -132,7 +138,10 @@ type LoginFormState =
   | UnauthorizedResult
   | UnexpectedResult;
 
-export async function login(data: LoginFormData): Promise<LoginFormState> {
+export async function login(
+  data: LoginFormData,
+  portal?: PortalRole
+): Promise<LoginFormState> {
   const parsed = loginSchema.safeParse(data);
 
   if (!parsed.success) {
@@ -147,6 +156,25 @@ export async function login(data: LoginFormData): Promise<LoginFormState> {
     await auth.api.signInEmail({
       body: parsed.data,
     });
+
+    if (portal) {
+      const permResult = await requirePermission(
+        PORTAL_ACCESS_PERMISSIONS[portal]
+      );
+
+      if (permResult.type !== ActionResult.SUCCESS) {
+        await auth.api.signOut({
+          headers: await headers(),
+        });
+
+        return {
+          type: ActionResult.UNAUTHORIZED,
+          data: null,
+          message: `This account does not have access to the ${PORTAL_LABELS[portal]} portal.`,
+        };
+      }
+    }
+
     return {
       type: ActionResult.SUCCESS,
       data: null,

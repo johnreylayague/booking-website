@@ -35,7 +35,7 @@ export function AdminLoginForm() {
 
   const onSubmit = handleSubmit(async (data: LoginFormData) => {
     try {
-      const result = await login(data);
+      const result = await login(data, 'admin');
 
       if (result.type === ActionResult.SUCCESS) {
         router.push('/admin');

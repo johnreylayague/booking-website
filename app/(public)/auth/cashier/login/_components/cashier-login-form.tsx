@@ -35,7 +35,7 @@ export function CashierLoginForm() {
 
   const onSubmit = handleSubmit(async (data: LoginFormData) => {
     try {
-      const result = await login(data);
+      const result = await login(data, 'cashier');
 
       if (result.type === ActionResult.SUCCESS) {
         router.push('/cashier/pos');
