@@ -1,6 +1,7 @@
 import Link from 'next/link';
 import { Button } from '@/components/ui/button';
 import { CalendarIcon } from 'lucide-react';
+import { CUSTOMER_LOGIN_HREF } from '@/constants/routes';
 
 /**
  * Navbar shown to signed-out visitors: logo, public nav links, and a
@@ -27,7 +28,7 @@ export function GuestNavbar() {
         </nav>
 
         <div className="hidden md:flex items-center gap-4">
-          <Link href="/auth/customer">
+          <Link href={CUSTOMER_LOGIN_HREF}>
             <Button size="sm">Sign In</Button>
           </Link>
         </div>
