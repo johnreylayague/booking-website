@@ -8,7 +8,7 @@ import { ChevronLeftIcon, LogOutIcon, UserIcon } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { Badge } from '@/components/ui/badge';
 import { logout } from '@/actions/auth-actions';
-import { LOGIN_ROUTES, PROTECTED_PREFIXES } from '@/constants/routes';
+import { STAFF_LOGIN_HREF } from '@/constants/routes';
 import { getPageIcon } from '@/utils/page-icons';
 
 interface StaffSidebarProps {
@@ -111,7 +111,7 @@ function LogoutButton() {
 
   const handleLogout = () => {
     startTransition(async () => {
-      await logout(LOGIN_ROUTES[PROTECTED_PREFIXES.STAFF]);
+      await logout(STAFF_LOGIN_HREF);
     });
   };
 

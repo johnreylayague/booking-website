@@ -4,9 +4,7 @@ import { ActionResult } from '@/utils/action-result';
 import { SessionExpired } from '@/components/shared/error/session-expired';
 import { AccessDenied } from '@/components/shared/error/access-denied';
 import { UnexpectedError } from '@/components/shared/error/unexpected-error';
-import { LOGIN_ROUTES } from '@/constants/routes';
-
-const STAFF_LOGIN_HREF = LOGIN_ROUTES['/staff'];
+import { STAFF_LOGIN_HREF } from '@/constants/routes';
 
 /**
  * Staff landing page.
