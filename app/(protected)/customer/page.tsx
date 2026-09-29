@@ -3,7 +3,7 @@ import { SearchIcon, UserIcon } from 'lucide-react';
 
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
-import { LOGIN_ROUTES } from '@/constants/routes';
+import { CUSTOMER_LOGIN_HREF } from '@/constants/routes';
 import { SessionExpired } from '@/components/shared/error/session-expired';
 import { AccessDenied } from '@/components/shared/error/access-denied';
 import { UnexpectedError } from '@/components/shared/error/unexpected-error';
@@ -11,11 +11,6 @@ import { getCustomerDashboardData } from '@/services/customer-dashboard-service'
 import { NextBookingCard } from './_components/next-booking-card';
 import { PendingReviewsCard } from './_components/pending-reviews-card';
 import { ActionResult } from '@/utils/action-result';
-
-// Login route for the customer prefix — typed lookup of the existing constant.
-// Resolves to `/auth/customer` (constants/routes.ts:22). Kept inline to avoid
-// importing PROTECTED_PREFIXES just for this one access.
-const CUSTOMER_LOGIN_HREF = LOGIN_ROUTES['/customer'];
 
 export default async function CustomerDashboardPage() {
   const result = await getCustomerDashboardData();

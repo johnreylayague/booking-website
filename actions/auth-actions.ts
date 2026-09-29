@@ -3,6 +3,7 @@
 import { auth } from '@/lib/auth';
 import { headers } from 'next/headers';
 import { revalidatePath } from 'next/cache';
+import { redirect } from 'next/navigation';
 import { z } from 'zod';
 import {
   SuccessResult,
@@ -196,7 +197,9 @@ export async function login(
   }
 }
 
-export async function logout(): Promise<void> {
+export async function logout(
+  redirectTo?: string | FormData
+): Promise<void> {
   try {
     await auth.api.signOut({
       headers: await headers(),
@@ -205,9 +208,18 @@ export async function logout(): Promise<void> {
     revalidatePath('/');
   } catch (error) {
     if (isAPIError(error)) {
-      return;
+      console.error('Sign out API error:', error);
+    } else {
+      console.error('Sign out error:', error);
     }
   }
+
+  const destination =
+    typeof redirectTo === 'string' && redirectTo.trim().length > 0
+      ? redirectTo
+      : '/';
+
+  redirect(destination);
 }
 
 export async function forgotPassword(

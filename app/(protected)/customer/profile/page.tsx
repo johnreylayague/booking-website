@@ -5,10 +5,9 @@ import { ActionResult } from '@/utils/action-result';
 import { UnexpectedError } from '@/components/shared/error/unexpected-error';
 import { SessionExpired } from '@/components/shared/error/session-expired';
 import { AccessDenied } from '@/components/shared/error/access-denied';
-import { LOGIN_ROUTES } from '@/constants/routes';
+import { CUSTOMER_LOGIN_HREF } from '@/constants/routes';
 
 export default async function ProfilePage() {
-  const CUSTOMER_LOGIN_HREF = LOGIN_ROUTES['/customer'];
   const result = await getCustomerProfileData();
 
   if (result.type === ActionResult.UNAUTHORIZED) {

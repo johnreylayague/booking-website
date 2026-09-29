@@ -2,12 +2,14 @@
 
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
-import { ChevronLeftIcon, UserIcon } from 'lucide-react';
+import { LogOutIcon, UserIcon } from 'lucide-react';
 
 import { cn } from '@/lib/utils';
 import { Badge } from '@/components/ui/badge';
-import { LogoutButton } from '@/app/(protected)/cashier/_components/logout-button';
+import { logout } from '@/actions/auth-actions';
+import { CASHIER_LOGIN_HREF } from '@/constants/routes';
 import { getPageIcon } from '@/utils/page-icons';
+import { LogoutButton } from '@/components/shared/logout-button';
 
 interface CashierSidebarProps {
   /**
@@ -88,14 +90,15 @@ export function CashierSidebar({
             </div>
           </div>
         )}
-        <Link
-          href="/"
-          className="inline-flex items-center justify-start gap-2 px-3 py-2 rounded-lg text-sm font-medium transition-colors hover:bg-muted w-full text-muted-foreground"
-        >
-          <ChevronLeftIcon className="size-4" />
-          Back to Site
-        </Link>
-        <LogoutButton />
+        <form action={logout.bind(null, CASHIER_LOGIN_HREF)}>
+          <LogoutButton
+            variant="ghost"
+            className="w-full justify-start text-muted-foreground px-3 py-2 h-auto"
+          >
+            <LogOutIcon className="size-4 mr-2" />
+            Logout
+          </LogoutButton>
+        </form>
       </div>
     </aside>
   );

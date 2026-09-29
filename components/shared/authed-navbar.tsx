@@ -1,6 +1,7 @@
 import Link from 'next/link';
 import { logout } from '@/actions/auth-actions';
 import { Button } from '@/components/ui/button';
+import { LogoutButton } from '@/components/shared/logout-button';
 import { CalendarIcon, UserIcon } from 'lucide-react';
 import { MobileMenuToggle } from './mobile-menu';
 import { type SessionUserDTO } from '@/data/auth';
@@ -66,9 +67,7 @@ export function AuthedNavbar({ user, pages }: AuthedNavbarProps) {
               </Button>
             </Link>
             <form action={logout}>
-              <Button variant="outline" size="sm" type="submit">
-                Logout
-              </Button>
+              <LogoutButton variant="outline" size="sm" />
             </form>
           </div>
         </div>
@@ -88,9 +87,7 @@ export function AuthedNavbar({ user, pages }: AuthedNavbarProps) {
             </Button>
           </Link>
           <form action={logout}>
-            <Button variant="outline" type="submit">
-              Logout
-            </Button>
+            <LogoutButton variant="outline" className="w-full" />
           </form>
         </MobileMenuToggle>
       </div>

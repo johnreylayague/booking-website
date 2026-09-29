@@ -7,9 +7,7 @@ import { Empty, EmptyTitle, EmptyDescription } from '@/components/ui/empty';
 import { AccessDenied } from '@/components/shared/error/access-denied';
 import { SessionExpired } from '@/components/shared/error/session-expired';
 import { UnexpectedError } from '@/components/shared/error/unexpected-error';
-import { LOGIN_ROUTES } from '@/constants/routes';
-
-const CUSTOMER_LOGIN_HREF = LOGIN_ROUTES['/customer'];
+import { CUSTOMER_LOGIN_HREF } from '@/constants/routes';
 
 export default async function BookingsPage() {
   const result = await getCustomerBookingsPageData();

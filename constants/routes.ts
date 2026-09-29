@@ -29,7 +29,9 @@ export const FORBIDDEN_PATH = '/forbidden';
  * `LOGIN_ROUTES` so pages import the href instead of re-deriving it.
  */
 export const ADMIN_LOGIN_HREF = LOGIN_ROUTES[PROTECTED_PREFIXES.ADMIN];
+export const STAFF_LOGIN_HREF = LOGIN_ROUTES[PROTECTED_PREFIXES.STAFF];
 export const CASHIER_LOGIN_HREF = LOGIN_ROUTES[PROTECTED_PREFIXES.CASHIER];
+export const CUSTOMER_LOGIN_HREF = LOGIN_ROUTES[PROTECTED_PREFIXES.CUSTOMER];
 
 /**
  * Pick the login route for the protected prefix a path falls under.

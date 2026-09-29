@@ -158,6 +158,7 @@ Pending tasks translated and consolidated from `todo.txt`. Each item lists the p
 - **Pages/Routes**: `/customer/bookings`
 - **Problem**: Clicking logout while on `/customer/bookings` leaves the user on the private route instead of redirecting to a public route, resulting in an unhandled "Session Expired" error screen.
 - **Expected**: Invalidate session and immediately redirect to a public route (e.g. `/` or `/auth/customer`) without displaying a session-expired error.
+- **Status**: ✅ Done
 
 ---
 
