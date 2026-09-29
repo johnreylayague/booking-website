@@ -151,6 +151,7 @@ Pending tasks translated and consolidated from `todo.txt`. Each item lists the p
   - `/auth/cashier/login` allows only cashier accounts.
   - `/auth/customer` allows only customer accounts.
 - Prevent cross-portal login with a clear error message when a mismatched role attempts to sign in.
+- **Status**: ✅ Done
 
 ## 22. Redirect to public route on customer bookings logout
 
