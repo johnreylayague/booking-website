@@ -38,8 +38,11 @@ export function policyError(message: string, code: string): Error {
 // `users.*` wildcards use startsWith checks.
 // ─────────────────────────────────────────────────────────────────────────────
 
-export const SYSTEM_ROLE_SLUGS = ['admin', 'super-admin', 'staff', 'customer'] as const;
-export const SYSTEM_GROUP_SLUGS = ['administrators', 'super-admins', 'staff-team', 'customers'] as const;
+import {
+  SYSTEM_ROLE_SLUGS,
+  SYSTEM_GROUP_SLUGS,
+} from '@/constants/rbac';
+export { SYSTEM_ROLE_SLUGS, SYSTEM_GROUP_SLUGS };
 
 /**
  * Reserved permission keys — system permissions defined in PERMISSIONS
