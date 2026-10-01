@@ -42,25 +42,10 @@ export const SYSTEM_ROLE_SLUGS = ['admin', 'super-admin', 'staff', 'customer'] a
 export const SYSTEM_GROUP_SLUGS = ['administrators', 'super-admins', 'staff-team', 'customers'] as const;
 
 /**
- * Reserved permission keys — these are referenced by application code
- * constants and cannot be deleted or renamed without breaking auth.
- * Use prefix checks for wildcards (`rbac.*`, `users.*`).
+ * Reserved permission keys — system permissions defined in PERMISSIONS
+ * cannot be deleted or renamed without breaking application code.
  */
-const RESERVED_PERMISSION_KEY_PREFIXES = ['rbac.', 'admin.', 'staff.', 'pages.'] as const;
-const RESERVED_PERMISSION_KEY_EXACT = [
-  'users.view',
-  'users.create',
-  'users.update',
-  'users.delete',
-  'bookings.view',
-  'bookings.create',
-  'bookings.update',
-  'bookings.delete',
-  'settings.view',
-  'settings.update',
-  'profile.view',
-  'profile.update',
-] as const;
+const SYSTEM_PERMISSION_KEYS = new Set<string>(Object.values(PERMISSIONS));
 
 export function isSystemRoleSlug(slug: string): boolean {
   return SYSTEM_ROLE_SLUGS.includes(slug as (typeof SYSTEM_ROLE_SLUGS)[number]);
@@ -71,10 +56,7 @@ export function isSystemGroupSlug(slug: string): boolean {
 }
 
 export function isSystemPermissionKey(key: string): boolean {
-  if (RESERVED_PERMISSION_KEY_EXACT.includes(key as (typeof RESERVED_PERMISSION_KEY_EXACT)[number])) {
-    return true;
-  }
-  return RESERVED_PERMISSION_KEY_PREFIXES.some((prefix) => key.startsWith(prefix));
+  return SYSTEM_PERMISSION_KEYS.has(key);
 }
 
 /**
