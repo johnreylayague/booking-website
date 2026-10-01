@@ -871,7 +871,7 @@ async function main() {
         );
       }
     },
-    { timeout: 120000 }
+    { maxWait: 30000, timeout: 120000 }
   );
 
   // 0i. Ensure operating hours rows exist for all courts × days
