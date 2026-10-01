@@ -22,27 +22,22 @@ export const PERMISSIONS = {
   USERS_CREATE: 'users.create',
   USERS_UPDATE: 'users.update',
   USERS_DELETE: 'users.delete',
-  USERS_ALL: 'users.*',
 
   BOOKINGS_VIEW: 'bookings.view',
   BOOKINGS_CREATE: 'bookings.create',
   BOOKINGS_UPDATE: 'bookings.update',
   BOOKINGS_DELETE: 'bookings.delete',
-  BOOKINGS_ALL: 'bookings.*',
 
   AVAILABILITY_VIEW: 'availability.view',
   AVAILABILITY_UPDATE: 'availability.update',
-  AVAILABILITY_ALL: 'availability.*',
 
   REPORTS_VIEW: 'reports.view',
 
   SETTINGS_VIEW: 'settings.view',
   SETTINGS_UPDATE: 'settings.update',
-  SETTINGS_ALL: 'settings.*',
 
   REVIEWS_VIEW: 'reviews.view',
   REVIEWS_CREATE: 'reviews.create',
-  REVIEWS_ALL: 'reviews.*',
 
   CUSTOMERS_VIEW: 'customers.view',
 
@@ -58,7 +53,6 @@ export const PERMISSIONS = {
   RBAC_CREATE: 'rbac.create',
   RBAC_UPDATE: 'rbac.update',
   RBAC_DELETE: 'rbac.delete',
-  RBAC_ALL: 'rbac.*',
 
   PAGES_COURTS: 'pages.courts',
   PAGES_BOOKINGS: 'pages.bookings',
@@ -66,10 +60,10 @@ export const PERMISSIONS = {
   PAGES_RBAC: 'pages.rbac',
   PAGES_VENUES: 'pages.venues',
   PAGES_SPORT_TYPES: 'pages.sport-types',
-  PAGES_ALL: 'pages.*',
   PAGES_HOME: 'pages.home',
   PAGES_ADMIN_NAMESPACE: 'pages.admin.',
   PAGES_ADMIN: 'pages.admin',
+  PAGES_ADMIN_DASHBOARD: 'pages.admin.dashboard',
   PAGES_ADMIN_VENUES: 'pages.admin.venues',
   PAGES_ADMIN_SPORT_TYPES: 'pages.admin.sport-types',
   PAGES_ADMIN_OPERATING_HOURS: 'pages.admin.operating-hours',

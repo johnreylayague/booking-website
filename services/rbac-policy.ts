@@ -46,8 +46,21 @@ export const SYSTEM_GROUP_SLUGS = ['administrators', 'super-admins', 'staff-team
  * constants and cannot be deleted or renamed without breaking auth.
  * Use prefix checks for wildcards (`rbac.*`, `users.*`).
  */
-const RESERVED_PERMISSION_KEY_PREFIXES = ['rbac.', 'admin.', 'staff.'] as const;
-const RESERVED_PERMISSION_KEY_EXACT = ['users.*', 'bookings.*', 'settings.*', 'profile.*'] as const;
+const RESERVED_PERMISSION_KEY_PREFIXES = ['rbac.', 'admin.', 'staff.', 'pages.'] as const;
+const RESERVED_PERMISSION_KEY_EXACT = [
+  'users.view',
+  'users.create',
+  'users.update',
+  'users.delete',
+  'bookings.view',
+  'bookings.create',
+  'bookings.update',
+  'bookings.delete',
+  'settings.view',
+  'settings.update',
+  'profile.view',
+  'profile.update',
+] as const;
 
 export function isSystemRoleSlug(slug: string): boolean {
   return SYSTEM_ROLE_SLUGS.includes(slug as (typeof SYSTEM_ROLE_SLUGS)[number]);
@@ -156,7 +169,7 @@ export async function computeEffectiveAccess(
   return {
     permissions,
     hasAdminAccess: hasPermission([...permissions], PERMISSIONS.ADMIN_ACCESS),
-    hasRbacManagement: hasPermission([...permissions], PERMISSIONS.RBAC_ALL),
+    hasRbacManagement: hasPermission([...permissions], PERMISSIONS.RBAC_VIEW),
   };
 }
 

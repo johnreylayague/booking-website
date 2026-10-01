@@ -337,7 +337,7 @@ export async function getAllPagesForAdmin(): Promise<
   PageDTO[] | RequirePermissionResult
 > {
   try {
-    const result = await requirePermission(PERMISSIONS.PAGES_ALL);
+    const result = await requirePermission(PERMISSIONS.PAGES_ADMIN_PAGES);
     if (result.type !== ActionResult.SUCCESS) {
       return result;
     }
@@ -363,7 +363,7 @@ export async function getPagesForAdminPage(params: {
   search?: string;
 }): Promise<PaginatedResult<PageDTO> | RequirePermissionResult> {
   try {
-    const result = await requirePermission(PERMISSIONS.PAGES_ALL);
+    const result = await requirePermission(PERMISSIONS.PAGES_ADMIN_PAGES);
     if (result.type !== ActionResult.SUCCESS) {
       return result;
     }
@@ -398,7 +398,7 @@ export async function getPageRbacCapabilities(
   userId: string
 ): Promise<GetPageRbacCapabilitiesResult> {
   try {
-    const result = await requirePermission(PERMISSIONS.RBAC_ALL);
+    const result = await requirePermission(PERMISSIONS.RBAC_VIEW);
     if (result.type !== ActionResult.SUCCESS) {
       return result;
     }

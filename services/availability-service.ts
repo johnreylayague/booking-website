@@ -39,7 +39,7 @@ export async function getCourtsForAdmin(): Promise<
   | UnexpectedResult
 > {
   try {
-    const perm = await requirePermission(PERMISSIONS.AVAILABILITY_ALL);
+    const perm = await requirePermission(PERMISSIONS.AVAILABILITY_VIEW);
     if (perm.type !== ActionResult.SUCCESS) {
       return perm;
     }
@@ -72,7 +72,7 @@ export async function getBlockedSlotsForAdmin(
   | UnexpectedResult
 > {
   try {
-    const perm = await requirePermission(PERMISSIONS.AVAILABILITY_ALL);
+    const perm = await requirePermission(PERMISSIONS.AVAILABILITY_VIEW);
     if (perm.type !== ActionResult.SUCCESS) {
       return perm;
     }
@@ -107,7 +107,7 @@ export async function createBlockedSlot(
   SuccessResult<null> | UnauthorizedResult | ForbiddenResult | UnexpectedResult
 > {
   try {
-    const result = await requirePermission(PERMISSIONS.AVAILABILITY_ALL);
+    const result = await requirePermission(PERMISSIONS.AVAILABILITY_UPDATE);
     if (result.type !== ActionResult.SUCCESS) {
       return result;
     }
@@ -142,7 +142,7 @@ export async function deleteBlockedSlot(
   SuccessResult<null> | UnauthorizedResult | ForbiddenResult | UnexpectedResult
 > {
   try {
-    const result = await requirePermission(PERMISSIONS.AVAILABILITY_ALL);
+    const result = await requirePermission(PERMISSIONS.AVAILABILITY_UPDATE);
     if (result.type !== ActionResult.SUCCESS) {
       return result;
     }

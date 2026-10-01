@@ -16,27 +16,22 @@ const PERMISSION_DEFINITIONS = [
   { resource: 'users', action: 'create', key: 'users.create' },
   { resource: 'users', action: 'update', key: 'users.update' },
   { resource: 'users', action: 'delete', key: 'users.delete' },
-  { resource: 'users', action: '*', key: 'users.*' },
   // bookings
   { resource: 'bookings', action: 'view', key: 'bookings.view' },
   { resource: 'bookings', action: 'create', key: 'bookings.create' },
   { resource: 'bookings', action: 'update', key: 'bookings.update' },
   { resource: 'bookings', action: 'delete', key: 'bookings.delete' },
-  { resource: 'bookings', action: '*', key: 'bookings.*' },
   // availability (court availability, blocked slots, operating hours)
   { resource: 'availability', action: 'view', key: 'availability.view' },
   { resource: 'availability', action: 'update', key: 'availability.update' },
-  { resource: 'availability', action: '*', key: 'availability.*' },
   // reports
   { resource: 'reports', action: 'view', key: 'reports.view' },
   // settings
   { resource: 'settings', action: 'view', key: 'settings.view' },
   { resource: 'settings', action: 'update', key: 'settings.update' },
-  { resource: 'settings', action: '*', key: 'settings.*' },
   // reviews
   { resource: 'reviews', action: 'view', key: 'reviews.view' },
   { resource: 'reviews', action: 'create', key: 'reviews.create' },
-  { resource: 'reviews', action: '*', key: 'reviews.*' },
   // customers
   { resource: 'customers', action: 'view', key: 'customers.view' },
   // profile
@@ -52,21 +47,14 @@ const PERMISSION_DEFINITIONS = [
   { resource: 'rbac', action: 'create', key: 'rbac.create' },
   { resource: 'rbac', action: 'update', key: 'rbac.update' },
   { resource: 'rbac', action: 'delete', key: 'rbac.delete' },
-  { resource: 'rbac', action: '*', key: 'rbac.*' },
-  // pages (per-page admin access — controls which admin pages a user can see)
-  { resource: 'pages', action: 'courts', key: 'pages.courts' },
-  { resource: 'pages', action: 'bookings', key: 'pages.bookings' },
-  { resource: 'pages', action: 'availability', key: 'pages.availability' },
-  { resource: 'pages', action: 'rbac', key: 'pages.rbac' },
-  { resource: 'pages', action: 'venues', key: 'pages.venues' },
-  { resource: 'pages', action: 'sport-types', key: 'pages.sport-types' },
-  { resource: 'pages', action: '*', key: 'pages.*' },
-  // pages — dedicated per-route permissions (one per page row).
-  // Wildcard `pages.*` covers all of these, so existing role grants
-  // for admin / super-admin continue to satisfy every page row.
+  // pages — per-page permissions (one per page row)
   { resource: 'pages', action: 'home', key: 'pages.home' },
   { resource: 'pages', action: 'admin', key: 'pages.admin' },
-  { resource: 'pages', action: 'admin.*', key: 'pages.admin.*' },
+  {
+    resource: 'pages',
+    action: 'admin.dashboard',
+    key: 'pages.admin.dashboard',
+  },
   {
     resource: 'pages',
     action: 'admin.availability',
@@ -88,7 +76,6 @@ const PERMISSION_DEFINITIONS = [
   },
   { resource: 'pages', action: 'admin.venues', key: 'pages.admin.venues' },
   { resource: 'pages', action: 'customer', key: 'pages.customer' },
-  { resource: 'pages', action: 'customer.*', key: 'pages.customer.*' },
   {
     resource: 'pages',
     action: 'customer.bookings',
@@ -140,40 +127,74 @@ const PERMISSION_DEFINITIONS = [
  */
 const ROLE_PERMISSION_KEYS = {
   admin: [
-    'users.*',
-    'bookings.*',
-    'settings.*',
+    'users.view',
+    'users.create',
+    'users.update',
+    'users.delete',
+    'bookings.view',
+    'bookings.create',
+    'bookings.update',
+    'bookings.delete',
+    'settings.view',
+    'settings.update',
     'reports.view',
     'customers.view',
     'profile.view',
     'profile.update',
     'admin.access',
-    'rbac.*',
-    'pages.*',
-    'pages.admin.*',
-    'pages.rbac',
-    'pages.venues',
-    'pages.sport-types',
-    'availability.*',
+    'rbac.view',
+    'rbac.create',
+    'rbac.update',
+    'rbac.delete',
+    'pages.admin.dashboard',
+    'pages.admin.courts',
+    'pages.admin.venues',
+    'pages.admin.sport-types',
+    'pages.admin.availability',
+    'pages.admin.operating-hours',
+    'pages.admin.bookings',
+    'pages.admin.rbac',
+    'pages.admin.pages',
+    'availability.view',
+    'availability.update',
   ],
   'super-admin': [
-    // super-admin has all admin permissions PLUS future system permissions
-    'users.*',
-    'bookings.*',
-    'settings.*',
+    'users.view',
+    'users.create',
+    'users.update',
+    'users.delete',
+    'bookings.view',
+    'bookings.create',
+    'bookings.update',
+    'bookings.delete',
+    'settings.view',
+    'settings.update',
     'reports.view',
     'customers.view',
     'profile.view',
     'profile.update',
     'admin.access',
     'staff.access',
-    'rbac.*',
-    'pages.admin.*',
+    'rbac.view',
+    'rbac.create',
+    'rbac.update',
+    'rbac.delete',
+    'pages.admin.dashboard',
+    'pages.admin.courts',
+    'pages.admin.venues',
+    'pages.admin.sport-types',
+    'pages.admin.availability',
+    'pages.admin.operating-hours',
+    'pages.admin.bookings',
+    'pages.admin.rbac',
+    'pages.admin.pages',
     'pages.staff',
     'pages.staff.dashboard',
     'pages.customer.dashboard',
+    'pages.customer.bookings',
     'pages.customer.profile',
-    'availability.*',
+    'availability.view',
+    'availability.update',
   ],
   staff: [
     'customers.view',
@@ -206,7 +227,10 @@ const ROLE_PERMISSION_KEYS = {
     'reviews.create',
     'reviews.view',
     'customers.access',
-    'pages.customer.*',
+    'pages.customer.dashboard',
+    'pages.customer.bookings',
+    'pages.customer.profile',
+    'pages.customer.checkout',
   ],
 } as const;
 
@@ -435,7 +459,7 @@ async function main() {
         {
           pathPattern: '/admin',
           displayName: 'Dashboard',
-          requiredPermissionId: permissionIdByKey.get('pages.admin.*') ?? null,
+          requiredPermissionId: permissionIdByKey.get('pages.admin.dashboard') ?? null,
           sortOrder: 10,
           icon: 'dashboard',
         },
@@ -629,8 +653,21 @@ async function main() {
       const pageByPath = new Map(allPages.map((p) => [p.pathPattern, p]));
 
       const groupPageSeeds: Array<[string, string[]]> = [
-        // administrators — all admin pages
-        ['administrators', ['/admin', '/admin/*']],
+        // administrators — all admin pages explicitly listed
+        [
+          'administrators',
+          [
+            '/admin',
+            '/admin/courts',
+            '/admin/venues',
+            '/admin/sport-types',
+            '/admin/availability',
+            '/admin/operating-hours',
+            '/admin/bookings',
+            '/admin/rbac',
+            '/admin/pages',
+          ],
+        ],
         // staff-team — staff pages
         ['staff-team', ['/staff']],
         // cashier-team — cashier pages
