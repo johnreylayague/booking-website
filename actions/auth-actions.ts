@@ -29,7 +29,7 @@ import {
 import { isAPIError } from 'better-auth/api';
 import { setupCustomerProfile } from '@/data/auth';
 import { findUserById, deleteUserById } from '@/data/auth';
-import { requirePermission } from '@/services/permission-service';
+import { can } from '@/services/permission-service';
 import {
   PORTAL_ACCESS_PERMISSIONS,
   PORTAL_LABELS,
@@ -154,16 +154,26 @@ export async function login(
   }
 
   try {
-    await auth.api.signInEmail({
+    const signInResult = await auth.api.signInEmail({
       body: parsed.data,
     });
 
+    const userId = signInResult?.user?.id;
+    if (!userId) {
+      return {
+        type: ActionResult.UNEXPECTED,
+        data: null,
+        message: 'Failed to retrieve user session after login.',
+      };
+    }
+
     if (portal) {
-      const permResult = await requirePermission(
+      const hasAccess = await can(
+        userId,
         PORTAL_ACCESS_PERMISSIONS[portal]
       );
 
-      if (permResult.type !== ActionResult.SUCCESS) {
+      if (!hasAccess) {
         await auth.api.signOut({
           headers: await headers(),
         });
