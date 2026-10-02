@@ -331,7 +331,7 @@ export async function getSidebarPagesForUserByPermission(
 }
 
 /**
- * Admin: full list of pages (for the Pages tab). Gated by `pages.*`.
+ * Admin: full list of pages (for the Pages tab). Gated by `pages.admin.pages`.
  */
 export async function getAllPagesForAdmin(): Promise<
   PageDTO[] | RequirePermissionResult

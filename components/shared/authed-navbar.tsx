@@ -11,8 +11,8 @@ interface AuthedNavbarProps {
   user: SessionUserDTO;
   /**
    * Server-computed list of customer pages with display labels.
-   * Used to render the authed navbar links (DB-driven via the
-   * `pages.customer.*` permission namespace).
+   * Used to render the authed navbar links (DB-driven via explicit
+   * `pages.customer.*` permission keys).
    */
   pages?: PageNavDTO[];
 }

@@ -22,7 +22,7 @@ export function policyError(message: string, code: string): Error {
  * role, permission, group, and user-assignment mutations.
  *
  * Why this module exists:
- *  - Reserved record protection (don't allow deleting `admin` role or `rbac.*` permission)
+ *  - Reserved record protection (don't allow deleting `admin` role or system permissions)
  *  - Last-manager guard (don't allow removing the last admin+rbac user)
  *  - Self-edit safety (don't allow an admin to lock themselves out via UI)
  *  - Effective-access evaluation (access comes from groups + direct roles)
@@ -34,8 +34,7 @@ export function policyError(message: string, code: string): Error {
 
 // ─────────────────────────────────────────────────────────────────────────────
 // Reserved identifiers — system records that cannot be deleted or (in many
-// cases) edited. Slugs and keys here are matched exactly; the `rbac.*` and
-// `users.*` wildcards use startsWith checks.
+// cases) edited. Slugs and keys here are matched exactly via Set lookups.
 // ─────────────────────────────────────────────────────────────────────────────
 
 import {
@@ -161,7 +160,7 @@ export async function computeEffectiveAccess(
 /**
  * Ensure at least one user remains with effective admin+rbac management
  * access. Counts the set of users whose effective access includes both
- * `admin.access` AND `rbac.*`. If zero, the proposed change would lock
+ * `admin.access` AND `rbac.view`. If zero, the proposed change would lock
  * the system out.
  *
  * @param tx transaction client
@@ -173,7 +172,7 @@ export async function hasAtLeastOneRbacManager(
   tx: Prisma.TransactionClient,
   options: { excludeUserId?: string } = {}
 ): Promise<boolean> {
-  // All users who currently have rbac.* in their effective permissions
+  // All users who currently have rbac.view in their effective permissions
   // (direct or via groups). We check post-state rather than pre-state to
   // detect a demotion.
   const managers = await fetchManagerCandidates(tx, options);
