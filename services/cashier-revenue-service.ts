@@ -52,7 +52,7 @@ export type GetRevenueBookingsResult =
 export async function getRevenueBookings(
   args: RevenueBookingsArgs
 ): Promise<GetRevenueBookingsResult> {
-  const perm = await requirePermission(PERMISSIONS.PAGES_CASHIER_REVENUE);
+  const perm = await requirePermission(PERMISSIONS.REPORTS_VIEW);
   if (perm.type !== ActionResult.SUCCESS) {
     return perm;
   }
@@ -111,7 +111,7 @@ export async function getRevenueFilterFacets(
   from: string,
   to: string
 ): Promise<GetRevenueFilterFacetsResult> {
-  const perm = await requirePermission(PERMISSIONS.PAGES_CASHIER_REVENUE);
+  const perm = await requirePermission(PERMISSIONS.REPORTS_VIEW);
   if (perm.type !== ActionResult.SUCCESS) {
     return perm;
   }
@@ -154,7 +154,7 @@ export async function getRevenueTotals(args: {
   statuses?: BookingStatus[];
   courtIds?: number[];
 }): Promise<GetRevenueTotalsResult> {
-  const perm = await requirePermission(PERMISSIONS.PAGES_CASHIER_REVENUE);
+  const perm = await requirePermission(PERMISSIONS.REPORTS_VIEW);
   if (perm.type !== ActionResult.SUCCESS) {
     return perm;
   }
@@ -200,7 +200,7 @@ export async function getAllBookingsForExport(args: {
   statuses?: BookingStatus[];
   courtIds?: number[];
 }): Promise<GetAllBookingsForExportResult> {
-  const perm = await requirePermission(PERMISSIONS.PAGES_CASHIER_REVENUE);
+  const perm = await requirePermission(PERMISSIONS.REPORTS_VIEW);
   if (perm.type !== ActionResult.SUCCESS) {
     return perm;
   }
@@ -272,7 +272,7 @@ export async function getCashierRevenuePageData(params: {
   page: number;
   pageSize: number;
 }): Promise<GetCashierRevenuePageDataResult> {
-  const perm = await requirePermission(PERMISSIONS.PAGES_CASHIER_REVENUE);
+  const perm = await requirePermission(PERMISSIONS.REPORTS_VIEW);
   if (perm.type !== ActionResult.SUCCESS) {
     return perm;
   }

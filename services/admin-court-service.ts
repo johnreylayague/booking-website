@@ -42,7 +42,7 @@ export type GetAdminCourtsPageDataResult =
 export async function getAdminCourtsPageData(
   params: PaginationParams
 ): Promise<GetAdminCourtsPageDataResult> {
-  const perm = await requirePermission(PERMISSIONS.PAGES_ADMIN_COURTS);
+  const perm = await requirePermission(PERMISSIONS.AVAILABILITY_VIEW);
   if (perm.type !== ActionResult.SUCCESS) return perm;
 
   try {
@@ -108,7 +108,7 @@ export type CreateCourtForAdminResult =
 export async function createCourtForAdmin(
   input: CreateCourtInput
 ): Promise<CreateCourtForAdminResult> {
-  const perm = await requirePermission(PERMISSIONS.PAGES_ADMIN_COURTS);
+  const perm = await requirePermission(PERMISSIONS.AVAILABILITY_UPDATE);
   if (perm.type !== ActionResult.SUCCESS) return perm;
 
   try {
@@ -135,7 +135,7 @@ export async function updateCourtForAdmin(
   uuid: string,
   input: UpdateCourtInput
 ): Promise<UpdateCourtForAdminResult> {
-  const perm = await requirePermission(PERMISSIONS.PAGES_ADMIN_COURTS);
+  const perm = await requirePermission(PERMISSIONS.AVAILABILITY_UPDATE);
   if (perm.type !== ActionResult.SUCCESS) return perm;
 
   try {
@@ -165,7 +165,7 @@ export type FindCourtImagesForAdminResult =
 export async function findCourtImagesForAdmin(
   uuid: string
 ): Promise<FindCourtImagesForAdminResult> {
-  const perm = await requirePermission(PERMISSIONS.PAGES_ADMIN_COURTS);
+  const perm = await requirePermission(PERMISSIONS.AVAILABILITY_VIEW);
   if (perm.type !== ActionResult.SUCCESS) return perm;
 
   try {
@@ -195,7 +195,7 @@ export type DeleteCourtForAdminResult =
 export async function deleteCourtForAdmin(
   uuid: string
 ): Promise<DeleteCourtForAdminResult> {
-  const perm = await requirePermission(PERMISSIONS.PAGES_ADMIN_COURTS);
+  const perm = await requirePermission(PERMISSIONS.AVAILABILITY_UPDATE);
   if (perm.type !== ActionResult.SUCCESS) return perm;
 
   try {
