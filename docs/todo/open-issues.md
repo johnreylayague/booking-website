@@ -10,6 +10,7 @@ Pending tasks translated and consolidated from `todo.txt`. Each item lists the p
 - Verify each group's page access one by one
 - On button click, check whether the user has the required permission
 - Remove `permission.*` wildcard targets — every permission must be specific, no `*` all
+- **Status**: ✅ Done
 
 ## 2. Decide placement of `createProfileForNewUser` (actions vs service)
 
@@ -114,6 +115,7 @@ Pending tasks translated and consolidated from `todo.txt`. Each item lists the p
 - **Branch**: `refactor/replace-wildcard-permissions`
 - Remove all `*` wildcard permissions
 - Use specific permissions only
+- **Status**: ✅ Done
 
 ## 18. Build in-app AI chat feature
 
@@ -133,10 +135,10 @@ Pending tasks translated and consolidated from `todo.txt`. Each item lists the p
 - **Pages/Routes**: `/cashier/pos`, `/cashier/bookings`
 - **Original Report**:
   > `/cashier/pos walkin booking payment pag input og time 23:00 – 00:00, dli ma tag as booked, og sa /cashier/bookings d ma checkin bisan within sa time range ra 11:37 ako current time`
-- **Problem**: 
+- **Problem**:
   - On `/cashier/pos`: When creating and paying for a walk-in booking with a midnight end-time (`23:00 – 00:00`), the booking is not properly tagged or marked as `Booked` after payment.
   - On `/cashier/bookings`: The cashier cannot check in the booking even when the current time is within the active slot (e.g., at `11:37 PM` / `23:37`).
-  - *Cause*: Midnight (`00:00`) is likely evaluated as the start of the current day rather than the end of the slot / next day, causing inverted time-range checks and failing both the booking status transition and check-in range validations.
+  - _Cause_: Midnight (`00:00`) is likely evaluated as the start of the current day rather than the end of the slot / next day, causing inverted time-range checks and failing both the booking status transition and check-in range validations.
 - **Expected**:
   - Walk-in bookings with time ranges spanning midnight (such as `23:00 – 00:00`) must correctly transition to `Booked` status upon successful payment.
   - Cashiers must be able to check in bookings whenever the current time falls within the scheduled slot range.
@@ -160,6 +162,14 @@ Pending tasks translated and consolidated from `todo.txt`. Each item lists the p
 - **Problem**: Clicking logout while on `/customer/bookings` leaves the user on the private route instead of redirecting to a public route, resulting in an unhandled "Session Expired" error screen.
 - **Expected**: Invalidate session and immediately redirect to a public route (e.g. `/` or `/auth/customer`) without displaying a session-expired error.
 - **Status**: ✅ Done
+
+## 23. Add Printable Receipt on Cashier POS Payment
+
+- **Branch**: `feature/cashier-printable-receipt`
+- **Pages/Routes**: `/cashier/pos`
+- **Problem**: Cashier POS payments do not currently provide a printable receipt after completing a payment.
+- **Expected**: Add an option to generate and print a receipt after payment is completed.
+- **Status**: ⬜ Not Done
 
 ---
 
