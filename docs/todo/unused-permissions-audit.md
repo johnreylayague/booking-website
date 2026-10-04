@@ -2,20 +2,18 @@
 
 > **Date:** October 2, 2026  
 > **Source File:** [`constants/permissions.ts`](file:///D:/Github/worktrees/enforce-permission-checks-remove-wildcards/constants/permissions.ts)  
-> **Status:** Open / Backlog  
+> **Status:** Resolved / Cleaned up
 
 ---
 
 ## Executive Summary
 
-An audit of the permission constants defined in [`constants/permissions.ts`](file:///D:/Github/worktrees/enforce-permission-checks-remove-wildcards/constants/permissions.ts) was conducted across the codebase. 
-
-With page access control handled dynamically by [`app/(protected)/layout.tsx`](file:///D:/Github/worktrees/enforce-permission-checks-remove-wildcards/app/%28protected%29/layout.tsx) via `requirePageAccess(pathname)` (which checks the `page` and `auth_group_page` database tables), static page-level permission constants (`PAGES_*`) are no longer needed inside service-level checks. Furthermore, several resource domain CRUD permissions exist in database seed definitions but are not yet enforced in backend services or server actions.
+An audit of the permission constants defined in [`constants/permissions.ts`](file:///D:/Github/worktrees/enforce-permission-checks-remove-wildcards/constants/permissions.ts) was conducted, and all unused permission constants (both page-level keys and domain CRUD keys) have been pruned from `constants/permissions.ts`.
 
 ### Key Stats
-* **Total Defined Constants:** 58
-* **Actively Used Permissions:** 27
-* **Unused Permissions:** 31 (7 domain CRUD + 24 static page keys)
+* **Total Defined Constants:** 24
+* **Actively Used Permissions:** 24
+* **Unused Permissions:** 0
 
 ---
 
@@ -35,7 +33,7 @@ These domain CRUD permissions exist in `prisma/seed.ts` (populating `auth_permis
 
 ---
 
-## 2. Unused Page-Level Permission Keys (24 Keys)
+## 2. Unused Page-Level Permission Keys (23 Keys)
 
 Because protected layout routing checks `page` and `auth_group_page` tables directly, these explicit `PAGES_*` constants are unused in backend service logic and can be evaluated for removal or consolidation:
 
@@ -57,6 +55,8 @@ Because protected layout routing checks `page` and `auth_group_page` tables dire
 * `PAGES_CUSTOMER_PROFILE` (`pages.customer.profile`)
 * `PAGES_CUSTOMER_BOOKINGS` (`pages.customer.bookings`)
 * `PAGES_CUSTOMER_CHECKOUT` (`pages.customer.checkout`)
+* `PAGES_ADMIN_NAMESPACE` (`pages.admin.`)
+* `PAGES_CUSTOMER_NAMESPACE` (`pages.customer.`)
 * `PAGES_STAFF_NAMESPACE` (`pages.staff.`)
 * `PAGES_STAFF` (`pages.staff`)
 * `PAGES_STAFF_DASHBOARD` (`pages.staff.dashboard`)
@@ -66,16 +66,16 @@ Because protected layout routing checks `page` and `auth_group_page` tables dire
 
 ---
 
-## 3. Actively Used Permissions (27 Keys)
+## 3. Actively Used Permissions (24 Keys)
 
-For reference, the following 27 permission constants are actively enforced across services, server actions, and route protection:
+For reference, the following 24 permission constants are actively enforced across services, server actions, and route protection:
 
 * **Users & Profile:** `USERS_VIEW`, `USERS_UPDATE`, `PROFILE_VIEW`, `PROFILE_UPDATE`
 * **Bookings & Reviews:** `BOOKINGS_VIEW`, `BOOKINGS_CREATE`, `BOOKINGS_UPDATE`, `REVIEWS_CREATE`
 * **Availability & Reports:** `AVAILABILITY_VIEW`, `AVAILABILITY_UPDATE`, `REPORTS_VIEW`
 * **Section Access Gates:** `ADMIN_ACCESS`, `STAFF_ACCESS`, `CASHIER_ACCESS`, `CUSTOMER_ACCESS`
 * **RBAC Operations:** `RBAC_VIEW`, `RBAC_CREATE`, `RBAC_UPDATE`, `RBAC_DELETE`
-* **Active Page Namespaces/Gates:** `PAGES_RBAC`, `PAGES_ADMIN_NAMESPACE`, `PAGES_ADMIN`, `PAGES_ADMIN_PAGES`, `PAGES_CUSTOMER_NAMESPACE`, `PAGES_CUSTOMER`, `PAGES_CASHIER_NAMESPACE`, `PAGES_CASHIER_REVENUE`
+* **Active Page Namespaces/Gates:** `PAGES_RBAC`, `PAGES_ADMIN`, `PAGES_ADMIN_PAGES`, `PAGES_CUSTOMER`, `PAGES_CASHIER_REVENUE`
 
 ---
 

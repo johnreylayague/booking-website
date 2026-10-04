@@ -184,7 +184,7 @@ export async function getRevenueTotals(args: {
  * capped at {@link EXPORT_ROW_CAP} to keep memory bounded. Used by the
  * /cashier/revenue/export route to power the .xlsx download.
  *
- * Gated by `PAGES_CASHIER_REVENUE` so callers get an UNAUTHORIZED/FORBIDDEN
+ * Gated by `REPORTS_VIEW` so callers get an UNAUTHORIZED/FORBIDDEN
  * envelope instead of leaking rows when the caller has no permission.
  */
 export type GetAllBookingsForExportResult =
@@ -244,7 +244,7 @@ export async function getAllBookingsForExport(args: {
  *   getRevenueTotals()
  *
  * Mirrors `getCashierBookingsPageData` (services/booking-service.ts:573-651):
- * gates on `PAGES_CASHIER_REVENUE` first, then merges the three results into
+ * gates on `REPORTS_VIEW` first, then merges the three results into
  * a single success payload. Each sub-call still swallows its own errors and
  * returns a safe default, so a single failing query degrades to zero rows
  * rather than failing the whole page.

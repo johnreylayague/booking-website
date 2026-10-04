@@ -11,29 +11,17 @@ import { generateId } from '@better-auth/core/utils/id';
  * `PERMISSIONS` in `constants/permissions.ts`.
  */
 const PERMISSION_DEFINITIONS = [
-  // users
-  { resource: 'users', action: 'view', key: 'users.view' },
-  { resource: 'users', action: 'create', key: 'users.create' },
-  { resource: 'users', action: 'update', key: 'users.update' },
-  { resource: 'users', action: 'delete', key: 'users.delete' },
   // bookings
   { resource: 'bookings', action: 'view', key: 'bookings.view' },
   { resource: 'bookings', action: 'create', key: 'bookings.create' },
   { resource: 'bookings', action: 'update', key: 'bookings.update' },
-  { resource: 'bookings', action: 'delete', key: 'bookings.delete' },
   // availability (court availability, blocked slots, operating hours)
   { resource: 'availability', action: 'view', key: 'availability.view' },
   { resource: 'availability', action: 'update', key: 'availability.update' },
   // reports
   { resource: 'reports', action: 'view', key: 'reports.view' },
-  // settings
-  { resource: 'settings', action: 'view', key: 'settings.view' },
-  { resource: 'settings', action: 'update', key: 'settings.update' },
   // reviews
-  { resource: 'reviews', action: 'view', key: 'reviews.view' },
   { resource: 'reviews', action: 'create', key: 'reviews.create' },
-  // customers
-  { resource: 'customers', action: 'view', key: 'customers.view' },
   // profile
   { resource: 'profile', action: 'view', key: 'profile.view' },
   { resource: 'profile', action: 'update', key: 'profile.update' },
@@ -48,8 +36,6 @@ const PERMISSION_DEFINITIONS = [
   { resource: 'rbac', action: 'update', key: 'rbac.update' },
   { resource: 'rbac', action: 'delete', key: 'rbac.delete' },
   // pages — per-page permissions (one per page row)
-  { resource: 'pages', action: 'home', key: 'pages.home' },
-  { resource: 'pages', action: 'admin', key: 'pages.admin' },
   {
     resource: 'pages',
     action: 'admin.dashboard',
@@ -75,16 +61,10 @@ const PERMISSION_DEFINITIONS = [
     key: 'pages.admin.sport-types',
   },
   { resource: 'pages', action: 'admin.venues', key: 'pages.admin.venues' },
-  { resource: 'pages', action: 'customer', key: 'pages.customer' },
   {
     resource: 'pages',
     action: 'customer.bookings',
     key: 'pages.customer.bookings',
-  },
-  {
-    resource: 'pages',
-    action: 'customer.checkout',
-    key: 'pages.customer.checkout',
   },
   {
     resource: 'pages',
@@ -96,7 +76,6 @@ const PERMISSION_DEFINITIONS = [
     action: 'customer.profile',
     key: 'pages.customer.profile',
   },
-  { resource: 'pages', action: 'staff', key: 'pages.staff' },
   {
     resource: 'pages',
     action: 'staff.dashboard',
@@ -127,18 +106,10 @@ const PERMISSION_DEFINITIONS = [
  */
 const ROLE_PERMISSION_KEYS = {
   admin: [
-    'users.view',
-    'users.create',
-    'users.update',
-    'users.delete',
     'bookings.view',
     'bookings.create',
     'bookings.update',
-    'bookings.delete',
-    'settings.view',
-    'settings.update',
     'reports.view',
-    'customers.view',
     'profile.view',
     'profile.update',
     'admin.access',
@@ -155,55 +126,15 @@ const ROLE_PERMISSION_KEYS = {
     'pages.admin.bookings',
     'pages.admin.rbac',
     'pages.admin.pages',
-    'availability.view',
-    'availability.update',
-  ],
-  'super-admin': [
-    'users.view',
-    'users.create',
-    'users.update',
-    'users.delete',
-    'bookings.view',
-    'bookings.create',
-    'bookings.update',
-    'bookings.delete',
-    'settings.view',
-    'settings.update',
-    'reports.view',
-    'customers.view',
-    'profile.view',
-    'profile.update',
-    'admin.access',
-    'staff.access',
-    'rbac.view',
-    'rbac.create',
-    'rbac.update',
-    'rbac.delete',
-    'pages.admin.dashboard',
-    'pages.admin.courts',
-    'pages.admin.venues',
-    'pages.admin.sport-types',
-    'pages.admin.availability',
-    'pages.admin.operating-hours',
-    'pages.admin.bookings',
-    'pages.admin.rbac',
-    'pages.admin.pages',
-    'pages.staff',
-    'pages.staff.dashboard',
-    'pages.customer.dashboard',
-    'pages.customer.bookings',
-    'pages.customer.profile',
     'availability.view',
     'availability.update',
   ],
   staff: [
-    'customers.view',
     'bookings.view',
     'bookings.update',
     'profile.view',
     'profile.update',
     'staff.access',
-    'pages.staff',
     'pages.staff.dashboard',
   ],
   cashier: [
@@ -225,12 +156,10 @@ const ROLE_PERMISSION_KEYS = {
     'bookings.view',
     'bookings.update',
     'reviews.create',
-    'reviews.view',
     'customers.access',
     'pages.customer.dashboard',
     'pages.customer.bookings',
     'pages.customer.profile',
-    'pages.customer.checkout',
   ],
 } as const;
 
@@ -314,12 +243,6 @@ async function main() {
         where: { slug: 'admin' },
         update: {},
         create: { slug: 'admin', name: 'Administrator' },
-      });
-
-      const superAdminRole = await tx.role.upsert({
-        where: { slug: 'super-admin' },
-        update: {},
-        create: { slug: 'super-admin', name: 'Super Admin' },
       });
 
       const staffRole = await tx.role.upsert({
@@ -410,7 +333,6 @@ async function main() {
         [keyof typeof ROLE_PERMISSION_KEYS, number]
       > = [
         ['admin', adminRole.id],
-        ['super-admin', superAdminRole.id],
         ['staff', staffRole.id],
         ['cashier', cashierRole.id],
         ['customer', customerRole.id],

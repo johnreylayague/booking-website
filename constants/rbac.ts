@@ -4,7 +4,6 @@
 
 export const SYSTEM_ROLE_SLUGS = [
   'admin',
-  'super-admin',
   'staff',
   'customer',
 ] as const;
@@ -13,7 +12,6 @@ export type SystemRoleSlug = (typeof SYSTEM_ROLE_SLUGS)[number];
 
 export const SYSTEM_GROUP_SLUGS = [
   'administrators',
-  'super-admins',
   'staff-team',
   'customers',
 ] as const;
