@@ -171,6 +171,14 @@ Pending tasks translated and consolidated from `todo.txt`. Each item lists the p
 - **Expected**: Add an option to generate and print a receipt after payment is completed.
 - **Status**: ⬜ Not Done
 
+## 24. Add Permission Check Component for Data Tables
+
+- **Branch**: `feature/permission-check-component`
+- **Pages/Routes**: Data tables using permission-based access
+- **Problem**: Data-fetching tables currently need to verify the user's `.view` permission before loading data. Users without the required permission should not be able to access the table data.
+- **Expected**: Create a reusable component for tables that checks the required `.view` permission. If the user does not have permission, display a message telling them that they need to obtain the required permission first.
+- **Status**: ⬜ Not Done
+
 ---
 
 ## Suggested priority order
