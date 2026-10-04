@@ -40,7 +40,7 @@ Pending tasks translated and consolidated from `todo.txt`. Each item lists the p
 
 ## 6. Block venue/court deletion when linked records still exist
 
-- **Branch**: `fix/prevent-venue-court-delete-with-linked-records`
+- **Branch**: `fix/block-venue-court-delete`
 - **Venue delete**: if the venue still has courts, block the delete and show an error — user must delete all courts first.
 - **Court delete**: if the court has existing bookings, the DB will throw a foreign key error (no `onDelete` set on `Booking.courtId`). Handle this gracefully — catch the constraint error and return a user-friendly message telling the user bookings exist and must be resolved before the court can be deleted.
 
