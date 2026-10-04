@@ -38,11 +38,11 @@ Pending tasks translated and consolidated from `todo.txt`. Each item lists the p
 - Current value: `"{\"lat\":14.5995,\"lng\":120.9842}"`
 - Match the location input UX used in `/admin/courts?page=1`
 
-## 6. Block venue deletion when linked courts still exist
+## 6. Block venue/court deletion when linked records still exist
 
-- **Branch**: `fix/prevent-venue-delete-with-courts`
-- Deleting a venue that still has courts removes the courts too
-- **Expected**: show an error — require deleting all courts linked to the venue first
+- **Branch**: `fix/prevent-venue-court-delete-with-linked-records`
+- **Venue delete**: if the venue still has courts, block the delete and show an error — user must delete all courts first.
+- **Court delete**: if the court has existing bookings, the DB will throw a foreign key error (no `onDelete` set on `Booking.courtId`). Handle this gracefully — catch the constraint error and return a user-friendly message telling the user bookings exist and must be resolved before the court can be deleted.
 
 ## 7. Display price-per-hour in PHP (₱) instead of `$`
 
