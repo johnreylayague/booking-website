@@ -7,8 +7,12 @@ import {
   createCourtForAdmin,
   updateCourtForAdmin,
   findCourtImagesForAdmin,
-  deleteCourtForAdmin,
 } from '@/services/admin-court-service';
+import {
+  findCourtImages,
+  deleteCourtRecord,
+  courtHasBookings,
+} from '@/data/court-dto';
 import { revalidatePath } from 'next/cache';
 import { z } from 'zod';
 import {
@@ -267,19 +271,20 @@ export async function deleteCourt(
   }
 
   try {
-    // Fetch images before deleting the court so we can delete them from Cloudinary
-    const court = await findCourtImagesForAdmin(courtUuid);
-    if (court.type !== ActionResult.SUCCESS) {
-      return court;
+    if (await courtHasBookings(courtUuid)) {
+      return {
+        type: ActionResult.BUSINESS_RULE_VIOLATION,
+        data: null,
+        message:
+          'Cannot delete court with existing bookings. Please resolve or remove bookings first.',
+      };
     }
 
-    const urls = parseJsonStringArray(court.data?.images);
+    const courtImagesRecord = await findCourtImages(courtUuid);
+    const urls = parseJsonStringArray(courtImagesRecord?.images);
     await Promise.all(urls.map((u: string) => deleteFile(u)));
 
-    const deleteResult = await deleteCourtForAdmin(courtUuid);
-    if (deleteResult.type !== ActionResult.SUCCESS) {
-      return deleteResult;
-    }
+    await deleteCourtRecord(courtUuid);
 
     revalidatePath(ROUTES.ADMIN_COURTS);
 

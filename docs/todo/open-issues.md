@@ -179,6 +179,22 @@ Pending tasks translated and consolidated from `todo.txt`. Each item lists the p
 - **Expected**: Create a reusable component for tables that checks the required `.view` permission. If the user does not have permission, display a message telling them that they need to obtain the required permission first.
 - **Status**: ⬜ Not Done
 
+## 25. Review and update permission requirements across all server actions
+
+- **Branch**: `refactor/audit-action-permissions`
+- **Pages/Routes**: `actions/*`
+- **Problem**: Server actions currently have inconsistent permission checks (some check generic access like `admin.access`, while others double-check service permissions or omit action-specific keys).
+- **Expected**: Audit all server actions, review the permissions being checked, and enforce exact, appropriate permission keys across all action functions.
+- **Status**: ⬜ Not Done
+
+## 26. Refactor server actions to call DTOs directly and inline logic instead of service wrappers
+
+- **Branch**: `refactor/inline-action-dto-calls`
+- **Pages/Routes**: `actions/*`
+- **Problem**: Several server actions delegate directly to thin service wrappers that simply re-verify permissions or pass through DTO calls, creating unnecessary layers and multiple redundant permission checks.
+- **Expected**: Refactor actions to call data layer (DTO) functions directly and perform business logic and single-location permission checks inline within the action functions.
+- **Status**: ⬜ Not Done
+
 ---
 
 ## Suggested priority order
@@ -188,7 +204,7 @@ Pending tasks translated and consolidated from `todo.txt`. Each item lists the p
 | High     | #6                                | Data loss bug — venue delete cascades                   |
 | High     | #20                               | POS booking status & check-in time range bug            |
 | High     | #22                               | Logout / session flow breaks user experience            |
-| Medium   | #1, #17, #21                      | Security — wildcard permissions & portal user isolation |
+| Medium   | #1, #17, #21, #25                 | Security — wildcard permissions & action permission audit |
 | Medium   | #13                               | RBAC regression blocking customer access                |
 | Medium   | #4, #9, #10                       | UX polish                                               |
-| Low      | #2, #3, #5, #7, #8, #11, #12, #18 | Cleanup / features                                      |
+| Low      | #2, #3, #5, #7, #8, #11, #12, #18, #26 | Cleanup / features & code architecture refactoring    |

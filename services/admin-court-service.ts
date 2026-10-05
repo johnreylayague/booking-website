@@ -11,8 +11,6 @@ import {
   createCourtRecord,
   updateCourtRecord,
   findCourtImages,
-  deleteCourtRecord,
-  courtHasBookings,
   type CreateCourtInput,
   type UpdateCourtInput,
 } from '@/data/court-dto';
@@ -182,45 +180,7 @@ export async function findCourtImagesForAdmin(
   }
 }
 
-// ─── deleteCourtForAdmin ────────────────────────────────────────────────────
 
-export type DeleteCourtForAdminResult =
-  | {
-      type: typeof ActionResult.SUCCESS;
-      data: { uuid: string };
-      message: string;
-    }
-  | BusinessRuleViolationResult
-  | UnauthorizedResult
-  | ForbiddenResult
-  | UnexpectedResult;
-
-export async function deleteCourtForAdmin(
-  uuid: string
-): Promise<DeleteCourtForAdminResult> {
-  const perm = await requirePermission(PERMISSIONS.AVAILABILITY_UPDATE);
-  if (perm.type !== ActionResult.SUCCESS) return perm;
-
-  try {
-    if (await courtHasBookings(uuid)) {
-      return {
-        type: ActionResult.BUSINESS_RULE_VIOLATION,
-        data: null,
-        message:
-          'Cannot delete court with existing bookings. Please resolve or remove bookings first.',
-      };
-    }
-
-    await deleteCourtRecord(uuid);
-    return {
-      type: ActionResult.SUCCESS,
-      data: { uuid },
-      message: 'Court deleted.',
-    };
-  } catch (error) {
-    return unexpected(error);
-  }
-}
 
 // ─────────────────────────────────────────────────────────────────────────────
 // Read-side helpers — option A (plain re-export). No logic to add; the
