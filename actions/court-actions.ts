@@ -269,20 +269,15 @@ export async function deleteCourt(
   try {
     // Fetch images before deleting the court so we can delete them from Cloudinary
     const court = await findCourtImagesForAdmin(courtUuid);
-    if (court.type !== ActionResult.SUCCESS) return court;
+    if (court.type !== ActionResult.SUCCESS) {
+      return court;
+    }
 
     const urls = parseJsonStringArray(court.data?.images);
     await Promise.all(urls.map((u: string) => deleteFile(u)));
 
     const deleteResult = await deleteCourtForAdmin(courtUuid);
     if (deleteResult.type !== ActionResult.SUCCESS) {
-      if (deleteResult.type === ActionResult.BUSINESS_RULE_VIOLATION) {
-        return {
-          type: ActionResult.VALIDATION,
-          message: deleteResult.message,
-          errors: { form: [deleteResult.message] },
-        };
-      }
       return deleteResult;
     }
 

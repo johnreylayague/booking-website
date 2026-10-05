@@ -27,29 +27,32 @@ export function CourtActionsCell({
 
   const handleDelete = () => {
     startTransition(async () => {
-      const result = await deleteCourt(court.uuid);
+      try {
+        const result = await deleteCourt(court.uuid);
 
-      if (result.type === ActionResult.SUCCESS) {
-        showDeleteSuccess(court.name);
-        return;
-      }
+        if (result.type === ActionResult.SUCCESS) {
+          showDeleteSuccess(court.name);
+          return;
+        }
 
-      if (result.type === ActionResult.UNAUTHORIZED) {
-        showErrorToast(result.message);
-        return;
-      }
-      if (result.type === ActionResult.FORBIDDEN) {
-        showErrorToast(result.message);
-        return;
-      }
-      if (result.type === ActionResult.UNEXPECTED) {
-        showErrorToast(result.message);
-        return;
-      }
-      if (result.type === ActionResult.VALIDATION) {
-        const formMessage = result.errors.form?.[0];
-        showErrorToast(formMessage ?? result.message);
-        return;
+        if (result.type === ActionResult.UNAUTHORIZED) {
+          showErrorToast(result.message);
+          return;
+        }
+        if (result.type === ActionResult.FORBIDDEN) {
+          showErrorToast(result.message);
+          return;
+        }
+        if (result.type === ActionResult.UNEXPECTED) {
+          showErrorToast(result.message);
+          return;
+        }
+        if (result.type === ActionResult.BUSINESS_RULE_VIOLATION) {
+          showErrorToast(result.message);
+          return;
+        }
+      } catch (error) {
+        showErrorToast('Something went wrong. Please try again.');
       }
     });
   };

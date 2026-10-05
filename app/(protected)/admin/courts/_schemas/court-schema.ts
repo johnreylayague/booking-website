@@ -5,6 +5,7 @@ import {
   type UnauthorizedResult,
   type ForbiddenResult,
   type UnexpectedResult,
+  type BusinessRuleViolationResult,
 } from '@/utils/action-result';
 
 // # 1. RHF input schema (zodResolver on client) — uses friendly messages
@@ -73,7 +74,7 @@ export type CourtFormState =
 // # 5. Delete-specific discriminated union
 export type CourtDeleteState =
   | SuccessResult<{ uuid: string }>
-  | ValidationResult<{ form?: string[] }>
+  | BusinessRuleViolationResult
   | UnauthorizedResult
   | ForbiddenResult
   | UnexpectedResult;
