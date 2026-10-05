@@ -47,7 +47,8 @@ export function CourtActionsCell({
         return;
       }
       if (result.type === ActionResult.VALIDATION) {
-        showErrorToast(result.message);
+        const formMessage = result.errors.form?.[0];
+        showErrorToast(formMessage ?? result.message);
         return;
       }
     });

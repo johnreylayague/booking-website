@@ -7,6 +7,7 @@ import {
   getVenuesPaginated,
   updateVenueByUuid,
   venueHasBookings,
+  venueHasCourts,
 } from '@/data/venue-dto';
 import { requirePermission } from '@/services/permission-service';
 import { AUTH_PERMISSIONS } from '@/constants/auth-permissions';
@@ -161,6 +162,14 @@ export async function deleteVenue(
         type: ActionResult.NOT_FOUND,
         data: null,
         message: `Venue not found: ${venueUuid}`,
+      };
+    }
+
+    if (await venueHasCourts(venueId)) {
+      return {
+        type: ActionResult.BUSINESS_RULE_VIOLATION,
+        data: null,
+        message: 'Cannot delete venue while courts are assigned. Please delete all courts first.',
       };
     }
 

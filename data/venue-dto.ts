@@ -224,6 +224,15 @@ export async function findVenueDbIdByUuid(
   return venue?.id ?? null;
 }
 
+/** Returns true when at least one court belongs to this venue. */
+export async function venueHasCourts(venueId: number): Promise<boolean> {
+  const court = await prisma.court.findFirst({
+    where: { venueId },
+    select: { id: true },
+  });
+  return court !== null;
+}
+
 /** Returns true when at least one booking exists for any court under this venue. */
 export async function venueHasBookings(venueId: number): Promise<boolean> {
   const booking = await prisma.booking.findFirst({
@@ -232,3 +241,4 @@ export async function venueHasBookings(venueId: number): Promise<boolean> {
   });
   return booking !== null;
 }
+

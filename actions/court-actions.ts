@@ -275,7 +275,16 @@ export async function deleteCourt(
     await Promise.all(urls.map((u: string) => deleteFile(u)));
 
     const deleteResult = await deleteCourtForAdmin(courtUuid);
-    if (deleteResult.type !== ActionResult.SUCCESS) return deleteResult;
+    if (deleteResult.type !== ActionResult.SUCCESS) {
+      if (deleteResult.type === ActionResult.BUSINESS_RULE_VIOLATION) {
+        return {
+          type: ActionResult.VALIDATION,
+          message: deleteResult.message,
+          errors: { form: [deleteResult.message] },
+        };
+      }
+      return deleteResult;
+    }
 
     revalidatePath(ROUTES.ADMIN_COURTS);
 

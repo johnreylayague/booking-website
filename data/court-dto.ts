@@ -456,3 +456,13 @@ export async function deleteCourtRecord(courtUuid: string) {
     where: { uuid: courtUuid },
   });
 }
+
+/** Returns true when at least one booking exists for this court. */
+export async function courtHasBookings(courtUuid: string): Promise<boolean> {
+  const booking = await prisma.booking.findFirst({
+    where: { court: { uuid: courtUuid } },
+    select: { id: true },
+  });
+  return booking !== null;
+}
+

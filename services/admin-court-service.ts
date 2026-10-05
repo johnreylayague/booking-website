@@ -12,6 +12,7 @@ import {
   updateCourtRecord,
   findCourtImages,
   deleteCourtRecord,
+  courtHasBookings,
   type CreateCourtInput,
   type UpdateCourtInput,
 } from '@/data/court-dto';
@@ -83,6 +84,7 @@ import type {
   UnauthorizedResult,
   ForbiddenResult,
   UnexpectedResult,
+  BusinessRuleViolationResult,
 } from '@/utils/action-result';
 
 function unexpected(error: unknown): UnexpectedResult {
@@ -188,6 +190,7 @@ export type DeleteCourtForAdminResult =
       data: { uuid: string };
       message: string;
     }
+  | BusinessRuleViolationResult
   | UnauthorizedResult
   | ForbiddenResult
   | UnexpectedResult;
@@ -199,6 +202,15 @@ export async function deleteCourtForAdmin(
   if (perm.type !== ActionResult.SUCCESS) return perm;
 
   try {
+    if (await courtHasBookings(uuid)) {
+      return {
+        type: ActionResult.BUSINESS_RULE_VIOLATION,
+        data: null,
+        message:
+          'Cannot delete court with existing bookings. Please resolve or remove bookings first.',
+      };
+    }
+
     await deleteCourtRecord(uuid);
     return {
       type: ActionResult.SUCCESS,
