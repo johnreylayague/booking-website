@@ -143,6 +143,7 @@ Pending tasks translated and consolidated from `todo.txt`. Each item lists the p
 - **Expected**:
   - Walk-in bookings with time ranges spanning midnight (such as `23:00 – 00:00`) must correctly transition to `Booked` status upon successful payment.
   - Cashiers must be able to check in bookings whenever the current time falls within the scheduled slot range.
+- **Status**: ⬜ Not Done
 
 ## 21. Restrict login portals by user type (prevent cross-portal login)
 
@@ -200,12 +201,14 @@ Pending tasks translated and consolidated from `todo.txt`. Each item lists the p
 
 ## Suggested priority order
 
-| Priority | Item                              | Reason                                                  |
-| -------- | --------------------------------- | ------------------------------------------------------- |
-| High     | #6                                | Data loss bug — venue delete cascades                   |
-| High     | #20                               | POS booking status & check-in time range bug            |
-| High     | #22                               | Logout / session flow breaks user experience            |
-| Medium   | #1, #17, #21, #25                 | Security — wildcard permissions & action permission audit |
-| Medium   | #13                               | RBAC regression blocking customer access                |
-| Medium   | #4, #9, #10                       | UX polish                                               |
-| Low      | #2, #3, #5, #7, #8, #11, #12, #18, #26 | Cleanup / features & code architecture refactoring    |
+| Priority  | Item                              | Reason                                                         |
+| --------- | --------------------------------- | -------------------------------------------------------------- |
+| High      | #20                               | POS booking status & midnight check-in time range bug          |
+| High      | #13                               | RBAC regression blocking customer access                       |
+| Medium    | #25                               | Security — audit and standardize action permission checks       |
+| Medium    | #24                               | Security/UX — permission check component for data tables       |
+| Medium    | #23                               | Cashier — printable receipt after POS payment                  |
+| Medium    | #4, #9, #10                       | UX polish (access-denied redirect, 12h time format, ref prefix)|
+| Low       | #26                               | Code architecture — inline DTO calls in server actions         |
+| Low       | #2, #3, #5, #7, #8, #11, #12, #18 | Code cleanup, admin UX, currency symbol, AI chat feature       |
+| Completed | #1, #6, #14, #15, #16, #17, #19, #21, #22 | Resolved tasks                                         |
