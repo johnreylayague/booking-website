@@ -12,6 +12,7 @@ import { Button } from '@/components/ui/button';
 import { PaymentMethod } from '@/prisma/generated/prisma/enums';
 import { PAYMENT_METHOD_LABELS } from '@/constants/booking';
 import { formatPeso } from '@/utils/date-format';
+import styles from './receipt-dialog.module.css';
 
 export interface ReceiptData {
   referenceNumber: string;
@@ -43,110 +44,12 @@ export function ReceiptDialog({
   receiptData,
   onClose,
 }: ReceiptDialogProps) {
-  if (!receiptData) return null;
+  if (!receiptData) {
+    return null;
+  }
 
   const handlePrint = () => {
-    const printArea = document.getElementById('printable-receipt-content');
-    if (!printArea) {
-      window.print();
-      return;
-    }
-
-    const iframe = document.createElement('iframe');
-    iframe.style.position = 'fixed';
-    iframe.style.right = '0';
-    iframe.style.bottom = '0';
-    iframe.style.width = '0';
-    iframe.style.height = '0';
-    iframe.style.border = '0';
-    document.body.appendChild(iframe);
-
-    const doc = iframe.contentWindow?.document;
-    if (!doc) {
-      window.print();
-      return;
-    }
-
-    let collectedStyles = '';
-    try {
-      for (const sheet of Array.from(document.styleSheets)) {
-        try {
-          for (const rule of Array.from(sheet.cssRules || [])) {
-            collectedStyles += rule.cssText + '\n';
-          }
-        } catch {
-          // Ignore cross-origin stylesheet errors
-        }
-      }
-    } catch {
-      // Ignore stylesheet enumeration errors
-    }
-
-    // Collect all stylesheets and style tags from current document
-    const headStyles = Array.from(
-      document.querySelectorAll('link[rel="stylesheet"], style')
-    )
-      .map((el) => el.outerHTML)
-      .join('\n');
-
-    doc.open();
-    doc.write(`
-      <!DOCTYPE html>
-      <html class="${document.documentElement.className}" style="${document.documentElement.style.cssText}">
-        <head>
-          <title>Receipt - ${receiptData.referenceNumber}</title>
-          ${headStyles}
-          ${collectedStyles ? `<style>${collectedStyles}</style>` : ''}
-          <style>
-            @page {
-              margin: 0;
-              size: auto;
-            }
-            * {
-              -webkit-print-color-adjust: exact !important;
-              print-color-adjust: exact !important;
-              color-adjust: exact !important;
-              box-sizing: border-box !important;
-            }
-            html, body {
-              width: 100% !important;
-              height: 100% !important;
-              margin: 0 !important;
-              padding: 0 !important;
-              background: #ffffff !important;
-            }
-            body {
-              display: block !important;
-              margin: 0 !important;
-              padding: 20px !important;
-            }
-            /* Fill paper naturally with spacing on all sides and no outer side borders */
-            .printable-receipt {
-              width: 100% !important;
-              max-width: 100% !important;
-              margin: 0 !important;
-              padding: 0 !important;
-              border: none !important;
-              border-radius: 0 !important;
-              box-shadow: none !important;
-              background: transparent !important;
-            }
-          </style>
-        </head>
-        <body class="${document.body.className}">
-          ${printArea.outerHTML}
-        </body>
-      </html>
-    `);
-    doc.close();
-
-    iframe.contentWindow?.focus();
-    setTimeout(() => {
-      iframe.contentWindow?.print();
-      setTimeout(() => {
-        document.body.removeChild(iframe);
-      }, 1000);
-    }, 300);
+    window.print();
   };
 
   return (
@@ -156,42 +59,39 @@ export function ReceiptDialog({
           <div className="mx-auto mb-2 flex size-12 items-center justify-center rounded-full bg-emerald-100 dark:bg-emerald-950/50 text-emerald-600 dark:text-emerald-400">
             <CheckCircle2 className="size-7" />
           </div>
+
           <DialogTitle className="text-xl font-bold">
             Payment Confirmed
           </DialogTitle>
+
           <DialogDescription className="text-xs text-muted-foreground">
-            Transaction completed successfully. A receipt preview is shown below.
+            Transaction completed successfully. A receipt preview is shown
+            below.
           </DialogDescription>
         </DialogHeader>
 
-        {/* Receipt Printable Area */}
-        <div
-          id="printable-receipt-content"
-          className="printable-receipt rounded-lg border border-border bg-card p-5 text-sm shadow-sm space-y-4"
-        >
-          {/* Header / Venue Title */}
-          <div className="text-center border-b border-dashed border-border pb-3 space-y-1">
-            <h3 className="font-bold text-base tracking-tight uppercase">
-              Official Receipt
-            </h3>
-            <p className="text-xs text-muted-foreground font-mono">
-              Ref: <span className="font-semibold text-foreground">{receiptData.referenceNumber}</span>
+        {/* Receipt Area rendered using pure JSX & receipt-dialog.module.css classes */}
+        <div className={styles.printableReceipt}>
+          {/* Header */}
+          <div className={styles.receiptHeader}>
+            <h3 className={styles.receiptTitle}>Official Receipt</h3>
+            <p className={styles.receiptRef}>
+              Ref: <span className={styles.receiptRefNum}>{receiptData.referenceNumber}</span>
             </p>
-            <p className="text-[11px] text-muted-foreground">
-              {receiptData.timestamp}
-            </p>
+            <p className={styles.receiptTime}>{receiptData.timestamp}</p>
           </div>
 
           {/* Customer Info */}
-          <div className="space-y-1 text-xs border-b border-dashed border-border pb-3">
-            <div className="flex justify-between">
-              <span className="text-muted-foreground">Customer:</span>
-              <span className="font-medium">{receiptData.customerName}</span>
+          <div className={styles.receiptSection}>
+            <div className={styles.receiptRow}>
+              <span className={styles.receiptLabel}>Customer:</span>
+              <span className={styles.receiptVal}>{receiptData.customerName}</span>
             </div>
+
             {receiptData.customerPhone && (
-              <div className="flex justify-between">
-                <span className="text-muted-foreground">Phone:</span>
-                <span className="font-medium font-mono">
+              <div className={styles.receiptRow}>
+                <span className={styles.receiptLabel}>Phone:</span>
+                <span className={`${styles.receiptVal} ${styles.receiptMono}`}>
                   {receiptData.customerPhone}
                 </span>
               </div>
@@ -199,86 +99,97 @@ export function ReceiptDialog({
           </div>
 
           {/* Booking Details */}
-          <div className="space-y-1.5 text-xs border-b border-dashed border-border pb-3">
-            <div className="flex justify-between font-medium">
-              <span>Court:</span>
-              <span>{receiptData.courtName}</span>
+          <div className={styles.receiptSection}>
+            <div className={styles.receiptRow}>
+              <span className={styles.receiptLabel}>Court:</span>
+              <span className={styles.receiptVal}>{receiptData.courtName}</span>
             </div>
-            <div className="flex justify-between">
-              <span className="text-muted-foreground">Date:</span>
-              <span className="font-mono">{receiptData.date}</span>
+
+            <div className={styles.receiptRow}>
+              <span className={styles.receiptLabel}>Date:</span>
+              <span className={`${styles.receiptVal} ${styles.receiptMono}`}>
+                {receiptData.date}
+              </span>
             </div>
-            <div className="flex justify-between">
-              <span className="text-muted-foreground">Time Slot:</span>
-              <span className="font-mono">
+
+            <div className={styles.receiptRow}>
+              <span className={styles.receiptLabel}>Time Slot:</span>
+              <span className={`${styles.receiptVal} ${styles.receiptMono}`}>
                 {receiptData.startTime} - {receiptData.endTime}
               </span>
             </div>
-            <div className="flex justify-between">
-              <span className="text-muted-foreground">Duration:</span>
-              <span className="font-mono">
-                {receiptData.duration} {receiptData.duration === 1 ? 'hour' : 'hours'}
+
+            <div className={styles.receiptRow}>
+              <span className={styles.receiptLabel}>Duration:</span>
+              <span className={`${styles.receiptVal} ${styles.receiptMono}`}>
+                {receiptData.duration}{' '}
+                {receiptData.duration === 1 ? 'hour' : 'hours'}
               </span>
             </div>
-            <div className="flex justify-between">
-              <span className="text-muted-foreground">Rate/hr:</span>
-              <span className="font-mono">
+
+            <div className={styles.receiptRow}>
+              <span className={styles.receiptLabel}>Rate/hr:</span>
+              <span className={`${styles.receiptVal} ${styles.receiptMono}`}>
                 {formatPeso(receiptData.ratePerHour)}
               </span>
             </div>
           </div>
 
           {/* Payment & Amount Summary */}
-          <div className="space-y-1.5 text-xs">
-            <div className="flex justify-between text-base font-bold pt-1">
+          <div className={styles.receiptSummary}>
+            <div className={styles.receiptTotalRow}>
               <span>TOTAL PAID</span>
-              <span className="font-mono">{formatPeso(receiptData.total)}</span>
+              <span className={styles.receiptMono}>{formatPeso(receiptData.total)}</span>
             </div>
 
-            <div className="flex justify-between pt-2">
-              <span className="text-muted-foreground">Payment Method:</span>
-              <span className="font-medium">
+            <div className={styles.receiptRow}>
+              <span className={styles.receiptLabel}>Payment Method:</span>
+              <span className={styles.receiptVal}>
                 {PAYMENT_METHOD_LABELS[receiptData.paymentMethod]}
               </span>
             </div>
 
             {receiptData.paymentMethod === 'CASH' && (
               <>
-                <div className="flex justify-between">
-                  <span className="text-muted-foreground">Cash Tendered:</span>
-                  <span className="font-mono">
+                <div className={styles.receiptRow}>
+                  <span className={styles.receiptLabel}>Cash Tendered:</span>
+                  <span className={`${styles.receiptVal} ${styles.receiptMono}`}>
                     {formatPeso(receiptData.cashTendered ?? receiptData.total)}
                   </span>
                 </div>
-                <div className="flex justify-between">
-                  <span className="text-muted-foreground">Change:</span>
-                  <span className="font-mono">
+
+                <div className={styles.receiptRow}>
+                  <span className={styles.receiptLabel}>Change:</span>
+                  <span className={`${styles.receiptVal} ${styles.receiptMono}`}>
                     {formatPeso(receiptData.cashChange ?? 0)}
                   </span>
                 </div>
               </>
             )}
 
-            {receiptData.paymentMethod !== 'CASH' && receiptData.paymentReference && (
-              <div className="flex justify-between">
-                <span className="text-muted-foreground">Ref No:</span>
-                <span className="font-mono font-medium">
-                  {receiptData.paymentReference}
-                </span>
-              </div>
-            )}
+            {receiptData.paymentMethod !== 'CASH' &&
+              receiptData.paymentReference && (
+                <div className={styles.receiptRow}>
+                  <span className={styles.receiptLabel}>Ref No:</span>
+                  <span className={`${styles.receiptVal} ${styles.receiptMono}`}>
+                    {receiptData.paymentReference}
+                  </span>
+                </div>
+              )}
           </div>
 
-          <div className="text-center pt-3 border-t border-dashed border-border text-[11px] text-muted-foreground">
+          {/* Footer Note */}
+          <div className={styles.receiptFooter}>
             Thank you for your booking!
           </div>
         </div>
 
-        {/* Modal Footer Actions */}
-        <div className="flex justify-end gap-2 pt-3">
+        {/* Modal Actions */}
+        <div className="no-print flex justify-end gap-2 pt-3">
           <Button type="button" variant="outline" onClick={onClose}>
             Done / Close
           </Button>
+
           <Button type="button" onClick={handlePrint} className="gap-2">
             <Printer className="size-4" />
             Print Receipt

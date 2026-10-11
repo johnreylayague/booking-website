@@ -1,0 +1,201 @@
+/* Receipt styling for screen preview and print media */
+
+.printableReceipt {
+  display: block;
+  width: 100%;
+  box-sizing: border-box;
+  background-color: var(--card, #ffffff);
+  color: var(--card-foreground, #000000);
+  border: 1px solid var(--border, #e5e7eb);
+  border-radius: 0.5rem;
+  padding: 1.25rem;
+  font-size: 0.875rem;
+  line-height: 1.25rem;
+  box-shadow: 0 1px 2px 0 rgba(0, 0, 0, 0.05);
+}
+
+.receiptHeader {
+  text-align: center;
+  border-bottom: 1px dashed var(--border, #777777);
+  padding-bottom: 0.75rem;
+  margin-bottom: 1rem;
+}
+
+.receiptTitle {
+  font-size: 1rem;
+  line-height: 1.5rem;
+  font-weight: 700;
+  letter-spacing: -0.025em;
+  text-transform: uppercase;
+  margin-bottom: 0.25rem;
+}
+
+.receiptRef {
+  font-size: 0.75rem;
+  line-height: 1rem;
+  font-family: var(--font-geist-mono), ui-monospace, SFMono-Regular, monospace;
+  color: var(--muted-foreground, #666666);
+  margin-bottom: 0.25rem;
+}
+
+.receiptRefNum {
+  font-weight: 600;
+  color: var(--foreground, #000000);
+}
+
+.receiptTime {
+  font-size: 11px;
+  line-height: 1rem;
+  color: var(--muted-foreground, #666666);
+}
+
+.receiptSection {
+  border-bottom: 1px dashed var(--border, #777777);
+  padding-bottom: 0.75rem;
+  margin-bottom: 1rem;
+  font-size: 0.75rem;
+  line-height: 1rem;
+}
+
+.receiptRow {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 0.375rem;
+}
+
+.receiptRow:last-child {
+  margin-bottom: 0;
+}
+
+.receiptLabel {
+  color: var(--muted-foreground, #666666);
+}
+
+.receiptVal {
+  font-weight: 500;
+}
+
+.receiptMono {
+  font-family: var(--font-geist-mono), ui-monospace, SFMono-Regular, monospace;
+}
+
+.receiptSummary {
+  font-size: 0.75rem;
+  line-height: 1rem;
+}
+
+.receiptTotalRow {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  font-size: 1rem;
+  line-height: 1.5rem;
+  font-weight: 700;
+  padding-top: 0.25rem;
+  margin-bottom: 0.5rem;
+}
+
+.receiptFooter {
+  text-align: center;
+  border-top: 1px dashed var(--border, #777777);
+  padding-top: 0.75rem;
+  margin-top: 1rem;
+  font-size: 11px;
+  line-height: 1rem;
+  color: var(--muted-foreground, #666666);
+}
+
+/* Print Media Query */
+@media print {
+  @page {
+    size: 80mm auto;
+    margin: 0;
+  }
+
+  :global(html),
+  :global(body) {
+    background: #ffffff !important;
+    color: #000000 !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    width: 100% !important;
+    height: auto !important;
+    overflow: visible !important;
+  }
+
+  /* Hide everything on page */
+  :global(body *) {
+    visibility: hidden !important;
+  }
+
+  /* Radix / Base UI dialog overlay backdrop & close button hide */
+  :global([data-slot="dialog-overlay"]),
+  :global([data-slot="dialog-close"]) {
+    display: none !important;
+  }
+
+  /* Make dialog content transparent container for print */
+  :global([data-slot="dialog-content"]) {
+    position: static !important;
+    display: block !important;
+    transform: none !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    width: 100% !important;
+    max-width: none !important;
+    max-height: none !important;
+    overflow: visible !important;
+    background: transparent !important;
+    border: none !important;
+    box-shadow: none !important;
+  }
+
+  /* Hide modal header and footer buttons */
+  :global([data-slot="dialog-header"]),
+  :global(.no-print) {
+    display: none !important;
+  }
+
+  /* Make receipt visible and fill print page */
+  .printableReceipt,
+  .printableReceipt * {
+    visibility: visible !important;
+  }
+
+  .printableReceipt {
+    position: absolute !important;
+    top: 0 !important;
+    left: 0 !important;
+    width: 100% !important;
+    max-width: 100% !important;
+    margin: 0 !important;
+    padding: 12px 20px !important;
+    border: none !important;
+    border-radius: 0 !important;
+    box-shadow: none !important;
+    background: #ffffff !important;
+    color: #000000 !important;
+    font-size: 12px !important;
+    line-height: 1.45 !important;
+  }
+
+  .receiptRefNum,
+  .receiptVal,
+  .receiptTotalRow {
+    color: #000000 !important;
+  }
+
+  .receiptLabel,
+  .receiptRef,
+  .receiptTime,
+  .receiptFooter {
+    color: #555555 !important;
+  }
+
+  .receiptHeader,
+  .receiptSection,
+  .receiptFooter {
+    border-color: #777777 !important;
+  }
+}
