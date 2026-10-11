@@ -67,6 +67,21 @@ export function ReceiptDialog({
       return;
     }
 
+    let collectedStyles = '';
+    try {
+      for (const sheet of Array.from(document.styleSheets)) {
+        try {
+          for (const rule of Array.from(sheet.cssRules || [])) {
+            collectedStyles += rule.cssText + '\n';
+          }
+        } catch {
+          // Ignore cross-origin stylesheet errors
+        }
+      }
+    } catch {
+      // Ignore stylesheet enumeration errors
+    }
+
     // Collect all stylesheets and style tags from current document
     const headStyles = Array.from(
       document.querySelectorAll('link[rel="stylesheet"], style')
@@ -77,22 +92,15 @@ export function ReceiptDialog({
     doc.open();
     doc.write(`
       <!DOCTYPE html>
-      <html>
+      <html class="${document.documentElement.className}" style="${document.documentElement.style.cssText}">
         <head>
           <title>Receipt - ${receiptData.referenceNumber}</title>
           ${headStyles}
+          ${collectedStyles ? `<style>${collectedStyles}</style>` : ''}
           <style>
             @page {
               margin: 0;
               size: auto;
-            }
-            @media print {
-              html, body {
-                margin: 0 !important;
-                padding: 0 !important;
-                background: #ffffff !important;
-                color: #000000 !important;
-              }
             }
             * {
               -webkit-print-color-adjust: exact !important;
@@ -100,16 +108,19 @@ export function ReceiptDialog({
               color-adjust: exact !important;
               box-sizing: border-box !important;
             }
-            body {
+            html, body {
+              width: 100% !important;
+              height: 100% !important;
               margin: 0 !important;
-              padding: 4px 6px !important;
+              padding: 0 !important;
               background: #ffffff !important;
-              color: #000000 !important;
-              font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace !important;
-              font-size: 12px !important;
-              line-height: 1.25 !important;
             }
-            /* Render strictly as POS thermal receipt on print */
+            body {
+              display: block !important;
+              margin: 0 !important;
+              padding: 20px !important;
+            }
+            /* Fill paper naturally with spacing on all sides and no outer side borders */
             .printable-receipt {
               width: 100% !important;
               max-width: 100% !important;
@@ -118,42 +129,12 @@ export function ReceiptDialog({
               border: none !important;
               border-radius: 0 !important;
               box-shadow: none !important;
-              background: #ffffff !important;
-              color: #000000 !important;
-            }
-            .printable-receipt * {
-              color: #000000 !important;
-              border-color: #000000 !important;
-              background-color: transparent !important;
-              font-family: inherit !important;
-            }
-            .printable-receipt [class*="border-b"],
-            .printable-receipt [class*="border-t"] {
-              border-color: #000000 !important;
-              border-style: dashed !important;
-            }
-            .printable-receipt .space-y-4 > * + * {
-              margin-top: 6px !important;
-            }
-            .printable-receipt .space-y-1\\.5 > * + *,
-            .printable-receipt .space-y-1 > * + * {
-              margin-top: 3px !important;
-            }
-            .printable-receipt .pb-3 {
-              padding-bottom: 6px !important;
-            }
-            .printable-receipt .pt-3 {
-              padding-top: 6px !important;
-            }
-            .printable-receipt .p-5 {
-              padding: 0 !important;
+              background: transparent !important;
             }
           </style>
         </head>
-        <body>
-          <div class="printable-receipt">
-            ${printArea.innerHTML}
-          </div>
+        <body class="${document.body.className}">
+          ${printArea.outerHTML}
         </body>
       </html>
     `);
