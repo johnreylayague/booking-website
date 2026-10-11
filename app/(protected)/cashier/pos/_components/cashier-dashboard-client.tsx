@@ -8,6 +8,7 @@ import { InlineSelectionSummary } from './inline-selection-summary';
 import { CheckoutCard } from './checkout-card';
 import { WalkInDialog } from './walk-in-dialog';
 import { PaymentDialog } from './payment-dialog';
+import { ReceiptDialog, type ReceiptData } from './receipt-dialog';
 import { createCashierBooking } from '@/actions/cashier-booking-actions';
 import { showSuccessToast, showErrorToast } from '@/utils/toast-utils';
 import {
@@ -57,6 +58,16 @@ export function CashierDashboardClient({ snapshot }: Props) {
   const [dialogOpen, setDialogOpen] = useState<'walkIn' | 'payment' | null>(
     null
   );
+  const [receiptData, setReceiptData] = useState<ReceiptData | null>(null);
+
+  const handleReceiptClose = () => {
+    setReceiptData(null);
+    setSelectedCourtUuid(null);
+    setSelectedHours([]);
+    setCustomer(null);
+    setPayment(null);
+    router.refresh();
+  };
 
   const nowPhtHour = getCurrentPhtHour();
 
@@ -212,10 +223,22 @@ export function CashierDashboardClient({ snapshot }: Props) {
   // ── Confirm handler (spec §5.8) ─────────────────────────────────────────────
 
   const handleConfirm = () => {
-    if (!canConfirm) return;
-    const court = selectedCourt!;
-    const profile = customer!;
-    const pay = payment!;
+    if (!selectedCourt || selectedHours.length === 0) {
+      showErrorToast('Please select a court and at least one time slot.');
+      return;
+    }
+    if (!customer) {
+      showErrorToast('Please select or add a customer.');
+      return;
+    }
+    if (!payment) {
+      showErrorToast('Please complete the payment details.');
+      return;
+    }
+
+    const court = selectedCourt;
+    const profile = customer;
+    const pay = payment;
     startTransition(async () => {
       try {
         const idempotencyKey = crypto.randomUUID();
@@ -240,11 +263,32 @@ export function CashierDashboardClient({ snapshot }: Props) {
 
         if (result.type === ActionResult.SUCCESS) {
           showSuccessToast(`Booking ${result.data.referenceNumber} confirmed`);
-          setSelectedCourtUuid(null);
-          setSelectedHours([]);
-          setCustomer(null);
-          setPayment(null);
-          router.refresh();
+          const totalAmount =
+            Number(court.pricePerHour) * selectedHours.length;
+          const cashTenderedNum =
+            pay.method === 'CASH' ? Number(pay.cashTendered) : undefined;
+          const cashChangeNum =
+            cashTenderedNum !== undefined
+              ? cashTenderedNum - totalAmount
+              : undefined;
+
+          setReceiptData({
+            referenceNumber: result.data.referenceNumber,
+            courtName: court.name,
+            date: snapshot.date,
+            startTime: `${pad2(earliest)}:00`,
+            endTime: `${pad2(latest + 1)}:00`,
+            duration: selectedHours.length,
+            ratePerHour: Number(court.pricePerHour),
+            total: result.data.total ?? totalAmount,
+            customerName: profile.data.fullName,
+            customerPhone: profile.data.phoneNumber,
+            paymentMethod: pay.method,
+            cashTendered: cashTenderedNum,
+            cashChange: cashChangeNum,
+            paymentReference: pay.paymentReference,
+            timestamp: new Date().toLocaleString(),
+          });
         }
         if (
           result.type === ActionResult.VALIDATION ||
@@ -351,6 +395,12 @@ export function CashierDashboardClient({ snapshot }: Props) {
         booking={bookingForPayment}
         onSubmit={handlePaymentSubmit}
         isPending={isPending}
+      />
+
+      <ReceiptDialog
+        open={Boolean(receiptData)}
+        receiptData={receiptData}
+        onClose={handleReceiptClose}
       />
     </div>
   );

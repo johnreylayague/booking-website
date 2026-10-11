@@ -199,7 +199,7 @@ export function CheckoutCard({
       <CardFooter>
         <Button
           className="w-full"
-          disabled={isPending || !canConfirm}
+          disabled={isPending}
           onClick={onConfirm}
           data-testid="cashier-confirm-booking-btn"
         >
