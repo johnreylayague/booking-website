@@ -15,6 +15,7 @@ import { formatPeso } from '@/utils/date-format';
 
 export interface ReceiptData {
   referenceNumber: string;
+  venueName?: string;
   courtName: string;
   date: string;
   startTime: string;
@@ -66,7 +67,7 @@ export function ReceiptDialog({
       return;
     }
 
-    // Collect all stylesheets and style tags from the current document
+    // Collect all stylesheets and style tags from current document
     const headStyles = Array.from(
       document.querySelectorAll('link[rel="stylesheet"], style')
     )
@@ -82,31 +83,75 @@ export function ReceiptDialog({
           ${headStyles}
           <style>
             @page {
-              size: 80mm auto;
-              margin: 4mm;
+              margin: 0;
+              size: auto;
+            }
+            @media print {
+              html, body {
+                margin: 0 !important;
+                padding: 0 !important;
+                background: #ffffff !important;
+                color: #000000 !important;
+              }
             }
             * {
               -webkit-print-color-adjust: exact !important;
               print-color-adjust: exact !important;
               color-adjust: exact !important;
+              box-sizing: border-box !important;
             }
             body {
-              background: transparent !important;
               margin: 0 !important;
-              padding: 0 !important;
-              display: flex;
-              justify-content: center;
+              padding: 4px 6px !important;
+              background: #ffffff !important;
+              color: #000000 !important;
+              font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace !important;
+              font-size: 12px !important;
+              line-height: 1.25 !important;
             }
+            /* Render strictly as POS thermal receipt on print */
             .printable-receipt {
               width: 100% !important;
-              max-width: 80mm !important;
+              max-width: 100% !important;
               margin: 0 !important;
+              padding: 0 !important;
+              border: none !important;
+              border-radius: 0 !important;
               box-shadow: none !important;
+              background: #ffffff !important;
+              color: #000000 !important;
+            }
+            .printable-receipt * {
+              color: #000000 !important;
+              border-color: #000000 !important;
+              background-color: transparent !important;
+              font-family: inherit !important;
+            }
+            .printable-receipt [class*="border-b"],
+            .printable-receipt [class*="border-t"] {
+              border-color: #000000 !important;
+              border-style: dashed !important;
+            }
+            .printable-receipt .space-y-4 > * + * {
+              margin-top: 6px !important;
+            }
+            .printable-receipt .space-y-1\\.5 > * + *,
+            .printable-receipt .space-y-1 > * + * {
+              margin-top: 3px !important;
+            }
+            .printable-receipt .pb-3 {
+              padding-bottom: 6px !important;
+            }
+            .printable-receipt .pt-3 {
+              padding-top: 6px !important;
+            }
+            .printable-receipt .p-5 {
+              padding: 0 !important;
             }
           </style>
         </head>
-        <body class="${document.documentElement.className}">
-          <div class="printable-receipt rounded-lg border border-border bg-card p-5 text-sm shadow-sm space-y-4">
+        <body>
+          <div class="printable-receipt">
             ${printArea.innerHTML}
           </div>
         </body>

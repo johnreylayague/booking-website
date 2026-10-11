@@ -274,6 +274,7 @@ export function CashierDashboardClient({ snapshot }: Props) {
 
           setReceiptData({
             referenceNumber: result.data.referenceNumber,
+            venueName: court.venue?.name,
             courtName: court.name,
             date: snapshot.date,
             startTime: `${pad2(earliest)}:00`,
