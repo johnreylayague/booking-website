@@ -106,71 +106,42 @@
   color: var(--muted-foreground, #666666);
 }
 
+.printOnly {
+  display: none;
+}
+
 /* Print Media Query */
 @media print {
   @page {
-    size: 80mm auto;
-    margin: 0;
+    margin: 10mm;
   }
 
   :global(html),
-  :global(body) {
+  :global(body),
+  :global(body[data-scroll-locked]) {
     background: #ffffff !important;
-    color: #000000 !important;
     margin: 0 !important;
     padding: 0 !important;
-    width: 100% !important;
+    width: auto !important;
     height: auto !important;
+    min-height: 0 !important;
     overflow: visible !important;
   }
 
-  /* Hide everything on page */
-  :global(body *) {
-    visibility: hidden !important;
-  }
-
-  /* Radix / Base UI dialog overlay backdrop & close button hide */
-  :global([data-slot="dialog-overlay"]),
-  :global([data-slot="dialog-close"]) {
+  :global(body > *:not([data-receipt-print-root])) {
     display: none !important;
   }
 
-  /* Make dialog content transparent container for print */
-  :global([data-slot="dialog-content"]) {
-    position: static !important;
+  .printOnly {
     display: block !important;
-    transform: none !important;
-    margin: 0 !important;
-    padding: 0 !important;
     width: 100% !important;
-    max-width: none !important;
-    max-height: none !important;
-    overflow: visible !important;
-    background: transparent !important;
-    border: none !important;
-    box-shadow: none !important;
-  }
-
-  /* Hide modal header and footer buttons */
-  :global([data-slot="dialog-header"]),
-  :global(.no-print) {
-    display: none !important;
-  }
-
-  /* Make receipt visible and fill print page */
-  .printableReceipt,
-  .printableReceipt * {
-    visibility: visible !important;
   }
 
   .printableReceipt {
-    position: absolute !important;
-    top: 0 !important;
-    left: 0 !important;
     width: 100% !important;
-    max-width: 100% !important;
-    margin: 0 !important;
-    padding: 12px 20px !important;
+    max-width: 420px !important;
+    margin: 0 auto !important;
+    padding: 0 !important;
     border: none !important;
     border-radius: 0 !important;
     box-shadow: none !important;
@@ -178,12 +149,6 @@
     color: #000000 !important;
     font-size: 12px !important;
     line-height: 1.45 !important;
-  }
-
-  .receiptRefNum,
-  .receiptVal,
-  .receiptTotalRow {
-    color: #000000 !important;
   }
 
   .receiptLabel,
@@ -199,3 +164,4 @@
     border-color: #777777 !important;
   }
 }
+
