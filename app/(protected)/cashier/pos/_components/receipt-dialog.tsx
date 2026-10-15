@@ -1,7 +1,8 @@
 'use client';
 
-import { Printer, CheckCircle2 } from 'lucide-react';
+import { useEffect, useState } from 'react';
 import { createPortal } from 'react-dom';
+import { Printer, CheckCircle2 } from 'lucide-react';
 import {
   Dialog,
   DialogContent,
@@ -11,7 +12,6 @@ import {
 } from '@/components/ui/dialog';
 import { Button } from '@/components/ui/button';
 import { ReceiptBody, type ReceiptData } from './receipt-body';
-import styles from './receipt-dialog.module.css';
 
 export type { ReceiptData };
 
@@ -26,6 +26,12 @@ export function ReceiptDialog({
   receiptData,
   onClose,
 }: ReceiptDialogProps) {
+  const [printRoot, setPrintRoot] = useState<HTMLElement | null>(null);
+
+  useEffect(() => {
+    setPrintRoot(document.getElementById('receipt-print-root'));
+  }, []);
+
   if (!receiptData) {
     return null;
   }
@@ -73,13 +79,8 @@ export function ReceiptDialog({
       </Dialog>
 
       {open &&
-        typeof document !== 'undefined' &&
-        createPortal(
-          <div className={styles.printOnly} data-receipt-print-root>
-            <ReceiptBody receiptData={receiptData} />
-          </div>,
-          document.body
-        )}
+        printRoot &&
+        createPortal(<ReceiptBody receiptData={receiptData} />, printRoot)}
     </>
   );
-}
+}

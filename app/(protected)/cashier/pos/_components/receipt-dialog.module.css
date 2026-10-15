@@ -106,14 +106,14 @@
   color: var(--muted-foreground, #666666);
 }
 
-.printOnly {
+:global(#receipt-print-root) {
   display: none;
 }
 
-/* Print Media Query */
 @media print {
   @page {
-    margin: 10mm;
+    size: 80mm auto;
+    margin: 0;
   }
 
   :global(html),
@@ -128,26 +128,25 @@
     overflow: visible !important;
   }
 
-  :global(body > *:not([data-receipt-print-root])) {
+  :global(body > *:not(#receipt-print-root)) {
     display: none !important;
   }
 
-  .printOnly {
+  :global(#receipt-print-root) {
     display: block !important;
-    width: 100% !important;
   }
 
-  .printableReceipt {
-    width: 100% !important;
-    max-width: 420px !important;
+  :global(#receipt-print-root) .printableReceipt {
+    width: 72mm !important;
+    max-width: 72mm !important;
     margin: 0 auto !important;
-    padding: 0 !important;
+    padding: 2mm !important;
     border: none !important;
     border-radius: 0 !important;
     box-shadow: none !important;
     background: #ffffff !important;
     color: #000000 !important;
-    font-size: 12px !important;
+    font-size: 11px !important;
     line-height: 1.45 !important;
   }
 
@@ -164,4 +163,5 @@
     border-color: #777777 !important;
   }
 }
+
 

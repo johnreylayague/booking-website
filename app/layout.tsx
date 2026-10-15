@@ -40,6 +40,7 @@ export default function RootLayout({
           {children}
           <Toaster />
         </TooltipProvider>
+        <div id="receipt-print-root" />
       </body>
     </html>
   );
